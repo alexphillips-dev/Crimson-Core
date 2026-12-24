@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Exercise the exact installer scripts against stand-in Unraid paths on Linux."""
+import fcntl
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "scripts"))
+import build  # noqa: E402
+
+
+class PackageTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.offline = build.build(ROOT)
+        cls.release = build.build(ROOT, release=True)
+
+    def setUp(self):
+        tmp = TemporaryDirectory(prefix="crimson-core-pkg-")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.plugins = self.base / "emhttp/plugins"
+        self.flash = self.base / "boot/config"
+        self.runtime = self.base / "run"
+        for folder in (self.plugins, self.flash / "plugins", self.runtime):
+            folder.mkdir(parents=True)
+        self.live = self.plugins / "crimson-core"
+        self.config = self.flash / "plugins/crimson-core"
+        self.settings = self.config / "settings.json"
+        self.pending = self.flash / "plugins-nextboot/crimson-core.plg"
+
+    def execute(self, method="install", *, package=None, success=True, env=None):
+        xml = ET.fromstring(package or self.offline)
+        entry = xml.find(f"./FILE[@Method='{method}']")
+        self.assertEqual(entry.get("Run"), "/bin/bash")
+        script = entry.findtext("INLINE")
+        # No environment-variable override in the shipped script. Substitute the
+        # three path assignments here before handing any command to the shell.
+        for key, old, new in (("plugins", "/usr/local/emhttp/plugins", self.plugins),
+                              ("flash", "/boot/config", self.flash),
+                              ("runtime", "/var/run", self.runtime)):
+            self.assertEqual(script.count(key + "=" + old + "\n"), 1)
+            script = script.replace(key + "=" + old + "\n", key + "=" + shlex.quote(str(new)) + "\n")
+        self.assertNotRegex(script, r"(/usr/local/emhttp/|/boot/config/|/var/run/)")
+        shell = self.base / "inline.sh"
+        shell.write_text(script, encoding="utf8")
+        proc = subprocess.run(["/bin/bash", str(shell)], cwd=self.base, capture_output=True,
+                              env=env, text=True, timeout=20)
+        self.assertEqual(proc.returncode == 0, success, proc.stdout + proc.stderr)
+        self.assertEqual(list(self.plugins.glob(".crimson-core.*")), [])
+        return proc
+
+    def test_metadata_reproducibility_and_channels(self):
+        self.assertEqual(build.build(ROOT), self.offline)
+        for release, data in ((False, self.offline), (True, self.release)):
+            build.check(ROOT, data, release)
+            xml = ET.fromstring(data)
+            self.assertEqual(xml.get("name"), "crimson-core")
+            self.assertEqual(xml.get("launch"), "Settings/CrimsonCore")
+            self.assertEqual(xml.get("icon"), "crimson-core.png")
+            self.assertEqual(xml.get("min"), "7.2.0")
+            self.assertEqual(xml.get("version"), (ROOT / "VERSION").read_text().strip())
+            self.assertEqual(xml.get("pluginURL"), build.CHANNEL if release else None)
+            self.assertEqual(xml.findall(".//URL"), [])
+        with self.assertRaises(ValueError):
+            build.check(ROOT, self.offline.replace(b"min=", b"minimum="))
+
+    def test_install_upgrade_reboot_and_remove(self):
+        self.execute()
+        self.assertFalse(self.settings.exists())
+        source = ROOT / "src"
+        expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
+        actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
+        self.assertEqual(actual, expected | {Path(".crimson-core")})
+        self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
+        for rel in expected:
+            self.assertEqual((self.live / rel).read_bytes(), (source / rel).read_bytes())
+            self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
+        saved = b'{"enabled":true}'
+        self.settings.write_bytes(saved)
+        (self.config / "DISABLE").touch()
+        other = self.plugins / "other-plugin"
+        other.mkdir()
+        (self.live / "obsolete").touch()
+        self.execute(package=self.release)
+        self.assertFalse((self.live / "obsolete").exists())
+        self.assertEqual(self.settings.read_bytes(), saved)
+        shutil.rmtree(self.live)  # RAM filesystem is empty after reboot.
+        self.execute(package=self.release)
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.release)
+        self.execute("remove", package=self.release)
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.pending.exists())
+        self.assertTrue(other.is_dir())
+        self.assertTrue((self.config / "DISABLE").is_file())
+        self.assertEqual(self.settings.read_bytes(), saved)
+        self.execute("remove")  # idempotent when runtime has disappeared
+
+    def test_damaged_upgrade_preserves_old_runtime(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        wrong_hash = re.sub(rb"'[0-9a-f]{64}'", b"'" + b"0" * 64 + b"'", self.release, count=1)
+        failure = self.execute(package=wrong_hash, success=False)
+        self.assertIn("Damaged payload", failure.stderr)
+        self.assertTrue(marker.exists())
+
+    def test_failed_promotion_rolls_back(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        # Fail only the final rename, allowing the cleanup trap to restore old/.
+        shim = self.base / "mv"
+        shim.write_text('#!/bin/bash\n[[ "$3" == */new ]] && exit 1\nexec /bin/mv "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        self.execute(package=self.release, success=False, env=env)
+        self.assertTrue(marker.exists())
+
+    def test_refuse_busy_and_unknown_destinations(self):
+        with (self.runtime / "crimson-core.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.execute(success=False)
+        elsewhere = self.base / "other"
+        elsewhere.mkdir()
+        self.live.symlink_to(elsewhere)
+        self.execute(success=False)
+        self.execute("remove", success=False)
+        self.live.unlink()
+        self.live.mkdir()
+        self.execute(success=False)
+        self.execute("remove", success=False)
+        self.assertTrue(self.live.is_dir())
+        self.live.rmdir()
+        self.config.symlink_to(elsewhere)
+        self.execute(success=False)
+        self.assertFalse(self.live.exists())
+
+    def test_source_symlinks_are_rejected(self):
+        src = self.base / "src"
+        src.mkdir()
+        for name in build.REQUIRED:
+            (src / name).parent.mkdir(exist_ok=True, parents=True)
+            (src / name).write_bytes(b"fixture")
+        (src / "linked.css").symlink_to(src / "README.md")
+        with self.assertRaises(ValueError):
+            build.source_tar(self.base)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

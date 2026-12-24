@@ -1,0 +1,141 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const test = require('node:test');
+
+const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
+const script = new vm.Script(read('integration.js'));
+const css = read('integration.css');
+const label = 'data-fvplus-theme-name';
+const eventName = 'folderviewplus:docker-host-compatibility';
+const asset = '/plugins/folderview.plus/scripts/docker.js?v=17';
+
+function fixture({ loading = false, active = true, assets = [], bodyName, rootName } = {}) {
+  const window = new EventTarget();
+  const document = new EventTarget();
+  const attrs = new Map();
+  const observers = new Set();
+  const changes = [];
+  if (active) attrs.set('data-crimson-core', '');
+  if (rootName) attrs.set(label, rootName);
+
+  const root = {
+    getAttribute: key => attrs.get(key) ?? null,
+    hasAttribute: key => attrs.has(key),
+    setAttribute: (key, value) => attrs.set(key, value),
+    removeAttribute(key) {
+      attrs.delete(key);
+      for (const observer of observers) if (observer.keys.includes(key)) observer.callback();
+    }
+  };
+
+  class Observer {
+    constructor(callback) { this.callback = callback; }
+    observe(target, options) {
+      assert.equal(target, root);
+      this.keys = options.attributeFilter;
+      observers.add(this);
+    }
+    disconnect() { observers.delete(this); }
+  }
+
+  Object.assign(document, {
+    documentElement: root,
+    baseURI: 'https://tower.local/Docker',
+    body: { hasAttribute: key => key === label && !!bodyName },
+    getElementById: () => null,
+    readyState: loading ? 'loading' : 'complete',
+    querySelectorAll: () => assets
+  });
+  const hooks = { listview() {}, loadlist() {}, listview_original() {}, loadlist_original() {} };
+  Object.assign(window, hooks);
+  window.addEventListener('folderviewplus:theme-change', () => changes.push(root.getAttribute(label)));
+  const run = () => script.runInNewContext({
+    window, document, location: new URL(document.baseURI), MutationObserver: Observer, URL, Event
+  });
+  return { window, document, root, hooks, run, changes, observers };
+}
+
+test('FolderView Plus presence works in either script order and preserves lifecycle handlers', () => {
+  for (const loading of [false, true]) {
+    const assets = [];
+    const f = fixture({ loading, assets });
+    if (loading) f.run();
+    assets.push({ src: asset });
+    if (loading) f.document.dispatchEvent(new Event('DOMContentLoaded'));
+    else f.run();
+    assert.deepEqual(f.changes, ['Crimson Core']);
+    for (const [key, fn] of Object.entries(f.hooks)) assert.equal(f.window[key], fn);
+    f.root.removeAttribute('data-crimson-core');
+    assert.deepEqual(f.changes, ['Crimson Core', null]);
+    assert.equal(f.observers.size, 0);
+  }
+});
+
+test('the declared name is idempotent and separately owned names survive', () => {
+  const f = fixture({ assets: [{ href: 'https://tower.local/plugins/folderview.plus/skin.css' }] });
+  f.run();
+  f.run();
+  f.root.setAttribute(label, 'Different theme');
+  f.root.removeAttribute('data-crimson-core');
+  assert.equal(f.root.getAttribute(label), 'Different theme');
+  assert.deepEqual(f.changes, ['Crimson Core']);
+  for (const opts of [{ bodyName: 'Other' }, { rootName: 'Other' }, { active: false }]) {
+    const g = fixture({ ...opts, assets: [{ src: asset }] });
+    g.run();
+    assert.deepEqual(g.changes, []);
+  }
+});
+
+test('late compatibility announcement applies once on active documents only', () => {
+  for (const disable of [true, false]) {
+    const f = fixture();
+    f.run();
+    if (disable) f.root.removeAttribute('data-crimson-core');
+    f.window.dispatchEvent(new Event(eventName));
+    f.window.dispatchEvent(new Event(eventName));
+    assert.deepEqual(f.changes, disable ? [] : ['Crimson Core']);
+  }
+});
+
+test('the resolver, Settings root or Docker compatibility decision identifies FolderView Plus', () => {
+  for (const source of ['FolderViewPlusThemeResolver', 'FolderViewPlusDockerHostCompatibilityDecision', 'settings']) {
+    const f = fixture();
+    if (source === 'settings') f.document.getElementById = id => id === 'fv-settings-root';
+    else f.window[source] = {};
+    f.run();
+    assert.deepEqual(f.changes, ['Crimson Core']);
+  }
+});
+
+test('ignore unrelated, legacy, malformed and foreign plugin URLs', () => {
+  const f = fixture({ assets: [
+    { src: 'https://elsewhere.example' + asset },
+    { href: '/plugins/folder.view3/legacy.css' },
+    { src: '/plugins/folderview.plus.bak/script.js' },
+    { src: '/plugins/other/boot.js?url=' + asset },
+    { src: 'http://[' }
+  ] });
+  f.run();
+  assert.deepEqual(f.changes, []);
+  assert.equal(f.observers.size, 0);
+});
+
+test('styles expose paired host inputs and preserve plugin ownership', () => {
+  const extra = css.split('}')[0];
+  const host = read('theme.css') + read('views.css') + extra;
+  for (const [key, token] of Object.entries({
+    'background-color': 'bg', 'table-background-color': 'panel', 'text-color': 'text',
+    'alt-text-color': 'muted', 'link-text-color': 'soft', 'table-border-color': 'border',
+    'input-bg-color': 'bg', 'input-text-color': 'text', 'button-background': 'panel',
+    'button-text-color': 'soft', 'hover-button-background': 'soft', 'hover-button-text-color': 'bg'
+  })) assert.ok(host.includes('--' + key + ': var(--crimson-core-' + token + ');'), key);
+  assert.match(extra, /html\[data-crimson-core\]\[data-fvplus-theme-name="Crimson Core"\]/);
+  assert.match(css, /@media \(forced-colors: none\)/);
+  assert.doesNotMatch(css, /--fvplus-|\.folder-storage|!important|\b(?:display|position|order|visibility)\s*:/);
+  for (const selector of ['#impactguard-app', '#acp-app', '#dvm-primary-thresholds', '.pct-plus']) {
+    assert.ok(css.includes(selector), selector);
+  }
+});

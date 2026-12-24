@@ -1,0 +1,75 @@
+/* Scope theme tokens to the active page or the self-contained settings preview. */
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+  --crimson-core-bg: #050304;
+  --crimson-core-panel: #1c0307;
+  --crimson-core-raised: #2b080d;
+  --crimson-core-border: #64101d;
+  --crimson-core-line: #431017;
+  --crimson-core-hover: #3b0a11;
+  --crimson-core-accent: #ff343e;
+  --crimson-core-soft: #ff777c;
+  --crimson-core-text: #f6e5df;
+  --crimson-core-muted: #cfaeaa;
+  --crimson-core-success: #6be3a4;
+  --crimson-core-warning: #ffcd69;
+  --crimson-core-danger: #ff635e;
+  --crimson-core-info: #89cfff;
+  --crimson-core-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --crimson-core-font: var(--crimson-core-mono);
+  --crimson-core-pad: 10px;
+  --crimson-core-glow: none;
+  --crimson-core-scan: none;
+  --crimson-core-art: url("assets/tower.svg");
+  --crimson-core-art-width: 2.35;
+  --crimson-core-art-y: 15%;
+}
+:is(html, #crimson-core-sample)[data-crimson-core="obsidian"] {
+  --crimson-core-bg: #050506;
+  --crimson-core-panel: #111012;
+  --crimson-core-raised: #1d191c;
+  --crimson-core-border: #493238;
+  --crimson-core-line: #32262c;
+  --crimson-core-hover: #2a2025;
+  --crimson-core-accent: #ff4952;
+  --crimson-core-soft: #ff9497;
+  --crimson-core-text: #f7eeec;
+  --crimson-core-muted: #c2b6b8;
+}
+:is(html, #crimson-core-sample)[data-crimson-core="amber"] {
+  --crimson-core-bg: #090604;
+  --crimson-core-panel: #1b1108;
+  --crimson-core-raised: #2c1c0e;
+  --crimson-core-border: #6b3c15;
+  --crimson-core-line: #47280f;
+  --crimson-core-hover: #3b250f;
+  --crimson-core-accent: #ff9a35;
+  --crimson-core-soft: #ffc17a;
+  --crimson-core-text: #fff0dd;
+  --crimson-core-muted: #d9b998;
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: clear-sans, system-ui, sans-serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
+  --crimson-core-art: url("assets/dial.svg");
+  --crimson-core-art-width: 1.15;
+  --crimson-core-art-y: 50%;
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="none"] { --crimson-core-art: none; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
+  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-scan] {
+  --crimson-core-scan: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px);
+}
+/* No animation unless both the user and the operating system allow it. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header::before,
+  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+    animation: crimson-core-carrier 10s linear infinite;
+  }
+  @keyframes crimson-core-carrier {
+    0%, 93%, 95%, 100% { opacity: 1; transform: translateX(0); }
+    94% { opacity: .75; transform: translateX(-2px); }
+    94.5% { opacity: .9; transform: translateX(1px); }
+  }
+}

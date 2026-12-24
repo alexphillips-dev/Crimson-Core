@@ -1,0 +1,233 @@
+/* The control panel stays legible even when the global theme is bypassed. */
+#crimson-core-settings {
+  container: crimson-core-panel / inline-size;
+  --crimson-core-ui: clear-sans, system-ui, sans-serif;
+  width: min(1120px, 100%);
+  margin: 16px auto 42px;
+  border: 1px solid #58252e;
+  border-radius: 5px;
+  color-scheme: dark;
+  background: #100b0e;
+  color: #f6e5df;
+  text-align: left;
+  font: 15px/1.4 var(--crimson-core-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+#crimson-core-settings, #crimson-core-settings * { box-sizing: border-box; }
+#crimson-core-settings small { display: block; font: 13px/1.45 var(--crimson-core-ui); color: #c7afb0; }
+#crimson-core-settings strong { font-weight: 600; }
+#crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  background: #180e12;
+}
+#crimson-core-settings .crimson-core-top {
+  justify-content: space-between;
+  font: 600 13px/1.5 var(--crimson-core-mono);
+  text-transform: uppercase;
+  letter-spacing: .09em;
+  border-bottom: 1px solid #4b2229;
+}
+#crimson-core-settings .crimson-core-top b { color: #ff454e; margin: 0 6px; }
+#crimson-core-settings .crimson-core-slashes {
+  display: inline-block;
+  width: 24px;
+  height: 12px;
+  margin-right: 6px;
+  transform: skewX(-25deg);
+  background: repeating-linear-gradient(to right, #ff454e 0 4px, transparent 4px 8px);
+}
+#crimson-core-state { color: #ff9395; font-size: 12px; }
+#crimson-core-settings .crimson-core-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 36px;
+  padding: 12px 24px 22px;
+}
+#crimson-core-settings .crimson-core-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  margin: 0;
+  min-height: 58px;
+  padding-block: 12px;
+  cursor: pointer;
+}
+#crimson-core-settings .crimson-core-option + .crimson-core-option { border-top: 1px solid #392128; }
+#crimson-core-settings .crimson-core-option small { margin-top: 3px; }
+#crimson-core-settings .crimson-core-option select {
+  appearance: auto;
+  width: 158px;
+  max-width: 55%;
+  border: 1px solid #79565b;
+  border-radius: 3px;
+  background: #0b0709;
+  color: #f6e5df;
+  padding: 7px 9px;
+  font: 14px/1.3 var(--crimson-core-ui);
+  height: auto;
+  margin: 0;
+  box-shadow: none;
+}
+#crimson-core-settings input[type="checkbox"] {
+  direction: ltr;
+  appearance: none;
+  flex: 0 0 40px;
+  height: 23px;
+  width: 40px;
+  min-height: 0;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid #957378;
+  background: #301e24;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#crimson-core-settings input[type="checkbox"]::before {
+  content: "";
+  display: block;
+  width: 15px;
+  height: 15px;
+  background: #e6cfd0;
+  border-radius: 50%;
+}
+#crimson-core-settings input[type="checkbox"]:checked { background: #ff4d55; border-color: #ff8185; }
+#crimson-core-settings input[type="checkbox"]:checked::before { transform: translateX(17px); background: #140305; }
+#crimson-core-settings .crimson-core-choice {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0,1fr));
+  gap: 8px;
+  padding: 0;
+  margin: 16px 0 12px;
+  min-width: 0;
+  border: none;
+}
+#crimson-core-settings .crimson-core-choice legend { color: #f6e5df; font-size: 15px; font-weight: 600; padding: 0 0 8px; }
+#crimson-core-settings .crimson-core-choice label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  background: #10090c;
+  border: 1px solid #624248;
+  border-radius: 4px;
+  font: 14px var(--crimson-core-ui);
+  padding: 9px;
+  cursor: pointer;
+}
+#crimson-core-settings .crimson-core-choice label:has(:checked) { border-color: #ff7378; background: #291017; }
+#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: #ff565e; width: 14px; height: 14px; }
+#crimson-core-settings .crimson-core-swatches {
+  order: -1;
+  flex-basis: 100%;
+  height: 17px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #64101d 33%, #ff343e 33% 66%, #ff777c 66%);
+}
+#crimson-core-settings .crimson-core-obsidian { background: linear-gradient(90deg, #493238 33%, #ff4952 33% 66%, #ff9497 66%); }
+#crimson-core-settings .crimson-core-amber { background: linear-gradient(90deg, #6b3c15 33%, #ff9a35 33% 66%, #ffc17a 66%); }
+#crimson-core-sample {
+  color: var(--crimson-core-text);
+  background: var(--crimson-core-panel);
+  font: 13px/1.35 var(--crimson-core-font);
+  border: 1px solid var(--crimson-core-border);
+  margin-top: 6px;
+  box-shadow: var(--crimson-core-glow);
+  border-radius: 3px;
+  overflow: hidden;
+}
+#crimson-core-sample .crimson-core-brand {
+  position: relative;
+  background: #050304;
+  height: 118px;
+}
+#crimson-core-sample .crimson-core-brand::before {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: var(--crimson-core-scan), url("assets/wordmark.svg") 8% 50% / 44% auto no-repeat, var(--crimson-core-art) 90% center / auto 112% no-repeat;
+}
+#crimson-core-sample[data-crimson-core-art="tower"] .crimson-core-brand::before { background-position: center, 8% center, 100% center; }
+#crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::before { background: var(--crimson-core-scan), url("assets/wordmark.svg") center / 46% auto no-repeat; }
+#crimson-core-sample .crimson-core-sample-row {
+  display: flex;
+  justify-content: space-between;
+  padding: calc(var(--crimson-core-pad) * .75) 14px;
+  gap: 5px;
+  align-items: center;
+}
+#crimson-core-sample .crimson-core-sample-row:nth-child(2) {
+  border-left: 3px solid var(--crimson-core-accent);
+  background: var(--crimson-core-raised);
+  text-transform: uppercase;
+  letter-spacing: .08em;
+}
+#crimson-core-sample .crimson-core-sample-row:nth-child(2) span { color: var(--crimson-core-muted); font-size: 11px; }
+#crimson-core-sample .crimson-core-ok { color: var(--crimson-core-success); }
+#crimson-core-sample .crimson-core-check { color: var(--crimson-core-warning); }
+#crimson-core-sample .crimson-core-track { background: var(--crimson-core-line); height: 6px; margin: 4px 14px; }
+#crimson-core-sample .crimson-core-track span { background: var(--crimson-core-accent); display: block; height: 100%; width: 60%; }
+#crimson-core-settings .crimson-core-actions { border-top: 1px solid #492229; }
+#crimson-core-settings button {
+  height: auto;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 10px 15px;
+  background: transparent;
+  color: #f6e5df;
+  border: 1px solid #836168;
+  border-radius: 4px;
+  box-shadow: none;
+  font: 600 14px/1.35 var(--crimson-core-ui);
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+#crimson-core-settings button[value="save"] { background: #ff5359; border-color: #ff5359; color: #140306; }
+#crimson-core-settings button:enabled:hover { background: #f6e5df !important; color: #140306; border-color: #f6e5df; }
+#crimson-core-settings button:disabled { opacity: .55; cursor: default; }
+#crimson-core-settings :is(input, select, button, a):focus-visible { outline: 2px solid #fff0e7; outline-offset: 3px; }
+#crimson-core-settings #crimson-core-feedback { flex: 1 1 135px; color: #cfb6b7; font: 12px var(--crimson-core-mono); text-align: right; }
+#crimson-core-settings #crimson-core-feedback[data-error], #crimson-core-settings .crimson-core-warning { color: #ffcd69; }
+#crimson-core-settings .crimson-core-warning { padding: 12px 24px; background: #30200b; }
+#crimson-core-settings .crimson-core-help { padding: 14px 24px; }
+#crimson-core-settings .crimson-core-help a { color: #ff9395; text-decoration: underline; }
+@media (max-width: 910px) {
+  #crimson-core-settings .crimson-core-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+}
+@media (max-width: 580px) {
+  #crimson-core-settings .crimson-core-columns, #crimson-core-settings .crimson-core-help, #crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions { padding-inline: 14px; }
+  #crimson-core-settings .crimson-core-choice label { font-size: 12px; gap: 4px; padding: 6px; }
+  #crimson-core-settings .crimson-core-option { gap: 8px; }
+  #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
+  #crimson-core-settings #crimson-core-feedback { flex-basis: 100%; text-align: left; order: -1; }
+  #crimson-core-settings button[value="restore"] { width: 100%; order: 2; }
+  #crimson-core-sample .crimson-core-brand { height: 88px; }
+}
+@media (forced-colors: active) {
+  #crimson-core-settings input[type="checkbox"] { appearance: auto; }
+  #crimson-core-settings input[type="checkbox"]::before { display: none; }
+  #crimson-core-settings .crimson-core-choice label:has(:checked) { outline: 2px solid Highlight; }
+}
+/* A native sidebar can leave considerably less room than the viewport. */
+@container crimson-core-panel (max-width: 380px) {
+  #crimson-core-settings .crimson-core-option:has(select) {
+    flex-direction: column;
+    gap: 6px;
+    align-items: stretch;
+  }
+  #crimson-core-settings .crimson-core-option select { width: 100%; min-width: 0; max-width: 100%; }
+  #crimson-core-settings .crimson-core-choice label { flex-direction: column; align-items: center; padding: 6px 3px; }
+  #crimson-core-settings .crimson-core-swatches { flex: none; width: 100%; height: 10px; }
+  #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
+  #crimson-core-settings .crimson-core-actions button { padding-inline: 10px; }
+  #crimson-core-sample .crimson-core-sample-row { padding-inline: 9px; font-size: 12px; }
+  #crimson-core-sample .crimson-core-brand { height: 76px; }
+}

@@ -1,0 +1,76 @@
+/* Host colors only. Never set FolderView Plus output, profile or status variables. */
+@media (forced-colors: none) {
+  /* theme.css and views.css already supply paired foregrounds and surfaces.
+     Add optional resolver inputs without changing any native hover states. */
+  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"] {
+    --input-text-color: var(--crimson-core-text);
+    --button-border-radius: 3px;
+  }
+
+  /* Appdata Cleanup Plus also mounts its confirmation dialogs outside #acp-app. */
+  html[data-crimson-core] body :is(#acp-app, .sweet-alert[class*="acp-"]) {
+    --background-color: var(--crimson-core-panel);
+    --mild-background-color: var(--crimson-core-bg);
+    --text-color: var(--crimson-core-text);
+    --alt-text-color: var(--crimson-core-muted);
+    --table-border-color: var(--crimson-core-border);
+    --border-color: var(--crimson-core-muted);
+    --input-border-color: var(--crimson-core-muted);
+    --focus-input-bg-color: var(--crimson-core-bg);
+    --link-text-color: var(--crimson-core-soft);
+    --button-text-color: var(--crimson-core-soft);
+    --acp-button-border: var(--crimson-core-muted);
+    --acp-safe-text: var(--crimson-core-success);
+    --acp-review-text: var(--crimson-core-warning);
+    --acp-purge-text: #ffd54f;
+    --acp-discovery-text: var(--crimson-core-info);
+    --acp-locked-text: var(--crimson-core-danger);
+    --acp-template-text: #d7b8ff;
+    --acp-zfs-text: #78e4d6;
+    color-scheme: dark;
+  }
+
+  /* ImpactGuard's embedded application has its own inherited color system. */
+  html[data-crimson-core] body:not(.ig-standalone) #impactguard-app {
+    --ig-page: var(--crimson-core-bg);
+    --ig-panel: var(--crimson-core-panel);
+    --ig-inset: var(--crimson-core-bg);
+    --ig-control: var(--crimson-core-panel);
+    --ig-hover: var(--crimson-core-hover);
+    --ig-selected: color-mix(in srgb, var(--crimson-core-accent) 16%, var(--crimson-core-panel));
+    --ig-text: var(--crimson-core-text);
+    --ig-muted: var(--crimson-core-muted);
+    --ig-border: var(--crimson-core-border);
+    --ig-control-border: var(--crimson-core-muted);
+    --ig-accent: var(--crimson-core-soft);
+    --ig-accent-text: var(--crimson-core-bg);
+    --ig-success: var(--crimson-core-success);
+    --ig-success-surface: #10261c;
+    --ig-warning: var(--crimson-core-warning);
+    --ig-warning-surface: #352209;
+    --ig-danger: var(--crimson-core-danger);
+    --ig-danger-surface: #39101a;
+    --ig-kind-container: var(--crimson-core-info);
+    --ig-kind-storage-path: #ffcb78;
+    --ig-kind-network: #78e4d6;
+    --ig-kind-share: #d7b8ff;
+    --ig-kind-pool: #b5dc7d;
+    --ig-kind-disk: #ffacc6;
+    color-scheme: dark;
+  }
+
+  /* Keep native wrapping and visibility for long support data and threshold grids. */
+  html[data-crimson-core] .pct-plus :is(.pct-support-preview, .pct-schedule-result),
+  html[data-crimson-core] #dvm-primary-thresholds :is(input[type="number"], input[type="text"]) {
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-text);
+    border-color: var(--crimson-core-muted);
+    font-family: var(--crimson-core-font);
+  }
+
+  html[data-crimson-core] .dvm-primary-threshold-scroll:focus-visible,
+  html[data-crimson-core] details.pct-plus > summary:focus-visible {
+    outline: 2px solid var(--crimson-core-soft);
+    outline-offset: 2px;
+  }
+}

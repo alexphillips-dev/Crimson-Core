@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Containers>
+  <Plugin>True</Plugin>
+  <PluginURL>https://github.com/alexphillips-dev/Crimson-Core/releases/latest/download/crimson-core.plg</PluginURL>
+  <PluginAuthor>alexphillips-dev</PluginAuthor>
+  <Beta>True</Beta>
+  <Category>Tools:System</Category>
+  <Name>Crimson Core</Name>
+  <CA>AddOn</CA>
+  <Overview>Customize Unraid with a dark terminal theme, original signal artwork, three color palettes, adjustable spacing and optional FolderView Plus integration. Preview appearance in Settings and restore the native theme with one click.</Overview>
+  <Description>Style the Unraid WebGUI with the Crimson Core theme. New installations start disabled. Open Settings, then Crimson Core to preview and enable the theme. No WebGUI core files are replaced.</Description>
+  <Date>2026-12-24</Date>
+  <MinVer>7.2.0</MinVer>
+  <ExtraSearchTerms>dark theme customization webgui css terminal crimson core folderview</ExtraSearchTerms>
+  <Support>https://github.com/alexphillips-dev/Crimson-Core/issues</Support>
+  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/src/crimson-core.png</Icon>
+  <Project>https://github.com/alexphillips-dev/Crimson-Core</Project>
+</Containers>

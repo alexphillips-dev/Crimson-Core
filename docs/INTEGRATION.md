@@ -1,0 +1,44 @@
+# Companion plugins
+
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → Crimson Core** and reload open tabs. This loads two local files, `integration.css` and `integration.js`. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+
+| Plugin | What changes | What to verify |
+| --- | --- | --- |
+| [FolderView Plus][fv] | Declares Crimson Core and supplies host colors. | In **Settings → FolderView Plus → Advanced → Themes**, check host identity and adaptation. |
+| [Appdata Cleanup Plus][acp] | Adapts the app and its confirmation dialogs, including category colors on a light base theme. | Read a review notice and cancel a dialog. Check safe, review and blocked states. |
+| [ImpactGuard][ig] | Maps the embedded app's panel, graph, text, control and severity colors. | Inspect the legend and selected nodes without changing any services. |
+| [Parity Check Tuning Plus][pct] | Uses native controls with additional support preview, schedule result and focus styling. | Tab to the disclosure and check long lines in the read-only preview. |
+| [Data Volume Monitor][dvm] | Styles threshold inputs and the scroll region's keyboard focus. | Check horizontal scrolling and the existing traffic indicators. Leave alarm settings unchanged. |
+
+Links point to the upstream revisions used for development. Plugin-specific selectors and private CSS properties can change between releases. Disable the integration and reload to isolate a conflict. Use **Restore native theme** to remove all Crimson Core colors.
+
+## FolderView Plus
+
+The [theme API contract 1.2.0][fv] separates identity from color adaptation. Use **Auto** or **Host** to inherit the palette. In **Appearance**, choose **Inherited** for any accent you want supplied by Crimson Core. Saved overrides and per-folder statuses keep precedence. **Safe** and **High Contrast** can keep their own recovery colors even while the host name is visible. The operating system's forced-color mode takes precedence.
+
+On a page with a recognized FolderView Plus asset, Settings root, resolver or Docker compatibility signal, the script declares `data-fvplus-theme-name="Crimson Core"` on the active HTML root. It leaves existing declarations intact. It sends `folderviewplus:theme-change` when adding or removing its declaration. The stylesheet supplies the page and card colors together with their foregrounds, links and form colors. FolderView Plus retains its runtime tokens, rendering, nested folders, stored members, order, click handling and refresh callbacks. There is no required CSS import in FolderView Plus.
+
+Run `node --test tests/integration.test.cjs` from the source root to check load order, disabled pages, ownership, asset recognition, cleanup and palette mappings. On a test server, expand and collapse a nested folder on Docker and VMs. Open an action menu and dismiss it. Refresh and verify Dashboard quick actions and the saved ordering. After disabling integration, reload the tabs and confirm that Crimson Core's explicit host declaration is gone.
+
+## Other plugin authors
+
+Use the theme's custom properties with native fallbacks. Avoid relying on its private settings file or artwork. A component can use the following pattern.
+
+```css
+.my-plugin-panel {
+  color: var(--crimson-core-text, var(--text-color, inherit));
+  background-color: var(--crimson-core-panel, var(--table-background-color, Canvas));
+  border: 1px solid var(--crimson-core-border, var(--table-border-color, currentColor));
+}
+.my-plugin-panel a {
+  color: var(--crimson-core-soft, var(--link-text-color, LinkText));
+}
+```
+
+See [tokens.css](../src/tokens.css) for the three palettes. Preserve text and icon labels alongside success, warning and error colors.
+
+[fv]: https://github.com/alexphillips-dev/FolderView-Plus/blob/bac9f9adfb0564d93f162608576bdc4c9374d5d1/docs/THEME_API_CONTRACT.md
+[acp]: https://github.com/alexphillips-dev/Appdata-Cleanup-Plus/blob/554fd9a67663a7328ec2aa7ababc800e94bf8e6f/source/appdata.cleanup.plus/usr/local/emhttp/plugins/appdata.cleanup.plus/styles/appdata.cleanup.plus.css
+[ig]: https://github.com/alexphillips-dev/ImpactGuard/blob/bdde62e2e61ef6ef5761555a088a2a6aa3762240/internal/server/static/styles.css
+[pct]: https://github.com/alexphillips-dev/Parity-Check-Tuning-Plus/blob/918598867ddbd58b99f98afce0c41bfe06c22dc7/source/usr/local/emhttp/plugins/parity.check.tuning.plus/Parity.check.tuning.plus.page
+[dvm]: https://github.com/alexphillips-dev/Data-Volume-Monitor/blob/5961c5972052170c8aff42ac8c8219f89a5b4382/source/usr/local/emhttp/plugins/dvm/DVMcontrol.page

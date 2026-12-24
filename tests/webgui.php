@@ -1,0 +1,92 @@
+<?php
+// This router only runs inside the disposable loopback PHP fixture created in browser.py.
+declare(strict_types=1);
+if (PHP_SAPI !== 'cli-server' || !is_file(__DIR__ . '/.test-fixture')) {
+    http_response_code(404);
+    exit;
+}
+
+$docroot = __DIR__;
+$plugin = __DIR__ . '/plugins/crimson-core';
+$var = parse_ini_file(__DIR__ . '/var.ini');
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+session_name('crimsoncorefixture');
+if ($path === '/plugins/crimson-core/save.php') {
+    // Model the WebGUI auto-prepend hook including its consumption of csrf_token.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        if (($_POST['csrf_token'] ?? null) !== $var['csrf_token']) {
+            http_response_code(403);
+            exit;
+        }
+        unset($_POST['csrf_token']);
+    }
+    require $plugin . '/save.php';
+    exit;
+}
+if (!in_array($path, ['/Settings/CrimsonCore', '/Dashboard'], true)) {
+    return false;
+}
+session_start();
+$_SESSION['unraid_user'] = 'fixture';
+$_SESSION['unraid_login'] = time();
+session_write_close();
+
+function fixture_page(string $name): array
+{
+    global $plugin;
+    [$header, $text] = explode("\n---\n", file_get_contents("$plugin/$name.page"), 2);
+    return parse_ini_string($header) + ['name' => $name, 'text' => $text];
+}
+$button = fixture_page('CrimsonCoreHook');
+$page = fixture_page('CrimsonCore');
+if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||
+    $button['Title'] !== 'Crimson Core' || $page['Title'] !== 'Crimson Core' ||
+    $page['Icon'] !== 'crimson-core.png' || !is_file($plugin . '/' . $page['Icon']) ||
+    $page['Menu'] !== 'OtherSettings' || $page['Markdown'] !== 'false') {
+    throw new LogicException('Unexpected Unraid page metadata');
+}
+$base = $_GET['base'] ?? 'black';
+if (!in_array($base, ['black', 'white', 'gray', 'azure'], true)) {
+    $base = 'black';
+}
+$nav = in_array($base, ['black', 'white']) ? 'nav-top' : 'sidebar';
+?>
+<!doctype html>
+<html lang="en" class="Theme--<?= $base ?> Theme--<?= $nav ?>"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Settings fixture</title>
+<style>html{font-size:62.5%}body{font:14px system-ui;margin:0}#header{height:98px}#menu{display:flex;gap:16px}#displaybox{padding:12px} .nav-item a{display:block;padding:10px}</style>
+<?php foreach (['default-color-palette','default-base','default-dynamix',$base] as $sheet):
+    if (file_exists(__DIR__ . "/$sheet.css")): ?>
+<link rel="stylesheet" href="/<?= $sheet ?>.css">
+<?php endif; endforeach; ?>
+<script>var csrf_token = <?= json_encode($var['csrf_token']) ?>;</script>
+<?php
+// Both values come exclusively from local, trusted src/*.page files.
+eval('?>' . $button['text']);
+unset($button);
+?>
+</head>
+<body>
+<div id="header"></div>
+<div id="menu">
+  <div class="nav-tile"><div class="nav-item"><a href="/Dashboard">Dashboard</a></div>
+  <div class="nav-item active"><a href="/Settings/CrimsonCore">Settings</a></div></div>
+</div>
+<div id="displaybox">
+<div class="content">
+<?php if ($path === '/Settings/CrimsonCore'): ?>
+<div class="title">Crimson Core</div>
+<?php eval('?>' . $page['text']); ?>
+<?php else: ?>
+  <div id="fv-settings-root"></div>
+  <table class="dashboard"><tbody>
+    <tr><td><h3 class="tile-header-main">System</h3></td></tr>
+    <tr><td><span class="green-text">Online</span> <span class="orange-text">Check</span>
+    <span class="red-text">Error</span></td></tr>
+  </tbody></table>
+  <div class="usage-disk sys"><span style="width:45%"></span><span></span></div>
+<?php endif; ?>
+</div></div>
+</body></html>

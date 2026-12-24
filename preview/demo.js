@@ -1,0 +1,145 @@
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const icons = {
+    server: 'M2 4h20v6H2zM2 14h20v6H2zM6 7h1m-1 10h1',
+    cpu: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+    network: 'M3 7l4-4 4 4m-4-4v17m6-3 4 4 4-4m-4 4V4',
+    disk: 'M2 14l3-10h14l3 10v6H2zM2 14h20M6 17h1m3 0h1',
+    docker: 'M2 7l10-5 10 5v10l-10 5-10-5zM2 7l10 5 10-5M12 12v10M7 4.5l10 5',
+    pool: 'M2 7l10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5'
+  };
+  const icon = id => '<svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6"><path d="' + icons[id] + '"/></svg>';
+  function tile(i, title, meta, content) {
+    return '<table class="dashboard"><tbody><tr><td><span class="tile-header"><span class="tile-header-left"><i class="f32">' +
+      icon(i) + '</i><span class="section"><span class="tile-header-main">' + title +
+      '</span></span></span><span class="tile-header-right">' + meta +
+      '</span></span></td></tr><tr><td>' + content + '</td></tr></tbody></table>';
+  }
+  function line(label, value) {
+    return '<div class="demo-flex"><span class="demo-label">' + label + '</span><span>' + value + '</span></div>';
+  }
+  function meter(n, level = '') {
+    return '<div class="usage-disk sys"><span' + (level ? ' class="' + level + 'bar"' : '') +
+      ' style="width:' + n + '%"></span><span></span></div>';
+  }
+  function chart(name, path, secondary = '') {
+    const id = 'fill-' + name;
+    return '<svg id="' + name + '" class="demo-chart" aria-label="Sample activity over one minute" role="img" viewBox="0 0 360 100" preserveAspectRatio="none"><defs><linearGradient id="' +
+      id + '" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--crimson-core-accent,#f90)" stop-opacity=".45"/><stop offset="1" stop-color="var(--crimson-core-accent,#f90)" stop-opacity=".01"/></linearGradient></defs>' +
+      '<path d="M0 25H360M0 50H360M0 75H360M60 0V100M120 0V100M180 0V100M240 0V100M300 0V100" stroke="var(--crimson-core-line,#555)" stroke-dasharray="3 3" fill="none"/>' +
+      '<path fill="url(#' + id + ')" d="M' + path + ' V100H0Z"/><path d="M' + path +
+      '" stroke="var(--crimson-core-soft,#f90)" fill="none" stroke-width="1.8"/>' +
+      (secondary ? '<path d="M' + secondary + '" stroke="#65dba3" fill="none" stroke-width="1.8"/>' : '') +
+      '</svg><div class="demo-axis"><span>60s</span><span>30s</span><span>Now</span></div>';
+  }
+  const apps = [
+    ['Plex', '#f5b237', 'M9 4h6l5 8-5 8H9l5-8z', 'bridge', '32400', '1.28 GB', '4.3%'],
+    ['Sonarr', '#73ccf6', 'M4 4h6l2 3-3 4zm16 0-5 7-3-4 2-3zM4 20l5-7 3 4-2 3zm16 0h-6l-2-3 3-4z', 'bridge', '8989', '340 MB', '0.7%'],
+    ['Radarr', '#ffcc3c', 'M5 3h11l5 6-5 6 4 6h-6L8 11h6l2-2-2-2H5z', 'bridge', '7878', '285 MB', '0.5%'],
+    ['Pi-hole', '#70ce8a', 'M11 9Q1 7 5 1Q13 2 11 9M13 9Q14 1 21 2Q21 9 13 9M5 11h14l-2 7-5 5-5-5z', 'br0', '53', '104 MB', '0.1%'],
+    ['Vaultwarden', '#e7ddea', 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zM12 6v12q6-3 6-8V7z', 'bridge', '8080', '62 MB', '0.1%']
+  ];
+  function appIcon(row) {
+    return '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="5" fill="#221f25"/><path fill-rule="evenodd" d="' +
+      row[2] + '" fill="' + row[1] + '"/></svg>';
+  }
+  const items = apps.map(row => '<div class="demo-app">' + appIcon(row) + '<span>' + row[0] +
+    '</span><span class="green-text">● Running</span></div>').join('');
+  const disks = [
+    ['Disk 1', '10 TB', 64, 31, 'green'], ['Disk 2', '10 TB', 72, 33, 'green'],
+    ['Disk 3', '10 TB', 83, 36, 'orange'], ['Disk 4', '10 TB', 53, 30, 'green'],
+    ['Disk 5', '10 TB', 52, 30, 'green'], ['Disk 6', '10 TB', 48, 32, 'green']
+  ];
+  const pools = [['cache_apps', '1 TB', 34], ['cache_data', '2 TB', 58], ['cache', '1 TB', 23]];
+  const demo = [
+    tile('server', 'System', '01 / 06',
+      '<div class="demo-person"><img alt="" src="@@DIAL@@"><div><strong>CROWNED</strong><span>UNRAID OS / 7.2.0</span></div></div>' +
+      line('Uptime', '18d 06h 43m') + line('Processor', '16 cores / 32 threads') + line('Memory', '64 GB ECC')),
+    tile('cpu', 'Processor', '02 / 06',
+      '<div class="demo-values"><div class="demo-stat">24%<small> load</small></div><div><b>47 °C</b><small>Package</small></div></div>' +
+      chart('cpuchart', '0 76 9 71 18 73 27 47 36 62 45 59 54 73 63 66 72 61 81 62 90 55 99 31 108 35 117 22 126 40 135 51 144 47 153 63 162 59 171 66 180 59 189 57 198 63 207 52 216 53 225 18 234 49 243 42 252 51 261 39 270 63 279 57 288 62 297 71 306 60 315 67 324 70 333 61 342 68 351 56 360 76') +
+      line('Memory', '26.2 / 64 GB') + meter(41)),
+    tile('network', 'Network', '03 / 06',
+      '<div class="demo-values"><div><b style="color:var(--crimson-core-soft,#f90)">↓ 428 Mbps</b><small>Receive</small></div><div><b class="green-text">↑ 86 Mbps</b><small>Transmit</small></div></div>' +
+      chart('netchart', '0 74 15 60 30 67 45 53 60 57 75 67 90 64 105 28 120 33 135 12 150 38 165 43 180 61 195 56 210 51 225 61 240 58 255 38 270 43 285 20 300 31 315 53 330 42 345 58 360 44', '0 89 15 77 30 86 45 72 60 81 75 79 90 83 105 81 120 71 135 77 150 66 165 75 180 73 195 86 210 81 225 75 240 86 255 66 270 79 285 68 300 74 315 77 330 70 345 87 360 82') +
+      line('Interface', 'eth0 · 10 Gbps')),
+    tile('disk', 'Array', '04 / 06',
+      '<div class="demo-values"><div class="demo-stat">62% <small>used</small></div><div><b>37.2 TB</b><small>of 60 TB</small></div></div>' +
+      meter(62) + line('Data disks', '6 online') + line('Parity', '<span class="green-text">✓ Valid</span>') +
+      line('Free space', '22.8 TB') + line('Highest utilization', '<span class="orange-text">▲ Disk 3 · 83%</span>') +
+      '<a class="demo-link" href="#main">View disks →</a>'),
+    tile('docker', 'Docker', '05 / 06', items + '<a class="demo-link" href="#docker">View containers →</a>'),
+    tile('pool', 'Cache pools', '06 / 06',
+      pools.map(([name, cap, used]) => '<div class="demo-disk"><div class="demo-flex"><strong>' +
+        name + '</strong><span class="demo-subtle">' + used + '% of ' + cap + '</span></div>' + meter(used) + '</div>').join('') +
+        line('File system', 'ZFS') + line('Pool health', '<span class="green-text">● Online</span>'))
+  ];
+  $('demo-grid').innerHTML = demo.join('');
+  function table(title, headings, rows, attrs, bodyId) {
+    const cell = bodyId === 'array_devices' ? 'td' : 'th';
+    return '<div class="title">' + title + '</div><div class="TableContainer"><table ' + attrs +
+      '><thead><tr>' + headings.map(text => '<' + cell + '>' + text + '</' + cell + '>').join('') +
+      '</tr></thead><tbody id="' + bodyId + '">' + rows.join('') + '</tbody></table></div>';
+  }
+  const row = (values, cls) => '<tr class="sortable">' + values.map((v, i) =>
+    '<td' + (i === 0 ? ' class="' + cls + '"' : '') + '>' + v + '</td>').join('') + '</tr>';
+  $('main').innerHTML = table('Array devices', ['Device', 'File system', 'Temperature', 'Capacity', 'Utilization', 'Errors'],
+    disks.map(([name, cap, used, temp, level]) => row(['<span class="green-text">●</span> ' + name, 'XFS', temp + ' °C', cap, meter(used, level) + used + '%', 0], 'device')),
+    'class="unraid disk_status"', 'array_devices');
+  $('docker').innerHTML = table('Docker containers', ['Name', 'Status', 'Network', 'Port', 'Memory', 'CPU'],
+    apps.map(app => row(['<span class="demo-app">' + appIcon(app) + '<span class="appname">' + app[0] +
+      '</span></span>', '<span class="green-text">● Running</span>', ...app.slice(3)], 'ct-name')),
+    'id="docker_containers" class="tablesorter shift"', 'docker_list');
+  $('vms').innerHTML = table('Virtual machines', ['Name', 'State', 'vCPUs', 'Memory', 'Disk', 'Autostart'],
+    [row(['Ubuntu Server', '<span class="green-text">▶ Running</span>', 4, '8 GB', '120 GB', 'Yes'], 'vm-name'),
+     row(['Windows 11', '<span class="red-text">■ Stopped</span>', 8, '16 GB', '256 GB', 'No'], 'vm-name'),
+     row(['Debian Lab', '<span class="orange-text">Ⅱ Paused</span>', 2, '4 GB', '40 GB', 'No'], 'vm-name')],
+    'id="kvm_table" class="tablesorter"', 'kvm_list');
+
+  function navigate() {
+    const hash = location.hash.slice(1);
+    const target = ['dashboard','main','docker','vms','settings'].includes(hash) ? hash : 'dashboard';
+    document.querySelectorAll('#displaybox > section').forEach(section => section.hidden = section.id !== target);
+    document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.firstChild.hash === '#' + target));
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener('hashchange', navigate);
+  navigate();
+
+  const root = document.documentElement;
+  const panel = $('crimson-core-settings');
+  function apply() {
+    const value = key => panel.elements[key].value;
+    const checked = key => panel.elements[key].checked;
+    if (checked('enabled')) root.dataset.crimsonCore = value('palette');
+    else delete root.dataset.crimsonCore;
+    root.dataset.crimsonCoreArt = value('art');
+    root.dataset.crimsonCoreFont = value('font');
+    for (const name of ['compact', 'scan', 'glow', 'motion']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
+    $('demo-palette').value = value('palette');
+    $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
+  }
+  $('demo-palette').addEventListener('change', event => {
+    panel.elements.palette.value = event.target.value;
+    panel.elements.enabled.checked = true;
+    panel.dispatchEvent(new Event('change'));
+    apply();
+  });
+  // Intercept the demo in the capture phase. CSP also forbids connections and submissions.
+  panel.addEventListener('submit', event => {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (event.submitter?.value === 'restore') panel.elements.enabled.checked = false;
+    panel.dispatchEvent(new Event('change'));
+    apply();
+    $('crimson-core-feedback').textContent = 'Applied to this preview';
+    location.hash = '#dashboard';
+  }, true);
+  panel.addEventListener('reset', () => setTimeout(apply, 0));
+  panel.querySelector('.crimson-core-help').textContent = 'This offline example resets when you reload. Integration with other plugins requires Unraid.';
+  panel.querySelector('[value="save"]').textContent = 'Apply to preview';
+  panel.querySelector('[type="reset"]').textContent = 'Reset preview';
+  panel.querySelector('[value="restore"]').textContent = 'Preview native layout';
+  apply();
+})();

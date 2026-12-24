@@ -1,1 +1,63 @@
-# Crimson-Core
+<p align="center">
+  <img alt="Crimson Core" src="src/assets/wordmark.svg" width="390">
+</p>
+
+<p align="center">A standalone Unraid WebGUI theme by <a href="https://github.com/alexphillips-dev">Alex Phillips</a></p>
+
+**Development build · Unraid 7.2.0+ target · Disabled on first install**
+
+Crimson Core brings the Lorn Exchange tower and Socket 318 dial into the Unraid header. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
+
+[Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md) · [Codex handoff](CODEX_HANDOFF.md)
+
+![Crimson dashboard with sample disks, containers, system and resource data](screenshots/dashboard.png)
+
+*The screenshots come from the offline preview. It uses example data and a simplified layout. On a server, Unraid supplies the live widgets, controls and graphs. Hardware testing is still pending.*
+
+## Try the theme
+
+Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs and Crimson Core settings. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
+
+To test the plugin, transfer the included **crimson-core.plg** to **/tmp/crimson-core.plg** on a test server, then run the following in the Unraid terminal.
+
+```sh
+plugin install /tmp/crimson-core.plg
+```
+
+Refresh and open **Settings → Crimson Core**. Select **Enable Crimson Core** and **Save changes**. Refresh any other tabs. Reinstalling Crimson Core reuses saved settings from `/boot/config/plugins/crimson-core/`.
+
+**Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
+
+## Appearance and behavior
+
+| Option | Effect |
+| --- | --- |
+| Crimson, Obsidian or Amber | Switch the accents and surfaces. Status colors remain distinct. |
+| Signal tower, Socket 318 or no artwork | Select the header illustration. Narrow screens reserve room for the server controls. |
+| Monospace or native type | Use the local system monospace stack or Unraid's own font. |
+| Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
+| Glow, scanlines and signal flicker | Tune the header and accent effects. Motion and scanlines start off. The operating system's reduced-motion setting takes priority. |
+| Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
+
+![Appearance controls in the offline preview](screenshots/settings.png)
+
+## Boundaries
+
+- The standard WebGUI header loads local styles through Unraid's Buttons hook. There are no core patches, background jobs, external fonts or telemetry.
+- Login, password setup, standalone apps and isolated windows retain their own appearance. Unraid owns chart data, canvas labels, toast behavior and live update logic.
+- The offline installer contains every runtime file. Only the [GitHub release build](docs/RELEASE.md) registers an update channel.
+- Start with one whole-WebGUI theme active. For a conflict, try switching off plugin integration, then compare the same view with the theme bypassed.
+
+## Project guide
+
+| Path | Contents |
+| --- | --- |
+| [src](src) | Installable WebGUI pages, PHP, CSS, JavaScript and local artwork |
+| [scripts](scripts) | Reproducible plugin build, preview generator and validation runner |
+| [preview](preview) | Offline demo source and sample content |
+| [tests](tests) | Isolated lifecycle, PHP, browser and FolderView Plus checks |
+| [Native view notes](docs/SELECTORS.md) | Selector baseline and checks after an Unraid update |
+| [Distribution](docs/RELEASE.md) | Development workflow, release tags and Community Applications |
+| [Artwork notes](docs/ARTWORK.md) | Profile sources, palette and attribution |
+
+The plugin code is available under the [MIT License](LICENSE). See the artwork notes for the profile illustrations. This is an independent community project.

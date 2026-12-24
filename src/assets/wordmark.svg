@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 340 46" fill="#f6e5df" fill-rule="evenodd">
+  <title>Crimson Core</title>
+  <defs>
+    <path id="c" d="M0 5 5 0h15l5 5v10h-9V8H9v26h7v-7h9v10l-5 5H5l-5-5Z"/>
+    <path id="r" d="M0 42V0h20l5 5v16l-5 5 6 16h-9l-5-15H9v15ZM9 19h7V8H9Z"/>
+    <path id="o" d="M0 5 5 0h16l5 5v32l-5 5H5l-5-5ZM9 8v26h8V8Z"/>
+  </defs>
+  <g transform="translate(2 2)">
+    <use href="#c"/>
+    <use href="#r" x="30"/>
+    <path transform="translate(61)" d="M0 0h9v42H0Z"/>
+    <path transform="translate(75)" d="M0 42V0h10l6 19 6-19h10v42h-8V17l-6 17h-4L8 17v25Z"/>
+    <path transform="translate(112)" d="M0 5 5 0h15l5 5v8h-9V8H9v8h11l5 5v16l-5 5H5l-5-5v-9h9v6h7v-9H5l-5-5Z"/>
+    <use href="#o" x="142"/>
+    <path transform="translate(173)" d="M0 42V0h9l10 23V0h8v42h-9L8 19v23Z"/>
+    <g fill="#ff343e" transform="translate(221)">
+      <use href="#c"/>
+      <use href="#o" x="30"/>
+      <use href="#r" x="61"/>
+      <path transform="translate(92)" d="M0 0h23v8H9v8h11v9H9v9h14v8H0Z"/>
+    </g>
+  </g>
+  <path d="M1 14H339M5 33H338" stroke="#050304" opacity=".22"/>
+</svg>

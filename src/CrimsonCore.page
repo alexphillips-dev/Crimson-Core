@@ -1,0 +1,13 @@
+Menu="OtherSettings"
+Title="Crimson Core"
+Icon="crimson-core.png"
+Tag="adjust"
+Tabs="false"
+Markdown="false"
+ResponsiveLayout="true"
+---
+<?php
+require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+require_once $docroot . '/plugins/crimson-core/lib/Panel.php';
+\CrimsonCore\panel($var ?? [], $_GET);
+?>

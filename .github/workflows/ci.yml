@@ -1,0 +1,71 @@
+name: Validate and release Crimson Core
+
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - name: Check runtime and installer
+        run: |
+          php --version
+          node --version
+          python3 scripts/build.py --check
+          python3 tests/packaging.py
+      - name: Install browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/crimson-core-tests"
+          source "$RUNNER_TEMP/crimson-core-tests/bin/activate"
+          python3 -m pip install playwright==1.62.0
+          python3 -m playwright install --with-deps --only-shell chromium
+      - name: Check source and run browser tests
+        run: |
+          source "$RUNNER_TEMP/crimson-core-tests/bin/activate"
+          python3 scripts/check.py
+
+  release:
+    needs: validate
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'alexphillips-dev/Crimson-Core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    concurrency: crimson-core-stable
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify tag and build release assets
+        run: |
+          test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
+          python3 scripts/build.py --release
+          python3 scripts/build.py --release --check
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Publish the stable installer only for a newer version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LC_ALL: C
+        run: |
+          latest=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [[ -n "$latest" && ! "$GITHUB_REF_NAME" > "$latest" ]]; then
+            echo "Release tag must be newer than $latest" >&2
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/crimson-core.plg dist/SHA256SUMS \
+            --verify-tag --latest --generate-notes --title "Crimson Core ${GITHUB_REF_NAME#v}"

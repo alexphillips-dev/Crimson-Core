@@ -1,0 +1,11 @@
+Menu="Buttons:917"
+Title="Crimson Core"
+Link="crimson-core-head"
+Markdown="false"
+---
+<?php
+if (isset($button) && ($button['name'] ?? '') === 'CrimsonCoreHook') {
+    require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+    \CrimsonCore\head($var ?? [], $_GET);
+}
+?>

@@ -1,0 +1,9 @@
+/dist/
+__pycache__/
+*.py[cod]
+.venv/
+.DS_Store
+*.log
+/preview/build/
+*.zip
+*.zip.sha256

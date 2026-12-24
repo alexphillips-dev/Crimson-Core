@@ -1,0 +1,190 @@
+<?php
+declare(strict_types=1);
+
+// Library tests run with PHP CLI. All configuration operations use a temporary
+// directory, including on a host that has a real Unraid installation.
+namespace CrimsonCore\Tests;
+
+use const CrimsonCore\{CHOICES, DEFAULTS};
+use function CrimsonCore\{bypass, head, panel, readConfig, storeConfig, validate};
+
+require_once __DIR__ . '/../src/lib/Theme.php';
+require_once __DIR__ . '/../src/lib/Panel.php';
+
+function expect(bool $ok, string $message): void
+{
+    if (!$ok) {
+        throw new \RuntimeException($message);
+    }
+}
+
+function render(string $dir, bool $settings = false, array $state = [], array $query = []): string
+{
+    ob_start();
+    try {
+        if ($settings) {
+            panel($state, $query, $dir);
+        } else {
+            head($state, $query, $dir);
+        }
+        return (string)ob_get_contents();
+    } finally {
+        ob_end_clean();
+    }
+}
+
+function validateSchema(): void
+{
+    expect(DEFAULTS['enabled'] === false, 'Fresh installs must leave the WebGUI unchanged');
+    expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
+    foreach (CHOICES as $key => $choices) {
+        foreach ($choices as $choice) {
+            $candidate = array_replace(DEFAULTS, [$key => $choice]);
+            expect(validate($candidate) === $candidate, "Valid option for $key");
+        }
+    }
+    foreach (DEFAULTS as $key => $default) {
+        $missing = DEFAULTS;
+        unset($missing[$key]);
+        expect(validate($missing) === null, "Missing $key");
+        expect(validate($missing + ['extra' => $default]) === null, "Substitution for $key");
+        foreach ([null, 0, 1, 'true', 'false', [], ['value' => $default], '<invalid>'] as $invalid) {
+            expect(validate([$key => $invalid] + DEFAULTS) === null, "Invalid type or value for $key");
+        }
+    }
+    foreach ([null, true, 'enabled', [], array_values(DEFAULTS), DEFAULTS + ['future' => 1]] as $invalid) {
+        expect(validate($invalid) === null, 'Reject malformed and unsupported schemas');
+    }
+}
+
+function testPersistence(string $dir, array $active): void
+{
+    $file = "$dir/settings.json";
+    $lock = "$dir/.settings.lock";
+    expect(readConfig($dir) === [DEFAULTS, false], 'Empty configuration');
+    expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
+    expect(storeConfig($active, $dir), 'Create and save preferences');
+    expect(readConfig($dir) === [$active, false], 'Round-trip settings');
+    touch($file, 1234567890);
+    expect(storeConfig($active, $dir), 'No-op save');
+    clearstatcache(true, $file);
+    expect(filemtime($file) === 1234567890, 'Unchanged settings must not be rewritten');
+
+    $before = file_get_contents($file);
+    expect(!storeConfig(['enabled' => 'yes'] + DEFAULTS, $dir), 'Reject mistyped save');
+    unlink($lock);
+    symlink($file, $lock);
+    expect(!storeConfig(DEFAULTS, $dir), 'Refuse a redirected lock');
+    unlink($lock);
+    expect(file_get_contents($file) === $before, 'Failed writes must preserve existing preferences');
+    rename($file, "$dir/saved");
+    symlink("$dir/saved", $file);
+    expect(readConfig($dir) === [DEFAULTS, true], 'Do not load redirected preferences');
+    expect(!storeConfig(DEFAULTS, $dir), 'Do not overwrite redirected preferences');
+    unlink($file);
+
+    // A directory at the final path forces rename() to fail, even when running as root.
+    mkdir($file);
+    touch("$file/keep");
+    expect(!storeConfig($active, $dir), 'Report a failed atomic replacement');
+    expect(file_exists("$file/keep") && glob("$dir/.new-*") === [], 'Preserve target and remove staging file');
+    unlink("$file/keep");
+    rmdir($file);
+    rename("$dir/saved", $file);
+    expect(file_get_contents($file) === $before, 'Backup data unchanged');
+    expect(storeConfig(DEFAULTS, $dir) && render($dir) === '', 'Recover after failed write');
+}
+
+function testBadConfig(string $dir, array $active): void
+{
+    foreach (['{', 'null', '{"enabled":true}', str_repeat(' ', 4097) . json_encode($active),
+              json_encode(['palette' => '<untrusted>'] + $active)] as $bad) {
+        file_put_contents("$dir/settings.json", $bad);
+        expect(readConfig($dir) === [DEFAULTS, true], 'Malformed data must return safe defaults');
+        expect(render($dir) === '', 'Malformed data must leave the theme off');
+        $panel = render($dir, true);
+        expect(str_contains($panel, 'role="alert"') && !str_contains($panel, '<untrusted>'),
+            'Warn on malformed data without rendering it');
+    }
+    expect(storeConfig($active, $dir), 'Repair malformed preferences');
+}
+
+function testHead(string $dir, array $active): void
+{
+    $html = render($dir);
+    expect(preg_match('/Object\.assign\(document\.documentElement\.dataset,(\{.*?\})\)/', $html, $m) === 1,
+        'Boot script must set the theme dataset');
+    $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
+                 'crimsonCoreCompact' => 'on', 'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on'];
+    expect(json_decode($m[1], true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
+    preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
+    $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'integration.js'];
+    expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
+    foreach ($urls[1] as $url) {
+        expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),
+            'Use local versioned resources');
+    }
+    expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
+    $standalone = render($dir);
+    expect(!str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),
+        'Companion styles and script are optional');
+    expect(storeConfig($active, $dir), 'Restore preferences after integration test');
+}
+
+function testRecoveryAndPanel(string $dir, array $active): void
+{
+    $html = render($dir, true);
+    foreach (['action="/plugins/crimson-core/save.php"', 'method="post"', 'settings.js', 'settings.css',
+              'value="restore"', 'value="save"', 'href="/Settings/CrimsonCore?crimson-core=off"', '>Active<'] as $part) {
+        expect(str_contains($html, $part), "Missing settings markup: $part");
+    }
+    foreach (array_keys(DEFAULTS) as $name) {
+        expect(str_contains($html, 'name="' . $name . '"'), "Missing control for $name");
+    }
+    expect((bool)preg_match('/name="palette" value="amber"\s+checked/', $html), 'Saved palette selected');
+    expect((bool)preg_match('/value="dial"\s+selected/', $html), 'Saved artwork selected');
+    expect((bool)preg_match('/value="native"\s+selected/', $html), 'Saved typography selected');
+
+    foreach (['yes', 'YES', '1', 'true', 'on'] as $mode) {
+        expect(render($dir, false, ['safeMode' => $mode]) === '', "Safe Mode $mode");
+    }
+    expect(bypass(['safeMode' => 'no'], ['crimson-core' => 'on'], $dir) === '', 'Ordinary requests unaffected');
+    expect(render($dir, false, [], ['crimson-core' => 'off']) === '', 'Recovery URL suppresses theme');
+    $recovery = render($dir, true, [], ['crimson-core' => 'off']);
+    expect(str_contains($recovery, '>Bypassed<') && str_contains($recovery, 'value="restore"'),
+        'Preserve access to restore while bypassed');
+    expect(render($dir) !== '', 'URL bypass ends on next ordinary request');
+    touch("$dir/DISABLE");
+    expect(render($dir) === '', 'Persistent recovery switch');
+    foreach ([render($dir, true), render($dir, true, ['safeMode' => 'yes'])] as $blocked) {
+        expect((bool)preg_match('/<input[^>]*name="enabled"[^>]*\bdisabled\b[^>]*>/', $blocked),
+            'Prevent activation while blocked');
+        expect(!preg_match('/<input[^>]*name="enabled"[^>]*\bchecked\b/', $blocked),
+            'Blocked toggle must reflect inactive theme');
+    }
+    unlink("$dir/DISABLE");
+    expect(readConfig($dir) === [$active, false], 'Recovery paths preserve preferences');
+    expect(storeConfig(['enabled' => false] + $active, $dir), 'Restore without resetting appearance');
+    expect(render($dir) === '' && str_contains(render($dir, true), '>Native theme<'), 'Native state after restore');
+}
+
+$dir = sys_get_temp_dir() . '/crimson-core-config-' . bin2hex(random_bytes(12));
+$active = ['enabled' => true, 'palette' => 'amber', 'art' => 'dial', 'font' => 'native',
+           'compact' => true, 'glow' => false, 'scan' => true, 'motion' => true] + DEFAULTS;
+try {
+    validateSchema();
+    testPersistence($dir, $active);
+    testBadConfig($dir, $active);
+    testHead($dir, $active);
+    testRecoveryAndPanel($dir, $active);
+    echo "Runtime checks passed: schema, persistence, recovery, head output and settings.\n";
+} finally {
+    if (is_dir($dir)) {
+        $files = new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS);
+        foreach (new \RecursiveIteratorIterator($files, \RecursiveIteratorIterator::CHILD_FIRST) as $item) {
+            $item->isLink() || !$item->isDir() ? unlink($item->getPathname()) : rmdir($item->getPathname());
+        }
+        rmdir($dir);
+    }
+}

@@ -1,0 +1,38 @@
+# Validation record
+
+Crimson Core 2026.12.24 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+
+## Automated coverage
+
+| Check | Coverage |
+| --- | --- |
+| `python3 scripts/build.py --check` | The checked-in offline installer matches the complete source tree and manifest instructions. |
+| `python3 tests/packaging.py` | Six tests for reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
+| `php tests/runtime.php` | Preferences, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
+| `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
+| `python3 tests/browser.py` | Click-through offline preview, PHP save endpoint, token and session rejection, discard, activation, reload, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and twelve base-theme/palette combinations. |
+| `python3 scripts/check.py` | Syntax checks, Community Applications metadata and version checks, SVG titles, PNG dimensions and local asset paths, runtime and integration tests, portable preview freshness and browser tests. |
+
+The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
+
+The packaging suite runs the embedded Bash scripts with temporary filesystem paths. A lab system is still needed to verify [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, live updates and hardware behavior.
+
+## Live server checklist
+
+Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
+
+- [ ] Install the offline build on a lab server. Confirm no visual change on first load and a working entry under Settings.
+- [ ] Preview each palette and artwork. Discard a change. Enable and save. Refresh another tab and verify the result.
+- [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
+- [ ] Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.
+- [ ] Exercise sorting, expanded rows, context menus, dashboard refreshes, form validation and copy/paste. Follow [SELECTORS.md](SELECTORS.md) and [INTEGRATION.md](INTEGRATION.md).
+- [ ] Confirm that sign-in, logout and the base theme preference still behave normally. Check the system log for new PHP or plugin errors.
+- [ ] Exercise the URL bypass, native restore and DISABLE file. Confirm the preference file persists during a reboot and a newer local install.
+- [ ] Remove the plugin and refresh. Confirm that its runtime disappears and the original WebGUI returns. Reinstall with disabled preferences and verify retention.
+- [ ] After an authorized public release, verify Plugin Manager download, update discovery and rollback on a lab host. Confirm the Community Applications manifest, icon and issue tracker resolve.
+
+## Source references
+
+- [Unraid 7.2.0 release notes](https://docs.unraid.net/unraid-os/release-notes/7.2.0/) and [plugin overview](https://docs.unraid.net/unraid-os/using-unraid-to/customize-your-experience/plugins/)
+- [Page discovery](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/PageBuilder.php), [layout hook](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout.php) and [navigation](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php)
+- [WebGUI form protection](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/local_prepend.php) and [login template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/.login.php)

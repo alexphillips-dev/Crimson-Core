@@ -1,0 +1,150 @@
+<?php
+declare(strict_types=1);
+
+namespace CrimsonCore;
+
+const DIRECTORY = '/boot/config/plugins/crimson-core';
+const URL = '/plugins/crimson-core/';
+const DEFAULTS = [
+    'enabled' => false,
+    'palette' => 'crimson',
+    'art' => 'tower',
+    'font' => 'mono',
+    'compact' => false,
+    'glow' => true,
+    'scan' => false,
+    'motion' => false,
+    'integration' => true,
+];
+const CHOICES = [
+    'palette' => ['crimson', 'obsidian', 'amber'],
+    'art' => ['tower', 'dial', 'none'],
+    'font' => ['mono', 'native'],
+];
+
+/** Only accept complete typed documents. Fail closed on unknown keys or future schemas. */
+function validate(mixed $candidate): ?array
+{
+    if (!is_array($candidate) || count($candidate) !== count(DEFAULTS)) {
+        return null;
+    }
+    $out = [];
+    foreach (DEFAULTS as $key => $default) {
+        $value = $candidate[$key] ?? null;
+        if (isset(CHOICES[$key]) ? !in_array($value, CHOICES[$key], true) : !is_bool($value)) {
+            return null;
+        }
+        $out[$key] = $value;
+    }
+    return $out;
+}
+
+function readConfig(string $dir = DIRECTORY): array
+{
+    $file = $dir . '/settings.json';
+    if (!file_exists($file)) {
+        return [DEFAULTS, false];
+    }
+    $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
+    $data = is_string($raw) && strlen($raw) <= 4096 ? validate(json_decode($raw, true, 8)) : null;
+    return [$data ?? DEFAULTS, $data === null];
+}
+
+function storeConfig(array $config, string $dir = DIRECTORY): bool
+{
+    $config = validate($config);
+    if ($config === null || is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
+        return false;
+    }
+    $file = $dir . '/settings.json';
+    $lock = $dir . '/.settings.lock';
+    if (is_link($file) || is_link($lock)) {
+        return false;
+    }
+    $handle = @fopen($lock, 'c');
+    if (!$handle) {
+        return false;
+    }
+    $tmp = null;
+    try {
+        if (!flock($handle, LOCK_EX)) {
+            return false;
+        }
+        if (readConfig($dir) === [$config, false]) {
+            return true; // Avoid an unnecessary flash write.
+        }
+        $data = json_encode($config, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+        $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
+        $stream = @fopen($tmp, 'xb');
+        if (!$stream) {
+            $tmp = null;
+            return false;
+        }
+        $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
+        $closed = @fclose($stream);
+        if (!$ok || !$closed || !@rename($tmp, $file)) {
+            return false;
+        }
+        $tmp = null;
+        return true;
+    } finally {
+        if ($tmp !== null) {
+            @unlink($tmp);
+        }
+        fclose($handle);
+    }
+}
+
+function bypass(array $state, array $query, string $dir = DIRECTORY): string
+{
+    if (in_array(strtolower((string)($state['safeMode'] ?? '')), ['yes', '1', 'true', 'on'], true)) {
+        return 'Unraid Safe Mode is active.';
+    }
+    if (file_exists($dir . '/DISABLE')) {
+        return 'The DISABLE file is present. Remove it to allow activation.';
+    }
+    if (($query['crimson-core'] ?? '') === 'off') {
+        return 'This page is using the native theme for recovery.';
+    }
+    return '';
+}
+
+function asset(string $file): string
+{
+    $path = dirname(__DIR__) . '/' . $file;
+    return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
+}
+
+function head(array $state, array $query, string $dir = DIRECTORY): void
+{
+    if (bypass($state, $query, $dir) !== '') {
+        return;
+    }
+    [$config] = readConfig($dir);
+    if (!$config['enabled']) {
+        return;
+    }
+    $css = ['tokens.css', 'theme.css', 'views.css'];
+    if ($config['integration']) {
+        $css[] = 'integration.css';
+    }
+    foreach ($css as $file) {
+        if (!is_readable(dirname(__DIR__) . '/' . $file)) {
+            return;
+        }
+    }
+    $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
+    foreach (['compact', 'glow', 'scan', 'motion'] as $flag) {
+        if ($config[$flag]) {
+            $attributes['crimsonCore' . ucfirst($flag)] = 'on';
+        }
+    }
+    echo '<script>Object.assign(document.documentElement.dataset,',
+        json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR), ');</script>', "\n";
+    foreach ($css as $file) {
+        echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
+    }
+    if ($config['integration']) {
+        echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
+    }
+}
