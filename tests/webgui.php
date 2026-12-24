@@ -42,7 +42,7 @@ $page = fixture_page('CrimsonCore');
 if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||
     $button['Title'] !== 'Crimson Core' || $page['Title'] !== 'Crimson Core' ||
     $page['Icon'] !== 'crimson-core.png' || !is_file($plugin . '/' . $page['Icon']) ||
-    $page['Menu'] !== 'OtherSettings' || $page['Markdown'] !== 'false') {
+    $page['Menu'] !== 'Utilities' || $page['Markdown'] !== 'false') {
     throw new LogicException('Unexpected Unraid page metadata');
 }
 $base = $_GET['base'] ?? 'black';

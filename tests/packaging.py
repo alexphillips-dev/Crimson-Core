@@ -82,6 +82,8 @@ class PackageTests(unittest.TestCase):
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
         self.assertEqual(actual, expected | {Path(".crimson-core")})
         self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
+        page = (self.live / "CrimsonCore.page").read_text()
+        self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
         for rel in expected:
             self.assertEqual((self.live / rel).read_bytes(), (source / rel).read_bytes())
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)

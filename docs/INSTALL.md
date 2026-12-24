@@ -23,7 +23,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → Crimson Core**. A fresh installation starts disabled. Enable the theme and save. If you installed it before, the saved preferences will apply.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. A fresh installation starts disabled. Enable the theme and save. If you installed it before, the saved preferences will apply.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
 The ZIP build has no online update URL. Plugin Manager may show an unknown update status. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.

@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.01 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -21,7 +21,7 @@ The packaging suite runs the embedded Bash scripts with temporary filesystem pat
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 
-- [ ] Install the offline build on a lab server. Confirm no visual change on first load and a working entry under Settings.
+- [ ] Install the offline build on a lab server. Confirm no visual change on first load and one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
 - [ ] Preview each palette and artwork. Discard a change. Enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
 - [ ] Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.

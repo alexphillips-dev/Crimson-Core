@@ -24,7 +24,7 @@ To test the plugin, transfer the included **crimson-core.plg** to **/tmp/crimson
 plugin install /tmp/crimson-core.plg
 ```
 
-Refresh and open **Settings → Crimson Core**. Select **Enable Crimson Core** and **Save changes**. Refresh any other tabs. Reinstalling Crimson Core reuses saved settings from `/boot/config/plugins/crimson-core/`.
+Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enable Crimson Core** and **Save changes**. Refresh any other tabs. Reinstalling Crimson Core reuses saved settings from `/boot/config/plugins/crimson-core/`.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
 
