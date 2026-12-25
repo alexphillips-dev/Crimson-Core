@@ -1,10 +1,18 @@
 <p align="center">
-  <img alt="Crimson Core" src="src/assets/wordmark.svg" width="390">
+  <img alt="Crimson Core — Unraid WebGUI theme" src="banner.png" width="100%">
 </p>
 
-<p align="center">A standalone Unraid WebGUI theme by <a href="https://github.com/alexphillips-dev">Alex Phillips</a></p>
-
-**Development build · Unraid 7.2.0+ target · Enabled by default**
+<p align="center">
+  <a href="docs/INSTALL.md"><img alt="Unraid 7.2.0 or later" src="https://img.shields.io/badge/Unraid-7.2.0%2B-ba162c?style=flat-square&amp;logo=unraid&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/tree/dev"><img alt="Development channel" src="https://img.shields.io/badge/channel-dev-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Adev"><img alt="Dev build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=dev&amp;label=checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ba162c?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <br>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/commits/dev/"><img alt="Last commit on dev" src="https://img.shields.io/github/last-commit/alexphillips-dev/Crimson-Core/dev?style=flat-square&amp;logo=git&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/issues"><img alt="Open issues" src="https://img.shields.io/github/issues-raw/alexphillips-dev/Crimson-Core?label=issues&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+</p>
 
 Crimson Core brings six animated panoramic headers and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
@@ -26,7 +34,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 **Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
 
-Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, new installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
+Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
 
