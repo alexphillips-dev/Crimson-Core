@@ -54,6 +54,16 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
 - To keep Crimson Core off afterward, choose **Restore native theme** while paused. You can still preview and save appearance changes without changing the saved on/off choice.
 - Crimson Core never removes another plugin or edits its files. The [detection rules and limits](INTEGRATION.md#conflicting-webgui-themes) explain which plugins trigger the pause.
 
+## Login styling
+
+Under **Settings → User Utilities → Crimson Core (Theme) → Login screen**, expand the sample before enabling. Save, keep your session open and check the login page in a private window. Switch off **Theme the login screen** and save to return to the standard login while keeping the rest of the theme. Existing preferences migrate in memory with login styling off.
+
+The native login template loads `/webGui/styles/default-cases.css` separately from the authenticated WebGUI. On a compatible layout the plugin adds a marked, login-scoped style block containing the current artwork to this RAM file. It leaves the login PHP, form, sign-in logic and allowed request paths intact. The preview contains no credential fields. No Crimson Core JavaScript runs on the login page.
+
+While enabled, `/boot/config/plugins/crimson-core/login.cron` schedules a local PHP check once a minute for server date changes, theme conflicts and persistent bypass. Unchanged content is left alone. A scheduled change takes effect on the next login page load. **Restore native theme**, disabling the option and uninstalling remove the managed block and schedule. Keep the plugin installed while disabling the option if you plan to roll back to an older version without login cleanup.
+
+If the login layout is unsupported or a required asset is missing, check the reported error and reinstall the current version. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
+
 ## Disable or recover
 
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs.

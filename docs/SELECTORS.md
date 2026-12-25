@@ -39,7 +39,8 @@ CA shares markup between Running and Installed, and between Beta and Update. On 
 ## Rendering limits
 
 - Unraid draws chart lines, grid and labels inside `#cpuchart` and `#netchart`. The theme styles the canvas surface and frame. White and Azure keep a light plotting area for their dark labels. Dynamic pie fills and usage percentages remain under WebGUI control.
-- Web components can isolate their internals. Native toast colors, actions, timing and placement remain under Unraid's control. Standalone windows, login and embedded applications that omit the standard layout keep their own styling.
+- Web components can isolate their internals. Native toast colors, actions, timing and placement remain under Unraid's control. Standalone windows and embedded applications that omit the standard layout keep their own styling.
+- Optional login styling scopes `src/login.css` to a body containing the native `section#login > .content > .form > form[action="/login"]`. The settings preview renders a separate inert sample in a shadow root. See [login styling](INSTALL.md#login-styling).
 - The table styles retain native scrolling, column sizes and visibility rules. A narrow screen may require horizontal scrolling. FolderView Plus controls its own folder state and storage cells.
 - Shared properties follow [default-base.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-base.css), [default-dynamix.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-dynamix.css) and the [native theme styles](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins/dynamix/styles/themes).
 

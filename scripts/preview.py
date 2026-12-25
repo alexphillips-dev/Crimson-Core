@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build a portable, offline demonstration using the plugin's real CSS and settings panel."""
 import argparse
+import json
 from base64 import b64encode
 from pathlib import Path
 import re
@@ -48,6 +49,11 @@ def render():
     if not mark:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
     scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
+    assets = [SRC / 'login.css', *(SRC / 'assets').glob('login-*.svg'), *(SRC / 'assets/login-holidays').glob('*.svg')]
+    embedded = {asset.relative_to(SRC).as_posix(): asset.read_text('utf8') for asset in sorted(assets)}
+    adapter = (SRC / 'login-preview.js').read_text('utf8')
+    adapter = adapter.replace('null /*OFFLINE_LOGIN*/', json.dumps(embedded).replace('<', r'\u003c'))
+    scripts += '\n' + adapter
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
 

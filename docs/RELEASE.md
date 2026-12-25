@@ -11,6 +11,7 @@ python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
 python3 -m pip install playwright==1.62.0
 PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
+node scripts/login-holidays.cjs
 python3 scripts/scenes.py
 python3 scripts/preview.py
 python3 scripts/build.py
@@ -50,7 +51,7 @@ After a push, the finalizer compares the fetched dev commit with HEAD and verifi
 
 After changing `src/assets/icon.svg`, run `python3 tests/browser.py --icon-only` before rebuilding the installer. Regenerate the portable HTML with `python3 scripts/preview.py` after editing the preview, styles, artwork or settings panel. To refresh the sample screenshots run `python3 tests/browser.py --screenshots`. Verify the images before committing them.
 
-The installer contains a checksummed, base64-encoded tar.xz payload in an inline Bash script. Both channels work without a second package download. The packaging tests execute installer and removal scripts against temporary directories, including a simulated failure during directory replacement.
+The installer contains a checksummed, base64-encoded tar.xz payload in an inline Bash script. Both channels work without a second package download. The packaging tests execute installer and removal scripts against temporary directories, including a simulated failure during directory replacement. After calendar or palette edits, regenerate the login scenes and catalogs with the first two build commands. Rebuild the offline preview after any login artwork or CSS edit.
 
 ## Export a development ZIP
 

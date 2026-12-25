@@ -17,6 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 from ca_store import check_ca_store
 from performance import check_performance, await_preview_batch
 from visual_regressions import check_visual_regressions
+from login_ui import check_login
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = '/Settings/CrimsonCore'
@@ -1381,6 +1382,7 @@ def main():
                 check_settings_safety(browser, origin, tmp)
                 check_runtime_recovery(browser, origin, tmp)
                 check_visual_regressions(browser, origin, tmp)
+                check_login(browser, origin, tmp, submit, args.screenshots)
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)

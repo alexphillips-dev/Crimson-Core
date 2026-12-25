@@ -10,6 +10,10 @@ const URL = '/plugins/crimson-core/';
 const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
+const LOGIN_DEFAULTS = [
+    'login' => false, 'loginArt' => 'tower', 'loginLayout' => 'left',
+    'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
+];
 const DESIGN_DEFAULTS = [
     'custom' => '#29b3fa', 'surface' => 'classic', 'apps' => 'enhanced',
     'heading' => 'inherit', 'numbers' => 'inherit', 'code' => 'mono',
@@ -17,7 +21,7 @@ const DESIGN_DEFAULTS = [
     'brightness' => 100, 'saturation' => 100, 'opacity' => 100, 'strength' => 100,
     'vignette' => false, 'halo' => false, 'effects' => true, 'reduce' => false,
 ];
-const RANGES = ['brightness' => [50, 150], 'saturation' => [0, 200], 'opacity' => [0, 100], 'strength' => [0, 200]];
+const RANGES = ['brightness' => [50, 150], 'saturation' => [0, 200], 'opacity' => [0, 100], 'strength' => [0, 200], 'loginDim' => [0, 75]];
 const DEFAULTS = [
     'enabled' => true,
     'palette' => 'crimson',
@@ -32,6 +36,7 @@ const DEFAULTS = [
     'holidays' => false,
     ...ANIMATION_DEFAULTS,
     ...DESIGN_DEFAULTS,
+    ...LOGIN_DEFAULTS,
 ];
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
@@ -45,6 +50,10 @@ const FONTS = [
 ];
 const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
+    'loginArt' => ['tower' => 'Signal lake', 'relay' => 'Lunar relay', 'orbit' => 'Deep orbit',
+        'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318'],
+    'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
+    'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
     'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal'],
     'apps' => ['classic' => 'Classic', 'enhanced' => 'Enhanced', 'glass' => 'Glass'],
     'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
@@ -109,6 +118,9 @@ function readConfig(string $dir = DIRECTORY): array
     // Only a complete prior schema can inherit the new design controls.
     if (is_array($saved) && !array_intersect_key($saved, DESIGN_DEFAULTS) && ($saved['palette'] ?? '') !== 'custom') {
         $saved += DESIGN_DEFAULTS;
+    }
+    if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)) {
+        $saved += LOGIN_DEFAULTS;
     }
     $data = validate($saved);
     return [$data ?? NATIVE_DEFAULTS, $data === null];

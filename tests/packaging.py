@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Exercise the exact installer scripts against stand-in Unraid paths on Linux."""
+import base64
 import fcntl
 import json
 import os
@@ -88,7 +89,8 @@ class PackageTests(unittest.TestCase):
                         custom='#29b3fa', surface='classic', apps='enhanced',
                         heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
                         ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
-                        vignette=False, halo=False, effects=True, reduce=False)
+                        vignette=False, halo=False, effects=True, reduce=False, login=False,
+                        loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10)
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)
@@ -109,6 +111,147 @@ class PackageTests(unittest.TestCase):
         self.execute()
         self.assertFalse(self.settings.exists())
         self.assertTrue((self.config / 'DISABLE').is_file())
+
+    def login_host(self):
+        dynamix = self.plugins / "dynamix"
+        self.template = dynamix / "include/.login.php"
+        self.style = dynamix / "styles/default-cases.css"
+        self.job = self.config / "login.cron"
+        self.template.parent.mkdir(parents=True)
+        self.style.parent.mkdir(parents=True)
+        self.template.write_text(
+            '<link rel="stylesheet" href="/webGui/styles/default-cases.css">'
+            '<section id="login"><div class="content"><div class="form">'
+            '<form method="post" action="/login"></form></div></div></section>')
+        self.native = b"/* original */\r\n.case { color: gray }"
+        self.style.write_bytes(self.native)
+        self.style.chmod(0o640)
+        timestamp = self.style.stat().st_mtime_ns
+        self.assertNotIn('Login styling is unavailable', self.execute().stdout)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertEqual(self.style.stat().st_mtime_ns, timestamp)
+        self.assertFalse(self.job.exists())
+        settings = json.loads(self.settings.read_text())
+        settings.update(login=True, loginArt="dial", loginLayout="right")
+        self.settings.write_text(json.dumps(settings))
+
+    def refresh_login(self, success=True):
+        sync = subprocess.run(["php", self.live / "login-sync.php", self.config],
+                              capture_output=True, text=True, timeout=10)
+        self.assertEqual(sync.returncode == 0, success, sync.stderr)
+        self.assertEqual(list(self.style.parent.glob("default-cases.css.cc-*")), [])
+
+    def test_login_lifecycle(self):
+        self.login_host()
+        settings = self.settings.read_bytes()
+        template = self.template.read_bytes()
+        other = self.config / "other.cron"
+        other.write_bytes(b"# Unrelated schedule\n")
+        self.refresh_login()
+        themed = self.style.read_bytes()
+        self.assertTrue(themed.startswith(self.native))
+        self.assertEqual(themed.count(b"/* crimson-core:login:start */"), 1)
+        self.assertEqual(themed.count(b"/* crimson-core:login:end */"), 1)
+        self.assertIn(b'form[action="/login"]', themed)
+        image = re.search(rb'data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)', themed)
+        self.assertIsNotNone(image)
+        svg = ET.fromstring(base64.b64decode(image[1], validate=True))
+        self.assertEqual(svg.get("class"), "mirrored")
+        self.assertIn("Socket 318", svg.findtext("{http://www.w3.org/2000/svg}title"))
+        self.assertEqual(self.style.stat().st_mode & 0o777, 0o640)
+        self.assertIn("/usr/local/emhttp/plugins/crimson-core/login-sync.php", self.job.read_text())
+        version = self.style.stat().st_mtime
+        job_time = self.job.stat().st_mtime_ns
+        self.refresh_login()
+        self.assertEqual(self.style.stat().st_mtime, version)
+        self.assertEqual(self.job.stat().st_mtime_ns, job_time)
+
+        disable = self.config / "DISABLE"
+        disable.touch()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertGreater(self.style.stat().st_mtime, version)
+        self.assertTrue(self.job.exists())  # Must be able to notice recovery ending.
+        disable.unlink()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), themed)
+
+        self.assertNotIn('Login styling is unavailable', self.execute(package=self.main).stdout)
+        self.assertEqual(self.style.read_bytes(), themed)
+        shutil.rmtree(self.live)
+        self.style.write_bytes(self.native)  # Reboot recreates RAM files.
+        self.assertNotIn('Login styling is unavailable', self.execute(package=self.main).stdout)
+        self.assertEqual(self.style.read_bytes(), themed)
+        added = b"\n.other { border: none }\n"
+        self.style.write_bytes(themed + added)
+        self.execute("remove", package=self.main)
+        self.assertEqual(self.style.read_bytes(), self.native + added)
+        self.assertEqual(self.template.read_bytes(), template)
+        self.assertFalse(self.job.exists())
+        self.assertEqual(other.read_bytes(), b"# Unrelated schedule\n")
+        self.assertEqual(self.settings.read_bytes(), settings)
+
+    def test_login_incompatible_host_and_opt_out(self):
+        self.login_host()
+        self.refresh_login()
+        template = self.template.read_bytes()
+        self.template.write_text('<section id="other"></section>')
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.template.write_bytes(template)
+        self.refresh_login()
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        self.settings.write_text(json.dumps(dict(json.loads(self.settings.read_text()), login=False)))
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+
+    def test_login_refuses_damaged_or_redirected_styles(self):
+        self.login_host()
+        other = self.base / "unrelated.css"
+        self.style.rename(other)
+        self.style.symlink_to(other)
+        self.refresh_login(success=False)
+        self.assertTrue(self.style.is_symlink())
+        self.assertEqual(other.read_bytes(), self.native)
+        self.style.unlink()
+        damaged = self.native + b"\n/* crimson-core:login:start */\n.keep { color: red }"
+        self.style.write_bytes(damaged)
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), damaged)
+        self.execute("remove", success=False)
+        self.assertEqual(self.style.read_bytes(), damaged)
+        self.assertTrue(self.live.exists())
+
+    def test_login_sync_failure_restores_native_styles(self):
+        self.login_host()
+        # A different owner of login.cron must never lose its job.
+        self.job.write_bytes(b"# existing schedule\n")
+        self.refresh_login(success=False)
+        self.assertEqual(self.job.read_bytes(), b"# existing schedule\n")
+        self.assertEqual(self.style.read_bytes(), self.native)
+
+        self.job.unlink()
+        self.refresh_login()
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        (self.live / "assets/login-dial.svg").unlink()
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        # Reinstallation repairs missing artwork using the retained settings.
+        self.assertNotIn('Login styling is unavailable', self.execute().stdout)
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.is_file())
+
+        (self.live / "login-sync.php").unlink()
+        failure = self.execute("remove", success=False)
+        self.assertIn("Missing login cleanup helper", failure.stderr)
+        self.assertTrue(self.live.is_dir())
+        self.assertTrue(self.job.is_file())
+        self.execute()
+        self.job.write_bytes(b"# replacement schedule\n")
+        self.execute("remove")
+        self.assertEqual(self.job.read_bytes(), b"# replacement schedule\n")
+        self.assertEqual(self.style.read_bytes(), self.native)
 
     def test_first_install_write_failure_is_retryable(self):
         # Allow PHP to create directories and the lock, then fail its first write.

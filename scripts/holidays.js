@@ -131,6 +131,7 @@ function setupAppearance(start) {
       const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
       setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
       setDisabled(controls.art, !!id);
+      setDisabled(controls.loginArt, !!id);
       setDisabled(menu, !!id);
       if (note.hidden !== !id || changed) {
         note.hidden = !id;

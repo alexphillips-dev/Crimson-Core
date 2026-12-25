@@ -41,7 +41,7 @@
     // The calendar owns the effective art and palette, even during unsaved
     // edits. Keep the form values available for its midnight restoration.
     for (const [name, value] of Object.entries(cfg)) {
-      if (['palette','art','enabled','integration','holidays'].includes(name)) continue;
+      if (name.startsWith('login') || ['palette','art','enabled','integration','holidays'].includes(name)) continue;
       const key = 'crimsonCore' + name[0].toUpperCase() + name.slice(1);
       for (const target of targets) {
         if (flagNames.includes(name)) {

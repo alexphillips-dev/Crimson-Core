@@ -330,6 +330,26 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings output { color: var(--crimson-core-soft); font: 13px var(--crimson-core-mono); }
 #crimson-core-settings button[value="save"] { background-image: var(--crimson-core-action); }
 #crimson-core-settings, #crimson-core-sample { border-radius: var(--crimson-core-radius); }
+#crimson-core-login-preview {
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--crimson-core-border);
+  border-radius: 6px;
+  background: var(--crimson-core-bg);
+  margin: 8px 0;
+  position: relative;
+}
+#crimson-core-settings .crimson-core-login-help { padding: 0 24px 18px; }
+#crimson-core-login-expand { margin-top: 10px; }
+#crimson-core-settings #crimson-core-login-dialog {
+  background: var(--crimson-core-panel);
+  border: 1px solid var(--crimson-core-border);
+  width: min(96vw, 152vh);
+  padding: 10px;
+  color: var(--crimson-core-text);
+  text-align: right;
+}
+#crimson-core-login-dialog::backdrop { background: #03040aea; }
 #crimson-core-sample {
   background: var(--crimson-core-surface);
   backdrop-filter: var(--crimson-core-blur);

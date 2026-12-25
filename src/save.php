@@ -65,6 +65,12 @@ try {
 if (!$ok) {
     reply(500, 'Could not write settings. Check the boot device and free space.');
 }
+try {
+    require_once __DIR__ . '/lib/Login.php';
+    syncLogin(DIRECTORY, $state);
+} catch (\Throwable $e) {
+    reply(500, 'Preferences saved, but login styling could not be refreshed. Check the Unraid login layout and reinstall Crimson Core if needed.');
+}
 if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
     // The native recovery form still works if settings.js is missing.
     header('Location: /Settings/CrimsonCore', true, 303);

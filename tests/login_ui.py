@@ -1,0 +1,143 @@
+"""Exercise visual login integration on a disposable host. Never submit a login."""
+import base64
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+from playwright.sync_api import expect
+
+ROOT = Path(__file__).resolve().parents[1]
+SAMPLE = """<section id="login" class="shadow">
+<div class="logo angle"><div class="wordmark">UNRAID</div></div>
+<div class="content"><h1>unraid-server</h1><h2>Media server</h2>
+<div class="case"><span class="case-1u-disks"></span></div>
+<div class="form"><form action="/login" method="POST">
+<p><input name="username" type="text" placeholder="Username" required>
+<input name="password" type="password" placeholder="Password" required></p>
+<p><button class="button button--small" type="submit">Login</button></p>
+<p class="error" id="error">Please wait <span id="countdown">15 seconds</span></p>
+</form><unraid-sso-button><button>Login With Unraid.net</button></unraid-sso-button></div>
+<a href="#recovery">Password recovery</a></div></section>"""
+
+
+def check_login(browser, origin, tmp, submit, shots=False):
+    config = tmp / 'config/settings.json'
+    original = config.read_bytes()
+    initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False, reduce=False)
+    config.write_text(json.dumps(initial))
+    styles = tmp / 'plugins/dynamix/styles'
+    styles.mkdir(parents=True, exist_ok=True)
+    template = styles.parent / 'include/.login.php'
+    template.parent.mkdir(exist_ok=True)
+    cases = styles / 'default-cases.css'
+    base = '/* case styles */\n'
+    native = os.environ.get('CRIMSON_CORE_NATIVE_LOGIN')
+    native_css = '#login{width:500px}.form{width:65%}.case{float:right}body{margin:0}'
+    if native:
+        upstream = Path(native).read_text()
+        native_css = upstream.split('<style>', 1)[1].split('</style>', 1)[0]
+        native_css = re.sub(
+            r"<\?= \$isDarkTheme \? '(.*?)' : '.*?' \?>", r'\1', native_css)
+        assert '<?' not in native_css
+        base = (Path(native).parents[1] / 'styles/default-cases.css').read_text()
+        template.write_text(upstream)
+    else:
+        template.write_text('/webGui/styles/default-cases.css\n' + SAMPLE)
+    cases.write_text(base)
+    p = browser.new_page(viewport={'width': 1440, 'height': 810})
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    details = p.locator('#crimson-core-login-options')
+    screen = p.locator('#crimson-core-login-preview')
+    pick = p.locator('[name=loginArt]')
+
+    def render(markup=SAMPLE):
+        p.set_content('<!doctype html><style>' + native_css + '\n' + cases.read_text() +
+                      '</style><body>' + markup + '</body>')
+
+    def calendar(day):
+        subprocess.run(['php', '-r', r'require $argv[1]; \CrimsonCore\syncLogin($argv[2], [], false, new DateTimeImmutable($argv[3]));',
+                        tmp / 'plugins/crimson-core/lib/Login.php', config.parent, day], check=True)
+        return base64.b64decode(re.search('base64,([a-zA-Z0-9+/=]+)', cases.read_text())[1]).decode()
+
+    try:
+        p.goto(origin + '/Settings/CrimsonCore')
+        expect(p.locator('[name=login]')).not_to_be_checked()
+        details.locator('summary').click()
+        expect(screen).to_have_attribute('data-scene', 'tower')
+        p.locator('[name=login]').check()
+        assert pick.locator('option').count() == 6
+        for scene in ['reactor', 'relay', 'orbit', 'horizon', 'dial', 'tower']:
+            pick.select_option(scene)
+            expect(screen).to_have_attribute('data-scene', scene)
+        p.locator('#crimson-core-login-expand').click()
+        expect(p.locator('#crimson-core-login-dialog')).to_be_visible()
+        p.keyboard.press('Escape')
+        expect(p.locator('#crimson-core-login-dialog')).to_be_hidden()
+        submit(p, 'save')
+        assert cases.read_text().startswith(base) and 'crimson-core:login:start' in cases.read_text()
+        assert (config.parent / 'login.cron').is_file()
+        render()
+        assert p.locator('body').evaluate("b=>getComputedStyle(b,'::before').backgroundImage.includes('data:image/svg+xml')")
+        p.emulate_media(reduced_motion='reduce')
+        p.wait_for_timeout(180)
+        crop = dict(x=730, y=45, width=550, height=680)
+        still = p.screenshot(clip=crop)
+        p.wait_for_timeout(240)
+        assert p.screenshot(clip=crop) == still
+        p.emulate_media(reduced_motion='no-preference')
+        p.wait_for_timeout(180)
+        moving = p.screenshot(clip=crop)
+        p.wait_for_timeout(240)
+        assert p.screenshot(clip=crop) != moving
+        # Only an exact login structure is themed. Other forms and authenticated pages stay native.
+        render(SAMPLE.replace('action="/login"', 'action="/setup"'))
+        assert p.locator('body').evaluate("b=>getComputedStyle(b,'::before').content") == 'none'
+        render()
+        for width, height in [(1440,810),(768,1024),(375,667),(320,480)]:
+            p.set_viewport_size(dict(width=width, height=height))
+            assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
+            for selector in ['[name=username]', '[name=password]', '.button', '#countdown',
+                             'unraid-sso-button button', 'a[href="#recovery"]']:
+                target = p.locator(selector)
+                expect(target).to_be_visible()
+                target.scroll_into_view_if_needed()
+                assert target.evaluate("""e=>{let b=e.getBoundingClientRect();
+                    return e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}"""), (width, selector)
+        p.set_viewport_size(dict(width=1440, height=810))
+        config.write_text(json.dumps(initial | dict(login=True, loginArt='orbit', loginLayout='right',
+                                                    loginMotion=False, holidays=True, palette='violet')))
+        saved = config.read_bytes()
+        for day, name in [('2026-12-24','Christmas Eve'), ('2026-12-25','Christmas Day'), ('2026-12-26','Deep orbit')]:
+            svg = calendar(day)
+            assert name.lower() in svg.lower() and 'animation:none!important' in svg
+            render()
+            assert p.locator('#login').bounding_box()['x'] > 720
+            assert config.read_bytes() == saved
+        p.goto(origin + '/Settings/CrimsonCore')
+        submit(p, 'restore')
+        assert cases.read_text() == base and not (config.parent / 'login.cron').exists()
+        p.clock.set_fixed_time('2026-12-25T12:00:00Z')
+        p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
+        details.locator('summary').click()
+        expect(screen).to_have_attribute('data-scene', 'tower')
+        expect(screen.locator('input,form')).to_have_count(0)
+        if shots:
+            p.emulate_media(reduced_motion='reduce')
+            p.locator('#crimson-core-login-expand').click()
+            screen.screenshot(path=ROOT / 'screenshots/login.png')
+            p.keyboard.press('Escape')
+        pick.select_option('dial')
+        p.locator('[name=holidays]').check()
+        expect(screen).to_have_attribute('data-scene', 'holiday-christmas')
+        expect(pick).to_be_disabled()
+        p.locator('[name=holidays]').uncheck()
+        expect(screen).to_have_attribute('data-scene', 'dial')
+        expect(pick).to_be_enabled()
+        assert not errors, errors
+    finally:
+        p.close()
+        config.write_bytes(original)
+    print('PASS  Login preview, six designs, native controls, layout isolation, holiday override and recovery')

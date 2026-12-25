@@ -1,0 +1,222 @@
+/* The compiler scopes .cc-screen to the native sign-in page. */
+@keyframes cc-login-drift {
+  from { transform: translate3d(0, 9px, 0); opacity: .25; }
+  to { transform: translate3d(14px, -12px, 0); opacity: .85; }
+}
+@media (forced-colors: none) {
+.cc-screen {
+  /*login-vars*/
+  --cc-line: color-mix(in srgb, var(--cc-accent) 30%, #292736);
+  --cc-base: color-mix(in srgb, var(--cc-accent) 5%, #070810);
+  --cc-bright: color-mix(in srgb, var(--cc-accent) 61%, white);
+  box-sizing: border-box;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: var(--cc-align);
+  margin: 0;
+  padding: clamp(24px, 5vh, 72px) clamp(20px, 9vw, 220px);
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--cc-base);
+  color: #faf9ff;
+  text-align: start;
+  font: 15px/1.5 var(--cc-font);
+  color-scheme: dark;
+}
+.cc-screen::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  transform: scaleX(var(--cc-flip));
+  background:
+    linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
+    linear-gradient(90deg, #040510bb, #04051040 37%, transparent 65%),
+    radial-gradient(ellipse at 65% 48%, transparent 32%, #02030c88 110%),
+    var(--cc-image) 68% center / cover no-repeat;
+}
+/* A separate sky layer also moves in engines that freeze CSS inside SVG images. */
+@media (prefers-reduced-motion: no-preference) {
+  .cc-screen::after {
+    content: var(--cc-sparks, none);
+    pointer-events: none;
+    position: fixed;
+    z-index: -1;
+    top: 1%;
+    left: 2%;
+    width: 96%;
+    height: 54%;
+    background:
+      radial-gradient(circle at 32% 21%, #fff9 0 1px, transparent 1.5px) 0 0 / 223px 149px,
+      radial-gradient(circle at 83% 76%, var(--cc-bright) 0 1px, transparent 1.5px) 0 0 / 167px 237px,
+      radial-gradient(circle at 74% 13%, #fff9, transparent 2px) 0 0 / 117px 117px;
+    mask-image: linear-gradient(transparent, black 15%, black 68%, transparent);
+    animation: cc-login-drift 9s ease-in-out infinite alternate;
+  }
+}
+.cc-screen #login {
+  margin: 0;
+  width: min(426px, 100%);
+  min-width: 0;
+  box-sizing: border-box;
+  flex: none;
+  isolation: isolate;
+  position: relative;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius);
+  background: linear-gradient(145deg, color-mix(in srgb, var(--cc-accent) 9%, transparent), transparent 45%),
+              color-mix(in srgb, var(--cc-base) var(--cc-opacity), transparent);
+  box-shadow: inset 0 1px #ffffff14, 0 25px 75px #0009, 0 0 44px color-mix(in srgb, var(--cc-accent) 8%, transparent);
+  overflow-wrap: anywhere;
+}
+.cc-screen #login .logo {
+  height: auto;
+  border-radius: 0;
+  overflow: visible;
+  margin: 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--cc-line);
+}
+.cc-screen #login .logo::after {
+  content: "";
+  position: static;
+  flex: none;
+  width: 33px;
+  height: 13px;
+  transform: skewX(-25deg);
+  background: repeating-linear-gradient(90deg,var(--cc-accent) 0 4px,transparent 4px 8px);
+}
+.cc-screen #login .wordmark {
+  padding: 30px 0;
+  letter-spacing: .2em;
+  line-height: 1;
+  font-weight: 700;
+  font-size: 20px;
+}
+.cc-screen #login .wordmark svg { display: block; width: 112px; height: auto; }
+.cc-screen #login .content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto;
+  column-gap: 16px;
+  padding: 28px 34px 32px;
+  align-items: center;
+}
+.cc-screen #login h1 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.cc-screen #login h2 {
+  grid-column: 1;
+  margin: 5px 0 0;
+  font: 400 14px/1.4 var(--cc-font);
+  color: #c3c4d0;
+}
+.cc-screen #login .case {
+  float: none;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: auto;
+  color: var(--cc-bright);
+  font-size: 50px;
+  line-height: 1;
+  text-align: right;
+}
+.cc-screen #login .case img { max-width: 58px; max-height: 58px; }
+.cc-screen #login .form {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 25px 0 0;
+}
+.cc-screen #login .form p { margin: 0; }
+.cc-screen #login :is(input[type=text],input[type=password],.cc-field) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border: 1px solid #ffffff38;
+  border-radius: min(9px, var(--cc-radius));
+  font: 16px/1.4 var(--cc-font);
+  color: white;
+  background: #060713b8;
+  caret-color: var(--cc-bright);
+}
+.cc-screen #login input::placeholder, .cc-screen #login .cc-field { color: #b6b6c7; opacity: 1; }
+.cc-screen #login input:focus {
+  outline: 2px solid var(--cc-bright);
+  outline-offset: 2px;
+  border-color: transparent;
+}
+.cc-screen #login .button {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 0;
+  border-radius: min(9px, var(--cc-radius));
+  margin-top: 21px;
+  text-transform: uppercase;
+  text-align: center;
+  font: 750 14px/1.5 var(--cc-font);
+  letter-spacing: .13em;
+  color: #090914;
+  background: linear-gradient(110deg, var(--cc-bright), color-mix(in srgb,var(--cc-accent) 86%, white));
+  box-shadow: 0 5px 26px color-mix(in srgb,var(--cc-accent) 16%, transparent);
+}
+.cc-screen #login .button:hover { filter: brightness(1.12); }
+.cc-screen #login :is(a,.button):focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.cc-screen #login .form .error {
+  color: #ffb6b3;
+  margin: 18px 0 0;
+  border-left: 3px solid #ff8888;
+  background: #310c18;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.cc-screen #login .content > a, .cc-screen #login .cc-link {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-top: 21px;
+  color: var(--cc-bright);
+  font: 650 12px/1.6 var(--cc-font);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  text-align: center;
+}
+.cc-screen #login a:hover { text-decoration: underline; }
+@media (max-width: 780px) {
+  .cc-screen { padding: 24px 16px; justify-content: center; }
+  .cc-screen #login .logo { margin: 0 22px; }
+  .cc-screen #login .wordmark { padding: 22px 0; }
+  .cc-screen #login .content { padding: 21px 22px 24px; }
+  .cc-screen #login h1 { font-size: 22px; }
+  .cc-screen #login .case { font-size: 36px; }
+  .cc-screen #login .case img { max-width: 40px; max-height: 40px; }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .cc-screen {
+    padding-top: clamp(90px, 23svh, 260px);
+    align-items: center;
+  }
+  .cc-screen::before {
+    position: absolute;
+    background:
+      linear-gradient(to bottom, transparent 0%, var(--cc-base) 100%) 0 0 / 100% 46svh no-repeat,
+      linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
+      var(--cc-image) 92% 0 / auto 39svh no-repeat;
+  }
+}
+}

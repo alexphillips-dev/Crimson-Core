@@ -49,4 +49,5 @@ if [[ -d "$live" ]]; then
     mv -T -- "$live" "$stage/old"
 fi
 mv -T -- "$stage/new" "$live"
+php "$live/login-sync.php" "$config" || echo "Login styling is unavailable. Review your login screen settings."
 echo "Crimson Core installed. Open Settings > User Utilities > Crimson Core (Theme)."

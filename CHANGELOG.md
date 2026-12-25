@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.27
+
+- Preview and enable six animated login scenes with three panel finishes, placement and dimming controls.
+- Let Holidays temporarily replace the login artwork and palette, then restore your usual design.
+- Preserve native Unraid sign-in and password recovery, with static artwork for reduced motion.
+
 ## 2026.12.24.26
 
 - Save custom colors with Enter, protect newer preferences from older tabs and pause editing while saving.

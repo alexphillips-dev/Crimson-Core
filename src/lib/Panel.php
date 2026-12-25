@@ -135,7 +135,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             </div>
           </fieldset>
           <small>Pick a swatch or enter a six-digit hex color. Very dark accents lighten automatically for readability.</small>
-          <?php toggle($config, 'holidays', 'Holidays', 'Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.'); ?>
+          <?php toggle($config, 'holidays', 'Holidays', 'Use seasonal colors and artwork for the WebGUI and themed login on U.S. holidays.'); ?>
           <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
         <div>
@@ -154,6 +154,32 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           ?>
         </div>
       </div>
+      <details id="crimson-core-login-options">
+        <summary>Login screen</summary>
+        <div class="crimson-core-columns">
+          <div>
+            <?php toggle($config, 'login', 'Theme the login screen', 'Applies to everyone before sign-in. Unraid keeps its native login form, SSO and password recovery.'); ?>
+            <div id="crimson-core-login-slot">
+              <div id="crimson-core-login-preview" role="img" aria-label="Login design preview with sample data"></div>
+            </div>
+            <small id="crimson-core-login-caption" role="status"></small>
+            <button type="button" id="crimson-core-login-expand">Expand preview</button>
+            <dialog id="crimson-core-login-dialog" aria-label="Login screen preview">
+              <button type="button">Close preview</button>
+            </dialog>
+          </div>
+          <div>
+            <?php
+            dropdown($config, 'loginArt', 'Login artwork');
+            dropdown($config, 'loginLayout', 'Panel position');
+            dropdown($config, 'loginStyle', 'Panel style');
+            slider($config, 'loginDim', 'Background dimming');
+            toggle($config, 'loginMotion', 'Animate background', 'Independent of banner motion. Respects Reduce motion and your device preferences.');
+            ?>
+          </div>
+        </div>
+        <small class="crimson-core-login-help">Preview before enabling. Saving adds a removable style to Unraid’s in-memory case stylesheet. Reload the login page to see changes. Holidays temporarily replace your chosen scene and palette.</small>
+      </details>
       <details>
         <summary>Advanced typography</summary>
         <div class="crimson-core-columns">
@@ -230,5 +256,6 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     }
     ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
+    <script defer src="<?= asset('login-preview.js') ?>"></script>
     <?php
 }

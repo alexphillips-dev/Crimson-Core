@@ -19,6 +19,12 @@ RAW = "https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core"
 CHANNELS = {"dev": "Crimson Core - Dev", "main": "Crimson Core"}
 CA = "ca/crimson-core.xml"
 REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
+            "lib/Login.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
+            *(f"assets/login-{art}.svg" for art in ("tower","relay","orbit","reactor","horizon","dial")),
+            *(f"assets/login-holidays/{day}.svg" for day in (
+                "newyear", "king", "valentine", "presidents", "patrick", "easter", "mothers", "memorial",
+                "fathers", "juneteenth", "joint", "fourth", "labor", "october", "halloween", "veterans",
+                "thanksgiving", "eve", "christmas", "countdown")),
             "lib/Conflicts.php", "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "apps.css", "assets/grain.svg", "assets/navigation.svg", "assets/badges.svg", "integration.js", "integration.css", "settings.css", "settings.js", "appearance.js", "scenes.js",
             "assets/dial.svg", "assets/signal-tower.svg", "assets/wordmark.svg", "assets/icon.svg",

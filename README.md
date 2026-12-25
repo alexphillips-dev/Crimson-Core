@@ -70,16 +70,24 @@ Pressing Enter in the custom hex field saves your changes. Controls lock briefly
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 
+## Login screen
+
+Open **Settings → User Utilities → Crimson Core (Theme) → Login screen**. Select a scene and use **Expand preview** to see it at a larger size. To publish the design to everyone signing in, turn on **Theme the login screen** and save. This option starts off on new and existing installations.
+
+![Signal lake login design with the smoked glass panel](screenshots/login.png)
+
+Choose Signal lake, Lunar relay, Deep orbit, Core reactor, Neon horizon or Socket 318. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal. Adjust background dimming and motion independently of the header. Your palette and reduced motion preference carry over. The preview uses a static sample of the form. Unraid supplies the actual controls.
+
 ## Holidays
 
 Open **Settings → User Utilities → Crimson Core (Theme)**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
 
-On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open pages switch at midnight without a reload. The [calendar](docs/ARTWORK.md#holiday-calendar) covers 19 U.S. holidays.
+On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open WebGUI pages switch at midnight. The themed login screen follows the same [calendar](docs/ARTWORK.md#holiday-calendar) with 19 holidays and one shared-date design. Allow up to a minute for the scheduled check and refresh an already open login screen to see the change.
 
 ## Boundaries
 
-- The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There are no core patches, background jobs or telemetry.
-- Login, password setup, standalone apps and isolated windows retain their own appearance. Unraid owns chart data, canvas labels, toast behavior and live update logic.
+- The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There is no telemetry.
+- Optional [login styling](docs/INSTALL.md#login-styling) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](docs/RELEASE.md).
 - Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 

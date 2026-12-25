@@ -35,7 +35,7 @@ def main():
         run("php", "-l", input=body, text=True)
     for js in [*src.glob('*.js'), *ROOT.glob('scripts/*.js'), ROOT / 'preview/demo.js']:
         run("node", "--check", js)
-    for asset in (src / "assets").glob("*.svg"):
+    for asset in (src / "assets").rglob("*.svg"):
         svg = ElementTree.parse(asset)
         assert svg.findtext('{http://www.w3.org/2000/svg}title', '').startswith('Crimson Core'), asset
         for el in svg.iter():
@@ -52,7 +52,8 @@ def main():
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
     run('php', '-d', 'error_reporting=-1', 'tests/conflicts.php')
-    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs')
+    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs', 'tests/login_calendar.test.cjs')
+    run('node', 'scripts/login-holidays.cjs', '--check')
     run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/browser.py')
