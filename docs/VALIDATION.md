@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.05 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.06 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 

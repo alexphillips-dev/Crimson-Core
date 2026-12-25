@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.06
+
+- Highlight the panoramic headers, color palettes and fonts in the Plugins list.
+
 ## 2026.12.24.05
 
 - Extend all six illustrations across the full header and dim the artwork behind Unraid controls.

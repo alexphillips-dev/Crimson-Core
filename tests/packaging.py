@@ -92,7 +92,8 @@ class PackageTests(unittest.TestCase):
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>A customizable dark theme for Unraid.</div>\n")
+                self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with six panoramic headers, "
+                                          b"three color palettes and seven fonts.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
