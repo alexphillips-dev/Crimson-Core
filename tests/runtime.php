@@ -6,7 +6,7 @@ declare(strict_types=1);
 namespace CrimsonCore\Tests;
 
 use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
-use function CrimsonCore\{bypass, head, panel, readConfig, storeConfig, validate};
+use function CrimsonCore\{bypass, head, panel, readConfig, scanThemePlugins, storeConfig, validate};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
 require_once __DIR__ . '/../src/lib/Panel.php';
@@ -180,6 +180,45 @@ function testHead(string $dir, array $active): void
     expect(storeConfig($active, $dir), 'Restore preferences after integration test');
 }
 
+function testThemeRegistry(string $dir): void
+{
+    $registry = "$dir/registry";
+    $plugins = "$dir/plugins";
+    expect(scanThemePlugins($registry, $plugins) === [], 'No plugins registered');
+    mkdir($registry);
+    mkdir($plugins);
+    $manifest = "$dir/installed.plg";
+    touch($manifest);
+    // Match the Plugin Manager registry, including a versioned installer and
+    // two channels of one plugin. A regular file or dangling link is stale.
+    foreach (['Aurora-Theme', 'aurora.theme-dev', 'theme.engine', 'Glass-Theme',
+              'theme.effects-2.8.12', 'Neoraid', 'aether-glass', 'bongit-theme',
+              'dark.theme', 'cyberpunk-theme', 'modern.theme.engine', 'themeui',
+              'crimson-core', 'theme.music', 'custom.css', 'unraid-login-style',
+              'themeswitch', 'dynamix.day.night', 'modern.appstore', 'theme.engine.helper',
+              'future', 'widget', 'link', 'unsafe<name>'] as $name) {
+        symlink($manifest, "$registry/$name.plg");
+    }
+    symlink("$dir/absent", "$registry/unraid-themer.plg");
+    touch("$registry/phosphor.theme.plg");
+    foreach (['future' => "#### Future\n\nA dark, neon WebGUI theme for Unraid.",
+              'widget' => 'Works with any Unraid theme. Adds a themed widget.',
+              'crimson-core' => 'A dark theme for Unraid.',
+              'unsafe<name>' => 'A theme for Unraid.',
+              'stale' => 'A modern theme for Unraid.'] as $name => $text) {
+        mkdir("$plugins/$name");
+        file_put_contents("$plugins/$name/README.md", $text);
+    }
+    mkdir("$plugins/link");
+    symlink("$plugins/future/README.md", "$plugins/link/README.md");
+    expect(scanThemePlugins($registry, $plugins) === [
+        'Aether Glass', 'Aurora Theme', 'Cyberpunk Theme', 'Dark Theme', 'future', 'Ginkgo',
+        'Glass Theme', 'Modern UI & Theme Engine', 'Neoraid', 'Theme Effects', 'Theme Engine', 'ThemeUI',
+    ], 'Only installed WebGUI themes should pause activation');
+    unlink("$registry/future.plg");
+    expect(!in_array('future', scanThemePlugins($registry, $plugins), true), 'Leftover theme data ignored');
+}
+
 function testRecoveryAndPanel(string $dir, array $active): void
 {
     $html = render($dir, true);
@@ -226,7 +265,8 @@ try {
     testBadConfig($dir, $active);
     testHead($dir, $active);
     testRecoveryAndPanel($dir, $active);
-    echo "Runtime checks passed: schema, persistence, recovery, head output and settings.\n";
+    testThemeRegistry($dir);
+    echo "Runtime checks passed: schema, persistence, recovery, head output, theme conflicts and settings.\n";
 } finally {
     if (is_dir($dir)) {
         $files = new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.23
+
+- Pause Crimson Core when another installed WebGUI theme can conflict. List the themes in Settings and lock activation until they are removed.
+- Keep appearance edits and the saved on/off choice while paused. Restore native theme still opts out.
+
 ## 2026.12.24.22
 
 - Rename No artwork to Use Custom banner. Show the banner from Unraid Display Settings in the header and preview while preserving existing selections.

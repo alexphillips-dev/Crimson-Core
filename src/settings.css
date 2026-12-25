@@ -224,6 +224,21 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings #crimson-core-feedback { flex: 1 1 135px; color: var(--crimson-core-muted); font: 12px var(--crimson-core-mono); text-align: right; }
 #crimson-core-settings #crimson-core-feedback[data-error], #crimson-core-settings .crimson-core-warning { color: var(--crimson-core-warning); }
 #crimson-core-settings .crimson-core-warning { padding: 12px 24px; background: color-mix(in srgb, var(--crimson-core-bg) 90%, var(--crimson-core-warning)); }
+#crimson-core-conflict[hidden] { display: none; }
+#crimson-core-conflict:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  padding: 16px clamp(12px, 3cqw, 24px);
+  border-left: 4px solid var(--crimson-core-warning);
+  background: color-mix(in srgb, var(--crimson-core-warning) 8%, var(--crimson-core-panel));
+  border-bottom: 1px solid var(--crimson-core-border);
+}
+#crimson-core-conflict strong { color: var(--crimson-core-warning); }
+#crimson-core-conflict a { color: var(--crimson-core-soft); text-decoration: underline; }
+#crimson-core-settings input[name="enabled"]:disabled {
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
 #crimson-core-settings .crimson-core-help { padding: 14px 24px; }
 #crimson-core-settings .crimson-core-help a { color: var(--crimson-core-soft); text-decoration: underline; }
 @media (max-width: 910px) {

@@ -14,6 +14,7 @@ function toggle(array $config, string $name, string $title, string $help, bool $
     <label class="crimson-core-option">
       <span><strong><?= esc($title) ?></strong><small><?= esc($help) ?></small></span>
       <input type="checkbox" name="<?= esc($name) ?>" role="switch"
+        <?= $name === 'enabled' && themeConflicts() ? 'aria-describedby="crimson-core-conflict"' : '' ?>
         <?= $config[$name] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
     </label>
     <?php
@@ -50,8 +51,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
 {
     [$config, $invalid] = readConfig($dir);
     $reason = bypass($state, $query, $dir);
-    $blocked = bypass($state, [], $dir) !== '';
-    $active = $config['enabled'] && !$reason;
+    $conflicts = themeConflicts();
+    $blocked = $conflicts || bypass($state, [], $dir) !== '';
+    $active = $config['enabled'] && !$reason && !$blocked;
     if ($blocked) {
         $config['enabled'] = false;
     }
@@ -64,7 +66,13 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           data-crimson-core="<?= esc($config['palette']) ?>">
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
-        <span id="crimson-core-state"><?= $reason ? 'Bypassed' : ($active ? 'Active' : 'Native theme') ?></span>
+        <span id="crimson-core-state"><?= $conflicts ? 'Paused' : ($reason ? 'Bypassed' : ($active ? 'Active' : 'Native theme')) ?></span>
+      </div>
+      <div id="crimson-core-conflict" role="alert" <?= $conflicts ? '' : 'hidden' ?>>
+        <strong>Crimson Core is paused</strong>
+        <div>To prevent conflicting WebGUI styles, Crimson Core stays off while these themes are installed.</div>
+        <b><?= esc(implode(', ', $conflicts)) ?></b>
+        <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
       </div>
       <?php if ($reason): ?><div class="crimson-core-warning" role="status"><?= esc($reason) ?></div><?php endif; ?>
       <?php if ($invalid): ?>

@@ -15,6 +15,14 @@ Crimson Core works without companion plugins. With the theme enabled, turn on pl
 
 Links point to the upstream revisions used for development. Plugin-specific selectors and private CSS properties can change between releases. Disable the integration and reload to isolate a conflict. Use **Restore native theme** to remove all Crimson Core colors.
 
+## Conflicting WebGUI themes
+
+[Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registers successful installs under `/var/log/plugins/`. Crimson Core checks live registration links once per PHP request. It ignores leftover settings, broken registrations, staged installers and unregistered files. It does not poll, run another plugin’s code or download a catalog.
+
+The [identifier list](../src/lib/Conflicts.php) covers whole-WebGUI themes and styling engines, including [Aurora](https://github.com/Tunefish92/Aurora-Theme), [Glass Theme](https://github.com/kendoes-projects/Unraid-Glass-Theme), [Theme Engine](https://github.com/Skitals/unraid-theme-engine), [Unraid Themer](https://github.com/benjaminmue/unraid-themer), [ThemeUI](https://github.com/onyxhq-dev/ThemeUI) and [Neoraid](https://github.com/veaceslavmafteiaevoluta/neoraid). A registered theme can override the same global styles even when its own controls are off, so installation is the trigger.
+
+For unfamiliar identifiers, the checker looks for an explicit WebGUI theme description in the first 512 bytes of the runtime plugin folder’s `README.md`. A renamed or undocumented theme can escape detection. A plugin advertising itself as a global theme can trigger the warning even when its current settings make no visible change. Native base theme switchers, custom CSS editors, login-only plugins and individual application skins do not trigger a lock by name. If detection misses a theme or flags an unrelated plugin, report the installer filename and public plugin link.
+
 ## Apps
 
 Plugin Manager and Community Applications share Unraid's task dialog. Crimson Core centers **Dismiss** below the log when a task finishes or fails. The native dialog styling also applies when plugin integration is off. Tasks that Community Applications closes automatically still close on their own.

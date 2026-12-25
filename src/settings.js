@@ -21,7 +21,7 @@
   }
   const hex = form.querySelector('#crimson-core-hex');
   const picker = form.elements.custom;
-  const initial = JSON.stringify(read());
+  let initial = JSON.stringify(read());
 
   const ranges = [...form.querySelectorAll('input[type=range]')];
   let pending = 0, previous;
@@ -96,7 +96,11 @@
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.
     const fields = new URLSearchParams({action, csrf_token: token, crimson_core_csrf: token});
-    if (action === 'save') fields.set('settings', JSON.stringify(read()));
+    const banner = document.getElementById('crimson-core-conflict');
+    if (action === 'save') {
+      fields.set('settings', JSON.stringify(read()));
+      if (!banner.hidden) fields.set('paused', '1');
+    }
     busy = true;
     update();
     form.setAttribute('aria-busy', 'true');
@@ -108,6 +112,20 @@
         mode: 'same-origin', redirect: 'error', signal: controller.signal
       });
       const data = await response.json();
+      // Another tab may have installed a theme since this form loaded.
+      // Keep unsaved edits available and retire the active theme immediately.
+      if (response.status === 409 && data.conflicts?.length) {
+        const toggle = form.elements.enabled;
+        toggle.checked = toggle.defaultChecked = false;
+        initial = JSON.stringify({...JSON.parse(initial), enabled: false});
+        toggle.disabled = true;
+        toggle.setAttribute('aria-describedby', banner.id);
+        document.documentElement.removeAttribute('data-crimson-core');
+        document.getElementById('crimson-core-state').textContent = 'Paused';
+        banner.querySelector('b').textContent = data.conflicts.join(', ');
+        banner.hidden = false;
+        banner.scrollIntoView({block: 'center'});
+      }
       if (!response.ok || data.ok !== true) {
         throw new Error(data.message || 'Could not save. Check the server and try again.');
       }

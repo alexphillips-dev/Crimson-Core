@@ -7,10 +7,10 @@ require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-function reply(int $code, string $message): never
+function reply(int $code, string $message, array $conflicts = []): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $code === 200, 'message' => $message]);
+    echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts]);
     exit;
 }
 
@@ -32,6 +32,7 @@ if (!is_string($token) || $token === '' || !is_string($posted) || !hash_equals($
     reply(403, 'Your session changed. Refresh this page and try again.');
 }
 $action = $_POST['action'] ?? null;
+$keepEnabled = false;
 if ($action === 'restore') {
     [$config] = readConfig();
     $config['enabled'] = false;
@@ -41,17 +42,23 @@ if ($action === 'restore') {
     if ($config === null) {
         reply(422, 'Invalid preferences. Reload before saving.');
     }
-    if ($config['enabled'] && bypass($state, []) !== '') {
-        reply(409, 'Safe Mode or the DISABLE file prevents activation.');
+    $conflicts = themeConflicts();
+    if ($config['enabled'] && $conflicts) {
+        reply(409, 'Uninstall conflicting themes before enabling Crimson Core.', $conflicts);
     }
+    if ($config['enabled'] && ($reason = bypass($state, [])) !== '') {
+        reply(409, $reason);
+    }
+    // A disabled switch does not express a new activation preference.
+    $keepEnabled = !$config['enabled'] && ($_POST['paused'] ?? '') === '1';
 } else {
     reply(400, 'Unknown action.');
 }
 try {
-    if (!storeConfig($config)) {
+    if (!storeConfig($config, keepEnabled: $keepEnabled)) {
         reply(500, 'Could not write settings. Check the boot device and free space.');
     }
 } catch (\Throwable $e) {
     reply(500, 'Could not write settings. Check the boot device and free space.');
 }
-reply(200, $config['enabled'] ? 'Crimson Core enabled.' : 'Native theme restored.');
+reply(200, 'Preferences saved.');

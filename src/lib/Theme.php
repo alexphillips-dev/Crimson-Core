@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
+require_once __DIR__ . '/Conflicts.php';
+
 const DIRECTORY = '/boot/config/plugins/crimson-core';
 const URL = '/plugins/crimson-core/';
 const ANIMATION_DEFAULTS = [
@@ -112,7 +114,7 @@ function readConfig(string $dir = DIRECTORY): array
     return [$data ?? NATIVE_DEFAULTS, $data === null];
 }
 
-function storeConfig(array $config, string $dir = DIRECTORY): bool
+function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false): bool
 {
     $config = validate($config);
     if ($config === null || is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
@@ -132,7 +134,12 @@ function storeConfig(array $config, string $dir = DIRECTORY): bool
         if (!flock($handle, LOCK_EX)) {
             return false;
         }
-        if (readConfig($dir) === [$config, false]) {
+        [$previous, $invalid] = readConfig($dir);
+        if ($keepEnabled) {
+            // A paused appearance edit cannot undo a concurrent Restore.
+            $config['enabled'] = $previous['enabled'];
+        }
+        if (!$invalid && $previous === $config) {
             return true; // Avoid an unnecessary flash write.
         }
         $data = json_encode($config, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
@@ -207,7 +214,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         return;
     }
     [$config] = readConfig($dir);
-    if (!$config['enabled'] || !is_readable(dirname(__DIR__) . '/appearance.js')) {
+    if (!$config['enabled'] || themeConflicts() || !is_readable(dirname(__DIR__) . '/appearance.js')) {
         return;
     }
     $css = ['tokens.css', 'theme.css', 'views.css'];

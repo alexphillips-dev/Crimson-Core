@@ -1989,6 +1989,21 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings #crimson-core-feedback { flex: 1 1 135px; color: var(--crimson-core-muted); font: 12px var(--crimson-core-mono); text-align: right; }
 #crimson-core-settings #crimson-core-feedback[data-error], #crimson-core-settings .crimson-core-warning { color: var(--crimson-core-warning); }
 #crimson-core-settings .crimson-core-warning { padding: 12px 24px; background: color-mix(in srgb, var(--crimson-core-bg) 90%, var(--crimson-core-warning)); }
+#crimson-core-conflict[hidden] { display: none; }
+#crimson-core-conflict:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  padding: 16px clamp(12px, 3cqw, 24px);
+  border-left: 4px solid var(--crimson-core-warning);
+  background: color-mix(in srgb, var(--crimson-core-warning) 8%, var(--crimson-core-panel));
+  border-bottom: 1px solid var(--crimson-core-border);
+}
+#crimson-core-conflict strong { color: var(--crimson-core-warning); }
+#crimson-core-conflict a { color: var(--crimson-core-soft); text-decoration: underline; }
+#crimson-core-settings input[name="enabled"]:disabled {
+  filter: grayscale(1);
+  cursor: not-allowed;
+}
 #crimson-core-settings .crimson-core-help { padding: 14px 24px; }
 #crimson-core-settings .crimson-core-help a { color: var(--crimson-core-soft); text-decoration: underline; }
 @media (max-width: 910px) {
@@ -2139,12 +2154,18 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
         <span id="crimson-core-state">Active</span>
       </div>
+      <div id="crimson-core-conflict" role="alert" hidden>
+        <strong>Crimson Core is paused</strong>
+        <div>To prevent conflicting WebGUI styles, Crimson Core stays off while these themes are installed.</div>
+        <b></b>
+        <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
+      </div>
                   <div class="crimson-core-columns">
         <div>
               <label class="crimson-core-option">
       <span><strong>Enable Crimson Core</strong><small>Apply to the WebGUI for everyone using this server.</small></span>
       <input type="checkbox" name="enabled" role="switch"
-        checked >
+                checked >
     </label>
               <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
             <div class="crimson-core-brand" aria-hidden="true"></div>
@@ -2196,7 +2217,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
               <label class="crimson-core-option">
       <span><strong>Holidays</strong><small>Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.</small></span>
       <input type="checkbox" name="holidays" role="switch"
-         >
+                 >
     </label>
               <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
@@ -2242,7 +2263,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         <label class="crimson-core-option">
       <span><strong>Show Crimson Core title</strong><small>Display the name alongside the artwork on wide screens.</small></span>
       <input type="checkbox" name="wordmark" role="switch"
-         >
+                 >
     </label>
         <label class="crimson-core-option"><strong>Typography</strong>
       <select name="font">
@@ -2258,27 +2279,27 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         <label class="crimson-core-option">
       <span><strong>Compact spacing</strong><small>Reduce spacing in widgets, titles and disk rows.</small></span>
       <input type="checkbox" name="compact" role="switch"
-         >
+                 >
     </label>
         <label class="crimson-core-option">
       <span><strong>Accent glow</strong><small>Highlight the active tab and focused settings cards.</small></span>
       <input type="checkbox" name="glow" role="switch"
-        checked >
+                checked >
     </label>
         <label class="crimson-core-option">
       <span><strong>CRT scanlines</strong><small>Add fine horizontal lines to the header only.</small></span>
       <input type="checkbox" name="scan" role="switch"
-        checked >
+                checked >
     </label>
         <label class="crimson-core-option">
       <span><strong>Signal flicker</strong><small>Briefly pulse the header brightness independently of artwork motion.</small></span>
       <input type="checkbox" name="motion" role="switch"
-        checked >
+                checked >
     </label>
         <label class="crimson-core-option">
       <span><strong>Plugin integration</strong><small>Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.</small></span>
       <input type="checkbox" name="integration" role="switch"
-        checked >
+                checked >
     </label>
             </div>
       </div>
@@ -2380,22 +2401,22 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                 <label class="crimson-core-option">
       <span><strong>Header vignette</strong><small>Shade the edges of the artwork.</small></span>
       <input type="checkbox" name="vignette" role="switch"
-         >
+                 >
     </label>
         <label class="crimson-core-option">
       <span><strong>Header glow</strong><small>Extend soft light beneath the header.</small></span>
       <input type="checkbox" name="halo" role="switch"
-         >
+                 >
     </label>
         <label class="crimson-core-option">
       <span><strong>Interactive effects</strong><small>Smooth button and card transitions. Unraid controls meter movement.</small></span>
       <input type="checkbox" name="effects" role="switch"
-        checked >
+                checked >
     </label>
         <label class="crimson-core-option">
       <span><strong>Reduce motion</strong><small>Pause artwork, flicker, ambient particles and transitions.</small></span>
       <input type="checkbox" name="reduce" role="switch"
-         >
+                 >
     </label>
               </div>
         </div>
@@ -2407,12 +2428,12 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                 <label class="crimson-core-option">
       <span><strong>Animated artwork</strong><small>Bring the landscape and foreground to life.</small></span>
       <input type="checkbox" name="animated" role="switch"
-        checked >
+                checked >
     </label>
         <label class="crimson-core-option">
       <span><strong>Atmospheric particles</strong><small>Add drifting dust, sparks or shooting stars.</small></span>
       <input type="checkbox" name="particles" role="switch"
-        checked >
+                checked >
     </label>
               </div>
           <div>
@@ -2689,7 +2710,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   }
   const hex = form.querySelector('#crimson-core-hex');
   const picker = form.elements.custom;
-  const initial = JSON.stringify(read());
+  let initial = JSON.stringify(read());
 
   const ranges = [...form.querySelectorAll('input[type=range]')];
   let pending = 0, previous;
@@ -2983,7 +3004,7 @@ function setupAppearance(start) {
       theme = id ? holidayArt(id) : null;
       season = id ? installHoliday(key, theme) : null;
     }
-    if (saved && !root.hasAttribute('data-crimson-core')) {
+    if (saved && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
       const initial = {...saved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
       Object.assign(root.dataset, initial);

@@ -19,7 +19,7 @@ RAW = "https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core"
 CHANNELS = {"dev": "Crimson Core - Dev", "main": "Crimson Core"}
 CA = "ca/crimson-core.xml"
 REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
-            "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
+            "lib/Conflicts.php", "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "apps.css", "assets/grain.svg", "assets/navigation.svg", "assets/badges.svg", "integration.js", "integration.css", "settings.css", "settings.js", "appearance.js", "scenes.js",
             "assets/dial.svg", "assets/signal-tower.svg", "assets/wordmark.svg", "assets/icon.svg",
             "assets/relay.svg", "assets/reactor.svg", "assets/orbit.svg", "assets/horizon.svg",

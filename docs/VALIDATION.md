@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.22 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.23 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -50,6 +50,10 @@ For the 2026.12.24.08 upgrade check, Chromium loaded a local installation of .06
 
 The packaging suite runs the embedded Bash scripts with temporary filesystem paths. A lab system is still needed to verify [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, live updates and hardware behavior.
 
+## Theme conflict checks
+
+The .23 tests cover Plugin Manager registrations, channel and version aliases, stale links, unrelated plugins, explicit global theme descriptions, disabled global assets, multiple installed themes, rejected saves from stale tabs, mobile banner layout, settings persistence and removal. The PHP WebGUI fixture tests both previously enabled and previously disabled configurations. The fixture simulates registrations without installing third-party plugins.
+
 ## Live server checklist
 
 - [ ] Try all three card treatments in Community Applications stable, the **Try Beta** build and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
@@ -59,6 +63,7 @@ Record the OS version, base theme, browser, navigation mode, display scaling and
 - [ ] Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
 - [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
+- [ ] On a lab host with a conflicting theme installed, confirm the banner names it, the switch stays off and disabled, and other pages load without Crimson Core styling. Remove the theme and reload to verify the saved choice.
 - [ ] Check that **Holidays** starts off. On a matching server date, enable it, check that only the normal choices appear in the selectors and confirm that disabling it restores the original appearance. Avoid changing a production server clock.
 - [ ] With **Show banner** enabled and an uploaded image, select **Use Custom banner**. Check the header and preview after saving, reloading and switching scenes. Confirm the original image returns after a holiday.
 - [ ] Compare all six scenes at each motion intensity and speed. Check the sample and active header. Hide and reopen the tab, then enable system reduced motion and verify that both motion and flicker stop. Check that disabling particles alone leaves the scene moving. Verify the static fallback with both movement and flicker off.

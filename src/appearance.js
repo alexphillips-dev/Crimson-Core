@@ -222,7 +222,7 @@ function setupAppearance(start) {
       theme = id ? holidayArt(id) : null;
       season = id ? installHoliday(key, theme) : null;
     }
-    if (saved && !root.hasAttribute('data-crimson-core')) {
+    if (saved && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
       const initial = {...saved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
       Object.assign(root.dataset, initial);

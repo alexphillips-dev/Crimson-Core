@@ -4,7 +4,7 @@
 
 <p align="center">A standalone Unraid WebGUI theme by <a href="https://github.com/alexphillips-dev">Alex Phillips</a></p>
 
-**Development build · Unraid 7.2.0+ target · Active on first install**
+**Development build · Unraid 7.2.0+ target · Enabled by default**
 
 Crimson Core brings six animated panoramic headers and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
@@ -26,7 +26,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 **Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
 
-Refresh the WebGUI after installation. New installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core**. Updates and reinstalls keep your preferences, including a disabled theme.
+Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, new installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
 
@@ -79,7 +79,7 @@ On a holiday the page starts directly with the seasonal colors and artwork, even
 - The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There are no core patches, background jobs or telemetry.
 - Login, password setup, standalone apps and isolated windows retain their own appearance. Unraid owns chart data, canvas labels, toast behavior and live update logic.
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](docs/RELEASE.md).
-- Start with one whole-WebGUI theme active. For a conflict, try switching off plugin integration, then compare the same view with the theme bypassed.
+- Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 
 ## Project guide
 

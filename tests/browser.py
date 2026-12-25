@@ -37,7 +37,8 @@ def host():
         (tmp / '.test-fixture').touch()
         (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="no"\n')
         # Change paths in the test copy only. Never expose path overrides in a plugin.
-        for rel, old, new in [('lib/Theme.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
+        for rel, old, new in [('lib/Conflicts.php', '/var/log/plugins', tmp / 'registry'),
+                              ('lib/Theme.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
                               ('save.php', '/var/local/emhttp/var.ini', tmp / 'var.ini')]:
             filename = live / rel
             contents = filename.read_text()
@@ -613,6 +614,118 @@ def submit(p, action):
     assert response.value.status == 200
 
 
+def check_theme_conflicts(browser, origin, tmp, shots=False):
+    """The server enforces the lock even on stale forms or direct save requests."""
+    file = tmp / 'config/settings.json'
+    original = file.read_bytes()
+    registry = tmp / 'registry'
+    registry.mkdir()
+    p = browser.new_page(viewport={'width': 1440, 'height': 960})
+    p.set_default_timeout(5000)
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    banner = p.locator('#crimson-core-conflict')
+    toggle = p.locator('[name=enabled]')
+    root = p.locator('html')
+
+    def install(name):
+        (registry / (name + '.plg')).symlink_to(file)
+
+    def paused():
+        expect(banner).to_be_visible()
+        expect(p.locator('#crimson-core-state')).to_have_text('Paused')
+        expect(toggle).to_be_disabled()
+        expect(toggle).not_to_be_checked()
+        expect(toggle).to_have_css('filter', 'grayscale(1)')
+        expect(toggle).to_have_attribute('aria-describedby', 'crimson-core-conflict')
+        assert root.get_attribute('data-crimson-core') is None
+        expect(p.locator('#header .crimson-core-live')).to_have_count(0)
+        assert root.get_attribute('data-fvplus-theme-name') is None
+
+    try:
+        cfg = json.loads(original) | dict(enabled=True, palette='violet', integration=True, holidays=True)
+        file.write_text(json.dumps(cfg))
+        saved = file.read_bytes()
+        for name in ('crimson-core', 'community.applications', 'folderview.plus', 'theme.music',
+                     'themeswitch', 'dynamix', 'glass-theme-helper'):
+            install(name)
+        (registry / 'theme.engine.plg').symlink_to(tmp / 'missing')
+        (registry / 'aether-glass.plg').touch()  # Plugin Manager ignores unregistered files
+        p.goto(origin + SETTINGS)
+        expect(banner).to_be_hidden()
+        expect(toggle).to_be_checked()
+        expect(toggle).to_be_enabled()
+
+        # Detect a plugin installed in another tab, without discarding unsaved work.
+        install('Aurora-Theme')
+        p.locator('[name=compact]').set_checked(not cfg['compact'])
+        with p.expect_response(lambda r: r.url.endswith(SAVE)) as result:
+            p.locator('button[value=save]').click()
+        assert result.value.status == 409
+        paused()
+        expect(banner.locator('b')).to_have_text('Aurora Theme')
+        assert p.locator('[name=compact]').is_checked() != cfg['compact']
+        p.locator('[type=reset]').click()
+        paused()
+        expect(p.locator('[value=save]')).to_be_disabled()
+        assert file.read_bytes() == saved
+
+        install('unraid-themer-beta')
+        for route in ('/Dashboard', '/Apps', '/Settings', '/Plugins'):
+            p.goto(origin + route)
+            assert root.get_attribute('data-crimson-core') is None
+            assert not p.locator('link[href*="/plugins/crimson-core/"], script[src*="/plugins/crimson-core/"]').count()
+        if shots:
+            p.goto(origin + SETTINGS)
+            paused()
+            clip = p.locator('#crimson-core-settings').bounding_box()
+            clip['height'] = p.locator('#crimson-core-sample').bounding_box()['y'] - clip['y'] - 4
+            p.screenshot(path=ROOT / 'screenshots/theme-conflict.png', clip=clip)
+        p.goto(origin + SETTINGS + '?crimson-core=off')
+        paused()
+        expect(banner.locator('b')).to_have_text('Aurora Theme, Unraid Themer')
+        expect(banner.locator('a')).to_have_attribute('href', '/Plugins')
+        assert not p.locator('[href*="theme.css"], [href*="integration.css"], [src*="integration.js"]').count()
+        p.set_viewport_size({'width': 375, 'height': 812})
+        no_overflow(p)
+        denied = p.request.post(origin + SAVE, form=BASIC | {'settings': json.dumps(cfg), 'paused': '1'})
+        assert denied.status == 409 and denied.json()['conflicts'] == ['Aurora Theme', 'Unraid Themer']
+        assert file.read_bytes() == saved
+        p.locator('[name=palette][value=amber]').check()
+        submit(p, 'save')
+        paused()
+        assert json.loads(file.read_text()) == cfg | {'palette': 'amber'}
+        (registry / 'Aurora-Theme.plg').unlink()
+        p.reload()
+        paused()
+        expect(banner.locator('b')).to_have_text('Unraid Themer')
+        (registry / 'unraid-themer-beta.plg').unlink()
+        p.reload()
+        expect(banner).to_be_hidden()
+        expect(toggle).to_be_checked()
+        expect(toggle).to_be_enabled()
+        assert root.get_attribute('data-crimson-core')
+
+        install('Glass-Theme')
+        p.reload()
+        submit(p, 'restore')
+        paused()
+        p.locator('[name=palette][value=teal]').check()
+        submit(p, 'save')
+        assert json.loads(file.read_text()) == cfg | {'palette': 'teal', 'enabled': False}
+        (registry / 'Glass-Theme.plg').unlink()
+        p.reload()
+        expect(toggle).to_be_enabled()
+        expect(toggle).not_to_be_checked()
+        assert root.get_attribute('data-crimson-core') is None
+        assert not errors, errors
+    finally:
+        p.close()
+        shutil.rmtree(registry)
+        file.write_bytes(original)
+    print('PASS  Installed theme conflicts, stale saves, multiple removals, appearance and opt-out retention')
+
+
 def check_navigation(browser, origin, tmp):
     """Match task URLs even with translated labels and reordered plugin tabs."""
     tasks = ['Dashboard', 'Main', 'Favorites', 'Shares', 'Users', 'Settings',
@@ -857,7 +970,7 @@ def check_plugin(browser, origin, tmp):
     file.write_text('malformed')
     p.reload()
     assert get('') is None
-    expect(p.locator('[role=alert]')).to_be_visible()
+    expect(p.locator('.crimson-core-warning[role=alert]')).to_be_visible()
     submit(p, 'restore')
     assert json.loads(file.read_text())['enabled'] is False
     assert not failures, failures
@@ -1127,6 +1240,7 @@ def main():
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
                 check_performance(browser, origin, tmp)
+                check_theme_conflicts(browser, origin, tmp, args.screenshots)
                 check_unraid_banner(browser, origin, tmp)
                 check_navigation(browser, origin, tmp)
         finally:
