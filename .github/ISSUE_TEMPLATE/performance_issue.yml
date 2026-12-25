@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        See the [theme guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md) for motion controls. Share any comparisons you already have. You can skip tests that would disrupt others.
+        See the [performance guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) for motion controls. Share any comparisons you already have. You can skip tests that would disrupt others.
 
         **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
   - type: dropdown

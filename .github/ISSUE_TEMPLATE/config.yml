@@ -4,8 +4,11 @@ contact_links:
     url: https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new
     about: Send sensitive details directly to the maintainers.
   - name: Recover the native Unraid interface
-    url: https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover
+    url: https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery
     about: Restore access if the WebGUI or login screen is difficult to use.
-  - name: Crimson Core documentation
-    url: https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md
+  - name: Crimson Core wiki
+    url: https://github.com/alexphillips-dev/Crimson-Core/wiki
     about: Find settings, artwork, plugin compatibility and troubleshooting guides.
+  - name: Troubleshooting
+    url: https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting
+    about: Check symptoms, settings and recovery steps before opening a report.

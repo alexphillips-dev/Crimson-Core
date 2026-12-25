@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        The [theme guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md) covers common settings. If you are locked out, see the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover).
+        The [troubleshooting guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) covers common problems. If you are locked out, see the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery).
 
         **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
   - type: dropdown

@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Review the [installation instructions](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md) or go directly to the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover) if you cannot access the WebGUI.
+        Review the [installation instructions](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) or go directly to the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) if you cannot access the WebGUI.
 
         **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
   - type: dropdown

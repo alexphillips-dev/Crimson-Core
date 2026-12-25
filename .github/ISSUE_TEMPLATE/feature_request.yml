@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Check the [theme guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md) for existing options. Keep suggestions focused on the appearance and usability of Crimson Core.
+        Check the [theme guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) for existing options. Keep suggestions focused on the appearance and usability of Crimson Core.
 
         **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
   - type: dropdown
