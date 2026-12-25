@@ -114,24 +114,31 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  background: #10090c;
-  border: 1px solid #624248;
-  border-radius: 4px;
+  color: var(--crimson-core-text);
+  background: var(--crimson-core-panel);
+  border: 1px solid var(--crimson-core-border);
+  border-radius: 6px;
   font: 14px var(--crimson-core-ui);
   padding: 9px;
   cursor: pointer;
 }
-#crimson-core-settings .crimson-core-choice label:has(:checked) { border-color: #ff7378; background: #291017; }
-#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: #ff565e; width: 14px; height: 14px; }
+#crimson-core-settings .crimson-core-choice label:hover {
+  background: var(--crimson-core-hover);
+  border-color: var(--crimson-core-accent);
+}
+#crimson-core-settings .crimson-core-choice label:has(:checked) {
+  border-color: var(--crimson-core-soft);
+  background: var(--crimson-core-raised);
+  box-shadow: inset 0 0 0 1px var(--crimson-core-accent);
+}
+#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: var(--crimson-core-accent); width: 14px; height: 14px; }
 #crimson-core-settings .crimson-core-swatches {
   order: -1;
   flex-basis: 100%;
   height: 17px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #64101d 33%, #ff343e 33% 66%, #ff777c 66%);
+  background: linear-gradient(90deg, var(--crimson-core-border) 33.33%, var(--crimson-core-accent) 33.33% 66.67%, var(--crimson-core-soft) 66.67%);
 }
-#crimson-core-settings .crimson-core-obsidian { background: linear-gradient(90deg, #493238 33%, #ff4952 33% 66%, #ff9497 66%); }
-#crimson-core-settings .crimson-core-amber { background: linear-gradient(90deg, #6b3c15 33%, #ff9a35 33% 66%, #ffc17a 66%); }
 #crimson-core-sample {
   color: var(--crimson-core-text);
   background: var(--crimson-core-panel);

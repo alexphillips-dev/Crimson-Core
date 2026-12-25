@@ -21,7 +21,7 @@ CA = "ca/crimson-core.xml"
 REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
             "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "integration.js", "integration.css", "settings.css", "settings.js",
-            "assets/dial.svg", "assets/tower.svg", "assets/wordmark.svg", "assets/icon.svg",
+            "assets/dial.svg", "assets/signal-tower.svg", "assets/wordmark.svg", "assets/icon.svg",
             "assets/relay.svg", "assets/reactor.svg", "assets/orbit.svg", "assets/horizon.svg",
             "assets/dial-wide.svg", "assets/relay-wide.svg",
             "assets/reactor-wide.svg", "assets/orbit-wide.svg", "assets/horizon-wide.svg",

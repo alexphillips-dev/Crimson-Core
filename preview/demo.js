@@ -109,6 +109,9 @@
 
   const root = document.documentElement;
   const panel = $('crimson-core-settings');
+  for (const radio of panel.querySelectorAll('input[name="palette"]')) {
+    $('demo-palette').add(new Option(radio.labels[0].textContent.trim(), radio.value));
+  }
   function apply() {
     const value = key => panel.elements[key].value;
     const checked = key => panel.elements[key].checked;

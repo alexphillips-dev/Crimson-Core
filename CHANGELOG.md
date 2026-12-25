@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.08
+
+- Add Emerald, Teal, Cobalt, Violet, Rose and Frost to the color palette picker and interactive preview.
+- Give the full-width Signal tower artwork a new filename so upgrades bypass the cached center-only image.
+
 ## 2026.12.24.07
 
 - Blend the Signal tower mountains, sky and lake into one continuous panorama and keep the tower centered over its reflection.

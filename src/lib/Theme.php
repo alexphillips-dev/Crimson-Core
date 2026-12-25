@@ -18,7 +18,11 @@ const DEFAULTS = [
     'integration' => true,
 ];
 const CHOICES = [
-    'palette' => ['crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber'],
+    'palette' => [
+        'crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber',
+        'emerald' => 'Emerald', 'teal' => 'Teal', 'cobalt' => 'Cobalt',
+        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost',
+    ],
     'art' => [
         'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
         'reactor' => 'Core reactor', 'orbit' => 'Deep orbit', 'horizon' => 'Red horizon',

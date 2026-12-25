@@ -10,7 +10,7 @@ html[data-crimson-core] {
   --mild-background-color: var(--crimson-core-raised);
   --text-color: var(--crimson-core-text);
   --alt-text-color: var(--crimson-core-muted);
-  --disabled-text-color: #a48d8d;
+  --disabled-text-color: color-mix(in srgb, var(--crimson-core-muted) 80%, var(--crimson-core-bg));
   --link-text-color: var(--crimson-core-soft);
   --inverse-text-color: var(--crimson-core-bg);
   --inverse-background-color: var(--crimson-core-text);
@@ -26,9 +26,9 @@ html[data-crimson-core] {
   --focus-input-background-color: var(--crimson-core-raised);
   --focus-input-bg-color: var(--crimson-core-raised);
   --disabled-input-background-color: var(--crimson-core-line);
-  --disabled-input-border-color: #705c60;
+  --disabled-input-border-color: color-mix(in srgb, var(--crimson-core-muted) 50%, var(--crimson-core-panel));
   --radio-background-color: var(--crimson-core-raised);
-  --checkbox-color: #795e62;
+  --checkbox-color: color-mix(in srgb, var(--crimson-core-muted) 55%, var(--crimson-core-panel));
   --checkbox-hover-color: var(--crimson-core-soft);
   --brand-orange: var(--crimson-core-soft);
   --brand-red: var(--crimson-core-accent);
@@ -45,13 +45,13 @@ html[data-crimson-core] {
   --title-header-background-color: var(--crimson-core-panel);
   --footer-text: var(--crimson-core-muted);
   --footer-background-color: var(--crimson-core-bg);
-  --scrollbar-color: #84515a;
+  --scrollbar-color: color-mix(in srgb, var(--crimson-core-border) 60%, var(--crimson-core-muted));
   --scrollbar-hover-color: var(--crimson-core-muted);
   --small-shadow: 0 4px 14px #0007;
   --dynamix-select-bg-color: var(--crimson-core-bg);
   --dynamix-select-box-shadow: 0 1px 0 var(--crimson-core-muted);
   --dynamix-select-disabled-bg-color: var(--crimson-core-panel);
-  --dynamix-select-disabled-color: #a48d8d;
+  --dynamix-select-disabled-color: var(--disabled-text-color);
   --dynamix-box-text-color: var(--crimson-core-text);
   --dynamix-filetree-bg-color: var(--crimson-core-bg);
   --dynamix-sb-message-bg-color: var(--crimson-core-panel);

@@ -35,7 +35,7 @@ Use the theme's custom properties with native fallbacks. Avoid relying on its pr
 }
 ```
 
-See [tokens.css](../src/tokens.css) for the three palettes. Preserve text and icon labels alongside success, warning and error colors.
+See [tokens.css](../src/tokens.css) for the nine palettes. Preserve text and icon labels alongside success, warning and error colors.
 
 [fv]: https://github.com/alexphillips-dev/FolderView-Plus/blob/bac9f9adfb0564d93f162608576bdc4c9374d5d1/docs/THEME_API_CONTRACT.md
 [acp]: https://github.com/alexphillips-dev/Appdata-Cleanup-Plus/blob/554fd9a67663a7328ec2aa7ababc800e94bf8e6f/source/appdata.cleanup.plus/usr/local/emhttp/plugins/appdata.cleanup.plus/styles/appdata.cleanup.plus.css

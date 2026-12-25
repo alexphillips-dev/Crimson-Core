@@ -239,7 +239,7 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   --crimson-core-title: none;
   --crimson-core-shade: none;
 }
-:is(html, #crimson-core-sample)[data-crimson-core="obsidian"] {
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="obsidian"] {
   --crimson-core-bg: #050506;
   --crimson-core-panel: #111012;
   --crimson-core-raised: #1d191c;
@@ -251,7 +251,7 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   --crimson-core-text: #f7eeec;
   --crimson-core-muted: #c2b6b8;
 }
-:is(html, #crimson-core-sample)[data-crimson-core="amber"] {
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="amber"] {
   --crimson-core-bg: #090604;
   --crimson-core-panel: #1b1108;
   --crimson-core-raised: #2c1c0e;
@@ -262,6 +262,78 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   --crimson-core-soft: #ffc17a;
   --crimson-core-text: #fff0dd;
   --crimson-core-muted: #d9b998;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="emerald"] {
+  --crimson-core-bg: #030b07;
+  --crimson-core-panel: #081c13;
+  --crimson-core-raised: #0e2b1d;
+  --crimson-core-border: #196443;
+  --crimson-core-line: #113e2c;
+  --crimson-core-hover: #123a27;
+  --crimson-core-accent: #36df86;
+  --crimson-core-soft: #86f4b6;
+  --crimson-core-text: #e4f8eb;
+  --crimson-core-muted: #a5cdb8;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="teal"] {
+  --crimson-core-bg: #020b0e;
+  --crimson-core-panel: #061b20;
+  --crimson-core-raised: #0a2930;
+  --crimson-core-border: #11606a;
+  --crimson-core-line: #0e3e47;
+  --crimson-core-hover: #103740;
+  --crimson-core-accent: #24dbcf;
+  --crimson-core-soft: #82f4ea;
+  --crimson-core-text: #e0f9f8;
+  --crimson-core-muted: #a1c9ce;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="cobalt"] {
+  --crimson-core-bg: #040914;
+  --crimson-core-panel: #0a1630;
+  --crimson-core-raised: #10254a;
+  --crimson-core-border: #224f94;
+  --crimson-core-line: #172f5c;
+  --crimson-core-hover: #173464;
+  --crimson-core-accent: #549aff;
+  --crimson-core-soft: #96c8ff;
+  --crimson-core-text: #e6f0ff;
+  --crimson-core-muted: #a7beda;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="violet"] {
+  --crimson-core-bg: #0b0713;
+  --crimson-core-panel: #190f2a;
+  --crimson-core-raised: #291b43;
+  --crimson-core-border: #583792;
+  --crimson-core-line: #38245d;
+  --crimson-core-hover: #39265c;
+  --crimson-core-accent: #ae7aff;
+  --crimson-core-soft: #d3b3ff;
+  --crimson-core-text: #f3eaff;
+  --crimson-core-muted: #c2b1dc;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="rose"] {
+  --crimson-core-bg: #0e050b;
+  --crimson-core-panel: #230d1b;
+  --crimson-core-raised: #38152e;
+  --crimson-core-border: #832651;
+  --crimson-core-line: #531e3c;
+  --crimson-core-hover: #4b1c38;
+  --crimson-core-accent: #ff609e;
+  --crimson-core-soft: #ffabcc;
+  --crimson-core-text: #ffeaf3;
+  --crimson-core-muted: #dcb0c4;
+}
+:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="frost"] {
+  --crimson-core-bg: #080c10;
+  --crimson-core-panel: #121a22;
+  --crimson-core-raised: #1d2833;
+  --crimson-core-border: #465f76;
+  --crimson-core-line: #2d3c4b;
+  --crimson-core-hover: #273745;
+  --crimson-core-accent: #b3d6f5;
+  --crimson-core-soft: #d8eeff;
+  --crimson-core-text: #f0f7fc;
+  --crimson-core-muted: #b2c6d5;
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: clear-sans, system-ui, sans-serif; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: "Crimson Core Oxanium", system-ui, sans-serif; }
@@ -338,7 +410,7 @@ html[data-crimson-core] {
   --mild-background-color: var(--crimson-core-raised);
   --text-color: var(--crimson-core-text);
   --alt-text-color: var(--crimson-core-muted);
-  --disabled-text-color: #a48d8d;
+  --disabled-text-color: color-mix(in srgb, var(--crimson-core-muted) 80%, var(--crimson-core-bg));
   --link-text-color: var(--crimson-core-soft);
   --inverse-text-color: var(--crimson-core-bg);
   --inverse-background-color: var(--crimson-core-text);
@@ -354,9 +426,9 @@ html[data-crimson-core] {
   --focus-input-background-color: var(--crimson-core-raised);
   --focus-input-bg-color: var(--crimson-core-raised);
   --disabled-input-background-color: var(--crimson-core-line);
-  --disabled-input-border-color: #705c60;
+  --disabled-input-border-color: color-mix(in srgb, var(--crimson-core-muted) 50%, var(--crimson-core-panel));
   --radio-background-color: var(--crimson-core-raised);
-  --checkbox-color: #795e62;
+  --checkbox-color: color-mix(in srgb, var(--crimson-core-muted) 55%, var(--crimson-core-panel));
   --checkbox-hover-color: var(--crimson-core-soft);
   --brand-orange: var(--crimson-core-soft);
   --brand-red: var(--crimson-core-accent);
@@ -373,13 +445,13 @@ html[data-crimson-core] {
   --title-header-background-color: var(--crimson-core-panel);
   --footer-text: var(--crimson-core-muted);
   --footer-background-color: var(--crimson-core-bg);
-  --scrollbar-color: #84515a;
+  --scrollbar-color: color-mix(in srgb, var(--crimson-core-border) 60%, var(--crimson-core-muted));
   --scrollbar-hover-color: var(--crimson-core-muted);
   --small-shadow: 0 4px 14px #0007;
   --dynamix-select-bg-color: var(--crimson-core-bg);
   --dynamix-select-box-shadow: 0 1px 0 var(--crimson-core-muted);
   --dynamix-select-disabled-bg-color: var(--crimson-core-panel);
-  --dynamix-select-disabled-color: #a48d8d;
+  --dynamix-select-disabled-color: var(--disabled-text-color);
   --dynamix-box-text-color: var(--crimson-core-text);
   --dynamix-filetree-bg-color: var(--crimson-core-bg);
   --dynamix-sb-message-bg-color: var(--crimson-core-panel);
@@ -954,24 +1026,31 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   flex-wrap: wrap;
   align-items: center;
   gap: 7px;
-  background: #10090c;
-  border: 1px solid #624248;
-  border-radius: 4px;
+  color: var(--crimson-core-text);
+  background: var(--crimson-core-panel);
+  border: 1px solid var(--crimson-core-border);
+  border-radius: 6px;
   font: 14px var(--crimson-core-ui);
   padding: 9px;
   cursor: pointer;
 }
-#crimson-core-settings .crimson-core-choice label:has(:checked) { border-color: #ff7378; background: #291017; }
-#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: #ff565e; width: 14px; height: 14px; }
+#crimson-core-settings .crimson-core-choice label:hover {
+  background: var(--crimson-core-hover);
+  border-color: var(--crimson-core-accent);
+}
+#crimson-core-settings .crimson-core-choice label:has(:checked) {
+  border-color: var(--crimson-core-soft);
+  background: var(--crimson-core-raised);
+  box-shadow: inset 0 0 0 1px var(--crimson-core-accent);
+}
+#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: var(--crimson-core-accent); width: 14px; height: 14px; }
 #crimson-core-settings .crimson-core-swatches {
   order: -1;
   flex-basis: 100%;
   height: 17px;
   border-radius: 2px;
-  background: linear-gradient(90deg, #64101d 33%, #ff343e 33% 66%, #ff777c 66%);
+  background: linear-gradient(90deg, var(--crimson-core-border) 33.33%, var(--crimson-core-accent) 33.33% 66.67%, var(--crimson-core-soft) 66.67%);
 }
-#crimson-core-settings .crimson-core-obsidian { background: linear-gradient(90deg, #493238 33%, #ff4952 33% 66%, #ff9497 66%); }
-#crimson-core-settings .crimson-core-amber { background: linear-gradient(90deg, #6b3c15 33%, #ff9a35 33% 66%, #ffc17a 66%); }
 #crimson-core-sample {
   color: var(--crimson-core-text);
   background: var(--crimson-core-panel);
@@ -1087,7 +1166,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     <div class="nav-item"><a href="#settings">Crimson Core settings</a></div>
   </div>
   <div class="nav-tile right">
-    <label>Palette <select id="demo-palette"><option value="crimson">Crimson</option><option value="obsidian">Obsidian</option><option value="amber">Amber</option></select></label>
+    <label>Palette <select id="demo-palette"></select></label>
   </div>
 </nav>
 <main id="displaybox">
@@ -1118,15 +1197,33 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
           </div>
           <fieldset class="crimson-core-choice">
             <legend>Color palette</legend>
-                          <label>
+                          <label data-crimson-core="crimson">
                 <input type="radio" name="palette" value="crimson" checked>
-                <span class="crimson-core-swatches crimson-core-crimson"></span>Crimson              </label>
-                          <label>
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Crimson              </label>
+                          <label data-crimson-core="obsidian">
                 <input type="radio" name="palette" value="obsidian" >
-                <span class="crimson-core-swatches crimson-core-obsidian"></span>Obsidian              </label>
-                          <label>
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Obsidian              </label>
+                          <label data-crimson-core="amber">
                 <input type="radio" name="palette" value="amber" >
-                <span class="crimson-core-swatches crimson-core-amber"></span>Amber              </label>
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Amber              </label>
+                          <label data-crimson-core="emerald">
+                <input type="radio" name="palette" value="emerald" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Emerald              </label>
+                          <label data-crimson-core="teal">
+                <input type="radio" name="palette" value="teal" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Teal              </label>
+                          <label data-crimson-core="cobalt">
+                <input type="radio" name="palette" value="cobalt" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Cobalt              </label>
+                          <label data-crimson-core="violet">
+                <input type="radio" name="palette" value="violet" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Violet              </label>
+                          <label data-crimson-core="rose">
+                <input type="radio" name="palette" value="rose" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Rose              </label>
+                          <label data-crimson-core="frost">
+                <input type="radio" name="palette" value="frost" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Frost              </label>
                       </fieldset>
           <small>Preview uses example values. The original illustrations stay red in every palette.</small>
         </div>
@@ -1309,6 +1406,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 
   const root = document.documentElement;
   const panel = $('crimson-core-settings');
+  for (const radio of panel.querySelectorAll('input[name="palette"]')) {
+    $('demo-palette').add(new Option(radio.labels[0].textContent.trim(), radio.value));
+  }
   function apply() {
     const value = key => panel.elements[key].value;
     const checked = key => panel.elements[key].checked;

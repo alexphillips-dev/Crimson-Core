@@ -54,9 +54,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           <fieldset class="crimson-core-choice">
             <legend>Color palette</legend>
             <?php foreach (CHOICES['palette'] as $id => $label): ?>
-              <label>
+              <label data-crimson-core="<?= $id ?>">
                 <input type="radio" name="palette" value="<?= $id ?>" <?= $config['palette'] === $id ? 'checked' : '' ?>>
-                <span class="crimson-core-swatches crimson-core-<?= $id ?>"></span><?= $label ?>
+                <span class="crimson-core-swatches" aria-hidden="true"></span><?= $label ?>
               </label>
             <?php endforeach; ?>
           </fieldset>

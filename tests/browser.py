@@ -21,6 +21,7 @@ TOKEN = 'fixture-only'
 BASIC = {'csrf_token': TOKEN, 'crimson_core_csrf': TOKEN, 'action': 'save'}
 ART = ('tower', 'dial', 'relay', 'reactor', 'orbit', 'horizon', 'none')
 FONTS = ('mono', 'native', 'oxanium', 'space-grotesk', 'jetbrains-mono', 'system', 'serif')
+PALETTES = ('crimson', 'obsidian', 'amber', 'emerald', 'teal', 'cobalt', 'violet', 'rose', 'frost')
 
 
 @contextmanager
@@ -214,7 +215,9 @@ def check_choices(p, installed=False):
                 if installed:
                     return f'/assets/{name}.svg'
                 return b64encode((ROOT / 'src/assets' / (name+'.svg')).read_bytes()).decode()
-            assert asset(scene) in image
+            # The pre-panorama tower.svg can still be in the browser cache.
+            subject = 'signal-tower' if scene == 'tower' else scene
+            assert asset(subject) in image
             if scene != 'tower':
                 assert asset(scene+'-wide') in image
             assert (asset('wordmark') in image) == show_title
@@ -234,7 +237,7 @@ def check_choices(p, installed=False):
             assert p.locator('html').get_attribute('data-crimson-core-art') == scene
             applied = p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
             if scene != 'none':
-                assert f'/assets/{scene}.svg' in applied
+                assert f'/assets/{subject}.svg' in applied
                 if scene != 'tower':
                     assert f'/assets/{scene}-wide.svg' in applied
                 assert ('/assets/wordmark.svg' in applied) == show_title == title.is_checked()
@@ -301,6 +304,29 @@ def check_panoramas(p, shots):
         p.locator('#gallery').evaluate('el=>el.remove()')
 
 
+def check_palettes(p, shots):
+    choices = p.locator('.crimson-core-choice')
+    menu = p.locator('#demo-palette')
+    assert choices.locator('input').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTES)
+    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == list(PALETTES)
+    accents = set()
+    for palette in PALETTES:
+        radio = choices.locator(f'input[value="{palette}"]')
+        radio.check()
+        sample = p.locator('#crimson-core-sample')
+        expect(sample).to_have_attribute('data-crimson-core', palette)
+        accent = sample.locator('.crimson-core-track span').evaluate("el=>getComputedStyle(el).backgroundColor")
+        strip = radio.evaluate("el=>getComputedStyle(el.nextElementSibling).backgroundImage")
+        assert accent in strip and accent not in accents, (palette, accent, strip)
+        accents.add(accent)
+        if shots and palette == 'violet':
+            choices.screenshot(path=ROOT / 'screenshots/palettes.png')
+        menu.select_option(palette)
+        expect(p.locator('html')).to_have_attribute('data-crimson-core', palette)
+        expect(radio).to_be_checked()
+    menu.select_option('crimson')
+
+
 def check_demo(browser, shots):
     p = browser.new_page(viewport={'width': 1440, 'height': 950})
     errors = []
@@ -320,6 +346,7 @@ def check_demo(browser, shots):
     check_tower(p, shots)
     check_header_fit(p)
     check_panoramas(p, shots)
+    check_palettes(p, shots)
     check_choices(p)
     p.locator('[name=art]').select_option('dial')
     p.locator('[value=amber][name=palette]').check()
@@ -404,7 +431,7 @@ def check_plugin(browser, origin, tmp):
     p.goto(origin + SETTINGS)
     check_choices(p, installed=True)
     print('PASS  Header bounds, offline artwork, font loading and saved appearance choices')
-    for palette in ['obsidian', 'amber', 'crimson']:
+    for palette in (*PALETTES[1:], 'crimson'):
         cfg = active | {'palette': palette, 'integration': False}
         result = p.request.post(target, form=BASIC | {'settings': json.dumps(cfg)})
         assert result.status == 200 and result.json()['ok']
@@ -415,11 +442,16 @@ def check_plugin(browser, origin, tmp):
             assert len(set(p.locator('td span').evaluate_all('nodes=>nodes.map(n=>getComputedStyle(n).color)'))) == 3
             assert p.locator('.usage-disk span').first.evaluate('n=>n.style.width') == '45%'
             assert p.locator('body').evaluate('n=>getComputedStyle(n).backgroundColor') == {
-                'crimson':'rgb(5, 3, 4)', 'obsidian':'rgb(5, 5, 6)', 'amber':'rgb(9, 6, 4)'}[palette]
+                'crimson': 'rgb(5, 3, 4)', 'obsidian': 'rgb(5, 5, 6)', 'amber': 'rgb(9, 6, 4)',
+                'emerald': 'rgb(3, 11, 7)', 'teal': 'rgb(2, 11, 14)', 'cobalt': 'rgb(4, 9, 20)',
+                'violet': 'rgb(11, 7, 19)', 'rose': 'rgb(14, 5, 11)', 'frost': 'rgb(8, 12, 16)',
+            }[palette]
             p.goto(origin + SETTINGS + '?base=' + base)
             expect(p.locator('[name=enabled]')).to_be_checked()
+            expect(p.locator(f'[name=palette][value="{palette}"]')).to_be_checked()
+            expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core', palette)
             no_overflow(p)
-    print('PASS  12 base theme and palette combinations, semantic colors and meter widths')
+    print('PASS  36 base theme and palette combinations, semantic colors and meter widths')
     p.set_viewport_size({'width': 375, 'height': 812})
     p.goto(origin + SETTINGS + '?crimson-core=off')
     assert get('') is None

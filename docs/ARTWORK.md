@@ -4,7 +4,7 @@ The tower and dial are adapted from [Alex Phillips's GitHub profile](https://git
 
 | File | Source and treatment |
 | --- | --- |
-| [tower.svg](../src/assets/tower.svg) | Tower, eclipse and reflection adapted from [terminal.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/terminal.svg). The mountains, transmission lines and lake extend to both sides of the tower. Source Git blob `35930708e892fd4b478afbe9f259f7ab7f0ec9ae`. |
+| [signal-tower.svg](../src/assets/signal-tower.svg) | Tower, eclipse and reflection adapted from [terminal.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/terminal.svg). The mountains, transmission lines and lake extend to both sides of the tower. Source Git blob `35930708e892fd4b478afbe9f259f7ab7f0ec9ae`. |
 | [dial.svg](../src/assets/dial.svg) | Standalone crop of the signal dial from [about.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/about.svg). Source Git blob `a076496d932accdf918f7682fd92f3b0b916eb24`. |
 | [relay.svg](../src/assets/relay.svg) | Relay array. Three radio dishes against a red sky. |
 | [reactor.svg](../src/assets/reactor.svg) | Core reactor. A luminous cube surrounded by a segmented shield and circuit traces. |
@@ -39,7 +39,13 @@ Monospace, Unraid default, System UI and Serif use local font stacks. The three 
 
 The browser falls back to local fonts for other scripts. The plugin requests only the selected typeface. The settings panel keeps its own controls legible while the sample reflects the selection.
 
-## Crimson palette
+## Color palettes
+
+![Nine palette swatches in Settings with Violet selected](../screenshots/palettes.png)
+
+The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue. The illustrations retain their original red tones. Health indicators keep their status colors.
+
+### Crimson palette
 
 | Role | Value |
 | --- | --- |
