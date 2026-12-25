@@ -1,0 +1,43 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const calendar = {};
+for (const file of ['holidays.js', 'holiday-art.js']) {
+  vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + file, 'utf8'), calendar);
+}
+const {holidayOn, holidayArt} = calendar;
+
+test('only the actual 2026 calendar dates trigger an override', () => {
+  const dates = {};
+  for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 86400000) {
+    const d = new Date(t);
+    const id = holidayOn(2026, d.getUTCMonth() + 1, d.getUTCDate());
+    if (id) dates[d.toISOString().slice(5, 10)] = id;
+  }
+  assert.deepEqual(dates, {
+    '01-01':'newyear', '01-19':'king', '02-14':'valentine', '02-16':'presidents',
+    '03-17':'patrick', '04-05':'easter', '05-10':'mothers', '05-25':'memorial',
+    '06-19':'juneteenth', '06-21':'fathers', '07-04':'fourth', '09-07':'labor',
+    '10-12':'october', '10-31':'halloween', '11-11':'veterans', '11-26':'thanksgiving',
+    '12-24':'eve', '12-25':'christmas', '12-31':'countdown'
+  });
+  const themes = [...Object.values(dates), 'joint'].map(holidayArt);
+  assert.equal(new Set(themes.map(t=>t.colors.accent)).size, themes.length);
+  assert.equal(new Set(themes.map(t=>t.svg)).size, themes.length);
+  for (const {svg} of themes) {
+    assert.doesNotMatch(svg, /undefined|NaN|<script|<foreignObject|href="(?!#)/i);
+    for (const [,id] of svg.matchAll(/(?:href="|url\()#([\w-]+)/g)) assert.ok(svg.includes('id="' + id + '"'));
+  }
+});
+
+test('movable dates, leap years, overlapping celebrations and actual weekend dates', () => {
+  for (const [year,month,day] of [[2024,3,31],[2025,4,20],[2027,3,28],[2038,4,25],[2285,3,22]]) {
+    assert.equal(holidayOn(year,month,day), 'easter');
+  }
+  assert.equal(holidayOn(2033,6,19), 'joint');
+  assert.equal(holidayOn(2027,5,31), 'memorial');
+  assert.equal(holidayOn(2028,11,23), 'thanksgiving');
+  assert.equal(holidayOn(2027,7,5), null);
+  assert.equal(holidayOn(2028,2,29), null);
+});

@@ -42,6 +42,29 @@ Run `python3 scripts/scenes.py` after editing the SVGs, `scripts/scenes.css` or 
 
 The static backgrounds remain available with motion disabled. The live scene sits behind the native controls and ignores pointer events. Switching off **Atmospheric particles** leaves the main scene moving. **Signal flicker** separately controls the brief brightness pulse. The operating system's reduced-motion preference suppresses both scene motion and flicker.
 
+## Holiday calendar
+
+The optional **Holidays** switch is off on new installs and upgrades. The holiday designs stay out of the regular palette and banner lists. Even a saved **No artwork** choice yields to the temporary banner while the switch is on. Typography, title visibility, scanlines, animation preferences and plugin integration stay under the user’s control.
+
+| Month | Dates used by Crimson Core |
+| --- | --- |
+| January | New Year’s Day on the 1st and Martin Luther King Jr. Day on the third Monday |
+| February | Valentine’s Day on the 14th and Presidents’ Day on the third Monday |
+| March and April | St. Patrick’s Day on March 17 and Western Easter Sunday |
+| May | Mother’s Day on the second Sunday and Memorial Day on the last Monday |
+| June | Juneteenth on the 19th and Father’s Day on the third Sunday. A shared design covers years when they coincide. |
+| July | Independence Day on the 4th |
+| September | Labor Day on the first Monday |
+| October | Indigenous Peoples’ Day on the second Monday and Halloween on the 31st |
+| November | Veterans Day on the 11th and Thanksgiving on the fourth Thursday |
+| December | Christmas Eve on the 24th, Christmas Day on the 25th and New Year’s Eve on the 31st |
+
+The calendar uses actual dates, including weekends. See the [U.S. Office of Personnel Management calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) for federal observances and the [U.S. Naval Observatory’s Easter date explanation](https://aa.usno.navy.mil/faq/easter) for the Gregorian calculation.
+
+The server supplies its clock and timezone with the local scene script. The calendar schedules the next local midnight and rechecks when a tab becomes visible. It uses no network calendar or background job. The offline preview follows the browser’s local date. The only new stored field is `holidays`. Normal selections remain in `palette` and `art` throughout the override.
+
+Edit `scripts/holidays.js` for the calendar and `scripts/holiday-art.js` for the vector compositions. Run `python3 scripts/scenes.py` before rebuilding the preview and installer. Each scene provides its own colors, landscape and central illustration. The animated and still versions share the same SVG.
+
 ## Typography
 
 Monospace, Unraid default, System UI and Serif use local font stacks. The three variable fonts below are unmodified Latin WOFF2 files from Fontsource variable packages version 5.3.1. The [copyright notices and SIL Open Font License](../src/assets/fonts/OFL.txt) ship with the plugin and are embedded in the portable HTML alongside the font data.

@@ -33,7 +33,7 @@ def main():
         if not header.startswith('Menu=') or '<?php' not in body:
             raise SystemExit(f"Invalid page {page}")
         run("php", "-l", input=body, text=True)
-    for js in [*src.glob('*.js'), ROOT / 'preview/demo.js']:
+    for js in [*src.glob('*.js'), *ROOT.glob('scripts/*.js'), ROOT / 'preview/demo.js']:
         run("node", "--check", js)
     for asset in (src / "assets").glob("*.svg"):
         svg = ElementTree.parse(asset)
@@ -51,7 +51,7 @@ def main():
             url = url.removeprefix('/plugins/crimson-core/')
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
-    run('node', '--test', 'tests/integration.test.cjs')
+    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs')
     run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/browser.py')

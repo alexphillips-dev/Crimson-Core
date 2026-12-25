@@ -19,6 +19,7 @@ const DEFAULTS = [
     'scan' => true,
     'motion' => true,
     'integration' => true,
+    'holidays' => false,
     ...ANIMATION_DEFAULTS,
 ];
 // Only the installer opts a new server in. Older installs can have no saved file.
@@ -75,8 +76,11 @@ function readConfig(string $dir = DIRECTORY): array
     $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
     $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
     // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
-    if (is_array($saved) && !array_intersect_key($saved, ANIMATION_DEFAULTS)) {
-        $saved += ['wordmark' => true, 'animated' => $saved['motion'] ?? false] + ANIMATION_DEFAULTS;
+    if (is_array($saved) && !array_key_exists('holidays', $saved)) {
+        if (!array_intersect_key($saved, ANIMATION_DEFAULTS)) {
+            $saved += ['wordmark' => true, 'animated' => $saved['motion'] ?? false] + ANIMATION_DEFAULTS;
+        }
+        $saved['holidays'] = false;
     }
     $data = validate($saved);
     return [$data ?? NATIVE_DEFAULTS, $data === null];
@@ -147,6 +151,14 @@ function asset(string $file): string
     return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
 }
 
+function sceneScript(): void
+{
+    // Unraid sets the PHP timezone from /etc/localtime in local_prepend.php.
+    $zone = htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8');
+    echo '<script defer src="', asset('scenes.js'), '" data-zone="', $zone,
+        '" data-clock="', (int)(microtime(true) * 1000), '"></script>', "\n";
+}
+
 function head(array $state, array $query, string $dir = DIRECTORY): void
 {
     if (bypass($state, $query, $dir) !== '') {
@@ -168,7 +180,7 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
     $attributes['crimsonCoreIntensity'] = $config['intensity'];
     $attributes['crimsonCoreSpeed'] = $config['speed'];
-    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'] as $flag) {
+    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles', 'holidays'] as $flag) {
         if ($config[$flag]) {
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }
@@ -181,5 +193,5 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
     if ($config['integration']) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
+    sceneScript();
 }

@@ -14,6 +14,8 @@ Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **no
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
 
+The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](ARTWORK.md#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
+
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
 ## Install the ZIP build

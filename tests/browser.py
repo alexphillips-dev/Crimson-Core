@@ -398,7 +398,7 @@ def check_palettes(p, shots):
 def check_first_install(p):
     for key in ['enabled', 'glow', 'scan', 'motion', 'integration', 'animated', 'particles']:
         expect(p.locator(f'[name={key}]')).to_be_checked()
-    for key in ['wordmark', 'compact']:
+    for key in ['wordmark', 'compact', 'holidays']:
         expect(p.locator(f'[name={key}]')).not_to_be_checked()
     expect(p.locator('[name=palette]:checked')).to_have_value('crimson')
     expect(p.locator('[name=art]')).to_have_value('tower')
@@ -719,6 +719,99 @@ def check_plugin(browser, origin, tmp):
     print('PASS  Mobile controls, restore, persistent and per-page bypass, Safe Mode and malformed data')
 
 
+def check_holidays(browser, origin, tmp):
+    """Drive the clock at the fixture boundary. No date override exists in the plugin."""
+    import datetime
+    import re
+    file = tmp / 'config' / 'settings.json'
+    stored = json.loads(file.read_text())
+    normal = stored | dict(enabled=True, art='none', palette='violet', animated=True, holidays=False)
+    file.write_text(json.dumps(normal))
+    p = browser.new_page(viewport={'width': 1440, 'height': 960}, timezone_id='Asia/Tokyo')
+    p.set_default_timeout(5000)
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.clock.install(time=datetime.datetime.fromisoformat('2026-01-03T13:00:00+00:00'))
+    server = '2026-12-23T23:59:55-05:00'
+
+    def fake_server_clock(route):
+        response = route.fetch()
+        stamp = int(datetime.datetime.fromisoformat(server).timestamp() * 1000)
+        body, n = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
+                          f'data-zone="America/New_York" data-clock="{stamp}"', response.text())
+        assert n == 1
+        route.fulfill(response=response, body=body)
+    p.route('**/Settings/CrimsonCore*', fake_server_clock)
+    p.route('**/Dashboard*', fake_server_clock)
+    root = p.locator('html')
+    switch = p.locator('[name=holidays]')
+    art = p.locator('select[name=art]')
+    def appearance(palette, scene):
+        expect(root).to_have_attribute('data-crimson-core', palette)
+        expect(root).to_have_attribute('data-crimson-core-art', scene)
+
+    p.goto(origin + SETTINGS + '?holiday=halloween')
+    appearance('violet', 'none')
+    assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART)
+    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTES)
+    switch.check()
+    appearance('violet', 'none')
+    submit(p, 'save')
+    expected = normal | {'holidays': True}
+    assert json.loads(file.read_text()) == expected
+    p.clock.fast_forward(6100)
+    appearance('holiday-eve', 'holiday-eve')
+    expect(art).to_be_disabled()
+    expect(art).to_have_value('none')
+    expect(p.locator('[value=violet]')).to_be_checked()
+    expect(p.locator('#crimson-core-holiday-status')).to_contain_text('Christmas Eve')
+    expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-scene', 'holiday-eve')
+    expect(p.locator('#crimson-core-sample .crimson-core-live')).to_have_attribute('data-scene', 'holiday-eve')
+    expect(p.locator('[value=save]')).to_be_disabled()
+    switch.uncheck()
+    appearance('violet', 'none')
+    expect(art).to_be_enabled()
+    p.locator('[type=reset]').click()
+    appearance('holiday-eve', 'holiday-eve')
+    p.locator('[name=compact]').check()
+    p.clock.fast_forward(86400000)
+    appearance('holiday-christmas', 'holiday-christmas')
+    expect(p.locator('[name=compact]')).to_be_checked()
+    expect(p.locator('#crimson-core-holiday-status')).to_contain_text('Christmas Day')
+    p.emulate_media(reduced_motion='reduce')
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    assert p.locator('#header').evaluate("""e=>getComputedStyle(e,'::before').backgroundImage.includes('Christmas')""")
+    p.clock.fast_forward(86400000)
+    appearance('violet', 'none')
+    expect(art).to_be_enabled()
+    expect(p.locator('[name=compact]')).to_be_checked()
+    assert json.loads(file.read_text()) == expected
+
+    server = '2026-10-31T23:59:55-04:00'
+    p.goto(origin + '/Dashboard')
+    appearance('holiday-halloween', 'holiday-halloween')
+    p.clock.fast_forward(6100)
+    appearance('violet', 'none')
+    p.goto(origin + SETTINGS)
+    appearance('holiday-halloween', 'holiday-halloween')
+    for field in ['art', 'palette']:
+        payload = BASIC | {'settings': json.dumps(expected | {field: 'holiday-halloween'})}
+        assert p.request.post(origin + SAVE, form=payload).status == 422
+    p.locator('[name=compact]').check()
+    submit(p, 'save')
+    assert json.loads(file.read_text()) == expected | {'compact': True}
+    switch.uncheck()
+    submit(p, 'save')
+    appearance('violet', 'none')
+    assert json.loads(file.read_text()) == normal | {'compact': True}
+    file.write_text(json.dumps(expected))
+    p.goto(origin + SETTINGS + '?crimson-core=off')
+    assert root.get_attribute('data-crimson-core') is None
+    assert not errors, errors
+    p.close()
+    print('PASS  Holiday opt-in, server midnight, adjacent holidays, restoration, protected choices and recovery')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--screenshots', action='store_true', help='Refresh README images using sample data')
@@ -733,6 +826,7 @@ def main():
             check_demo(browser, args.screenshots)
             with host() as (origin, tmp):
                 check_plugin(browser, origin, tmp)
+                check_holidays(browser, origin, tmp)
         finally:
             browser.close()
 

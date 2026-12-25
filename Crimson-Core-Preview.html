@@ -370,7 +370,7 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
 }
 /* Tint only the composed artwork. Native logos, controls and status indicators
    stay outside this isolated background. Crimson keeps the original SVG colors. */
-:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"]) {
+:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"], [data-crimson-core^="holiday-"]) {
   --crimson-core-tint: linear-gradient(var(--crimson-core-accent) 0 100%);
 }
 /* Only the landscape scales horizontally. Keep the focal illustration and type proportional. */
@@ -1070,6 +1070,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   background: var(--crimson-core-hover);
   border-color: var(--crimson-core-accent);
 }
+#crimson-core-settings .crimson-core-choice:disabled label { opacity: .65; cursor: default; }
+#crimson-core-settings #crimson-core-holiday-status { color: var(--crimson-core-soft); }
+#crimson-core-settings #crimson-core-holiday-status[hidden] { display: none; }
 #crimson-core-settings .crimson-core-choice label:has(:checked) {
   border-color: var(--crimson-core-soft);
   background: var(--crimson-core-raised);
@@ -1285,6 +1288,12 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
                 <span class="crimson-core-swatches" aria-hidden="true"></span>Frost              </label>
                       </fieldset>
           <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
+              <label class="crimson-core-option">
+      <span><strong>Holidays</strong><small>Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.</small></span>
+      <input type="checkbox" name="holidays" role="switch"
+         >
+    </label>
+              <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
         <div>
               <label class="crimson-core-option"><strong>Header artwork</strong>
@@ -1514,6 +1523,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     for (const name of ['wordmark', 'compact', 'scan', 'glow', 'motion', 'animated', 'particles']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
     $('demo-palette').value = value('palette');
     $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
+    document.dispatchEvent(new Event('crimson-core:appearance'));
   }
   panel.addEventListener('change', () => {
     $('demo-palette').value = panel.elements.palette.value;
@@ -1558,7 +1568,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   function read() {
     const values = {};
     for (const name of ['palette', 'font', 'art', 'intensity', 'speed']) values[name] = form.elements[name].value;
-    for (const name of ['enabled', ...flagNames, 'integration']) values[name] = form.elements[name].checked;
+    for (const name of ['enabled', ...flagNames, 'integration', 'holidays']) values[name] = form.elements[name].checked;
     return values;
   }
   const initial = JSON.stringify(read());
@@ -1588,6 +1598,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
         root.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
       }
     }
+    document.dispatchEvent(new Event('crimson-core:appearance'));
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;
     restore.disabled = busy;
@@ -1612,7 +1623,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   "orbit": "<svg class=\"wide\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1600 100\" preserveAspectRatio=\"none\">\n  <title>Crimson Core / Deep orbit \u00b7 the outer belt</title>\n  <defs>\n    <radialGradient id=\"gas\">\n      <stop stop-color=\"#f21736\"/><stop offset=\".4\" stop-color=\"#960624\" stop-opacity=\".73\"/>\n      <stop offset=\"1\" stop-color=\"#480b42\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <radialGradient id=\"moon\" cx=\".37\" cy=\".81\" r=\".8\">\n      <stop stop-color=\"#090411\"/><stop offset=\".66\" stop-color=\"#190315\"/>\n      <stop offset=\".88\" stop-color=\"#b60b2c\"/><stop offset=\"1\" stop-color=\"#ff956b\"/>\n    </radialGradient>\n    <pattern id=\"stars\" width=\"379\" height=\"97\" patternUnits=\"userSpaceOnUse\">\n      <path stroke=\"#ffada3\" d=\"M4 9h1m12 36h1m10 23h2m9 21h1m4-57h1m5 19h2m9-44h1m14 52h1m3 20h1m8-41h2m21 7h1m9 16h1m37-49h1m9 19h1m4 31h2m7-41h1m13 62h1m13-55h2m7 22h1m17 19h1m23 6h1m7-69h1m36 32h2m11-4h1m18 22h1m23-28h1m18 55h1\"/>\n      <path fill=\"#ffe6c5\" d=\"m114 18 1 4 5 1-5 1-1 4-1-4-5-1 5-1zm156 36 1 6 7 1-7 1-1 6-1-6-7-1 7-1z\"/>\n    </pattern>\n    <g id=\"rocks\" fill=\"#150412\" stroke=\"#ec263c\" stroke-width=\".7\">\n      <path d=\"m0 19 4-4 6 5-3 2zm24 12 5-3 2 4-4 4zm32-15 2-4 5 3-2 4zm30-4 9-7 12 5-1 7-12 5-7-3zm41-10 4-1 4 3-7 1zm17 19 5-4 3 5-5 3zm41-17 5-4 4 3-7 3z\"/>\n    </g>\n  </defs>\n  <path fill=\"#090310\" d=\"M0 0h1600v100H0Z\"/>\n  <ellipse cx=\"770\" cy=\"52\" rx=\"974\" ry=\"55\" transform=\"rotate(-5 770 52)\" fill=\"url(#gas)\"/>\n  <ellipse cx=\"514\" cy=\"59\" rx=\"559\" ry=\"35\" transform=\"rotate(7 514 59)\" fill=\"url(#gas)\" opacity=\".42\"/>\n  <path class=\"pulse\" style=\"--time:5.6s\" fill=\"url(#stars)\" d=\"M0 0h1600v100H0Z\"/>\n  <g fill=\"none\" stroke=\"#ee566b\" stroke-width=\".7\">\n    <path d=\"M-50 92Q395-18 788 49T1690 15M-70 86Q369-24 780 41T1670 13\" opacity=\".68\"/>\n    <path d=\"M0 39Q419 145 795 47T1600 60\" stroke-dasharray=\"4 6\"/>\n  </g>\n  <g class=\"fx particles\" display=\"none\" fill=\"#ffcfaf\">\n    <path class=\"meteor\" style=\"--offset:-10s\" d=\"M525 2l-46 10 3-2z\"/>\n    <path class=\"meteor\" style=\"--time:23s;--offset:-19s\" d=\"M1275 0l-45 10 4-2z\"/>\n  </g>\n  <g fill=\"url(#moon)\">\n    <circle cx=\"427\" cy=\"45\" r=\"32\"/><circle cx=\"357\" cy=\"65\" r=\"9\"/>\n    <circle cx=\"607\" cy=\"18\" r=\"5\"/><circle cx=\"1012\" cy=\"45\" r=\"12\"/>\n    <circle cx=\"1204\" cy=\"104\" r=\"77\" transform=\"rotate(-32 1204 104)\"/>\n    <circle cx=\"1333\" cy=\"14\" r=\"7\"/><circle cx=\"1524\" cy=\"45\" r=\"24\"/>\n  </g>\n  <g class=\"drift\" style=\"--time:27s;--travel:24px;--offset:-0s\"><use href=\"#rocks\" transform=\"translate(140 45) rotate(-8)\"/></g>\n  <g class=\"drift\" style=\"--time:18s;--travel:-16px;--offset:-5s\"><use href=\"#rocks\" transform=\"translate(492 75) rotate(-10) scale(.72)\"/></g>\n  <g class=\"drift\" style=\"--time:23s;--travel:22px;--offset:-10s\"><use href=\"#rocks\" transform=\"translate(948 20) rotate(-6) scale(.85)\"/></g>\n  <g class=\"drift\" style=\"--time:29s;--travel:-27px;--offset:-15s\"><use href=\"#rocks\" transform=\"translate(1285 59) rotate(-8)\"/></g>\n</svg><svg class=\"subject\" xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"200\" viewBox=\"0 0 480 200\">\n  <title>Crimson Core / Deep orbit</title>\n  <defs>\n    <radialGradient id=\"nebula\">\n      <stop stop-color=\"#fe142c\"/><stop offset=\".48\" stop-color=\"#9d041d\" stop-opacity=\".68\"/>\n      <stop offset=\"1\" stop-color=\"#3a0111\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <radialGradient id=\"shadow\" cx=\".76\" cy=\".81\" r=\".87\">\n      <stop stop-color=\"#080309\"/><stop offset=\".55\" stop-color=\"#0c030d\" stop-opacity=\".96\"/>\n      <stop offset=\".78\" stop-color=\"#3e0516\" stop-opacity=\".52\"/><stop offset=\".96\" stop-color=\"#ff271a\" stop-opacity=\".04\"/>\n      <stop offset=\"1\" stop-color=\"#fff6c7\" stop-opacity=\".9\"/>\n    </radialGradient>\n    <linearGradient id=\"rim\" x2=\".6\" y2=\"1\">\n      <stop stop-color=\"#fff6cb\"/><stop offset=\".24\" stop-color=\"#ff6f4d\"/>\n      <stop offset=\".66\" stop-color=\"#ed0829\"/><stop offset=\"1\" stop-color=\"#570615\"/>\n    </linearGradient>\n    <linearGradient id=\"ice\">\n      <stop stop-color=\"#65081f\"/><stop offset=\".38\" stop-color=\"#ff3046\"/>\n      <stop offset=\".68\" stop-color=\"#ffcc97\"/><stop offset=\"1\" stop-color=\"#f71235\"/>\n    </linearGradient>\n    <clipPath id=\"planet\"><circle r=\"74\"/></clipPath>\n    <path id=\"star\" fill=\"#ffd9ba\" d=\"M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z\"/>\n  </defs>\n  <ellipse cx=\"229\" cy=\"94\" rx=\"199\" ry=\"94\" fill=\"url(#nebula)\"/>\n  <path stroke=\"#fa6064\" stroke-width=\"2\" d=\"M49 119h2m17-43h2m29 24h2m13-72h2m24 46h3m29-37h3m24 147h3m119-18h2m43-14h2m30-20h2m-6-31h2m55-31h2m-126-47h3m-4 101h3m-194 31h3m292-38h2\"/>\n  <use class=\"pulse\" style=\"--time:4.6s\" href=\"#star\" x=\"130\" y=\"55\"/><use class=\"pulse\" style=\"--time:3.3s;--offset:-2s\" href=\"#star\" x=\"354\" y=\"129\"/>\n  <g class=\"fx\" display=\"none\" transform=\"translate(238 100) rotate(-12)\" stroke=\"url(#rim)\" stroke-width=\"1.5\">\n    <g class=\"moon\" style=\"--radius:146px;--offset:-62s\">\n      <g class=\"far\"><circle r=\"16\" fill=\"#08050a\"/><circle r=\"16\" fill=\"url(#shadow)\"/></g>\n    </g>\n    <g class=\"moon\" style=\"--radius:115px;--offset:-19s;--time:46s\">\n      <circle class=\"far\" r=\"9\" fill=\"#190511\"/>\n    </g>\n  </g>\n  <g transform=\"translate(238 100) rotate(-17)\">\n    <g fill=\"none\" stroke=\"#de2539\">\n      <ellipse class=\"charge\" style=\"--time:2.5s;--length:-10\" rx=\"213\" ry=\"44\" stroke-dasharray=\"2 8\" opacity=\".7\"/>\n      <ellipse rx=\"183\" ry=\"32\" stroke-width=\"3\"/>\n      <ellipse rx=\"167\" ry=\"28\" stroke-width=\"7\" stroke=\"#7c041e\"/>\n    </g>\n    <g clip-path=\"url(#planet)\">\n      <circle r=\"74\" fill=\"#ff3e2c\"/>\n      <g class=\"drift\" style=\"--travel:4px;--time:16s\">\n      <path d=\"M-85-50Q-10-24 80-55M-80-16Q0 8 80-22M-80 30Q0 57 80 31\" stroke=\"#ba0d27\" stroke-width=\"14\" fill=\"none\"/>\n      <path d=\"M-80-58Q-20-32 80-61M-87-38Q10-13 82-47M-84-27Q10 1 85-33M-83 4Q0 24 85 0\" stroke=\"#ff9d6f\" stroke-width=\"3\" fill=\"none\"/>\n      <path class=\"fx\" display=\"none\" d=\"M-43-19q16-6 28 1t-28-1M20 30q12-7 23-1t-23 1\" fill=\"#fc6138\"/>\n      </g>\n      <circle r=\"74\" fill=\"url(#shadow)\"/>\n    </g>\n    <circle r=\"74\" fill=\"none\" stroke=\"url(#rim)\" stroke-width=\"2.5\"/>\n    <g fill=\"none\" stroke=\"url(#ice)\">\n      <path d=\"M-184 0a184 32 0 0 0 368 0\" stroke-width=\"3\"/>\n      <path d=\"M-169 0a169 27 0 0 0 338 0\" stroke-width=\"8\"/>\n      <path d=\"M-154 0a154 21 0 0 0 308 0M-199 0a199 38 0 0 0 398 0\" stroke-width=\"1.8\"/>\n    </g>\n  </g>\n  <g class=\"fx\" display=\"none\" transform=\"translate(238 100) rotate(-12)\" stroke=\"url(#rim)\" stroke-width=\"1.5\">\n    <g class=\"moon\" style=\"--radius:146px;--offset:-62s\">\n      <g class=\"near\"><circle r=\"16\" fill=\"#08050a\"/><circle r=\"16\" fill=\"url(#shadow)\"/></g>\n    </g>\n    <g class=\"moon\" style=\"--radius:115px;--offset:-19s;--time:46s\">\n      <circle class=\"near\" r=\"9\" fill=\"#190511\"/>\n    </g>\n  </g>\n  <g class=\"still-moons\" stroke=\"url(#rim)\" stroke-width=\"1.5\">\n    <circle cx=\"339\" cy=\"36\" r=\"16\" fill=\"#08050a\"/><circle cx=\"339\" cy=\"36\" r=\"16\" fill=\"url(#shadow)\"/>\n    <circle cx=\"161\" cy=\"149\" r=\"9\" fill=\"#190511\"/>\n  </g>\n</svg>",
   "horizon": "<svg class=\"wide\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 1600 100\" preserveAspectRatio=\"none\">\n  <title>Crimson Core / Red horizon \u00b7 dusk beyond the grid</title>\n  <defs>\n    <linearGradient id=\"sky\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#10041b\"/><stop offset=\".44\" stop-color=\"#81092c\"/><stop offset=\".65\" stop-color=\"#ff3a43\"/>\n      <stop offset=\".66\" stop-color=\"#490526\"/><stop offset=\"1\" stop-color=\"#0b0310\"/>\n    </linearGradient>\n    <pattern id=\"stars\" width=\"423\" height=\"60\" patternUnits=\"userSpaceOnUse\">\n      <path stroke=\"#ffb6a5\" d=\"M9 14h1m23 8h1m4-10h2m66 5h1m33-10h1m77 22h2m7-18h1m30 13h1m42-11h1m34 12h1m38-19h2m31 15h1\"/>\n      <path fill=\"#ffddd2\" d=\"m178 12 1 5 5 1-5 1-1 5-1-5-5-1 5-1z\"/>\n    </pattern>\n    <g id=\"range\">\n      <path fill=\"#680823\" d=\"M0 62V21l154 18 65-22 110 19 79-23 50 20 36-7 93 15 75-13 83 24 55 10Z\"/>\n      <path fill=\"#23041c\" stroke=\"#fb2144\" stroke-width=\"1.1\" d=\"M-2 64V34l92-10 73 15 46-7 58 8 47-13 42 6 62-11 53 16 45-8 69 14 32-6 26 6 38-12 90 29 29 3Z\"/>\n      <path fill=\"#b70b37\" d=\"M90 24l73 15-31-3 15 12-36-14zM314 27l42 6-20 3 14 7zm104-5 53 16-28-3 7 15-21-18zM516 30l69 14-37-1 23 8zM681 32l81 27-38-7 8 5-27-8z\"/>\n      <path fill=\"#0d0312\" d=\"M0 64V43l117-4 82 18 42-8 41 4 93-11 36 7 103-2 61 10 34-6 44 5 39-8 108 16Z\"/>\n      <path fill=\"none\" stroke=\"#d00f40\" stroke-width=\"1\" d=\"M780 64 697 100M754 64 579 100M725 64 425 100M672 64 235 100M600 64 18 100M489 64 0 87M344 64 0 76M212 64 0 70\"/>\n    </g>\n  </defs>\n  <path fill=\"url(#sky)\" d=\"M0 0h1600v100H0Z\"/>\n  <path class=\"pulse\" style=\"--time:4.8s\" fill=\"url(#stars)\" d=\"M0 0h1600v47H0Z\"/>\n  <g class=\"fx particles\" display=\"none\" fill=\"#ffcfaf\">\n    <path class=\"meteor\" style=\"--offset:-10s\" d=\"M525 2l-46 10 3-2z\"/>\n    <path class=\"meteor\" style=\"--time:23s;--offset:-19s\" d=\"M1275 0l-45 10 4-2z\"/>\n  </g>\n  <path class=\"fx drift\" display=\"none\" fill=\"#ff785c\" opacity=\".45\" d=\"M0 15l264-3 55 2-179 2zm404 6 197-4 98 2-153 4zm540-6 167-3 237 3-158 1zm324 10 299-3 88 2-252 3z\"/>\n  <use href=\"#range\"/><use href=\"#range\" transform=\"translate(1600 0) scale(-1 1)\"/>\n  <path class=\"still-grid\" stroke=\"#e61a41\" opacity=\".78\" d=\"M0 64h1600M0 67h1600M0 71h1600M0 77h1600M0 86h1600M0 98h1600\"/>\n  <g class=\"fx\" display=\"none\">\n    <path class=\"grid\" stroke=\"#ed2347\" stroke-width=\".9\" opacity=\".78\" vector-effect=\"non-scaling-stroke\" d=\"M0 65h1600M0 65.5h1600M0 66.25h1600M0 67.375h1600M0 69.06h1600M0 71.59h1600M0 75.39h1600M0 81.09h1600M0 89.63h1600M0 102.44h1600\"/>\n    <path class=\"pulse\" style=\"--time:6.3s\" stroke=\"#ff8766\" d=\"M0 64h1600\"/>\n    <ellipse class=\"mist\" cx=\"763\" cy=\"61\" rx=\"542\" ry=\"5\" opacity=\".18\" fill=\"#ff462e\"/>\n  </g>\n</svg><svg class=\"subject\" xmlns=\"http://www.w3.org/2000/svg\" width=\"480\" height=\"200\" viewBox=\"0 0 480 200\">\n  <title>Crimson Core / Red horizon</title>\n  <defs>\n    <radialGradient id=\"dusk\" cx=\".5\" cy=\".62\" r=\".56\">\n      <stop stop-color=\"#ff272e\"/><stop offset=\".37\" stop-color=\"#920419\"/>\n      <stop offset=\".7\" stop-color=\"#49051a\" stop-opacity=\".75\"/><stop offset=\"1\" stop-color=\"#49051a\" stop-opacity=\"0\"/>\n    </radialGradient>\n    <linearGradient id=\"sun\" x2=\"0\" y2=\"1\">\n      <stop stop-color=\"#ffe2aa\"/><stop offset=\".22\" stop-color=\"#ff8056\"/>\n      <stop offset=\".52\" stop-color=\"#ff233b\"/><stop offset=\"1\" stop-color=\"#800727\"/>\n    </linearGradient>\n    <clipPath id=\"bars\">\n      <path d=\"M150 0h180v57H150zM150 60h180v10H150zM150 74h180v9H150zM150 88h180v8H150zM150 102h180v6H150zM150 115h180v4H150z\"/>\n    </clipPath>\n    <linearGradient id=\"edges\">\n      <stop/><stop offset=\".17\" stop-color=\"white\"/><stop offset=\".83\" stop-color=\"white\"/><stop offset=\"1\"/>\n    </linearGradient>\n    <mask id=\"fade\"><path fill=\"url(#edges)\" d=\"M0 0h480v200H0z\"/></mask>\n  </defs>\n  <g mask=\"url(#fade)\">\n    <path fill=\"url(#dusk)\" d=\"M0 0h480v128H0z\"/>\n    <path stroke=\"#ff987d\" stroke-width=\"2\" d=\"M45 73h2m32-36h3m18 19h2m40-30h2m24 31h2m-50 12h2M315 36h3m37 25h2m31-33h2m14 22h2m-67-30h2m96 43h3\"/>\n    <path fill=\"#ffb3a1\" d=\"m119 34 2 8 8 2-8 1-2 8-1-8-8-1 8-2zm221 3 1 5 5 1-5 1-1 5-1-5-5-1 5-1z\"/>\n    <circle class=\"pulse\" style=\"--time:8.7s\" cx=\"240\" cy=\"81\" r=\"67\" fill=\"url(#sun)\" clip-path=\"url(#bars)\"/>\n    <path class=\"fx drift\" style=\"--travel:71px;--time:18s\" display=\"none\" fill=\"#ffac79\" opacity=\".42\" d=\"M-33 37l112-4 106 3-79 3zm261 39 95-4 136 3-83 4z\"/>\n    <path fill=\"#58061c\" d=\"M0 128V85l58 11 56-31 61 36 22-6 43 25 46-17 24 2 40-26 36 15 45-31 49 40v25Z\"/>\n    <path fill=\"#210414\" stroke=\"#ec2441\" stroke-width=\"2\" d=\"M-4 128V83l47 15 36-30 39 29 25-13 37 25 15-3 42 20 36-16 22 4 57-38 22 14 35-34 24 24 51 21v27Z\"/>\n    <path fill=\"#ac0e30\" d=\"m79 68 39 29-21-7 13 15-23-13zm64 16 37 25-18-6-7 4zm209-8-28 28 5-11-34 21zm57-20-15 40-6-9-21 15z\"/>\n    <path fill=\"#08040c\" d=\"M0 128V89l39 24 49-16 25 14 18-4 36 13 39-2 34 9 46-8 39-8 13-9 22 7 45-17 19 6 56-24v54Z\"/>\n    <path class=\"pulse\" style=\"--time:11s\" fill=\"url(#dusk)\" opacity=\".32\" d=\"M0 127h480v58H0z\"/>\n    <path stroke=\"#ff8670\" stroke-width=\"2\" d=\"M144 127h192\"/>\n  </g>\n</svg>"
 };
-  const css = "/* Each animated header has its own shadow tree and inherits the theme tokens. */\n:host {\n  --pace: 1;\n  --distance: 1;\n  --strength: .58;\n  --tilt: 4deg;\n  --turn: 1;\n}\n:host([data-speed=\"slow\"]) { --pace: 1.75; }\n:host([data-speed=\"fast\"]) { --pace: .62; }\n:host([data-intensity=\"cinematic\"]) { --distance: 1.65; --strength: .8; --tilt: 7deg; --turn: .8; }\n:host([data-intensity=\"dynamic\"]) { --distance: 2.35; --strength: 1; --tilt: 10deg; --turn: .64; }\nsvg, .glass, .glass::after {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  display: block;\n  overflow: hidden;\n}\nsvg.subject { height: var(--crimson-core-subject-height); margin: auto; }\n.glass {\n  background: var(--crimson-core-scan),\n    var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,\n    var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat;\n}\n.glass::after { content: \"\"; background: var(--crimson-core-tint); mix-blend-mode: color; }\n.fx { display: inline; }\n:host(:not([data-particles])) .particles { display: none; }\nsvg [class] {\n  animation-duration: calc(var(--time, 8s) * var(--pace));\n  animation-delay: calc(var(--offset, 0s) + var(--phase, 0s));\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  animation-play-state: var(--crimson-core-play, running);\n}\n.pulse { animation-name: pulse; }\n@keyframes pulse {\n  0%, 100% { opacity: calc(1 - var(--strength) * .68); }\n  50% { opacity: 1; }\n}\n.blink { animation-name: beacon; --time: 4.7s; }\n@keyframes beacon {\n  0%, 28%, 100% { opacity: .12; }\n  11%, 16% { opacity: var(--strength); }\n}\n.drift { animation-name: drift; --time: 27s; animation-direction: alternate; }\n@keyframes drift {\n  from { transform: translateX(calc(-1 * var(--travel, 45px) * var(--distance))); }\n  to { transform: translateX(calc(var(--travel, 45px) * var(--distance))); }\n}\n.particles { opacity: var(--strength); }\n.float { animation-name: float; --time: 13s; animation-timing-function: linear; }\n@keyframes float {\n  0% { opacity: 0; transform: translate(0, 12px); }\n  22%, 71% { opacity: var(--strength); }\n  100% { opacity: 0; transform: translate(calc(34px * var(--distance)), -24px); }\n}\n.meteor { animation-name: meteor; --time: 31s; animation-timing-function: linear; }\n@keyframes meteor {\n  0%, 87% { opacity: 0; transform: translate(0,0); }\n  89% { opacity: var(--strength); }\n  94%, 100% { opacity: 0; transform: translate(-158px, 32px); }\n}\n/* A single dash walks each cable or trace. */\n.charge { animation-name: flow; animation-timing-function: linear; opacity: var(--strength); }\n@keyframes flow { to { stroke-dashoffset: var(--length); } }\n.spin {\n  transform-box: fill-box;\n  transform-origin: center;\n  animation-name: spin;\n  animation-duration: calc(var(--time, 45s) * var(--pace) * var(--turn));\n  animation-timing-function: linear;\n}\n@keyframes spin { to { transform: rotate(360deg); } }\n\n/* Signal tower. Keep the banks and mast anchored. */\n.corona { animation-name: pulse; --time: 9.7s; }\n.lamp { animation-name: beacon; --time: 3.6s; }\n.ripples { animation-name: shimmer; --time: 5.6s; }\n@keyframes shimmer {\n  0%, 100% { transform: translateX(0); opacity: .95; }\n  47% { transform: translateX(calc(5px * var(--distance))); opacity: calc(1 - var(--strength) * .74); }\n  78% { transform: translateX(calc(-3px * var(--distance))); opacity: .8; }\n}\n.mist { animation-name: drift; animation-direction: alternate; --time: 22s; --travel: 188px; }\n\n/* Relay antennas swivel around their mechanical pivots. */\n.still-wave { display: none; }\n.track { animation-name: aim; --time: 18s; }\n@keyframes aim {\n  0%, 12%, 100% { transform: rotate(calc(-1 * var(--tilt))); }\n  42%, 57% { transform: rotate(var(--tilt)); }\n  80% { transform: rotate(0deg); }\n}\n.transmit { animation-name: expand; --time: 4.9s; }\n@keyframes expand {\n  0% { opacity: 0; transform: scale(.62); }\n  28% { opacity: var(--strength); }\n  87%, 100% { opacity: 0; transform: scale(1.28); }\n}\n\n/* Elliptical satellite paths pass behind the planet on the far arc. */\n.moon {\n  animation-name: orbit;\n  animation-duration: calc(var(--time, 72s) * var(--pace) * var(--turn));\n  animation-timing-function: linear;\n}\n@keyframes orbit {\n  from { transform: scaleY(.39) rotate(0deg) translateX(var(--radius)) rotate(0deg) scaleY(2.5641); }\n  to { transform: scaleY(.39) rotate(360deg) translateX(var(--radius)) rotate(-360deg) scaleY(2.5641); }\n}\n.near { animation-name: near; }\n.far { animation-name: far; }\n@keyframes near { 0%, 49.999% { opacity: 1; } 50%, 100% { opacity: 0; } }\n@keyframes far { 0%, 49.999% { opacity: 0; } 50%, 100% { opacity: 1; } }\n.moon > .near, .moon > .far { animation-duration: inherit; animation-timing-function: steps(1,end); }\n:host([data-scene=\"orbit\"]) .still-moons { display: none; }\n\n/* The perspective grid expands from the horizon at a constant ratio. */\n:host([data-scene=\"horizon\"]) .still-grid { display: none; }\n.grid { animation-name: approach; animation-timing-function: linear; --time: 2.8s; transform-origin: 800px 64px; }\n@keyframes approach { to { transform: scaleY(1.5); } }\n";
+  const css = "/* Each animated header has its own shadow tree and inherits the theme tokens. */\n:host {\n  --pace: 1;\n  --distance: 1;\n  --strength: .58;\n  --tilt: 4deg;\n  --turn: 1;\n}\n:host([data-speed=\"slow\"]) { --pace: 1.75; }\n:host([data-speed=\"fast\"]) { --pace: .62; }\n:host([data-intensity=\"cinematic\"]) { --distance: 1.65; --strength: .8; --tilt: 7deg; --turn: .8; }\n:host([data-intensity=\"dynamic\"]) { --distance: 2.35; --strength: 1; --tilt: 10deg; --turn: .64; }\nsvg, .glass, .glass::after {\n  position: absolute;\n  inset: 0;\n  width: 100%;\n  height: 100%;\n  display: block;\n  overflow: hidden;\n}\nsvg.subject { height: var(--crimson-core-subject-height); margin: auto; }\n.glass {\n  background: var(--crimson-core-scan),\n    var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,\n    var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat;\n}\n.glass::after { content: \"\"; background: var(--crimson-core-tint); mix-blend-mode: color; }\n.fx { display: inline; }\n:host(:not([data-particles])) .particles { display: none; }\nsvg [class] {\n  animation-duration: calc(var(--time, 8s) * var(--pace));\n  animation-delay: calc(var(--offset, 0s) + var(--phase, 0s));\n  animation-timing-function: ease-in-out;\n  animation-iteration-count: infinite;\n  animation-play-state: var(--crimson-core-play, running);\n}\n.pulse { animation-name: pulse; }\n@keyframes pulse {\n  0%, 100% { opacity: calc(1 - var(--strength) * .68); }\n  50% { opacity: 1; }\n}\n.blink { animation-name: beacon; --time: 4.7s; }\n@keyframes beacon {\n  0%, 28%, 100% { opacity: .12; }\n  11%, 16% { opacity: var(--strength); }\n}\n.drift { animation-name: drift; --time: 27s; animation-direction: alternate; }\n@keyframes drift {\n  from { transform: translateX(calc(-1 * var(--travel, 45px) * var(--distance))); }\n  to { transform: translateX(calc(var(--travel, 45px) * var(--distance))); }\n}\n.particles { opacity: var(--strength); }\n.float { animation-name: float; --time: 13s; animation-timing-function: linear; }\n.fall { animation-name: fall; --time: 14s; animation-timing-function: linear; }\n@keyframes fall {\n  0% { transform: translateY(0); }\n  50% { transform: translate(calc(12px * var(--distance)),50px); }\n  100% { transform: translateY(100px); }\n}\n.burst { animation-name: burst; transform-origin: 0 0; }\n@keyframes burst {\n  0%, 35% { opacity: 0; transform: scale(.1); }\n  46% { opacity: var(--strength); transform: scale(.75); }\n  78%, 100% { opacity: 0; transform: scale(1.2); }\n}\n@keyframes float {\n  0% { opacity: 0; transform: translate(0, 12px); }\n  22%, 71% { opacity: var(--strength); }\n  100% { opacity: 0; transform: translate(calc(34px * var(--distance)), -24px); }\n}\n.meteor { animation-name: meteor; --time: 31s; animation-timing-function: linear; }\n@keyframes meteor {\n  0%, 87% { opacity: 0; transform: translate(0,0); }\n  89% { opacity: var(--strength); }\n  94%, 100% { opacity: 0; transform: translate(-158px, 32px); }\n}\n/* A single dash walks each cable or trace. */\n.charge { animation-name: flow; animation-timing-function: linear; opacity: var(--strength); }\n@keyframes flow { to { stroke-dashoffset: var(--length); } }\n.spin {\n  transform-box: fill-box;\n  transform-origin: center;\n  animation-name: spin;\n  animation-duration: calc(var(--time, 45s) * var(--pace) * var(--turn));\n  animation-timing-function: linear;\n}\n@keyframes spin { to { transform: rotate(360deg); } }\n\n/* Signal tower. Keep the banks and mast anchored. */\n.corona { animation-name: pulse; --time: 9.7s; }\n.lamp { animation-name: beacon; --time: 3.6s; }\n.ripples { animation-name: shimmer; --time: 5.6s; }\n@keyframes shimmer {\n  0%, 100% { transform: translateX(0); opacity: .95; }\n  47% { transform: translateX(calc(5px * var(--distance))); opacity: calc(1 - var(--strength) * .74); }\n  78% { transform: translateX(calc(-3px * var(--distance))); opacity: .8; }\n}\n.mist { animation-name: drift; animation-direction: alternate; --time: 22s; --travel: 188px; }\n\n/* Relay antennas swivel around their mechanical pivots. */\n.still-wave { display: none; }\n.track { animation-name: aim; --time: 18s; }\n@keyframes aim {\n  0%, 12%, 100% { transform: rotate(calc(-1 * var(--tilt))); }\n  42%, 57% { transform: rotate(var(--tilt)); }\n  80% { transform: rotate(0deg); }\n}\n.transmit { animation-name: expand; --time: 4.9s; }\n@keyframes expand {\n  0% { opacity: 0; transform: scale(.62); }\n  28% { opacity: var(--strength); }\n  87%, 100% { opacity: 0; transform: scale(1.28); }\n}\n\n/* Elliptical satellite paths pass behind the planet on the far arc. */\n.moon {\n  animation-name: orbit;\n  animation-duration: calc(var(--time, 72s) * var(--pace) * var(--turn));\n  animation-timing-function: linear;\n}\n@keyframes orbit {\n  from { transform: scaleY(.39) rotate(0deg) translateX(var(--radius)) rotate(0deg) scaleY(2.5641); }\n  to { transform: scaleY(.39) rotate(360deg) translateX(var(--radius)) rotate(-360deg) scaleY(2.5641); }\n}\n.near { animation-name: near; }\n.far { animation-name: far; }\n@keyframes near { 0%, 49.999% { opacity: 1; } 50%, 100% { opacity: 0; } }\n@keyframes far { 0%, 49.999% { opacity: 0; } 50%, 100% { opacity: 1; } }\n.moon > .near, .moon > .far { animation-duration: inherit; animation-timing-function: steps(1,end); }\n:host([data-scene=\"orbit\"]) .still-moons { display: none; }\n\n/* The perspective grid expands from the horizon at a constant ratio. */\n:host([data-scene=\"horizon\"]) .still-grid { display: none; }\n.grid { animation-name: approach; animation-timing-function: linear; --time: 2.8s; transform-origin: 800px 64px; }\n@keyframes approach { to { transform: scaleY(1.5); } }\n";
 
   function mount(container, art) {
     const host = document.createElement('span');
@@ -1670,6 +1681,314 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   visibility();
   const header = document.getElementById('header');
   const sample = document.getElementById('crimson-core-sample');
+  // Bundled inside scenes.js. No URL, storage key or manual date selector.
+function holidayOn(year, month, day) {
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const week = Math.ceil(day / 7);
+  const fixed = {
+    101: 'newyear', 214: 'valentine', 317: 'patrick', 619: 'juneteenth', 704: 'fourth',
+    1031: 'halloween', 1111: 'veterans', 1224: 'eve', 1225: 'christmas', 1231: 'countdown'
+  };
+  if (weekday === 1) {
+    if (month === 1 && week === 3) return 'king';
+    if (month === 2 && week === 3) return 'presidents';
+    if (month === 5 && day >= 25) return 'memorial';
+    if (month === 9 && week === 1) return 'labor';
+    if (month === 10 && week === 2) return 'october';
+  }
+  if (month === 11 && weekday === 4 && week === 4) return 'thanksgiving';
+  if (weekday === 0) {
+    if (month === 5 && week === 2) return 'mothers';
+    if (month === 6 && week === 3) return day === 19 ? 'joint' : 'fathers';
+    // Gregorian Easter (Meeus/Jones/Butcher). All arithmetic is calendar-only.
+    if (month === 3 || month === 4) {
+      const floor = Math.floor;
+      const a = year % 19, b = floor(year / 100), c = year % 100;
+      const g = floor((b - floor((b + 8) / 25) + 1) / 3);
+      const h = (19*a + b - floor(b/4) - g + 15) % 30;
+      const l = (32 + 2*(b % 4) + 2*floor(c/4) - h - c % 4) % 7;
+      const date = h + l - 7*floor((a + 11*h + 22*l)/451) + 114;
+      if (month === floor(date / 31) && day === date % 31 + 1) return 'easter';
+    }
+  }
+  return fixed[month * 100 + day] || null;
+}
+
+function setupHolidays(scenes, root, sample) {
+  const panel = document.getElementById('crimson-core-settings');
+  const controls = panel?.elements;
+  const saved = root.dataset.crimsonCoreHolidays === 'on';
+  if (!panel && !saved) return;
+
+  // The portable preview has no server and uses the local browser calendar.
+  const {clock, zone} = document.currentScript.dataset;
+  const offset = clock ? Number(clock) - Date.now() : 0;
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
+    });
+  } catch { return; }
+  const base = {palette: root.dataset.crimsonCore, art: root.dataset.crimsonCoreArt};
+  const note = document.getElementById('crimson-core-holiday-status');
+  const menu = document.getElementById('demo-palette');
+  let current = null, style, timer;
+
+  function paint(id) {
+    if (id === current) return;
+    if (current) {
+      style.remove();
+      delete scenes['holiday-' + current];
+    }
+    current = id;
+    if (panel) {
+      panel.querySelector('.crimson-core-choice').disabled = controls.art.disabled = !!id;
+      if (menu) menu.disabled = !!id;
+      note.hidden = !id;
+      note.textContent = '';
+    }
+    if (!id) return;
+    const theme = holidayArt(id);
+    const key = 'holiday-' + id;
+    scenes[key] = theme.svg;
+    // Use the very same composition as a still image for reduced motion.
+    const image = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+    const title = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 46\" fill=\"#f6e5df\" fill-rule=\"evenodd\">\n  <title>Crimson Core</title>\n  <defs>\n    <path id=\"c\" d=\"M0 5 5 0h15l5 5v10h-9V8H9v26h7v-7h9v10l-5 5H5l-5-5Z\"/>\n    <path id=\"r\" d=\"M0 42V0h20l5 5v16l-5 5 6 16h-9l-5-15H9v15ZM9 19h7V8H9Z\"/>\n    <path id=\"o\" d=\"M0 5 5 0h16l5 5v32l-5 5H5l-5-5ZM9 8v26h8V8Z\"/>\n  </defs>\n  <g transform=\"translate(2 2)\">\n    <use href=\"#c\"/>\n    <use href=\"#r\" x=\"30\"/>\n    <path transform=\"translate(61)\" d=\"M0 0h9v42H0Z\"/>\n    <path transform=\"translate(75)\" d=\"M0 42V0h10l6 19 6-19h10v42h-8V17l-6 17h-4L8 17v25Z\"/>\n    <path transform=\"translate(112)\" d=\"M0 5 5 0h15l5 5v8h-9V8H9v8h11l5 5v16l-5 5H5l-5-5v-9h9v6h7v-9H5l-5-5Z\"/>\n    <use href=\"#o\" x=\"142\"/>\n    <path transform=\"translate(173)\" d=\"M0 42V0h9l10 23V0h8v42h-9L8 19v23Z\"/>\n    <g fill=\"#ff343e\" transform=\"translate(221)\">\n      <use href=\"#c\"/>\n      <use href=\"#o\" x=\"30\"/>\n      <use href=\"#r\" x=\"61\"/>\n      <path transform=\"translate(92)\" d=\"M0 0h23v8H9v8h11v9H9v9h14v8H0Z\"/>\n    </g>\n  </g>\n  <path d=\"M1 14H339M5 33H338\" stroke=\"#050304\" opacity=\".22\"/>\n</svg>\n";
+    style = document.createElement('style');
+    const tokens = Object.entries(theme.colors).map(([name, value]) =>
+      '--crimson-core-' + name + ':' + value + ';').join('');
+    const selector = ':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core="' + key + '"]';
+    style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
+      image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
+      image(title.replace('#ff343e', theme.colors.accent)) + ';}';
+    document.head.append(style);
+    if (note) note.textContent = theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.';
+  }
+
+  function sync() {
+    const enabled = controls ? controls.holidays.checked && controls.enabled.checked : saved;
+    let id = null;
+    clearTimeout(timer);
+    if (enabled) {
+      const now = Date.now() + offset;
+      const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
+      id = holidayOn(parts.year, parts.month, parts.day);
+      // Find the next change of local date, including 23- and 25-hour days.
+      const today = formatter.format(now);
+      let low = now, high = now + 27 * 3600000;
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        if (formatter.format(mid) === today) low = mid;
+        else high = mid;
+      }
+      timer = setTimeout(sync, high - now + 10);
+    }
+    if (!id && !current) return;
+    paint(id);
+    const palette = id ? 'holiday-' + id : controls?.palette.value || base.palette;
+    const art = id ? palette : controls?.art.value || base.art;
+    if (root.hasAttribute('data-crimson-core')) {
+      root.dataset.crimsonCore = palette;
+      root.dataset.crimsonCoreArt = art;
+    }
+    if (panel) {
+      panel.dataset.crimsonCore = sample.dataset.crimsonCore = palette;
+      sample.dataset.crimsonCoreArt = art;
+      controls.wordmark.disabled = controls.animated.disabled = controls.motion.disabled = art === 'none';
+      for (const name of ['intensity', 'speed', 'particles']) {
+        controls[name].disabled = art === 'none' || !controls.animated.checked;
+      }
+    }
+  }
+  if (panel) document.addEventListener('crimson-core:appearance', sync);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
+  window.addEventListener('pageshow', sync);
+  sync();
+}
+
+// Original vector panoramas. Only the current date's artwork is constructed.
+// Each row defines the UI accent, sky light, night ink and landscape.
+function holidayArt(id) {
+  const [name, a, b, ink, land] = {
+    newyear: ['New Year’s Day', '#ffd075', '#82e6ff', '#0b1028', 'city'],
+    king: ['Martin Luther King Jr. Day', '#f4b662', '#e4d2ff', '#211335', 'hills'],
+    valentine: ['Valentine’s Day', '#ff598c', '#ffbaaa', '#28081e', 'garden'],
+    presidents: ['Presidents’ Day', '#95b7ff', '#ff7768', '#081431', 'city'],
+    patrick: ['St. Patrick’s Day', '#54e477', '#ffd65a', '#042216', 'hills'],
+    easter: ['Easter', '#c998ff', '#ffda86', '#201436', 'garden'],
+    mothers: ['Mother’s Day', '#ffa3bd', '#9df4ce', '#32122b', 'garden'],
+    memorial: ['Memorial Day', '#ff6861', '#ffcc90', '#190e1a', 'poppies'],
+    fathers: ['Father’s Day', '#66c8ff', '#ffac59', '#0a1b2b', 'alpine'],
+    juneteenth: ['Juneteenth', '#ff6364', '#a8daff', '#101b40', 'hills'],
+    joint: ['Juneteenth and Father’s Day', '#ff9175', '#b7e4ff', '#121d37', 'alpine'],
+    fourth: ['Independence Day', '#71a5ff', '#ff4656', '#080e2b', 'city'],
+    labor: ['Labor Day', '#ffa447', '#73ebde', '#10232c', 'works'],
+    october: ['Indigenous Peoples’ Day', '#54dfc2', '#ff9d56', '#0a1c27', 'mesa'],
+    halloween: ['Halloween', '#ff8829', '#ad63ff', '#1c0a2d', 'spooky'],
+    veterans: ['Veterans Day', '#eabc6c', '#84b2fa', '#0b1b34', 'alpine'],
+    thanksgiving: ['Thanksgiving', '#ff9848', '#ffe190', '#2e1010', 'autumn'],
+    eve: ['Christmas Eve', '#81deff', '#ac82ff', '#0b1536', 'snow'],
+    christmas: ['Christmas Day', '#55e195', '#ff475d', '#041f1c', 'snow'],
+    countdown: ['New Year’s Eve', '#ffcd55', '#da87ff', '#1c0c33', 'city']
+  }[id];
+  const mix = (x, y, pct) => `color-mix(in srgb, ${x} ${pct}%, ${y})`;
+  const colors = {
+    bg: mix(ink,'black',52), panel: ink, raised: mix(a,ink,12),
+    line: mix(a,ink,21), border: mix(a,ink,38), hover: mix(a,ink,19),
+    accent: a, soft: mix(a,'white',65), text: mix(a,'white',11), muted: mix(a,'#c7c9d2',23)
+  };
+  const repeat = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
+  const at = (x,y,s,body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
+  const path = (d,fill) => `<path fill="${fill}" d="${d}"/>`;
+  const line = (d,color,width=1) => `<path d="${d}" stroke="${color}" stroke-width="${width}" fill="none"/>`;
+  const dot = (x,y,r,fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+  const spin = (n,shape) => repeat(n,i => `<g transform="rotate(${i*360/n})">${shape}</g>`);
+  const star = path('M0-10 2-3 10-3 4 1 6 9 0 4-6 9-4 1-10-3-2-3Z','#fff8cb');
+  const heart = path('M0 9C-24-7-5-14 0-5C5-14 24-7 0 9Z',a);
+  const leaf = path('M0 10-1 4-9 1-6-1-8-6-3-4 0-11 3-4 8-6 6-1 9 1 1 4Z',a);
+  const flower = spin(7,dot(0,-6,4,a)) + dot(0,0,4,b) + dot(0,0,2,ink);
+  const clover = spin(3,at(0,-8,.85,heart)) + line('M0 0Q-5 8 1 16',a,2);
+  const pine = path('M0-48 9-29 5-30 14-18 9-19 20-4 3-6 3 0H-3V-6L-20-4-9-19-14-18-5-30-9-29Z',ink);
+  const egg = path('M0-14C9-14 19 12 0 12S-9-14 0-14Z',b) +
+    path('M-9-5-4-1 0-5 5-1 9-5 10-1 5 3 0-1-4 3-10-1Z',a) + line('M-9 6H9',ink,2);
+  const bat = path('M0-1-3-4-3-1Q-10-9-19-6Q-13-4-14 1Q-7-3-6 3Q-2 1 0 7Q2 1 6 3Q7-3 14 1Q13-4 19-6Q10-9 3-1V-4Z',ink);
+  const cabin = path('M-23 0v-22L0-39l23 17V0ZM9-27v-10h6v16Z',ink) +
+    line('M-27-20 0-40 27-20','#e2f7ff',3) + path('M-15-16h7v9h-7zm23 0h7v9H8zM-3 0v-15h6V0', '#ffbe61');
+  const medal = path('M-24-32H-5L9-7-1 6ZM5-32H24L1 6-10-7Z',b) +
+    dot(0,10,24,ink) + dot(0,10,21,a) + dot(0,10,18,ink) + at(0,10,1.5,star);
+  const fireworks = ['newyear','fourth','countdown'].includes(id);
+  const burst = spin(18, path('M-1-11 0-38 1-11Z',a)+dot(0,-41,1.3,'#fff6cd'));
+  const blaze = spin(12,path('M-5-20 0-31 5-20Z', '#fff4dc')) + dot(0,0,21,'#fff4dc') +
+    dot(0,0,19,ink) + at(0,0,1.53,star);
+  const tent = path('M-42 24-9-21 24-21 45 24Z',ink) + path('M-9-19-2 23H-38Z',b) +
+    path('M-10-7-9 23H-29Z',ink) + line('M-42 24-9-21 24-21 45 24M-9-21 10 24',a,2);
+  const cities = repeat(19,i=>{
+    const h = 14 + (i*23 % 31);
+    return at(i*19,0,1,path(`M0 0V-${h}h18V0Z`,ink) +
+      path(`M7-${h}v-6h3v6Z`,ink) +
+      repeat(3,j=>path(`M${3+j*5} -${h-3}h2v2h-2Z`,j===i%3 ? b : a)));
+  });
+  const winter = land==='snow';
+  const village = repeat(10,i=>at(i*36,0,.52+(i*7%9)*.12,
+    i===4 && winter ? cabin : pine + (winter ? line('M-9-29 0-46 9-29M-14-18-6-28M6-28 14-18','#acdffc',1.7) : '')));
+  const ridge = path('M-5 0V-17L36-46 65-24 120-55 166-24 207-30 251-16 310-49 366-17V0Z',ink);
+  const factory = path('M0 0V-30l34 13v-13l36 15v-26h10v23h14v-48h8v50h18v-26l38 20v-20l38 20h33v-35h11v35h31v-17l48 20v-20l41 22V0Z',ink) +
+    path('M9-12h49v3H9ZM137-15h44v3h-44ZM270-10h38v3h-38Z',b) + dot(98,-66,2,a);
+  const woods = repeat(9,i=>at(20+i*40,0,.55+(i*17%11)*.07,
+    line('M0 0V-25M0-8-13-24M0-12 11-27',ink,4) +
+    (land==='spooky' ? line('M-13-24-11-35M-13-24-23-26M10-26 20-31M11-27 8-39M0-25-4-40',ink,2) :
+      dot(0,-34,19,ink)+dot(-13,-26,11,ink)+dot(11,-26,13,ink))));
+  const scenery = {
+    city: cities, works: factory, alpine: village, snow: village, spooky: woods, autumn: woods,
+    mesa: path('M0 0V-9L42-15 51-49 83-49 88-22 115-23 121-61 129-61 142-17 177-10 231-8 245-31 282-32 290-21 337-21 360-9V0Z',ink),
+    garden: repeat(13,i=>at(i*28,0,.5+(i%3)*.2,line('M0 0Q7-20 0-33',ink,3)+at(0,-33,1,flower))),
+    poppies: repeat(11,i=>at(i*33,0,.44+(i%4)*.24,line('M0 0V-28',ink,2)+at(0,-28,1,flower))),
+    hills: ridge
+  }[land];
+  const emblem = {
+    newyear: spin(16,line('M0-24V-35',a,2)) + at(0,0,2.1,star) +
+      line('M-26 28H26M-17 33H17M-7 38H7',b,2),
+    king: path('M-45 6Q-22 6-15 0Q-29-10-29-33L-17-21-18-32 0-11Q14-3 19-10Q23-18 31-13L38-10 31-7Q20-4 17 6Q4 23-16 12L-41 26-36 15Z','#fff4dc') +
+      line('M30-8Q42-6 46-20',ink,1.6)+path('M38-9Q36-22 44-17ZM43-12Q57-19 49-11Z',ink)+dot(26,-11,1.2,ink),
+    valentine: at(0,2,3.72,heart)+at(0,2,2.98,path('M0 9C-24-7-5-14 0-5C5-14 24-7 0 9Z',ink))+at(0,1,1.5,heart),
+    presidents: path('M-51 27H51V33H-51ZM-46-5H46V0H-46ZM-49-8-18-15Q-16-29-2-30V-35H2V-30Q16-29 18-15L49-8Z',ink) +
+      repeat(11,i=>path(`M${-43+i*8} 0h5v28h-5Z`,ink))+at(0,-18,.6,star),
+    patrick: at(0,-4,2.02,clover)+line('M0-4V-20M0-4 16 4M0-4-16 4',ink,2),
+    easter: at(-26,10,1.55,egg)+at(26,10,1.55,egg)+
+      path('M-11-7C-29-46-8-48-3-9H3C6-48 28-47 11-7Q25 7 11 15Q25 36 0 34Q-25 36-11 15Q-25 7-11-7Z',ink)+dot(-6,3,1.4,a)+dot(6,3,1.4,a),
+    mothers: at(-24,5,1.76,flower)+at(24,5,1.76,flower)+at(0,-8,2.5,flower)+at(0,-8,.69,heart),
+    memorial: path('M-33 32H33V26H22V21H12V7H-12V21H-22V26H-33Z',ink)+
+      path('M0 6C-27-4-3-19-6-36C21-16 15-1 0 6Z',a)+path('M0 6Q-9-2 2-16Q10 2 0 6Z','#fff6cf'),
+    fathers: tent+at(24,-28,.65,star),
+    juneteenth: blaze,
+    joint: at(-28,4,.84,tent)+at(28,-6,.92,blaze),
+    fourth: at(0,0,3.6,star)+at(0,0,2.75,path('M0-10 2-3 10-3 4 1 6 9 0 4-6 9-4 1-10-3-2-3Z',b))+at(0,0,1.84,star),
+    labor: `<g class="spin">${spin(12,path('M-5-35H5V-22H-5Z',ink))}${dot(0,0,27,ink)}${dot(0,0,21,a)}${dot(0,0,18,ink)}</g>`+
+      path('M-15-8-4-14H12V-6H2V14H-4V-6Z',b),
+    october: dot(0,0,30,ink)+dot(0,0,27,b)+path('M-52 18-23-9-13 4 2-22 25 7 35-4 52 22Z',ink)+
+      path('M-7-6 2-22 14-6 4-11 1-7-2-11Z',a)+line('M-38 25H38M-13 30H21',a,2),
+    halloween: path('M-6-20-4-32 8-36 12-30 3-28 4-19Z',ink)+dot(-15,4,25,a)+dot(15,4,25,a)+dot(0,4,28,a)+
+      path('M-28-9-8-2-22 3ZM28-9 8-2 22 3ZM0-2-5 6H5ZM-26 8-14 13-11 9-5 14 7 14 11 10 15 13 26 8 16 21 3 23 3 19-4 19-4 23-17 20Z',ink),
+    veterans: medal,
+    thanksgiving: at(-30,8,1.6,leaf)+at(30,8,1.6,leaf)+path('M-3-8-9-25 1-34 6-31 0-21 5-7Z',ink)+
+      repeat(5,i=>dot(i*10-20,8,18,i%2 ? a : b))+line('M-6-10Q-14 6-6 26M6-10Q14 6 6 26',ink,1.8),
+    eve: at(-18,28,1.25,cabin)+at(14,29,1,pine)+at(22,-22,1.17,star),
+    christmas: at(0,35,1.5,pine)+at(0,-33,.83,star)+line('M-10-5Q4 3 13-4M-19 12Q0 21 19 12','#ffdf84',2)+
+      [-13,0,12,-5,8].map((x,i)=>dot(x,[12,-13,12,4,1][i],2.6,i%2 ? '#ffce68':b)).join(''),
+    countdown: dot(0,0,35,ink)+dot(0,0,32,a)+dot(0,0,30,ink)+spin(12,line('M0-24V-29',a,2))+
+      line('M-9-18 0 0V-23','#fff6ca',3)+dot(0,0,3,b)
+  }[id];
+  const motif = {
+    valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
+    memorial:flower, christmas:star, veterans:star, labor:star, fathers:pine, joint:star
+  }[id] || star;
+  const far = repeat(6,i=>at(-360*i,0,1,ridge));
+  const lights = repeat(12,i=>dot(15+i*30,6+i*37%47,i%3===0?1:.52,'#fff8e1'));
+  const stars = repeat(6,i=>at(i*60+14,15+(i*19%37),.16+i%3*.11,star));
+  const skyline = `<g id="bank">${scenery}${path('M0 0H361V19H0Z',ink)}</g>`;
+  const decorations = repeat(4,i=>at(i*88+28,22+(i*19%41),fireworks ? .65+(i%2)*.35 : .5+(i%3)*.24,
+    fireworks ? `<g class="burst" style="--time:${6+i}s;--offset:-${i*2+2}s">${burst}</g>` : motif));
+  const river = repeat(11,i=>{
+    const width = 156 - i*10;
+    const gap = 8 + i*19%34;
+    return line(`M${-width+i*7%23} ${79+i*2}H-${gap}M${gap/2} ${79+i*2}H${width-i*11%19}`,i%2 ? a : b,1);
+  });
+  const snowflake = spin(6,line('M0 0V-7M-2-5 0-3 2-5','#f5fcff',.95));
+  const flecks = repeat(32,i=>at((i*137)%362,i*37%100,.28+(i%5)*.08,
+    winter && i%4===0 ? snowflake : land==='autumn' && i%5===0 ? leaf : dot(0,0,2,'#fffbd3')));
+  const particles = repeat(2,i=>`<g class="${winter || land==='autumn' ? 'fall' : 'float'}" style="--time:${14+i*7}s;--offset:-${i*11+3}s"><rect x="-3000" y="-110" width="6000" height="320" fill="url(#flecks)"/></g>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="wide" width="100%" height="100%" viewBox="-345 0 690 100">
+    <title>Crimson Core / ${name}</title>
+    <defs>
+      <linearGradient id="sky" x2="0" y2="1">
+        <stop stop-color="${ink}"/><stop offset=".47" stop-color="${ink}"/>
+        <stop offset=".77" stop-color="${b}"/><stop offset="1" stop-color="${ink}"/>
+      </linearGradient>
+      <radialGradient id="light"><stop stop-color="${a}"/><stop offset="1" stop-color="${a}" stop-opacity="0"/></radialGradient>
+      <radialGradient id="halo"><stop stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>
+      <pattern id="stars" patternUnits="userSpaceOnUse" width="360" height="100">${lights}${stars}</pattern>
+      <pattern id="flecks" patternUnits="userSpaceOnUse" width="360" height="100">${flecks}</pattern>
+      ${skyline}
+      <linearGradient id="banks" gradientUnits="userSpaceOnUse" x1="-210" x2="210">
+        <stop stop-color="white"/><stop offset=".35" stop-color="black"/><stop offset=".65" stop-color="black"/><stop offset="1" stop-color="white"/>
+      </linearGradient>
+      <mask id="valley" maskUnits="userSpaceOnUse" x="-3000" y="0" width="6000" height="100">
+        <path fill="url(#banks)" d="M-3000 0H3000V100H-3000Z"/>
+      </mask>
+      <pattern id="terrain" width="360" height="100" patternUnits="userSpaceOnUse">
+        <g transform="translate(0 80)"><use href="#bank"/></g>
+      </pattern>
+      <g id="details">${decorations}</g>
+      <g id="back">${far}</g>
+    </defs>
+    <path fill="url(#sky)" d="M-3000 0H3000V100H-3000Z"/>
+    <ellipse fill="url(#light)" cy="73" rx="1150" ry="82" opacity=".66"/>
+    <path fill="url(#stars)" class="pulse" d="M-3000 0H3000V60H-3000Z"/>
+    <g class="drift" opacity=".24">${path('M-1530 30l300-7 407 8-280 4ZM-894 51l323-6 210 6-378 3ZM-362 24l213-5 143 5-170 4ZM46 32l311-6 245 6-232 4ZM450 20l300-6 369 6-400 3Z',a)}</g>
+    <g opacity=".46" transform="translate(0 75)"><use href="#back"/><use href="#back" transform="scale(-1 1)"/></g>
+    <path mask="url(#valley)" fill="url(#terrain)" d="M-3000 0H3000V100H-3000Z"/>
+    ${path('M-3000 76H-169L-59 82-145 91H-3000ZM3000 76H169L59 82 145 91H3000Z',ink)}
+    <ellipse class="pulse" cx="0" cy="48" rx="168" ry="76" fill="url(#halo)"/>
+    <path d="M-3000 78H3000V100H-3000Z" fill="${ink}"/>
+    <ellipse cy="78" rx="572" ry="13" fill="url(#light)" opacity=".36"/>
+    <g opacity=".5"><g class="ripples">${river}</g></g>
+    ${repeat(8,i=>at((i%2===0?1:-1)*(108+Math.floor(i/2)*360),i%2===0 ? 0 : -8,1,'<use href="#details"/>'))}
+    <g transform="translate(0 45)">
+      ${['countdown','fourth','labor','valentine','newyear','juneteenth','veterans'].includes(id) ? `
+      ${dot(0,0,38,ink)}
+      <circle r="39" fill="none" stroke="${a}" opacity=".7"/>
+      <circle class="charge" style="--time:32s;--length:-96" r="42" fill="none" stroke-dasharray="16 3 2 3" stroke="${b}"/>
+      ${dot(0,0,38,'url(#light)')}` :
+      `<ellipse fill="url(#light)" rx="102" ry="62"/>
+      <circle r="35" fill="${ink}" fill-opacity=".73" stroke="${b}" stroke-opacity=".56"/>`}
+      ${emblem}
+    </g>
+    <g display="none" class="fx particles">${particles}</g>
+  </svg>`;
+  return {name, colors, svg};
+}
+
+  setupHolidays(scenes, root, sample);
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

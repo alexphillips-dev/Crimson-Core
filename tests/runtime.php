@@ -36,6 +36,11 @@ function render(string $dir, bool $settings = false, array $state = [], array $q
 function validateSchema(): void
 {
     expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
+    expect(!DEFAULTS['holidays'], 'Holidays is opt-in');
+    foreach (['art', 'palette'] as $key) {
+        expect(validate([$key => 'holiday-christmas', 'holidays' => true] + DEFAULTS) === null,
+            'Seasonal choices never belong to the saved schema');
+    }
     expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
     foreach (CHOICES as $key => $choices) {
         foreach (array_keys($choices) as $choice) {
@@ -65,7 +70,11 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
-    $legacy = array_diff_key($active, ANIMATION_DEFAULTS);
+    $previous = array_diff_key($active, ['holidays' => false]);
+    file_put_contents($file, json_encode($previous));
+    expect(readConfig($dir) === [$active, false], 'Holidays stays off on upgrade');
+    expect(file_get_contents($file) === json_encode($previous), 'Calendar migration is read-only');
+    $legacy = array_diff_key($previous, ANIMATION_DEFAULTS);
     file_put_contents($file, json_encode(['motion' => false] + $legacy));
     expect(readConfig($dir) === [array_replace($active, ['motion' => false, 'animated' => false]), false],
         'An old motion opt-out also disables animated artwork');

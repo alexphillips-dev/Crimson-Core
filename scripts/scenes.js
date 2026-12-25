@@ -62,6 +62,8 @@
   visibility();
   const header = document.getElementById('header');
   const sample = document.getElementById('crimson-core-sample');
+  /*HOLIDAYS*/
+  setupHolidays(scenes, root, sample);
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

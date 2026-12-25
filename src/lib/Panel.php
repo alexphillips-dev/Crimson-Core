@@ -75,6 +75,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             <?php endforeach; ?>
           </fieldset>
           <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
+          <?php toggle($config, 'holidays', 'Holidays', 'Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.'); ?>
+          <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
         <div>
           <?php
@@ -115,7 +117,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
       </div>
       <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
     </form>
-    <?php if (!$active): ?><script defer src="<?= asset('scenes.js') ?>"></script><?php endif; ?>
+    <?php if (!$active) sceneScript(); ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php
 }

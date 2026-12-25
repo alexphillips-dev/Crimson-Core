@@ -36,6 +36,7 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 | --- | --- |
 | Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
+| Holidays | Off by default. Automatically use a special palette and panoramic banner on the holiday itself. Your everyday selections stay saved. |
 | Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
 | Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |
 | Animation speed | Slow, Normal (default) or Fast. |
@@ -53,6 +54,12 @@ For a still banner, switch off both **Animated artwork** and **Signal flicker**.
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
+
+## Holidays
+
+Open **Settings → User Utilities → Crimson Core**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
+
+On a holiday the usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open pages switch at midnight without a reload. The [calendar](docs/ARTWORK.md#holiday-calendar) covers 19 U.S. holidays.
 
 ## Boundaries
 

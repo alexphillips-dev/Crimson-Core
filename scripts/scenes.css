@@ -51,6 +51,18 @@ svg [class] {
 }
 .particles { opacity: var(--strength); }
 .float { animation-name: float; --time: 13s; animation-timing-function: linear; }
+.fall { animation-name: fall; --time: 14s; animation-timing-function: linear; }
+@keyframes fall {
+  0% { transform: translateY(0); }
+  50% { transform: translate(calc(12px * var(--distance)),50px); }
+  100% { transform: translateY(100px); }
+}
+.burst { animation-name: burst; transform-origin: 0 0; }
+@keyframes burst {
+  0%, 35% { opacity: 0; transform: scale(.1); }
+  46% { opacity: var(--strength); transform: scale(.75); }
+  78%, 100% { opacity: 0; transform: scale(1.2); }
+}
 @keyframes float {
   0% { opacity: 0; transform: translate(0, 12px); }
   22%, 71% { opacity: var(--strength); }

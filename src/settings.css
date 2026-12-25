@@ -127,6 +127,9 @@
   background: var(--crimson-core-hover);
   border-color: var(--crimson-core-accent);
 }
+#crimson-core-settings .crimson-core-choice:disabled label { opacity: .65; cursor: default; }
+#crimson-core-settings #crimson-core-holiday-status { color: var(--crimson-core-soft); }
+#crimson-core-settings #crimson-core-holiday-status[hidden] { display: none; }
 #crimson-core-settings .crimson-core-choice label:has(:checked) {
   border-color: var(--crimson-core-soft);
   background: var(--crimson-core-raised);

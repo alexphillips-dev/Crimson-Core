@@ -124,6 +124,7 @@
     for (const name of ['wordmark', 'compact', 'scan', 'glow', 'motion', 'animated', 'particles']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
     $('demo-palette').value = value('palette');
     $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
+    document.dispatchEvent(new Event('crimson-core:appearance'));
   }
   panel.addEventListener('change', () => {
     $('demo-palette').value = panel.elements.palette.value;

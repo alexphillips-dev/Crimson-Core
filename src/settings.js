@@ -14,7 +14,7 @@
   function read() {
     const values = {};
     for (const name of ['palette', 'font', 'art', 'intensity', 'speed']) values[name] = form.elements[name].value;
-    for (const name of ['enabled', ...flagNames, 'integration']) values[name] = form.elements[name].checked;
+    for (const name of ['enabled', ...flagNames, 'integration', 'holidays']) values[name] = form.elements[name].checked;
     return values;
   }
   const initial = JSON.stringify(read());
@@ -44,6 +44,7 @@
         root.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
       }
     }
+    document.dispatchEvent(new Event('crimson-core:appearance'));
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;
     restore.disabled = busy;

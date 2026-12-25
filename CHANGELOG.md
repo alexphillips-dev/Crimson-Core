@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.13
+
+- Add an optional Holidays switch with 19 date-specific palettes and panoramic banners. Holiday designs appear only on the matching server date.
+- Switch automatically at midnight, preserve the usual appearance and respect animation preferences. Holidays starts off on fresh installs and upgrades.
+
 ## 2026.12.24.12
 
 - Animate all six full-width panoramas with moving scenery, light and atmospheric particles in your selected palette.

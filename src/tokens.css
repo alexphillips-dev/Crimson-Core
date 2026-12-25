@@ -175,7 +175,7 @@
 }
 /* Tint only the composed artwork. Native logos, controls and status indicators
    stay outside this isolated background. Crimson keeps the original SVG colors. */
-:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"]) {
+:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"], [data-crimson-core^="holiday-"]) {
   --crimson-core-tint: linear-gradient(var(--crimson-core-accent) 0 100%);
 }
 /* Only the landscape scales horizontally. Keep the focal illustration and type proportional. */
