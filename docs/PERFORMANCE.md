@@ -1,0 +1,36 @@
+# Performance checks for 2026.12.24.17
+
+Crimson Core now leaves meter width animation to Unraid. You can keep **Interactive effects** on. Glass cards use translucent gradients, with live blur reserved for menus, drawers and dialogs. The moving highlights in the headers use transforms. Floating particles move on a separate layer that ignores clicks.
+
+## Local comparison
+
+These are measurements of the plugin in a local browser fixture. The same host, Chromium version and inputs were used for each comparison. Smaller values indicate less delay or work.
+
+| Test | .16 | .17 |
+| --- | ---: | ---: |
+| 16 Dashboard meters, time to settle | 735 ms | 413 ms |
+| 32 meters, mean longest frame gap | 84 ms | 27 ms |
+| 300-row page, style recalculation | 52 ms | 17 ms |
+| Same page on Christmas Eve, style recalculation | 118 ms | 17 ms |
+| 30 brightness inputs, renderer task time | 652 ms | 122 ms |
+| CA beta with Glass surfaces and Glass cards, frame interval | 62 ms | 17 ms |
+| CA beta with default surfaces and cards, frame interval | 17 ms | 17 ms |
+| Idle Signal tower, renderer task time over 1.55 seconds | 68 ms | 2 ms |
+| Idle Signal tower with Floating particles, same interval | 518 ms | 2 ms |
+| Idle Red horizon, same interval | 61 ms | 2 ms |
+
+The same 16-meter test took 412 ms on .13 and about 413 ms with Crimson Core disabled. Under .17 the fills followed native intermediate values and settled within a frame of Unraid. Replacing 400 rows in full was more variable. Two ten-run batches took median 45–48 ms on .17 and 53–62 ms on .16. Updating the numeric text in place took about 5–6 ms on either version. There was no growth in retained listener or DOM node counts after the .17 replacement runs.
+
+### Method and limitations
+
+The tests ran in headless Chromium 151 on Ubuntu 24.04 under WSL, at 1920 × 1080 with the Black theme. The PHP fixture used the Unraid 7.4.1 styles, jQuery 3.7.1 and the Dashboard's `alive()` helper for the meter tests. It did not access a running server. The store test used the styles shipped with CA 2026.12.24b and sample markup. Timing will vary with hardware, browser, GPU acceleration, installed plugins and page contents. Renderer task time excludes GPU work.
+
+- The meter test alternated between 10% and 90% four times and measured median time to within 0.25 percentage points of the final reading. The stress test recorded two 90-frame runs with two bursts of 32 updates per run.
+- Navigation used seven interleaved loads per configuration. Style work is the Chromium performance counter sampled 210 ms after load. The versioned local appearance script runs before the body, so a cold request can still affect navigation. These figures do not predict the network delay or the time to first visible content on a server.
+- Settings and store tests used two runs of 30 animation frames each. The store scrolled 1,160 pixels across 180 cards. Idle tests used two 1.55-second samples after warmup. The Red horizon test was repeated after removing the grid's non-scaling stroke.
+
+## Regression checks
+
+Run `python3 scripts/check.py` as described in [the build instructions](RELEASE.md). [Browser checks](../tests/performance.py) exercise the actual CSS transitions, artwork keyframes, preview scheduling and resource selection. They avoid timing thresholds that fluctuate with CI load. The [store checks](../tests/ca_store.py) cover stable and beta layouts. See [validation](VALIDATION.md) for optional local stylesheets and the live server checklist.
+
+When changing the design system, regenerate both JavaScript bundles with `python3 scripts/scenes.py`. The first derives the preset table from `src/tokens.css`, handles startup and reuses the effective design for the settings preview. The second contains the local animations. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.

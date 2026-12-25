@@ -91,9 +91,15 @@ def check_ca_store(browser, origin, tmp):
 
     try:
         file.write_text(json.dumps(config))
+        store_css = 'link[href*="/apps.css"]'
+        for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore']:
+            p.goto(origin + path)
+            expect(p.locator(store_css)).to_have_count(0)
+            expect(p.locator('head link[href*="/integration.css"]')).to_have_count(1)
         for channel, base, width in [('stable', 'black', 1440), ('beta', 'white', 1440), ('beta', 'azure', 375)]:
             p.set_viewport_size({'width': width, 'height': 850})
-            p.goto(origin + '/Dashboard?base=' + base)
+            p.goto(origin + ('/Apps/' if channel == 'stable' else '/Apps') + '?base=' + base)
+            expect(p.locator('head ' + store_css)).to_have_count(1)
             load_css(p, channel, base)
             p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)",
                        CATALOG + (SEARCH if channel == 'beta' else ''))
@@ -164,9 +170,9 @@ def check_ca_store(browser, origin, tmp):
             assert 'linear-gradient' in gradient and color('accent') in gradient, gradient
 
         file.write_text(json.dumps(config | {'integration': False}))
-        p.goto(origin + '/Dashboard')
+        p.goto(origin + '/Apps')
         p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)", CATALOG + SEARCH + DRAWER)
-        expect(p.locator('link[href*="/apps.css"]')).to_have_count(0)
+        expect(p.locator(store_css)).to_have_count(0)
         expect(p.locator('.actionsUninstall')).not_to_have_css('background-color', color('danger'))
     finally:
         p.close()

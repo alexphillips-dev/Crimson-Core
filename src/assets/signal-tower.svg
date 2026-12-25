@@ -92,9 +92,15 @@
     <path id="wire" d="M-4128 92Q-2750 229-1556 64M-1444 64Q-918 181-441 141M-399 141Q-121 224 315 82Q761 224 1029 141M1071 141Q1561 181 2074 64M2186 64Q3427 229 4758 92"/>
     <path d="M-4113 131Q-2690 246-1576 116M-1424 116Q-908 209-448 162M-392 162Q-105 258 315 111Q735 258 1022 162M1078 162Q1538 209 2054 116M2206 116Q3320 246 4743 131"/>
   </g>
-  <g class="fx" display="none" fill="none" stroke-linecap="round">
-    <use href="#wire" class="charge" stroke="#ff4b36" stroke-width="9" stroke-dasharray="78 2742" style="--length:-2820;--time:12.3s;--offset:-1s"/>
-    <use href="#wire" class="charge" stroke="#ffe0b4" stroke-width="4" stroke-dasharray="35 2785" stroke-dashoffset="-42" style="--length:-2862;--time:12.3s;--offset:-1s"/>
+  <!-- One extra repeat enters at the left edge as the signal moves right. -->
+  <mask id="cables" maskUnits="userSpaceOnUse" x="-4140" y="50" width="8910" height="130">
+    <use href="#wire" stroke="white" stroke-width="9" fill="none"/>
+  </mask>
+  <g class="fx" display="none" fill="none" mask="url(#cables)" stroke-width="130">
+    <g class="charge" style="--travel:2820px;--time:12.3s;--offset:-1s">
+      <path stroke="#ff4b36" stroke-dasharray="78 2742" d="M-6948 115H4760"/>
+      <path stroke="#ffe0b4" stroke-dasharray="35 2785" stroke-dashoffset="-42" d="M-6948 115H4760"/>
+    </g>
   </g>
   <use href="#pylon" transform="translate(-4170 227) scale(3)"/>
   <use href="#pylon" transform="translate(4800 227) scale(3)"/>

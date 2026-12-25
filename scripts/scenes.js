@@ -6,7 +6,7 @@
   const scenes = {} /*SCENES*/;
   const css = '' /*CSS*/;
 
-  function mount(container, art) {
+  function mount(container, art, svg) {
     const host = document.createElement('span');
     host.className = 'crimson-core-live';
     host.setAttribute('aria-hidden', 'true');
@@ -14,7 +14,7 @@
     // Only bundled markup enters the private tree. The header and sample can
     // share gradient and mask IDs without interfering with the WebGUI.
     const shadow = host.attachShadow({mode: 'open'});
-    shadow.innerHTML = '<style>' + css + '</style>' + scenes[art] + '<div class="glass"></div>';
+    shadow.innerHTML = '<style>' + css + '</style>' + svg + '<div class="glass"></div>';
     // Independently articulated copies cannot use the same SVG instance tree.
     for (const use of shadow.querySelectorAll('use[data-instance]')) {
       const copy = shadow.getElementById(use.getAttribute('href').slice(1)).cloneNode(true);
@@ -32,8 +32,10 @@
     let layer;
     function update() {
       const art = source.dataset.crimsonCoreArt;
+      const season = document.getElementById('crimson-core-season');
+      const svg = season && season.dataset.key === art ? season.scene : scenes[art];
       const active = source.hasAttribute('data-crimson-core') &&
-        source.hasAttribute('data-crimson-core-animated') && Object.hasOwn(scenes, art) &&
+        source.hasAttribute('data-crimson-core-animated') && typeof svg === 'string' &&
         source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
         layer.remove();
@@ -41,9 +43,9 @@
         layer = null;
       }
       if (!active) return;
-      if (!layer) layer = mount(container, art);
-      layer.dataset.intensity = source.dataset.crimsonCoreIntensity;
-      layer.dataset.speed = source.dataset.crimsonCoreSpeed;
+      if (!layer) layer = mount(container, art, svg);
+      if (layer.dataset.intensity !== source.dataset.crimsonCoreIntensity) layer.dataset.intensity = source.dataset.crimsonCoreIntensity;
+      if (layer.dataset.speed !== source.dataset.crimsonCoreSpeed) layer.dataset.speed = source.dataset.crimsonCoreSpeed;
       layer.toggleAttribute('data-particles', source.hasAttribute('data-crimson-core-particles'));
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
@@ -55,16 +57,8 @@
     update();
   }
 
-  function visibility() {
-    root.style.setProperty('--crimson-core-play', document.hidden ? 'paused' : 'running');
-  }
-  document.addEventListener('visibilitychange', visibility);
-  visibility();
   const header = document.getElementById('header');
   const sample = document.getElementById('crimson-core-sample');
-  /*HOLIDAYS*/
-  setupHolidays(scenes, root, sample);
-  setupDesign(root, sample);
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

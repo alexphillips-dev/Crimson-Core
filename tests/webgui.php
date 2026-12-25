@@ -24,7 +24,7 @@ if ($path === '/plugins/crimson-core/save.php') {
     exit;
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
-if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard'], true)) {
+if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Apps', '/Apps/'], true)) {
     return false;
 }
 session_start();
@@ -38,6 +38,8 @@ function fixture_page(string $name): array
     [$header, $text] = explode("\n---\n", file_get_contents("$plugin/$name.page"), 2);
     return parse_ini_string($header) + ['name' => $name, 'text' => $text];
 }
+// Mirror dynamix/template.php's selected page during the Buttons hook.
+$myPage = ['name' => basename($path)];
 $button = fixture_page('CrimsonCoreHook');
 $page = fixture_page('CrimsonCore');
 if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||

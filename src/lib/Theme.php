@@ -184,24 +184,38 @@ function calendarClock(): string
     return ' data-zone="' . $zone . '" data-clock="' . (int)(microtime(true) * 1000) . '"';
 }
 
-function sceneScript(bool $started = false): void
+function appearanceScript(?array $attributes = null): void
 {
-    echo '<script defer src="', asset('scenes.js'), '"', $started ? '' : calendarClock(), '></script>', "\n";
+    $config = '';
+    if ($attributes !== null) {
+        $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+        $config = ' data-config="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '"';
+    }
+    // Resolve the effective design in the head, before any page content.
+    echo '<script id="crimson-core-start"', calendarClock(), $config,
+        ' src="', asset('appearance.js'), '"></script>', "\n";
 }
 
-function head(array $state, array $query, string $dir = DIRECTORY): void
+function sceneScript(): void
+{
+    echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
+}
+
+function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false, bool $settingsPage = false): void
 {
     if (bypass($state, $query, $dir) !== '') {
         return;
     }
     [$config] = readConfig($dir);
-    if (!$config['enabled']) {
+    if (!$config['enabled'] || !is_readable(dirname(__DIR__) . '/appearance.js')) {
         return;
     }
     $css = ['tokens.css', 'theme.css', 'views.css'];
     if ($config['integration']) {
         $css[] = 'integration.css';
-        $css[] = 'apps.css';
+        if ($appsPage) {
+            $css[] = 'apps.css';
+        }
     }
     foreach ($css as $file) {
         if (!is_readable(dirname(__DIR__) . '/' . $file)) {
@@ -219,19 +233,15 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }
     }
-    $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
-    $startup = $config['holidays'] ? @file_get_contents(dirname(__DIR__) . '/holiday-start.js') : false;
-    if ($startup) {
-        echo '<script id="crimson-core-start"', calendarClock(), ' data-config="',
-            htmlspecialchars($json, ENT_QUOTES, 'UTF-8'), '">', $startup, '</script>', "\n";
-    } else {
-        echo '<script>Object.assign(document.documentElement.dataset,', $json, ');</script>', "\n";
-    }
     foreach ($css as $file) {
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
     }
+    appearanceScript($attributes);
     if ($config['integration']) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    sceneScript((bool)$startup);
+    // The settings preview can turn animation on without a navigation.
+    if ($settingsPage || ($config['animated'] && !$config['reduce'] && ($config['art'] !== 'none' || $config['holidays']))) {
+        sceneScript();
+    }
 }

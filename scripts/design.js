@@ -46,52 +46,62 @@ function correctColors(colors) {
   colors.accent = readable(colors.accent, colors.bg);
   return colors;
 }
-function setupDesign(root, sample) {
-  const form = document.getElementById('crimson-core-settings');
+// Extracted from tokens.css at build time. Reading computed styles here would
+// force layout and require a second pass over the entire WebGUI.
+const presets = {} /*PRESETS*/;
+
+function setupDesign() {
   const style = document.createElement('style');
+  style.id = 'crimson-core-design';
   document.head.append(style);
-  const rule = (selector, vars) => selector + '{' + Object.entries(vars).map(([key, value]) =>
-    '--crimson-core-' + key + ':' + value + ';').join('') + '}';
-  const scope = ':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core]';
-  const prefix = '--crimson-core-';
-  function applyDesign() {
-    const source = sample?.dataset.crimsonCore ? sample : root;
-    const d = source.dataset;
+  function declaration(selector) {
+    const sheet = style.sheet;
+    return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
+  }
+  const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
+    'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
+  const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
+  const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
+  const palettes = new Map();
+  let lastPalette, lastSeed;
+
+  function set(rule, name, value) {
+    const key = '--crimson-core-' + name;
+    if (rule.getPropertyValue(key) !== String(value)) rule.setProperty(key, value);
+  }
+  return function applyDesign(d, holiday, panel) {
     const seed = d.crimsonCoreCustom || '#29b3fa';
-    const swatch = rule('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]', customColors(seed));
-    // Remove previous derived values before reading the new preset or calendar palette.
-    style.textContent = '';
-    const base = getComputedStyle(source);
-    const colors = {};
-    for (const key of ['bg','panel','raised','hover','line','border','accent','soft','text','muted','success','warning','danger','info']) {
-      colors[key] = base.getPropertyValue(prefix + key).trim();
+    if (panel && seed !== lastSeed) {
+      lastSeed = seed;
+      for (const [name, value] of Object.entries(customColors(seed))) set(swatch, name, value);
     }
-    if (d.crimsonCore === 'custom') Object.assign(colors, customColors(seed));
-    if (d.crimsonCoreAmbient === 'oled') colors.bg = '#000000';
-    if (!Object.values(colors).every(v => /^#[a-f\d]{6}$/i.test(v))) return;
-    correctColors(colors);
-    const vars = {};
-    for (const [name, value] of Object.entries(colors)) {
-      vars[name] = value;
-      vars['hsl-' + name] = hsl(value);
+    const custom = d.crimsonCore === 'custom';
+    const oled = d.crimsonCoreAmbient === 'oled';
+    const key = [d.crimsonCore, custom ? seed : '', oled].join('/');
+    if (key !== lastPalette) {
+      let vars = palettes.get(key);
+      if (!vars) {
+        const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+        if (oled) colors.bg = '#000000';
+        vars = correctColors(colors);
+        for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
+        // A continuous color picker can produce thousands of unique seeds.
+        if (palettes.size >= 16) palettes.delete(palettes.keys().next().value);
+        palettes.set(key, vars);
+      }
+      for (const [name, value] of Object.entries(vars)) set(shared, name, value);
+      lastPalette = key;
     }
     for (const role of ['Heading','Numbers','Code']) {
       const font = d['crimsonCore' + role];
-      vars[role.toLowerCase()] = font && font !== 'inherit' ? 'var(--crimson-core-face-' + font + ')' : 'var(--crimson-core-font)';
+      set(shared, role.toLowerCase(), font && font !== 'inherit' ? 'var(--crimson-core-face-' + font + ')' : 'var(--crimson-core-font)');
     }
-    for (const key of ['Brightness','Saturation','Opacity','Strength']) {
-      vars[key.toLowerCase()] = Number(d['crimsonCore' + key] ?? 100) / 100;
-    }
-    vars.scale = {small: .9, large: 1.1, larger: 1.2}[d.crimsonCoreSize] || 1;
-    vars.weight = {medium: 500, bold: 700}[d.crimsonCoreWeight] || 400;
-    style.textContent = swatch + rule(scope + '[data-crimson-core="' + CSS.escape(d.crimsonCore) + '"]', vars);
-    if (form) {
-      for (const key of ['opacity','saturation','brightness','vignette','halo']) {
-        form.elements[key].disabled = d.crimsonCoreArt === 'none';
-      }
-    }
-  }
-  document.addEventListener('crimson-core:appearance', applyDesign);
-  document.addEventListener('crimson-core:calendar', applyDesign);
-  applyDesign();
+    set(shared, 'scale', {small: .9, large: 1.1, larger: 1.2}[d.crimsonCoreSize] || 1);
+    set(shared, 'weight', {medium: 500, bold: 700}[d.crimsonCoreWeight] || 400);
+    set(shared, 'strength', Number(d.crimsonCoreStrength ?? 100) / 100);
+    const light = Number(d.crimsonCoreBrightness ?? 100) / 100;
+    const color = Number(d.crimsonCoreSaturation ?? 100) / 100;
+    set(art, 'art-filter', light === 1 && color === 1 ? 'none' : 'brightness(' + light + ') saturate(' + color + ')');
+    set(art, 'opacity', Number(d.crimsonCoreOpacity ?? 100) / 100);
+  };
 }

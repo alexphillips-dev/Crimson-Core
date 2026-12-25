@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.17
+
+- Keep Dashboard readings in sync with Unraid and reduce page startup work, including during holidays.
+- Smooth animated headers, floating particles and Glass cards while preserving native controls and artwork.
+- Batch settings previews, reuse palette colors and load store styles only on Apps.
+
 ## 2026.12.24.16
 
 - Theme the Community Applications beta search bar, mobile suggestions, stacked status badges, pinned apps and detail drawers.

@@ -271,7 +271,7 @@ html[data-crimson-core] #header::before,
 #crimson-core-sample .crimson-core-brand > .crimson-core-live,
 #crimson-core-sample .crimson-core-brand::before {
   opacity: var(--crimson-core-opacity);
-  filter: brightness(var(--crimson-core-brightness, 1)) saturate(var(--crimson-core-saturation, 1));
+  filter: var(--crimson-core-art-filter, none);
 }
 :is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
   box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);

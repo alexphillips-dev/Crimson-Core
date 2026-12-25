@@ -27,7 +27,7 @@
   <use href="#range"/><use href="#range" transform="translate(1600 0) scale(-1 1)"/>
   <path class="still-grid" stroke="#e61a41" opacity=".78" d="M0 64h1600M0 67h1600M0 71h1600M0 77h1600M0 86h1600M0 98h1600"/>
   <g class="fx" display="none">
-    <path class="grid" stroke="#ed2347" stroke-width=".9" opacity=".78" vector-effect="non-scaling-stroke" d="M0 65h1600M0 65.5h1600M0 66.25h1600M0 67.375h1600M0 69.06h1600M0 71.59h1600M0 75.39h1600M0 81.09h1600M0 89.63h1600M0 102.44h1600"/>
+    <path class="grid" stroke="#ed2347" stroke-width=".72" opacity=".78" d="M0 65h1600M0 65.5h1600M0 66.25h1600M0 67.375h1600M0 69.06h1600M0 71.59h1600M0 75.39h1600M0 81.09h1600M0 89.63h1600M0 102.44h1600"/>
     <path class="pulse" style="--time:6.3s" stroke="#ff8766" d="M0 64h1600"/>
     <ellipse class="mist" cx="763" cy="61" rx="542" ry="5" opacity=".18" fill="#ff462e"/>
   </g>

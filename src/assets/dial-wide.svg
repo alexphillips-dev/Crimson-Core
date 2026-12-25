@@ -24,14 +24,25 @@
       </g>
     <use href="#osc" transform="translate(413 50) scale(.83)"/>
     </g>
+    <mask id="wave" maskUnits="userSpaceOnUse" x="0" y="0" width="740" height="100">
+      <use href="#telemetry" stroke="white" fill="none" stroke-width="2.4"/>
+    </mask>
+    <clipPath id="guides"><path d="M0 24h704v6H0zM896 70h704v6H896z"/></clipPath>
   </defs>
   <path fill="url(#haze)" d="M0 0h1600v100H0Z"/>
   <path fill="url(#tick)" d="M0 0h1600v100H0Z"/>
   <use href="#signal"/><use href="#signal" transform="translate(1600 0) scale(-1 1)"/>
   <g display="none" class="fx" fill="none" stroke="#ffe9a9" stroke-width="2.4">
-    <use href="#telemetry" class="charge" stroke-dasharray="82 472" style="--time:5.7s;--length:-554"/>
-    <use href="#telemetry" class="charge" transform="translate(1600 0) scale(-1 1)" stroke-dasharray="82 472" style="--time:6.4s;--length:-554"/>
-    <path class="charge" d="M0 27h704M1600 73H896" stroke="#ff9580" stroke-width="2" stroke-dasharray="9 117" style="--time:3.9s;--length:-126"/>
+    <g mask="url(#wave)">
+      <path class="charge" d="M-554 50H740" stroke-width="100" stroke-dasharray="82 472" style="--time:5.7s;--travel:554px"/>
+    </g>
+    <g mask="url(#wave)" transform="translate(1600 0) scale(-1 1)">
+      <path class="charge" d="M-554 50H740" stroke-width="100" stroke-dasharray="82 472" style="--time:6.4s;--travel:554px"/>
+    </g>
+    <g clip-path="url(#guides)" stroke="#ff9580" stroke-width="2" stroke-dasharray="9 117" style="--time:3.9s">
+      <path class="charge" d="M-126 27H704" style="--travel:126px"/>
+      <path class="charge" d="M1726 73H896" style="--travel:-126px"/>
+    </g>
     <g fill="#ffb079" stroke="none">
       <path class="blink" d="M299 13h6v3h-6zm306 69h8v3h-8zm449-70h8v3h-8z"/>
       <path class="blink" style="--offset:-2s" d="M543 79h9v3h-9zm423-63h6v3h-6zm351 58h9v3h-9z"/>

@@ -74,9 +74,11 @@ svg [class] {
   89% { opacity: var(--strength); }
   94%, 100% { opacity: 0; transform: translate(-158px, 32px); }
 }
-/* A single dash walks each cable or trace. */
-.charge { animation-name: flow; animation-timing-function: linear; opacity: var(--strength); }
-@keyframes flow { to { stroke-dashoffset: var(--length); } }
+/* Fixed masks trace the cables and circuits. Sliding a repeated strip by
+   one period avoids recomputing the SVG stroke geometry on every frame. */
+svg .charge { animation-name: flow; animation-timing-function: linear; opacity: var(--strength); }
+@keyframes flow { to { transform: translateX(var(--travel)); } }
+svg .ring { animation-name: spin; animation-timing-function: linear; opacity: var(--strength); }
 .spin {
   transform-box: fill-box;
   transform-origin: center;

@@ -52,103 +52,109 @@ function installHoliday(key, theme) {
   const style = document.createElement('style');
   style.id = 'crimson-core-season';
   style.dataset.key = key;
-  const tokens = Object.entries(theme.colors).map(([name, value]) =>
-    '--crimson-core-' + name + ':' + value + ';').join('');
+  style.scene = theme.svg;
   // The panel can be parsed before its deferred preview handler runs.
   const match = '[data-crimson-core="' + key + '"]';
   const selector = ':is(html' + match + ',html' + match + ' :is(#crimson-core-settings,#crimson-core-sample),' +
     ':is(#crimson-core-settings,#crimson-core-sample)' + match + ')';
-  style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
+  style.textContent = selector + '{--crimson-core-art:none;--crimson-core-panorama:' +
     image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
     image(title.replace('#ff343e', theme.colors.accent)) + ';}';
   document.head.append(style);
   return style;
 }
 
-function setupHolidays(scenes, root, sample) {
-  const panel = document.getElementById('crimson-core-settings');
-  const controls = panel?.elements;
-  const saved = root.dataset.crimsonCoreHolidays === 'on';
-  if (!panel && !saved) return;
-
-  // The portable preview has no server and uses the local browser calendar.
-  const start = document.getElementById('crimson-core-start');
-  const {clock, zone} = (start || document.currentScript).dataset;
-  const offset = clock ? Number(clock) - Number(start?.dataset.started || Date.now()) : 0;
-  let formatter;
-  try {
-    formatter = calendarFormat(zone);
-  } catch { return; }
-  const base = start ? JSON.parse(start.dataset.config) : {
-    crimsonCore: root.dataset.crimsonCore, crimsonCoreArt: root.dataset.crimsonCoreArt
-  };
-  const note = document.getElementById('crimson-core-holiday-status');
-  const menu = document.getElementById('demo-palette');
-  let current = null, style, timer;
-
-  function paint(id) {
-    if (id === current) return;
-    if (current) {
-      style.remove();
-      delete scenes['holiday-' + current];
-    }
-    current = id;
-    if (panel) {
-      panel.querySelector('.crimson-core-choice').disabled = controls.art.disabled = !!id;
-      if (menu) menu.disabled = !!id;
-      note.hidden = !id;
-      note.textContent = '';
-    }
-    if (!id) return;
-    const theme = holidayArt(id);
-    const key = 'holiday-' + id;
-    scenes[key] = theme.svg;
-    style = installHoliday(key, theme);
-    if (note) note.textContent = theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.';
-  }
-
-  function sync() {
-    const enabled = controls ? controls.holidays.checked && controls.enabled.checked : saved;
-    let id = null;
+// Resolve the server date before exposing either the palette or the artwork.
+// Settings and midnight changes use this same controller after the page loads.
+function setupAppearance(start) {
+  const root = document.documentElement;
+  const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
+  const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
+  const apply = setupDesign();
+  let formatter, timer, enabled, current, theme, season;
+  function schedule(on) {
+    enabled = on;
     clearTimeout(timer);
-    if (enabled) {
-      const now = Date.now() + offset;
-      id = holidayAt(formatter, now);
-      // Find the next change of local date, including 23- and 25-hour days.
-      const today = formatter.format(now);
-      let low = now, high = now + 27 * 3600000;
-      while (high - low > 1) {
-        const mid = Math.floor((low + high) / 2);
-        if (formatter.format(mid) === today) low = mid;
-        else high = mid;
-      }
-      timer = setTimeout(sync, high - now + 10);
+    if (!on) return null;
+    try {
+      formatter ??= calendarFormat(start?.dataset.zone);
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
     }
-    if (!id && !current) {
-      // The date can change while the rest of the document downloads.
-      const initial = document.getElementById('crimson-core-season');
-      if (!initial) return;
-      initial.remove();
+    const now = Date.now() + offset;
+    const today = formatter.format(now);
+    // Find the next local midnight, including 23- and 25-hour days.
+    let low = now, high = now + 27 * 3600000;
+    while (high - low > 1) {
+      const mid = Math.floor((low + high) / 2);
+      if (formatter.format(mid) === today) low = mid;
+      else high = mid;
     }
-    paint(id);
-    const palette = id ? 'holiday-' + id : controls?.palette.value || base.crimsonCore;
-    const art = id ? palette : controls?.art.value || base.crimsonCoreArt;
-    if (root.hasAttribute('data-crimson-core')) {
-      root.dataset.crimsonCore = palette;
-      root.dataset.crimsonCoreArt = art;
+    timer = setTimeout(refresh, high - now + 10);
+    return holidayAt(formatter, now);
+  }
+  function refresh() {
+    if (enabled) update(true);
+  }
+  function update(checkDate = false) {
+    const panel = document.getElementById('crimson-core-settings');
+    const sample = document.getElementById('crimson-core-sample');
+    const controls = panel?.elements;
+    const on = controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays === 'on';
+    const id = checkDate || on !== enabled ? schedule(on) : current;
+    const changed = id !== current;
+    const key = id && 'holiday-' + id;
+    if (changed) {
+      season?.remove();
+      current = id;
+      theme = id ? holidayArt(id) : null;
+      season = id ? installHoliday(key, theme) : null;
+    }
+    if (saved && !root.hasAttribute('data-crimson-core')) {
+      const initial = {...saved};
+      if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
+      Object.assign(root.dataset, initial);
+    }
+    if (!panel && !saved) return;
+    const palette = key || controls?.palette.value || saved.crimsonCore;
+    const art = key || controls?.art.value || saved.crimsonCoreArt;
+    const targets = panel ? [panel, sample] : [];
+    if (root.hasAttribute('data-crimson-core')) targets.push(root);
+    for (const target of targets) {
+      if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
+      if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
     }
     if (panel) {
-      panel.dataset.crimsonCore = sample.dataset.crimsonCore = palette;
-      sample.dataset.crimsonCoreArt = art;
-      controls.wordmark.disabled = controls.animated.disabled = controls.motion.disabled = art === 'none';
-      for (const name of ['intensity', 'speed', 'particles']) {
-        controls[name].disabled = art === 'none' || !controls.animated.checked;
+      const note = document.getElementById('crimson-core-holiday-status');
+      const menu = document.getElementById('demo-palette');
+      const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
+      setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
+      setDisabled(controls.art, !!id);
+      setDisabled(menu, !!id);
+      if (note.hidden !== !id || changed) {
+        note.hidden = !id;
+        note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
+      }
+      for (const name of ['wordmark','animated','motion','opacity','saturation','brightness','vignette','halo']) {
+        setDisabled(controls[name], art === 'none');
+      }
+      for (const name of ['intensity','speed','particles']) {
+        setDisabled(controls[name], art === 'none' || !controls.animated.checked);
       }
     }
-    document.dispatchEvent(new Event('crimson-core:calendar'));
+    apply((sample || root).dataset, theme, panel);
+    if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
   }
-  if (panel) document.addEventListener('crimson-core:appearance', sync);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
-  window.addEventListener('pageshow', sync);
-  sync();
+  document.addEventListener('crimson-core:appearance', () => update());
+  document.addEventListener('visibilitychange', () => {
+    const state = document.hidden ? 'paused' : 'running';
+    if (root.style.getPropertyValue('--crimson-core-play') !== state) {
+      root.style.setProperty('--crimson-core-play', state);
+    }
+    if (!document.hidden) refresh();
+  });
+  if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
+  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  update();
 }

@@ -1,6 +1,6 @@
 # Companion plugins
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core** and reload open tabs. This loads `integration.css`, `apps.css` and `integration.js`. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps**. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Links point to the upstream revisions used for development. Plugin-specific sele
 
 ## Apps
 
-The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass adds a frosted background. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
+The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass uses translucent gradients on scrolling cards and reserves live blur for menus and drawers. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
 
 When you switch to **Try Beta** in Community Applications, reload **Apps**. With **Plugin integration** enabled, Crimson Core recognizes the new search row automatically. Your card style, font choices and active palette carry over, including holiday colors. Community Applications still handles search, badge placement, drawer sizing and all install and update actions.
 

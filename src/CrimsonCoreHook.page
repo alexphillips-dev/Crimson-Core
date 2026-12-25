@@ -6,6 +6,10 @@ Markdown="false"
 <?php
 if (isset($button) && ($button['name'] ?? '') === 'CrimsonCoreHook') {
     require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
-    \CrimsonCore\head($var ?? [], $_GET);
+    // Unraid resolves the .page name before the Buttons hook. Both CA
+    // channels and the Modern App Store grid render on the same Apps page.
+    \CrimsonCore\head($var ?? [], $_GET,
+        appsPage: ($myPage['name'] ?? '') === 'Apps',
+        settingsPage: ($myPage['name'] ?? '') === 'CrimsonCore');
 }
 ?>

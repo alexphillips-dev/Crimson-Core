@@ -132,9 +132,10 @@ class PackageTests(unittest.TestCase):
         (self.config / "DISABLE").touch()
         other = self.plugins / "other-plugin"
         other.mkdir()
-        (self.live / "obsolete").touch()
+        (self.live / "holiday-start.js").touch()
         self.execute(package=self.main)
-        self.assertFalse((self.live / "obsolete").exists())
+        self.assertFalse((self.live / "holiday-start.js").exists())
+        self.assertTrue((self.live / "appearance.js").is_file())
         description = (self.live / "README.md").read_text()
         self.assertEqual(description, "#### Crimson Core\n\n" + (source / "README.md").read_text())
         self.assertEqual(self.settings.read_bytes(), saved)

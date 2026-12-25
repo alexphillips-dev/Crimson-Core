@@ -56,7 +56,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         $config['enabled'] = false;
     }
     ?>
+    <?php if (!$active): ?>
     <link rel="stylesheet" href="<?= asset('tokens.css') ?>">
+    <?php endif; ?>
     <link rel="stylesheet" href="<?= asset('settings.css') ?>">
     <form id="crimson-core-settings" action="<?= URL ?>save.php" method="post" autocomplete="off"
           data-crimson-core="<?= esc($config['palette']) ?>">
@@ -147,7 +149,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             <?php
             toggle($config, 'vignette', 'Header vignette', 'Shade the edges of the artwork.');
             toggle($config, 'halo', 'Header glow', 'Extend soft light beneath the header.');
-            toggle($config, 'effects', 'Interactive effects', 'Smooth button, card and meter transitions.');
+            toggle($config, 'effects', 'Interactive effects', 'Smooth button and card transitions. Unraid controls meter movement.');
             toggle($config, 'reduce', 'Reduce motion', 'Pause artwork, flicker, ambient particles and transitions.');
             ?>
           </div>
@@ -179,7 +181,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
       </div>
       <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
     </form>
-    <?php if (!$active) sceneScript(); ?>
+    <?php if (!$active) { appearanceScript(); sceneScript(); } ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php
 }

@@ -34,7 +34,11 @@
   </g>
   <g transform="translate(238 100) rotate(-17)">
     <g fill="none" stroke="#de2539">
-      <ellipse class="charge" style="--time:2.5s;--length:-10" rx="213" ry="44" stroke-dasharray="2 8" opacity=".7"/>
+      <ellipse class="still-wave" rx="213" ry="44" stroke-dasharray="2 8" opacity=".7"/>
+      <!-- A tilted ring of 96 dots rotates by one mark every 2.5 seconds. -->
+      <g class="fx" display="none" transform="scale(1 .20657)">
+        <circle class="ring" style="--time:240s" r="213" pathLength="960" stroke-width="3" stroke-dasharray="2.5 7.5"/>
+      </g>
       <ellipse rx="183" ry="32" stroke-width="3"/>
       <ellipse rx="167" ry="28" stroke-width="7" stroke="#7c041e"/>
     </g>

@@ -18,14 +18,14 @@ function expect(bool $ok, string $message): void
     }
 }
 
-function render(string $dir, bool $settings = false, array $state = [], array $query = []): string
+function render(string $dir, bool $settings = false, array $state = [], array $query = [], bool $appsPage = false): string
 {
     ob_start();
     try {
         if ($settings) {
             panel($state, $query, $dir);
         } else {
-            head($state, $query, $dir);
+            head($state, $query, $dir, $appsPage);
         }
         return (string)ob_get_contents();
     } finally {
@@ -151,8 +151,11 @@ function testBadConfig(string $dir, array $active): void
 
 function testHead(string $dir, array $active): void
 {
-    $html = render($dir);
-    expect(preg_match('/Object\.assign\(document\.documentElement\.dataset,(\{.*?\})\)/', $html, $m) === 1,
+    $dashboard = render($dir);
+    expect(!str_contains($dashboard, 'apps.css') && str_contains($dashboard, 'integration.css') &&
+        str_contains($dashboard, 'integration.js'), 'Other pages retain integrations without loading store styles');
+    $html = render($dir, appsPage: true);
+    expect(preg_match('/data-config="([^"]+)"/', $html, $m) === 1,
         'Boot script must set the theme dataset');
     $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
@@ -161,17 +164,17 @@ function testHead(string $dir, array $active): void
     foreach (DESIGN_DEFAULTS as $name => $value) {
         $expected['crimsonCore' . ucfirst($name)] = $value;
     }
-    expect(json_decode($m[1], true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
+    expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
-    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'integration.js', 'scenes.js'];
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'appearance.js', 'integration.js', 'scenes.js'];
     expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
     foreach ($urls[1] as $url) {
         expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),
             'Use local versioned resources');
     }
     expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
-    $standalone = render($dir);
+    $standalone = render($dir, appsPage: true);
     expect(!str_contains($standalone, 'apps.css') && !str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),
         'Companion styles and script are optional');
     expect(storeConfig($active, $dir), 'Restore preferences after integration test');

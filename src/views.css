@@ -356,6 +356,11 @@
     background: var(--crimson-core-surface);
     border-radius: var(--crimson-core-radius);
     box-shadow: var(--crimson-core-depth);
+  }
+  /* Live blur is reserved for transient panels. Dashboard rows and settings
+     tiles keep the tinted surface without a separate filter per item. */
+  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-alert, .swal2-popup,
+    .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
     backdrop-filter: var(--crimson-core-blur);
   }
   html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
@@ -381,8 +386,11 @@
   html[data-crimson-core] body {
     background-image: var(--cc-atmosphere, none);
     background-size: var(--cc-texture-size, cover);
-    background-attachment: fixed;
     min-height: 100vh;
+  }
+  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"],
+    [data-crimson-core-ambient="oled"],[data-crimson-core-ambient="dust"]) body {
+    background-attachment: fixed;
   }
   html[data-crimson-core][data-crimson-core-ambient="aurora"] {
     --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
@@ -403,25 +411,37 @@
     --cc-texture-size: 160px 160px;
     --cc-atmosphere: url("assets/grain.svg");
   }
-  html[data-crimson-core][data-crimson-core-ambient="dust"] {
-    --cc-texture-size: 231px 257px, 157px 197px, 293px 153px;
-    --cc-atmosphere: radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px),
-      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px),
-      radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+  /* A static field and one viewport-sized sheet give the dust depth. Move
+     exactly one tile so the loop stays seamless at every scroll position. */
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
+    isolation: isolate;
+    --cc-texture-size: 293px 153px;
+    --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0 0 -257px;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / 231px 257px,
+      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / 157px 257px;
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body {
+  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body::before {
     animation: crimson-core-drift 70s linear infinite;
     animation-play-state: var(--crimson-core-play, running);
   }
-  @keyframes crimson-core-drift { to { background-position: 0 -257px, 0 -394px, 0 -153px; } }
+  @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
     :is(input[type=submit],button:not([role]),.Panels > .Panel, table.dashboard > tbody, input[type=text]) {
     transition: border-color .16s, box-shadow .16s, background-color .16s;
   }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
     :is(input[type=submit],button:not([role])):enabled:hover { box-shadow: var(--crimson-core-glow); }
+  /* DashStats already animates width on every update. Only fade colors. */
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
-    :is(.usage-disk,.usage-bar) > span:first-child { transition: width .35s ease-out, background-color .2s; }
+    :is(.usage-disk,.usage-bar) > span:first-child { transition: background-color .2s; }
 }

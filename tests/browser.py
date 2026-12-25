@@ -15,6 +15,7 @@ import time
 from playwright.sync_api import expect, sync_playwright
 
 from ca_store import check_ca_store
+from performance import check_performance, await_preview_batch
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = '/Settings/CrimsonCore'
@@ -254,15 +255,16 @@ def check_panoramas(p, shots):
     """Compare rendered sides with an empty header, then capture the actual full-width scenes."""
     header = p.locator('#header')
     p.set_viewport_size({'width': 1440, 'height': 960})
-    p.evaluate("document.documentElement.dataset.crimsonCoreArt='none'")
+    artwork = p.locator('[name=art]')
+    title = p.locator('[name=wordmark]')
+    menu = p.locator('#demo-palette')
+    artwork.select_option('none')
     blank = b64encode(header.screenshot()).decode()
     gallery = []
     for index, scene in enumerate(ART[:-1]):
         show = index % 2 == 0
-        p.evaluate("""([scene,show])=>{
-            document.documentElement.dataset.crimsonCoreArt=scene;
-            document.documentElement.toggleAttribute('data-crimson-core-wordmark',show);
-        }""", [scene, show])
+        artwork.select_option(scene)
+        title.set_checked(show)
         png = b64encode(header.screenshot()).decode()
         changes = p.evaluate("""async parts=>{
             const [a,b]=await Promise.all(parts.map(async data=>{
@@ -281,17 +283,16 @@ def check_panoramas(p, shots):
         if shots:
             label = p.locator(f'[name=art] option[value="{scene}"]').text_content()
             palette = ('violet', 'emerald', 'amber', 'teal', 'cobalt', 'rose')[index]
-            colors = p.evaluate("""palette=>{
-                document.documentElement.dataset.crimsonCore = palette;
+            menu.select_option(palette)
+            check_banner_tint(p, header, palette)
+            colors = p.evaluate("""()=>{
                 const style = getComputedStyle(document.documentElement);
                 return ['panel','text','soft'].map(name=>style.getPropertyValue('--crimson-core-'+name));
-            }""", palette)
+            }""")
             gallery.append([label, palette.title(), show, colors, b64encode(header.screenshot()).decode()])
-            p.evaluate("document.documentElement.dataset.crimsonCore='crimson'")
-    p.evaluate("""()=>{
-        document.documentElement.dataset.crimsonCoreArt='tower';
-        document.documentElement.removeAttribute('data-crimson-core-wordmark');
-    }""")
+            menu.select_option('crimson')
+    artwork.select_option('tower')
+    title.uncheck()
     if shots:
         p.evaluate("""async rows=>{
             const gallery=document.createElement('div');
@@ -774,7 +775,7 @@ def check_design(browser, origin, tmp):
     persisted = json.loads(file.read_bytes())
     assert persisted['custom'] == '#00ccaa' and persisted['opacity'] == 65 and persisted['reduce']
     assert persisted['heading'] == 'oxanium' and persisted['apps'] == 'glass'
-    p.goto(origin + '/Dashboard')
+    p.goto(origin + '/Apps')
     expect(p.locator('body')).to_have_css('animation-name', 'none')
     art = p.locator('#header').evaluate("""e=>{
       const s=getComputedStyle(e,'::before'); return [s.filter,s.opacity,s.animationName];
@@ -800,7 +801,8 @@ def check_design(browser, origin, tmp):
                                 ('.asga-tile', '.asga-tile-name', '.asga-install')]:
         if card == '.asga-tile':
             p.evaluate("document.body.classList.add('asga-active')")
-        expect(p.locator(card)).not_to_have_css('backdrop-filter', 'none')
+        expect(p.locator(card)).to_have_css('backdrop-filter', 'none')
+        assert 'linear-gradient' in p.locator(card).evaluate('e=>getComputedStyle(e).backgroundImage')
         assert 'Oxanium' in p.locator(title).evaluate('e=>getComputedStyle(e).fontFamily')
         assert '0, 204, 170' in p.locator(button).evaluate('e=>getComputedStyle(e).backgroundImage')
         p.locator(button).click()
@@ -927,6 +929,7 @@ def check_holidays(browser, origin, tmp):
         assert p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').display") == 'none'
         if path == SETTINGS:
             p.locator('[name=compact]').check()
+            await_preview_batch(p)
         assert set(p.evaluate('window.paints.filter(Boolean)')) == {'holiday-christmas'}
         assert json.loads(file.read_text()) == vivid
     p.unroute('**/scenes.js*')
@@ -979,6 +982,7 @@ def main():
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
+                check_performance(browser, origin, tmp)
         finally:
             browser.close()
 

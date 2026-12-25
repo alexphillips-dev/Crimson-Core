@@ -23,45 +23,54 @@
   const picker = form.elements.custom;
   const initial = JSON.stringify(read());
 
+  const ranges = [...form.querySelectorAll('input[type=range]')];
+  let pending = 0, previous;
   function update() {
+    if (pending) cancelAnimationFrame(pending);
+    pending = 0;
     const cfg = read();
-    for (const range of form.querySelectorAll('input[type=range]')) {
-      range.nextElementSibling.value = range.value + '%';
+    for (const range of ranges) {
+      if (previous?.[range.name] !== cfg[range.name]) range.nextElementSibling.value = range.value + '%';
     }
-    form.elements.apps.disabled = !cfg.integration;
-    form.elements.strength.disabled = !cfg.glow;
-    // Never re-apply the saved palette between holiday updates. The calendar
-    // owns both attributes until it restores the normal selection.
+    if (form.elements.apps.disabled === cfg.integration) form.elements.apps.disabled = !cfg.integration;
+    if (form.elements.strength.disabled === cfg.glow) form.elements.strength.disabled = !cfg.glow;
     const root = document.documentElement;
-    const seasonal = (root.dataset.crimsonCore || sample.dataset.crimsonCore || '').startsWith('holiday-');
-    form.elements.wordmark.disabled = cfg.art === 'none';
-    form.elements.animated.disabled = form.elements.motion.disabled = cfg.art === 'none';
-    for (const key of ['intensity', 'speed', 'particles']) {
-      form.elements[key].disabled = !cfg.animated || cfg.art === 'none';
-    }
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
-    for (const target of targets) {
-      if (!seasonal) {
-        target.dataset.crimsonCore = cfg.palette;
-        target.dataset.crimsonCoreArt = cfg.art;
+    // The calendar owns the effective art and palette, even during unsaved
+    // edits. Keep the form values available for its midnight restoration.
+    for (const [name, value] of Object.entries(cfg)) {
+      if (['palette','art','enabled','integration','holidays'].includes(name)) continue;
+      const key = 'crimsonCore' + name[0].toUpperCase() + name.slice(1);
+      for (const target of targets) {
+        if (flagNames.includes(name)) {
+          target.toggleAttribute('data-crimson-core-' + name, value);
+        } else if (target === root && name === 'apps' && !cfg.integration) {
+          if (key in target.dataset) delete target.dataset[key];
+        } else if (target.dataset[key] !== String(value)) {
+          target.dataset[key] = value;
+        }
       }
-      for (const [name, value] of Object.entries(cfg)) {
-        if (['palette', 'art', 'enabled', 'integration', 'holidays', ...flagNames].includes(name)) continue;
-        target.dataset['crimsonCore' + name[0].toUpperCase() + name.slice(1)] = value;
-      }
-      for (const flag of flagNames) target.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
     }
-    if (!cfg.integration) delete root.dataset.crimsonCoreApps;
-    document.dispatchEvent(new Event('crimson-core:appearance'));
-    const changed = initial !== JSON.stringify(cfg);
-    save.disabled = discard.disabled = busy || !changed;
-    restore.disabled = busy;
+    const serialized = JSON.stringify(cfg);
+    if (!previous || JSON.stringify(previous) !== serialized) {
+      previous = cfg;
+      document.dispatchEvent(new Event('crimson-core:appearance'));
+    }
+    const changed = initial !== serialized;
+    const disabled = busy || !changed;
+    if (save.disabled !== disabled) save.disabled = disabled;
+    if (discard.disabled !== disabled) discard.disabled = disabled;
+    if (restore.disabled !== busy) restore.disabled = busy;
     feedback.removeAttribute('data-error');
-    feedback.textContent = busy ? 'Saving…' : changed ? 'Unsaved changes' : 'No changes';
+    const message = busy ? 'Saving…' : changed ? 'Unsaved changes' : 'No changes';
+    if (feedback.textContent !== message) feedback.textContent = message;
+  }
+  function queuePreview() {
+    if (!pending) pending = requestAnimationFrame(update);
   }
   form.addEventListener('input', ({target}) => {
-    if (target.type === 'range') return update();
+    if (target.type === 'range') return queuePreview();
     if (target === hex) {
       if (!/^#?[a-f0-9]{6}$/i.test(hex.value)) return;
       picker.value = '#' + hex.value.replace('#', '');
@@ -69,11 +78,17 @@
       hex.value = picker.value;
     } else return;
     form.elements.palette.value = 'custom';
-    update();
+    // Text edits need immediate validation. Batch continuous picker drags.
+    if (target === hex) update();
+    else queuePreview();
   });
   hex.addEventListener('blur', () => { hex.value = picker.value; });
   form.addEventListener('change', update);
-  form.addEventListener('reset', () => setTimeout(update, 0));
+  form.addEventListener('reset', () => {
+    if (pending) cancelAnimationFrame(pending);
+    pending = 0;
+    setTimeout(update, 0);
+  });
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (busy) return;

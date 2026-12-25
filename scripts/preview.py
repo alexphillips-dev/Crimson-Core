@@ -47,7 +47,7 @@ def render():
     before, mark, _ = settings.partition("  form.addEventListener('submit',")
     if not mark:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
-    scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'scenes.js').read_text('utf-8')
+    scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
 

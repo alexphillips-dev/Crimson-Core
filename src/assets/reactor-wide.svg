@@ -20,14 +20,27 @@
         <circle cx="655" cy="35" r="2"/><circle cx="623" cy="58" r="3"/>
       </g>
     </g>
+    <mask id="feed" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="100">
+      <path fill="none" stroke="white" stroke-width="2.2" d="M0 46h491l33 33h78l21-21h127"/>
+    </mask>
+    <mask id="return" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="100">
+      <path fill="none" stroke="white" stroke-width="2.2" d="M176 100l48-48h191l43 43h131l33-33h116"/>
+    </mask>
   </defs>
   <path fill="#0c020a" d="M0 0h1600v100H0z"/>
   <path fill="url(#pads)" d="M0 0h1600v100H0z"/>
   <ellipse cx="800" cy="50" rx="520" ry="56" fill="url(#bus-light)"/>
   <use href="#bus"/><use href="#bus" transform="translate(1600 100) rotate(180)"/>
   <g class="fx" display="none" stroke="#ffcc8a" stroke-width="2.2" fill="none" stroke-linecap="round">
-    <path class="charge" d="M0 46h491l33 33h78l21-21h127M1600 54h-491l-33-33h-78l-21 21H850" stroke-dasharray="20 340" style="--time:4.5s;--length:-360"/>
-    <path class="charge" d="M176 100l48-48h191l43 43h131l33-33h116M1424 0l-48 48h-191l-43-43h-131l-33 33H862" stroke-dasharray="52 567" style="--time:7.1s;--length:619"/>
+    <g id="current" stroke-linecap="butt" stroke-width="100">
+      <g mask="url(#feed)">
+        <path class="charge" d="M-360 50H800" stroke-dasharray="20 340" style="--time:4.5s;--travel:360px"/>
+      </g>
+      <g mask="url(#return)">
+        <path class="charge" d="M0 50H1419" stroke-dasharray="52 567" style="--time:7.1s;--travel:-619px"/>
+      </g>
+    </g>
+    <use href="#current" data-instance="0" transform="translate(1600 100) rotate(180)"/>
     <path class="blink" d="M529 11h30M1041 89h30M213 26h33M1354 74h33"/>
   </g>
   <g class="fx particles" display="none" stroke="#ffd8a2" stroke-linecap="round" stroke-width="1.4">
