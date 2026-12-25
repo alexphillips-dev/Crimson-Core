@@ -22,7 +22,56 @@ SAMPLE = """<section id="login" class="shadow">
 <a href="#recovery">Password recovery</a></div></section>"""
 
 
+def check_scene_motion(browser):
+    # Test the actual compiled backgrounds without the page's drifting sky.
+    # A changing overlay must not hide a frozen illustration.
+    sources = json.loads(subprocess.check_output(['php', '-r', r'''
+        namespace CrimsonCore;
+        require 'src/lib/Login.php';
+        $start = new \DateTimeImmutable('2033-01-01');
+        foreach (['tower', 'relay', 'orbit'] as $id) {
+            $styles[$id] = loginCss(['loginArt' => $id] + DEFAULTS, $start);
+        }
+        foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
+            $id = loginHoliday($day);
+            if ($id) $styles[$id] = loginCss(['holidays' => true] + DEFAULTS, $day);
+        }
+        foreach ($styles as $id => $css) {
+            preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);
+            $pairs[$id] = $images[1];
+        }
+        echo json_encode($pairs);
+    '''], cwd=ROOT))
+    assert len(sources) == 23
+    p = browser.new_page(viewport={'width': 1280, 'height': 720})
+    try:
+        for name, (moving, still) in sources.items():
+            assert b'<animateTransform' in base64.b64decode(moving), name
+            static = base64.b64decode(still)
+            assert b'<animate' not in static and b'animation:none!important' in static, name
+        for mode in (0, 1):
+            p.set_content('<style>body{margin:0}div{float:left;width:256px;height:144px}</style>' +
+                          ''.join(f'<div style="background:url(data:image/svg+xml;base64,{pair[mode]}) center/cover"></div>'
+                                  for pair in sources.values()))
+            p.wait_for_timeout(180)
+            if mode:
+                still = p.screenshot()
+                p.wait_for_timeout(300)
+                assert p.screenshot() == still, 'Reduced-motion backgrounds moved'
+            else:
+                def frame(i):
+                    return p.screenshot(clip=dict(x=i % 5 * 256, y=i // 5 * 144, width=256, height=144))
+                before = [frame(i) for i in range(len(sources))]
+                p.wait_for_timeout(250)
+                for i, name in enumerate(sources):
+                    assert frame(i) != before[i], f'Frozen login scene: {name}'
+    finally:
+        p.close()
+    print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
+
+
 def check_login(browser, origin, tmp, submit, shots=False):
+    check_scene_motion(browser)
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
     initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False, reduce=False)
@@ -112,7 +161,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         saved = config.read_bytes()
         for day, name in [('2026-12-24','Christmas Eve'), ('2026-12-25','Christmas Day'), ('2026-12-26','Deep orbit')]:
             svg = calendar(day)
-            assert name.lower() in svg.lower() and 'animation:none!important' in svg
+            assert name.lower() in svg.lower() and 'animation:none!important' in svg and '<animate' not in svg
             render()
             assert p.locator('#login').bounding_box()['x'] > 720
             assert config.read_bytes() == saved
@@ -133,6 +182,14 @@ def check_login(browser, origin, tmp, submit, shots=False):
         p.locator('[name=holidays]').check()
         expect(screen).to_have_attribute('data-scene', 'holiday-christmas')
         expect(pick).to_be_disabled()
+        p.emulate_media(reduced_motion='no-preference')
+        timeline = """() => decodeURIComponent(document.querySelector('#crimson-core-login-preview')
+            .shadowRoot.querySelector('.cc-screen').style.getPropertyValue('--cc-image')).includes('<animateTransform')"""
+        p.wait_for_function(timeline)
+        p.locator('[name=loginMotion]').uncheck()
+        p.wait_for_function('() => !(' + timeline + ')()')
+        p.locator('[name=loginMotion]').check()
+        p.wait_for_function(timeline)
         p.locator('[name=holidays]').uncheck()
         expect(screen).to_have_attribute('data-scene', 'dial')
         expect(pick).to_be_enabled()

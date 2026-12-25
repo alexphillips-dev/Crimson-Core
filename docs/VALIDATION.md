@@ -1,13 +1,13 @@
 # Validation record
 
-Crimson Core 2026.12.24.27 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.25.02 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
-| `python3 tests/packaging.py` | Fourteen tests for both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login styles and schedule ownership. |
+| `python3 tests/packaging.py` | Fifteen tests for both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login defaults, legacy preferences and schedule ownership. |
 | `node --test tests/login_calendar.test.cjs` | Compare 9,862 dates from 2024 through 2050 and 733 custom accents between PHP login rendering and WebGUI JavaScript. |
 | `node scripts/login-holidays.cjs --check` | Verify the 20 full-screen seasonal designs and palette catalog against their sources. |
 | `php tests/conflicts.php` | Known theme identifiers and 25 README examples covering global themes, widgets, compatibility statements, scoped styles and login pages. |
@@ -21,7 +21,7 @@ Crimson Core 2026.12.24.27 targets the Unraid 7.2.0 WebGUI interface. Local veri
 
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
 
-The .27 [login fixture](../tests/login_ui.py) checks six choices, a larger preview, restored preferences, seasonal overrides, mobile widths, form isolation, visible recovery and SSO placeholders, motion and still frames in Chromium, Firefox and WebKit. Set `CRIMSON_CORE_NATIVE_LOGIN` to the local Unraid `plugins/dynamix/include/.login.php` file to load the real inline and case styles. The fixture never submits a login. WebKit can freeze animation within an SVG background, so a separate moving sky layer runs in motion mode.
+The [login fixture](../tests/login_ui.py) checks six choices, a larger preview, restored preferences, seasonal overrides, mobile widths, form isolation, recovery and SSO placeholders. It compares moving and still frames of the compiled Signal lake, Lunar relay, Deep orbit and all 20 seasonal designs without the separate sky overlay. These checks passed in Chromium 151, Firefox 155 and WebKit 26.5. The still versions remove SVG animation elements and disable CSS keyframes. Set `CRIMSON_CORE_NATIVE_LOGIN` to the local Unraid `plugins/dynamix/include/.login.php` file to load the real inline and case styles. The fixture never submits a login.
 
 The .26 checks passed in Chromium, Firefox and WebKit with Unraid styles. They cover keyboard saves, two-tab edits and Restore, locked controls during pending requests, simulated errors, bypass preference retention, nine missing runtime files, native recovery without the settings script and post-repair activation. The visual checks compare the sample and WebGUI header glow, remove hidden animation layers at zero opacity, restore holiday motion and reapply design choices after native preview. Both Community Applications styles passed the targeted browser checks.
 

@@ -56,7 +56,9 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
 
 ## Login styling
 
-Under **Settings → User Utilities → Crimson Core (Theme) → Login screen**, expand the sample before enabling. Save, keep your session open and check the login page in a private window. Switch off **Theme the login screen** and save to return to the standard login while keeping the rest of the theme. Existing preferences migrate in memory with login styling off.
+First installs enable **Theme the login screen** with the animated Signal lake scene. Updates and reinstalls keep your choice. Servers upgrading from versions without login settings keep the native sign-in page until you enable the option.
+
+Under **Settings → User Utilities → Crimson Core (Theme) → Login screen**, expand the preview to try a scene. Switch off **Animate background** for a still image or **Theme the login screen** to return to the standard login while keeping the rest of the theme. Save, keep your session open and check the login page in a private window.
 
 The native login template loads `/webGui/styles/default-cases.css` separately from the authenticated WebGUI. On a compatible layout the plugin adds a marked, login-scoped style block containing the current artwork to this RAM file. It leaves the login PHP, form, sign-in logic and allowed request paths intact. The preview contains no credential fields. No Crimson Core JavaScript runs on the login page.
 

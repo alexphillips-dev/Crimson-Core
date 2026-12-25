@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.25.02
+
+- Enable login styling with Signal lake on fresh installs and preserve existing login preferences.
+- Add moving reflections and ripples to Signal lake, transmitting waves to Lunar relay and orbiting moons to Deep orbit.
+- Animate all 20 seasonal login scenes with flowing water, drifting particles and seasonal effects, with still versions for reduced motion.
+
 ## 2026.12.24.27
 
 - Preview and enable six animated login scenes with three panel finishes, placement and dimming controls.

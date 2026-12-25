@@ -89,7 +89,7 @@ class PackageTests(unittest.TestCase):
                         custom='#29b3fa', surface='classic', apps='enhanced',
                         heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
                         ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
-                        vignette=False, halo=False, effects=True, reduce=False, login=False,
+                        vignette=False, halo=False, effects=True, reduce=False, login=True,
                         loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10)
         for package in (self.dev, self.main):
             self.execute(package=package)
@@ -126,13 +126,13 @@ class PackageTests(unittest.TestCase):
         self.native = b"/* original */\r\n.case { color: gray }"
         self.style.write_bytes(self.native)
         self.style.chmod(0o640)
-        timestamp = self.style.stat().st_mtime_ns
         self.assertNotIn('Login styling is unavailable', self.execute().stdout)
-        self.assertEqual(self.style.read_bytes(), self.native)
-        self.assertEqual(self.style.stat().st_mtime_ns, timestamp)
-        self.assertFalse(self.job.exists())
+        self.assertTrue(self.style.read_bytes().startswith(self.native))
+        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.assertTrue(self.job.is_file())
         settings = json.loads(self.settings.read_text())
-        settings.update(login=True, loginArt="dial", loginLayout="right")
+        self.assertTrue(settings["login"])
+        settings.update(loginArt="dial", loginLayout="right")
         self.settings.write_text(json.dumps(settings))
 
     def refresh_login(self, success=True):
@@ -205,11 +205,29 @@ class PackageTests(unittest.TestCase):
         self.refresh_login()
         self.assertEqual(self.style.read_bytes(), self.native)
         self.assertFalse(self.job.exists())
+        disabled = self.settings.read_bytes()
+        timestamp = self.style.stat().st_mtime_ns
+        self.execute("remove")
+        self.execute(package=self.main)
+        self.assertEqual(self.settings.read_bytes(), disabled)
+        self.assertEqual(self.style.stat().st_mtime_ns, timestamp)
+        self.assertFalse(self.job.exists())
+
+    def test_upgrade_without_login_preferences(self):
+        self.login_host()
+        settings = json.loads(self.settings.read_text())
+        legacy = json.dumps({k: v for k, v in settings.items() if not k.startswith("login")})
+        self.settings.write_text(legacy)
+        self.execute()
+        self.assertEqual(self.settings.read_text(), legacy)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
 
     def test_login_refuses_damaged_or_redirected_styles(self):
         self.login_host()
         other = self.base / "unrelated.css"
-        self.style.rename(other)
+        other.write_bytes(self.native)
+        self.style.unlink()
         self.style.symlink_to(other)
         self.refresh_login(success=False)
         self.assertTrue(self.style.is_symlink())

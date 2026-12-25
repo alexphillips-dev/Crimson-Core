@@ -32,6 +32,14 @@ const symbol = (id, body) => group(`id="${id}"`, body);
 const use = (id, x, y, size = 1) => `<use href="#${id}" transform="translate(${x} ${y}) scale(${size})"/>`;
 const layer = (opacity, body) => group(`opacity="${opacity}"`, body);
 const motion = (name, body) => group(`class="${name}"`, body);
+// WebKit plays native SVG timelines even when CSS keyframes in background
+// images are frozen. Each layer fades at both ends to hide the loop seam.
+function cycle(type, values, seconds, offset, fade, body, stillOpacity = .75) {
+  const timing = `dur="${seconds}s" begin="-${offset}s" repeatCount="indefinite"`;
+  return group(`opacity="${stillOpacity}"`,
+    `<animateTransform attributeName="transform" type="${type}" values="${values}" ${timing}/>` +
+    `<animate attributeName="opacity" values="0;1;1;0" keyTimes="0;${fade};${1 - fade};1" ${timing}/>` + body);
+}
 const fill = (color, d) => `<path fill="${color}" d="${d}"/>`;
 const line = (color, d, width = 1) => `<path fill="none" stroke="${color}" stroke-width="${width}" d="${d}"/>`;
 const dot = (color, x, y, r) => `<circle fill="${color}" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -48,20 +56,19 @@ const ring = (r, color, dash, width = 1) =>
 const style = `<style>
 @keyframes ebb{to{opacity:.34}}
 @keyframes breeze{to{transform:translateX(47px)}}
-@keyframes shimmer{to{transform:translateX(-12px);opacity:.45}}
+@keyframes shimmer{from{transform:skewX(-4deg) scaleY(.975)}to{transform:skewX(4deg) scaleY(1.025);opacity:.48}}
+@keyframes curtain{from{transform:translate(-64px,-34px) skewX(-7deg);opacity:.6}to{transform:translate(60px,41px) skewX(9deg)}}
+@keyframes meteor{0%{transform:translate(160px,-64px);opacity:0}4%{opacity:1}14%,100%{transform:translate(-360px,144px);opacity:0}}
 @keyframes orbit{to{transform:rotate(360deg)}}
-@keyframes fall{from{transform:translate(-24px,-80px);opacity:0}25%,75%{opacity:.9}to{transform:translate(31px,92px);opacity:0}}
-@keyframes drift{from{opacity:0}30%,70%{opacity:1}to{transform:translate(36px,-88px);opacity:0}}
-@keyframes bloom{from{transform:scale(.48);opacity:0}35%{opacity:1}to{transform:scale(1.16);opacity:0}}
 .glint{animation:ebb 3.7s ease-in-out infinite alternate}
 .light{animation:ebb 6s -4s ease-in-out infinite alternate}
-.cloud{animation:breeze 18s -7s ease-in-out infinite alternate}
-.water{animation:shimmer 4s -2s ease-in-out infinite alternate}
-.orbit,.spin{animation:orbit 96s linear infinite}
-.fall{animation:fall 11s -4s linear infinite}
-.rise{animation:drift 12s -6s linear infinite}
-.bloom{animation:bloom 6s -2s ease-out infinite}
-.late{animation-delay:-8.5s;animation-duration:9s}
+.cloud{animation:breeze 8s -4s ease-in-out infinite alternate}
+.curtain{animation:curtain 7s -3s ease-in-out infinite alternate}
+.meteor{opacity:0;animation:meteor 10s linear infinite}
+.water{transform-origin:1320px 737px;animation:shimmer 3s -1.5s ease-in-out infinite alternate}
+.backwash{animation-duration:2.2s;animation-direction:alternate-reverse}
+.orbit,.spin{animation:orbit 46s linear infinite}
+.late{animation-delay:-6s;animation-duration:6.7s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>`;
 
@@ -98,7 +105,7 @@ function landscape(id, theme) {
     let lights = '';
     if (snow || land === 'alpine') {
       defs.push(gradient('aurora', [[0, b, 0], [.57, b, .14], [.9, a, .7], [1, a, .02]]));
-      lights = layer(.66, motion('cloud', fill('url(#aurora)',
+      lights = layer(.66, motion('curtain', fill('url(#aurora)',
         'M165 355Q700 75 1040 240T2110 80V-60H165ZM200 495Q600 145 990 283T2160 116V-136H200Z')));
     }
     if (id === 'patrick') {
@@ -111,8 +118,12 @@ function landscape(id, theme) {
         return `M${Math.round(x / 4)} ${Math.round(y / 4)}Q${x} ${y - 29} ${x} ${y}m0 7v4`;
       });
       defs.push(symbol('burst', line(glint, burst, 2.5) + dot('url(#halo)', 0, 0, 94)));
-      lights = at(865, 234, motion('bloom', use('burst', 0, 0)), 1.2) +
-        at(1720, 179, motion('bloom late', use('burst', 0, 0)), .96);
+      const launch = (duration, delay) => cycle('scale', '.12;.94;1.16', duration, delay, .4, use('burst', 0, 0));
+      lights = at(865, 234, launch(4, 1), 1.2) + at(1720, 179, launch(5.3, 3.8), .96);
+    }
+    if (!fireworks && !snow) {
+      const trail = fill(glint, 'M0 0L188-75 2 3Z') + dot('url(#halo)', 0, 0, 13);
+      lights += at(1010, 135, motion('meteor', trail)) + at(1670, 184, motion('meteor late', trail), .78);
     }
     return fill('url(#sky)', 'M0 0H1920V739H0Z') + lights + stars +
       layer(.14, motion('cloud', fill(b, clouds))) +
@@ -127,7 +138,8 @@ function landscape(id, theme) {
   function focus() {
     if (grounded[id]) {
       const s = {presidents: 5.7, fathers: 6, joint: 5, eve: 6, christmas: 7.4, thanksgiving: 5}[id] || 5.35;
-      const moon = dot('url(#sun)', 1320, 435, 232) + layer(.38, at(1320, 435, ring(243, glint, '1 6', 3)));
+      const moon = dot('url(#sun)', 1320, 435, 232) + layer(.65, at(1320, 435,
+        motion('orbit', ring(243, glint, '1 6', 3) + use('star', 243, 0, 2) + use('star', -243, 0, 2))));
       const shore = fill(ink, 'M814 739Q1060 707 1156 663L1290 644 1426 656Q1525 700 1786 739Z');
       return [moon, shore + at(1320, Math.round(675 - grounded[id] * s), emblem, s)];
     }
@@ -254,11 +266,15 @@ function landscape(id, theme) {
       const x = 600 + roll(1320);
       return repeat(8, i => `M${x+roll(13)} ${742+i*6}h${5+roll(12)}`);
     }), 2))) : '';
+    const rings = [[1150, 854, 84, 8], [1423, 947, 121, 14], [1306, 792, 59, 5]].map(
+      ([x, y, rx, ry], i) => at(x, y, repeat(2, j => cycle('scale', '.18;.8;1.18', 4,
+        (i * 13 + j * 5) / 10, .4, `<ellipse rx="${rx}" ry="${ry}"/>`, 0)))).join('');
     return fill('url(#lake)', 'M0 737H1920V1080H0Z') + reflections +
       oval('url(#halo)', 1320, 748, 453, 239) +
       layer(.5, motion('water', fill(a, shine))) + layer(.34, line(ink, ripples, 2)) +
-      layer(.69, motion('water', line(glint, repeat(34, i =>
-        `M${1290 - roll(69)} ${742 + i*7}h${40 + roll(113)}`), 2)));
+      layer(.76, motion('water backwash', line(glint, repeat(34, i =>
+        `M${1290 - roll(69)} ${742 + i*7}h${40 + roll(113)}`), 2))) +
+      group(`stroke="${glint}" stroke-width="2" fill="none" opacity=".72"`, rings);
   }
 
   function foreground() {
@@ -289,11 +305,13 @@ function landscape(id, theme) {
     if (snow) {
       defs.push(symbol('flake', line(glint, 'M-8 0H8M-4-7 4 7M-4 7 4-7M-6-3-3 0-6 3M6-3 3 0 6 3', 1.5)));
     }
-    const flecks = repeat(2, j => {
-      const dust = line(glint, repeat(55, () => `M${roll(1920)} ${roll(1080)}h${1+roll(3)}`), j+1);
+    const flecks = repeat(3, j => {
+      const dust = line(glint, repeat(55, () => `M${roll(1920)} ${roll(1240)-80}h${1+roll(3)}`), j+1);
       const shapes = (snow || summer || ['patrick','halloween'].includes(id)) ?
-        repeat(10, i => use(snow ? 'flake' : 'icon', (i%2 ? 652 : 1620) + roll(380), roll(940), .28 + roll(70)/100)) : '';
-      return motion((fall ? 'fall' : 'rise') + (j ? ' late' : ''), dust + shapes);
+        repeat(snow ? 24 : 10, i => use(snow ? 'flake' : 'icon',
+          snow ? 480 + roll(1440) : (i%2 ? 652 : 1620) + roll(380), roll(1080), .28 + roll(70)/100)) : '';
+      const wind = fall ? '-70 -235;34 0;7 235' : '-55 120;82 -135';
+      return cycle('translate', wind, [8, 6.7, 5.4][j], [4, 6, .9][j], .24, dust + shapes);
     });
     return layer(.82, flecks);
   }

@@ -95,7 +95,10 @@ function loginCss(array $config, \DateTimeImmutable $date): string
     $style = $config['loginStyle'];
     if ($side === 'right') $svg = str_replace('<svg ', '<svg class="mirrored" ', $svg);
     $moving = $config['loginMotion'] && !$config['reduce'];
-    $still = str_replace('</svg>', '<style>*{animation:none!important}</style></svg>', $svg);
+    // SVG timelines animate independently of CSS. Strip their self-closing
+    // elements as well as disabling keyframes, in sync with login-preview.js.
+    $still = preg_replace('~<animate(?:Transform)?\b[^>]*/>~', '', $svg);
+    $still = str_replace('</svg>', '<style>*{animation:none!important}</style></svg>', $still);
     // Every selector is constrained to the native login form, including on shared case styles.
     $scope = 'body:has(>section#login > .content > .form > form[action="/login"])';
     $css = strtr(loginFile('login.css'), [

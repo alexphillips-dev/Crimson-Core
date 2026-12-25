@@ -7,6 +7,10 @@
 @keyframes drift{0%,100%{transform:translateX(-35px)}50%{transform:translateX(30px)}}
 .pulse{animation:pulse 5s ease-in-out infinite}.beacon{animation:beacon 3.6s ease-in-out infinite}.drift{animation:drift 38s ease-in-out infinite}.trail{opacity:0;animation:streak 19s linear infinite}
 @keyframes glint{0%,100%{opacity:.16;transform:translateX(-9px)}50%{opacity:.93;transform:translateX(9px)}}.glint{animation:glint 6s ease-in-out infinite}
+/* Anchor the reflection at the far shore. Nearer wavelets travel farther. */
+@keyframes current{from{transform:skewX(-3deg) scaleY(.974)}to{transform:skewX(3deg) scaleY(1.026)}}
+.current{transform-origin:1320px 695px;animation:current 3.4s -1.7s ease-in-out infinite alternate}
+.return{animation-direction:alternate-reverse;animation-duration:2.6s}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <defs>
@@ -229,6 +233,7 @@
 <use href="#hills" transform="translate(0 1390) scale(1 -1)" opacity=".76"/>
 <ellipse cx="1310" cy="728" rx="522" ry="358" fill="url(#shine)"/>
 <ellipse cx="1319" cy="730" rx="242" ry="413" fill="url(#shine)"/>
+<g class="current">
 <path fill="#ff4050" opacity="0.26" d="M1306 968l77 -1 -42 3Z"/>
 <path fill="#040614" opacity="0.42" d="M1395 863l111 -1 -61 2Z"/>
 <path fill="#85182e" opacity="0.31" d="M1143 927l181 -1 -100 3Z"/>
@@ -301,6 +306,8 @@
 <path fill="#040614" opacity="0.37" d="M1249 710l60 -1 -33 3Z"/>
 <path fill="#85182e" opacity="0.64" d="M1333 774l114 -1 -63 2Z"/>
 <path fill="#ffadb0" opacity="0.66" d="M1177 743l51 -1 -28 3Z"/>
+</g>
+<g class="current return">
 <path fill="#ff4050" opacity="0.53" d="M1258 742l43 -1 -24 3Z"/>
 <path fill="#040614" opacity="0.62" d="M1176 951l163 -1 -90 2Z"/>
 <path fill="#85182e" opacity="0.47" d="M1253 706l60 -1 -33 3Z"/>
@@ -379,6 +386,7 @@
 <path fill="#ffadb0" opacity="0.59" d="M1273 748l114 -1 -63 2Z"/>
 <path fill="#ff4050" opacity="0.51" d="M1146 804l51 -1 -28 4Z"/>
 <path fill="#040614" opacity="0.35" d="M1330 1021l141 -1 -78 2Z"/>
+</g>
 <path fill="#040614" opacity="0.73" d="M1002 712L1178 706L1266 712L1346 704L1432 713L1572 708L1665 719L1442 721L1320 729L1159 722Z"/>
 <use href="#pylon" transform="translate(1320 725) scale(1 -0.78)" opacity=".36"/>
 <path fill="none" opacity="0.68" stroke="#ff4050" stroke-width="3.5" d="M1287 934h8M1226 905h10M1365 851h21M1332 1026h15M1278 884h21M1290 790h17M1303 1040h17M1321 757h14M1376 805h17M1245 793h11M1327 826h16M1308 767h23M1388 908h6M1309 1046h12M1289 761h8M1272 773h13M1336 759h7M1303 1000h22M1289 1029h13M1300 1015h15M1311 736h19M1295 740h6M1362 873h13M1381 958h21M1396 873h5M1405 854h6M1374 963h21M1310 985h8M1293 755h14M1309 745h10M1285 1027h19M1375 855h14M1324 877h17M1321 1043h13M1266 907h8M1286 755h14"/>
@@ -388,6 +396,34 @@
 <path fill="none" opacity="0.48" stroke="#040614" stroke-width="2" d="M1017 904h76M1236 1009h57M931 819h47M1246 934h38M836 868h20M1109 875h81M1364 769h56M1058 975h52M1126 894h46M1461 800h22M1088 837h82M1346 756h27M1062 984h50M1501 902h46M1345 929h34M1166 1036h60M1241 1012h18M984 987h24M949 885h52M1201 875h67M1225 1001h33M892 831h50M1266 778h28M1097 1016h57M1508 826h50M1327 782h61M1216 764h84M1043 817h31M1363 866h24M1153 713h82M1120 1014h27M1381 890h22M1436 814h73M899 854h35M1255 1024h54M1208 932h33M1220 1035h47M1302 1005h56M1208 1032h51M1284 1010h76M1308 789h24M1246 811h71M1359 930h83M1181 1040h46"/>
 <path fill="none" opacity="0.48" stroke="#85182e" stroke-width="2" d="M1485 957h20M1518 827h40M1437 939h78M1410 772h62M1399 982h75M1552 776h61M1339 952h73M1473 981h29M1372 892h55M1411 997h49M1543 953h49M1441 865h40M1393 1021h17M1325 953h21M1577 942h66M1245 1007h67M1601 936h52M1366 966h35M1469 906h77M1623 964h45M1218 887h51M1588 864h28M1604 796h68M1482 1009h62M1364 1018h79M1031 877h79M1061 877h45M1177 999h82M1257 788h38M1441 997h71M1444 887h78M1491 955h53M1541 820h36M1456 926h73M1118 912h35M1128 929h58M1528 961h28M1410 728h25M1014 897h52M1232 837h18M1325 1001h50M1486 739h22M1393 842h67M1359 1042h27"/>
 <path fill="none" opacity="0.48" stroke="#040614" stroke-width="2" d="M1485 744h66M1594 1028h27M1607 804h77M1411 816h30M1306 951h76M1713 817h51M1206 901h59M1621 739h29M1564 972h43M1561 729h18M1400 944h72M1818 868h34M1643 907h26M1332 936h54M1557 736h56M1866 925h34M1872 872h62M1765 977h18M1255 832h39M1474 968h48M1551 945h67M1406 953h25M1448 912h60M1480 793h30M1517 1023h21M1289 855h56M1773 799h46M1488 786h48M1799 922h68M1404 952h25M1446 783h58M1548 938h77M1813 799h56M1306 860h80M1582 1019h78M1514 930h75M1525 1041h48M1531 727h70M1211 886h72M1889 865h32M1610 856h63M1503 952h60M1553 986h22M1361 982h31"/>
+<g fill="none" stroke="#ffadb0" stroke-width="2">
+<g transform="translate(1135 866)">
+<ellipse opacity="0" rx="115" ry="11">
+<animateTransform attributeName="transform" type="scale" values=".16;.76;1.25" begin="-1s" dur="4.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.86;0" keyTimes="0;.24;1" begin="-1s" dur="4.6s" repeatCount="indefinite"/>
+</ellipse>
+<ellipse opacity="0" rx="115" ry="11">
+<animateTransform attributeName="transform" type="scale" values=".16;.76;1.25" begin="-0.4s" dur="4.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.86;0" keyTimes="0;.24;1" begin="-0.4s" dur="4.6s" repeatCount="indefinite"/>
+</ellipse>
+</g>
+<g transform="translate(1445 963)">
+<ellipse opacity="0" rx="147" ry="17">
+<animateTransform attributeName="transform" type="scale" values=".16;.76;1.25" begin="-3.2s" dur="4.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.86;0" keyTimes="0;.24;1" begin="-3.2s" dur="4.6s" repeatCount="indefinite"/>
+</ellipse>
+<ellipse opacity="0" rx="147" ry="17">
+<animateTransform attributeName="transform" type="scale" values=".16;.76;1.25" begin="-2.6s" dur="4.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.86;0" keyTimes="0;.24;1" begin="-2.6s" dur="4.6s" repeatCount="indefinite"/>
+</ellipse>
+</g>
+<g transform="translate(1380 797)">
+<ellipse opacity="0" rx="82" ry="7">
+<animateTransform attributeName="transform" type="scale" values=".16;.76;1.25" begin="0s" dur="3.2s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.86;0" keyTimes="0;.24;1" begin="0s" dur="3.2s" repeatCount="indefinite"/>
+</ellipse>
+</g>
+</g>
 <g class="glint" style="animation-delay:-0s">
 <path fill="none" opacity="0.78" stroke="#fff2ed" stroke-width="1.7" d="M1281 908h11M1280 913h20M1292 931h15M1320 754h12M1361 766h4M1300 923h4M1268 762h20M1363 762h7M1308 703h21M1293 831h18M1243 782h7M1370 802h19M1344 800h11M1367 888h6M1312 772h4M1259 857h6M1282 758h14M1358 826h7M1339 737h7M1298 896h14M1311 723h18M1239 877h20M1250 767h9M1392 866h19M1300 933h15M1317 942h15M1401 843h19M1275 772h5M1301 878h10M1272 776h20M1290 806h15M1315 839h6M1301 713h12M1350 856h9M1294 746h13"/>
 </g>

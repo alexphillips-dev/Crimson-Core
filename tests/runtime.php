@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use CrimsonCore\StaleConfig;
 use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
@@ -37,6 +37,7 @@ function render(string $dir, bool $settings = false, array $state = [], array $q
 function validateSchema(): void
 {
     expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
+    expect(DEFAULTS['login'] && !NATIVE_DEFAULTS['login'], 'Only a fresh install enables login styling by default');
     expect(!DEFAULTS['holidays'], 'Holidays is opt-in');
     foreach (['art', 'palette'] as $key) {
         expect(validate([$key => 'holiday-christmas', 'holidays' => true] + DEFAULTS) === null,
@@ -80,6 +81,12 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
+    $preLogin = array_diff_key($active, LOGIN_DEFAULTS);
+    file_put_contents($file, json_encode($preLogin));
+    expect(readConfig($dir) === [array_replace($active, ['login' => false]), false], 'Upgrades keep the native login page');
+    expect(file_get_contents($file) === json_encode($preLogin), 'Login migration is read-only');
+    file_put_contents($file, json_encode($preLogin + ['loginArt' => 'tower']));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Reject partial login preferences');
     $old = array_diff_key($active, DESIGN_DEFAULTS);
     file_put_contents($file, json_encode($old));
     expect(readConfig($dir) === [$active, false], 'Keep pre-design preferences');

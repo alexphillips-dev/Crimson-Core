@@ -17,7 +17,7 @@ from playwright.sync_api import expect, sync_playwright
 from ca_store import check_ca_store
 from performance import check_performance, await_preview_batch
 from visual_regressions import check_visual_regressions
-from login_ui import check_login
+from login_ui import SAMPLE, check_login
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = '/Settings/CrimsonCore'
@@ -35,6 +35,12 @@ def host():
         tmp = Path(temp)
         live = tmp / 'plugins' / 'crimson-core'
         shutil.copytree(ROOT / 'src', live)
+        # First-install saves now style the native sign-in screen too.
+        dynamix = tmp / 'plugins/dynamix'
+        (dynamix / 'include').mkdir(parents=True)
+        (dynamix / 'styles').mkdir()
+        (dynamix / 'include/.login.php').write_text('/webGui/styles/default-cases.css\n' + SAMPLE)
+        (dynamix / 'styles/default-cases.css').write_text('/* case styles */\n')
         shutil.copyfile(ROOT / 'tests' / 'webgui.php', tmp / 'router.php')
         (tmp / '.test-fixture').touch()
         (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="no"\n')
@@ -456,8 +462,9 @@ def check_palettes(p, shots):
 
 
 def check_first_install(p):
-    for key in ['enabled', 'glow', 'scan', 'motion', 'integration', 'animated', 'particles']:
+    for key in ['enabled', 'glow', 'scan', 'motion', 'integration', 'animated', 'particles', 'login', 'loginMotion']:
         expect(p.locator(f'[name={key}]')).to_be_checked()
+    expect(p.locator('[name=loginArt]')).to_have_value('tower')
     for key in ['wordmark', 'compact', 'holidays']:
         expect(p.locator(f'[name={key}]')).not_to_be_checked()
     expect(p.locator('[name=palette]:checked')).to_have_value('crimson')
@@ -1028,6 +1035,19 @@ def check_plugin(browser, origin, tmp):
     active = json.loads(file.read_text())
     assert active['enabled'] and active['compact'] and active['art'] == 'dial'
     assert active['animated'] and not active['particles'] and active['speed'] == 'slow' and active['intensity'] == 'cinematic'
+    cases = tmp / 'plugins/dynamix/styles/default-cases.css'
+    assert active['login'] and 'crimson-core:login:start' in cases.read_text()
+    p.locator('#crimson-core-login-options summary').click()
+    p.locator('[name=login]').uncheck()
+    submit(p, 'save')
+    expect(p.locator('[name=login]')).not_to_be_checked()
+    assert json.loads(file.read_text()) == active | {'login': False}
+    assert cases.read_text() == '/* case styles */\n' and not (file.parent / 'login.cron').exists()
+    p.locator('#crimson-core-login-options summary').click()
+    p.locator('[name=login]').check()
+    submit(p, 'save')
+    expect(p.locator('[name=login]')).to_be_checked()
+    assert json.loads(file.read_text()) == active and 'crimson-core:login:start' in cases.read_text()
     expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-speed', 'slow')
     expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-intensity', 'cinematic')
     assert get('-particles') is None

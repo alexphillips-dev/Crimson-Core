@@ -6,7 +6,6 @@
 @keyframes streak{0%{opacity:0;transform:translate(56px,-23px)}2.5%{opacity:.92}7%,100%{opacity:0;transform:translate(-238px,98px)}}
 @keyframes drift{0%,100%{transform:translateX(-35px)}50%{transform:translateX(30px)}}
 .pulse{animation:pulse 5s ease-in-out infinite}.beacon{animation:beacon 3.6s ease-in-out infinite}.drift{animation:drift 38s ease-in-out infinite}.trail{opacity:0;animation:streak 19s linear infinite}
-@keyframes sweep{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg)}}.sweep{animation:sweep 52s ease-in-out infinite}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 <defs>
@@ -303,6 +302,23 @@
 <g transform="translate(1369 582)">
 <g transform="rotate(-31)">
 <g class="sweep">
+<animateTransform attributeName="transform" type="rotate" values="-5;5;-5" dur="18s" begin="-4s" calcMode="spline" keySplines=".42 0 .58 1;.42 0 .58 1" repeatCount="indefinite"/>
+<!-- Every pulse starts at the feed and follows the dish as it tracks. -->
+<g transform="translate(0 -440)" fill="none" stroke="#ffadb0" stroke-width="2.5">
+<path opacity="0" d="M-145-116Q0-246 145-116">
+<animateTransform attributeName="transform" type="scale" values=".12;1.42" begin="0s" dur="3.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.96;0" keyTimes="0;.25;1" begin="0s" dur="3.6s" repeatCount="indefinite"/>
+</path>
+<path opacity="0" d="M-145-116Q0-246 145-116">
+<animateTransform attributeName="transform" type="scale" values=".12;1.42" begin="-1.2s" dur="3.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.96;0" keyTimes="0;.25;1" begin="-1.2s" dur="3.6s" repeatCount="indefinite"/>
+</path>
+<path opacity="0" d="M-145-116Q0-246 145-116">
+<animateTransform attributeName="transform" type="scale" values=".12;1.42" begin="-2.4s" dur="3.6s" repeatCount="indefinite"/>
+<animate attributeName="opacity" values="0;.96;0" keyTimes="0;.25;1" begin="-2.4s" dur="3.6s" repeatCount="indefinite"/>
+</path>
+<circle class="pulse" r="46" fill="url(#light)" stroke="none"/>
+</g>
 <use href="#bowl" transform="translate(0 0)"/>
 </g>
 </g>

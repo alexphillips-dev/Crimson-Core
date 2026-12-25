@@ -178,7 +178,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             ?>
           </div>
         </div>
-        <small class="crimson-core-login-help">Preview before enabling. Saving adds a removable style to Unraid’s in-memory case stylesheet. Reload the login page to see changes. Holidays temporarily replace your chosen scene and palette.</small>
+        <small class="crimson-core-login-help">Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes. Holidays temporarily replace your chosen scene and palette.</small>
       </details>
       <details>
         <summary>Advanced typography</summary>

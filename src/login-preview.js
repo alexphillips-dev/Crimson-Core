@@ -95,7 +95,9 @@
           '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
         svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
       }
-      if (!motion) svg = svg.replace('</svg>', '<style>*{animation:none!important}</style></svg>');
+      // Match loginCss() for SVG timelines as well as CSS keyframes.
+      if (!motion) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+        .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
       if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
       set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
       view.dataset.scene = holiday ? calendar : fields.loginArt.value;

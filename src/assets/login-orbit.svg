@@ -2,14 +2,14 @@
 <title>Crimson Core / Deep orbit</title>
 <style>
 @keyframes glint{0%,100%{opacity:.4}46%{opacity:1}}
-@keyframes drift{to{transform:translateX(42px)}}
-@keyframes transit{to{transform:translate(22px,10px)}}
+@keyframes drift{from{transform:translateX(-34px)}to{transform:translateX(48px)}}
+@keyframes transit{to{transform:translate(94px,-36px)}}
 @keyframes meteor{0%,10%,100%{opacity:0}0%{transform:translate(245px,-122px)}3%,6%{opacity:1}10%,100%{transform:translate(-380px,190px)}}
 @keyframes passage{from{stroke-dashoffset:0}to{stroke-dashoffset:-180}}
 .light{animation:glint 5s ease-in-out infinite}
 .ice{animation:passage 26s linear infinite}
-.atmosphere{animation:drift 24s ease-in-out infinite alternate}
-.moon{animation:transit 31s ease-in-out infinite alternate}
+.atmosphere{animation:drift 13s -6s ease-in-out infinite alternate}
+.moon{animation:transit 18s -7s ease-in-out infinite alternate}
 .comet{animation:meteor 16s linear infinite;opacity:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -71,6 +71,24 @@
  <ellipse rx="537" ry="96" stroke="url(#outer)" stroke-width="3"/>
  <ellipse class="ice" rx="677" ry="128" stroke-width="4" stroke-dasharray="1 13 2 43 1 30"/>
  <ellipse rx="627" ry="117" stroke="#ffadb0" stroke-width="2" opacity=".8"/>
+ <!-- Project a circular orbit onto the tilted ring. Counter-rotate the
+      moons before undoing the vertical compression to keep them round. -->
+ <g transform="scale(1 .1875)" stroke="none">
+  <g class="satellites">
+   <animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="27s" begin="-5s" repeatCount="indefinite"/>
+   <path stroke="#ffadb0" stroke-width="6" d="M591-209A627 627 0 0 1 627 0M-591 209A627 627 0 0 1-627 0"/>
+   <g transform="translate(627 0)"><g>
+    <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="27s" begin="-5s" repeatCount="indefinite"/>
+    <g transform="scale(1 5.333)">
+    <circle r="45" fill="url(#dawn)"/><circle r="12" fill="#ffadb0"/><circle r="12" fill="url(#umbra)"/>
+   </g></g></g>
+   <g transform="translate(-627 0)"><g>
+    <animateTransform attributeName="transform" type="rotate" from="0" to="-360" dur="27s" begin="-5s" repeatCount="indefinite"/>
+    <g transform="scale(.7 3.733)">
+    <circle r="43" fill="url(#dawn)"/><circle r="12" fill="#fff2ed"/><circle r="12" fill="url(#umbra)"/>
+   </g></g></g>
+  </g>
+ </g>
 </g>
 </defs>
 <!-- Upper sky and asteroid showers -->

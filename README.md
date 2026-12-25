@@ -80,11 +80,13 @@ Pressing Enter in the custom hex field saves your changes. Controls lock briefly
 
 ## Login screen
 
-Open **Settings → User Utilities → Crimson Core (Theme) → Login screen**. Select a scene and use **Expand preview** to see it at a larger size. To publish the design to everyone signing in, turn on **Theme the login screen** and save. This option starts off on new and existing installations.
+New installations start with **Theme the login screen** checked and **Signal lake** selected. Updates keep your saved preference. To return to Unraid’s standard sign-in page, open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, clear **Theme the login screen** and save.
 
 ![Signal lake login design with the smoked glass panel](screenshots/login.png)
 
-Choose Signal lake, Lunar relay, Deep orbit, Core reactor, Neon horizon or Socket 318. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal. Adjust background dimming and motion independently of the header. Your palette and reduced motion preference carry over. The preview uses a static sample of the form. Unraid supplies the actual controls.
+Use **Expand preview** to watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. You can also choose Core reactor, Neon horizon or Socket 318. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
+
+Turn off **Animate background** to keep a still illustration without changing header motion. Your palette and reduced motion preference carry over. The preview uses a sample form. Unraid supplies the actual controls.
 
 ## Holidays
 
@@ -95,7 +97,7 @@ On a holiday the page starts directly with the seasonal colors and artwork, even
 ## Boundaries
 
 - The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There is no telemetry.
-- Optional [login styling](docs/INSTALL.md#login-styling) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
+- [Login styling](docs/INSTALL.md#login-styling) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](docs/RELEASE.md).
 - Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 

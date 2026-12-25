@@ -11,7 +11,7 @@ const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
 const LOGIN_DEFAULTS = [
-    'login' => false, 'loginArt' => 'tower', 'loginLayout' => 'left',
+    'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
     'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
 ];
 const DESIGN_DEFAULTS = [
@@ -41,7 +41,7 @@ const DEFAULTS = [
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
     ...DEFAULTS,
-    'enabled' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
+    'enabled' => false, 'login' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
 const FONTS = [
     'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
@@ -119,8 +119,9 @@ function readConfig(string $dir = DIRECTORY): array
     if (is_array($saved) && !array_intersect_key($saved, DESIGN_DEFAULTS) && ($saved['palette'] ?? '') !== 'custom') {
         $saved += DESIGN_DEFAULTS;
     }
+    // Upgrades from before login theming keep the native sign-in page.
     if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)) {
-        $saved += LOGIN_DEFAULTS;
+        $saved += array_intersect_key(NATIVE_DEFAULTS, LOGIN_DEFAULTS);
     }
     $data = validate($saved);
     return [$data ?? NATIVE_DEFAULTS, $data === null];
