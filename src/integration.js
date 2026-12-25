@@ -1,10 +1,36 @@
-/* FolderView Plus 1.2 host contract. No changes to folder or renderer state. */
+/* FolderView Plus 1.2 host contract and Community Applications badge styling. */
 (() => {
   'use strict';
   const root = document.documentElement;
   const label = 'data-fvplus-theme-name';
   const name = 'Crimson Core';
   const notify = () => window.dispatchEvent(new Event('folderviewplus:theme-change'));
+
+  // CA uses identical markup for Running/Installed and Beta/Update.
+  // Only the ambiguous badges signal insertion, including virtualized results.
+  // Never replace the store's text, title, ordering or event handlers.
+  if (document.querySelector('link[href*="/crimson-core/apps.css"]')) {
+    const states = new Map();
+    for (const [key, kind] of [['RUNNING', 'running'], ['INSTALLED', 'installed'],
+      ['BETA', 'beta'], ['UPDATE AVAILABLE', 'update'], ['UPDATED', 'update']]) {
+      states.set(key, kind);
+      if (typeof window._ === 'function') {
+        try {
+          const local = window._(key);
+          if (typeof local === 'string' && local.trim()) states.set(local.trim().toUpperCase(), kind);
+        } catch { /* A missing translation must leave the original label usable. */ }
+      }
+    }
+    function mark(item) {
+      const label = item.querySelector(':scope > .installedCardText');
+      if (label) item.dataset.ccStatus = states.get(label.textContent.trim().toUpperCase()) || 'unknown';
+    }
+    document.addEventListener('animationstart', event => {
+      if (event.animationName === 'cc-ca-label') mark(event.target);
+    });
+    // A cached catalog can render before this deferred script starts.
+    document.querySelectorAll('.installedCardBackground, .betaCardBackground').forEach(mark);
+  }
 
   function declare() {
     if (!root.hasAttribute('data-crimson-core') || root.hasAttribute(label) ||

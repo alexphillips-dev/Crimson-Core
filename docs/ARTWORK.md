@@ -11,6 +11,7 @@ The tower and dial are adapted from [Alex Phillips's GitHub profile](https://git
 | [orbit.svg](../src/assets/orbit.svg) | Deep orbit. A ringed planet and two moons. |
 | [horizon.svg](../src/assets/horizon.svg) | Red horizon. A striped sunset over mountains. The landscape supplies the grid. |
 | [wordmark.svg](../src/assets/wordmark.svg) | Custom two-color Crimson Core lettering drawn as paths. The same SVG appears in the WebGUI header and settings sample. |
+| [badges.svg](../src/assets/badges.svg) | Eleven original circular icons for Community Applications. Each 24-unit row cuts the glyph out of the status color. The SVG is shared by the cards and the details drawer. |
 | [icon.svg](../src/assets/icon.svg) | The signal eye with two concentric C arcs. Run `python3 tests/browser.py --icon-only` to render the transparent 128-pixel [plugin PNG](../src/crimson-core.png), then rebuild the installer. |
 
 The software uses the same MIT license text as Alex's ImpactGuard project. The two original profile illustrations remain credited to Alex Phillips. This project does not grant an independent license to reuse those illustrations outside Crimson Core. Confirm the intended artwork terms before public distribution.

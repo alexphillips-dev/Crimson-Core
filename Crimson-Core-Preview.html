@@ -201,13 +201,14 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
 #apps .caMenuItem { text-align: left; background: transparent; }
 #apps .ca_templatesDisplay { flex: 1; display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0,1fr)); }
 #apps article { position: relative; }
-#apps .ca_holder { padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
+#apps .ca_holder { position: relative; padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
 #apps svg { width: 46px; height: 46px; }
 #apps .ca_applicationName { margin: 12px 0 5px; font-size: 20px; }
 #apps .ca_categories { font-size: 12px; padding: 3px 8px; }
 #apps .cardDesc { flex: 1; }
 #apps .ca_bottomLine { width: 100%; justify-content: space-between; }
-#apps article > div + div { position: absolute; right: 10px; top: 10px; font-size: 12px; }
+#apps .ca_holder > .cardFlagStack, #apps .ca_holder > .homespotlightIconArea { max-width: calc(100% - 8.5rem); }
+html:not([data-crimson-core]) #apps .cardFlagStack { display: flex; flex-wrap: wrap; gap: .5rem; font-size: 12px; }
 #demo-detail { border: 1px solid var(--crimson-core-border); border-radius: var(--crimson-core-radius); width: min(90%,480px); padding: 25px; }
 #demo-detail::backdrop { background: #000b; }
 @media (max-width: 1120px) { #apps .ca_templatesDisplay { grid-template-columns: repeat(2,minmax(0,1fr)); } }
@@ -1389,37 +1390,6 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       border-radius: 6px;
       font-style: normal;
     }
-
-    /* Stock flags are siblings of the card. Keep their anchor and the
-       localized label so the native click area and warning text survive. */
-    & .ca_holder ~ :is(.installedCardBackground,.officialCardBackground,.LTOfficialCardBackground,
-      .betaCardBackground,.warningCardBackground,.spotlightCardBackground,.greenCardBackground) {
-      --badge: var(--crimson-core-success);
-      clip-path: none;
-      background: transparent;
-      pointer-events: none;
-      &.officialCardBackground { --badge: var(--crimson-core-info); }
-      &.LTOfficialCardBackground { --badge: #caa5ff; }
-      &:is(.betaCardBackground,.spotlightCardBackground) { --badge: var(--crimson-core-warning); }
-      &.warningCardBackground { --badge: var(--crimson-core-danger); }
-      & .installedCardText {
-        pointer-events: auto;
-        position: absolute;
-        transform: none;
-        inset: .5rem .5rem auto auto;
-        width: max-content;
-        height: auto;
-        max-width: 11rem;
-        padding: .2rem .65rem;
-        border-radius: 99px;
-        border: 1px solid color-mix(in srgb, var(--badge) 45%, var(--crimson-core-panel));
-        background: color-mix(in srgb, var(--badge) 9%, var(--crimson-core-panel));
-        color: var(--badge);
-        font: 600 1.05rem/1.4 var(--crimson-core-font);
-        white-space: normal;
-        overflow-wrap: anywhere;
-      }
-    }
   }
   html[data-crimson-core][data-crimson-core-apps="glass"] body {
     --cc-store-fill: linear-gradient(140deg, #ffffff10, var(--crimson-core-light) 22%, transparent 70%), var(--crimson-core-glass);
@@ -1511,21 +1481,6 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       box-shadow: none;
     }
 
-    /* The beta renders every applicable status inside the card and again in
-       the drawer. Keep CA's flex wrap, font sizing, order and hit testing. */
-    & :is(.cardFlagStack,.sidebarFlagStack) {
-      & > :is(.installedCardBackground,.greenCardBackground) { --cc-badge: var(--crimson-core-success); }
-      & > :is(.stoppedCardBackground,.betaCardBackground,.spotlightCardBackground) { --cc-badge: var(--crimson-core-warning); }
-      & > .warningCardBackground { --cc-badge: var(--crimson-core-danger); }
-      & > :is(.officialCardBackground,.LTOfficialCardBackground) { --cc-badge: var(--crimson-core-info); }
-      & > :is(.installedCardBackground,.greenCardBackground,.stoppedCardBackground,.betaCardBackground,
-          .spotlightCardBackground,.warningCardBackground,.officialCardBackground,.LTOfficialCardBackground) {
-        color: var(--cc-badge);
-        background: color-mix(in srgb, var(--cc-badge) 7%, var(--crimson-core-panel));
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-badge) 45%, var(--crimson-core-panel));
-        border-radius: var(--cc-store-radius);
-      }
-    }
     & :is(.ca_homeMoreTitle,.popupSectionTitle,.ca_settingsTitle,.ca_settingHeader,.caReadmeTitle,.caStatisticsTitle) {
       color: var(--crimson-core-text);
       font-family: var(--crimson-core-heading);
@@ -1593,6 +1548,214 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     & .ca_entitySub { background: var(--crimson-core-warning); color: var(--crimson-core-bg); }
   }
 }
+
+/* CA stable puts one ribbon BEFORE its card. Beta owns a wrapping stack
+   inside the card and another in the drawer. Keep Docker Hub content,
+   favourite stars, action buttons and selection controls out of this rule. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-apps] {
+    --crimson-core-stopped: color-mix(in srgb, var(--crimson-core-danger) 65%, var(--crimson-core-text));
+    --cc-chip-radius: 99px;
+    --cc-chip-tint: 10%;
+    --cc-chip-face: var(--crimson-core-panel);
+    --cc-chip-shine: transparent;
+    --cc-chip-size: 2.3rem;
+    --cc-chip-font: 1.1rem;
+    &[data-crimson-core-apps="classic"] {
+      --cc-chip-radius: var(--crimson-core-radius);
+      --cc-chip-size: 2rem;
+      --cc-chip-tint: 4%;
+    }
+    &[data-crimson-core-apps="glass"] {
+      --cc-chip-face: color-mix(in srgb, var(--crimson-core-panel) 78%, transparent);
+      --cc-chip-shine: #ffffff18;
+    }
+
+    & :is(.ca_templatesDisplay,.ca_homeTemplates) > div:has(> .ca_holder, > .dockerHubHolder),
+    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) { position: relative; }
+
+    /* Only named status wrappers are eligible. Stable still runs fitText on
+       its rotated labels, so reset those inline sizes on the text itself. */
+    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
+          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
+          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText) {
+      --cc-kind: var(--crimson-core-muted);
+      --cc-row: 100%;
+      pointer-events: none;
+      &.installedCardBackground:where(:not([data-cc-status="unknown"])), &.greenCardBackground {
+        --cc-kind: var(--crimson-core-success);
+        --cc-row: 0%;
+      }
+      &[data-cc-status="running"] { --cc-row: 10%; }
+      &.stoppedCardBackground {
+        --cc-kind: var(--crimson-core-stopped);
+        --cc-row: 20%;
+      }
+      &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
+      &.LTOfficialCardBackground { --cc-kind: #ffab76; --cc-row: 40%; }
+      &[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
+      &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
+      &[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
+      /* CA's spotlightCardBackground actually means digitally signed. */
+      &.spotlightCardBackground { --cc-kind: #68dfd4; --cc-row: 90%; }
+
+      & + :is(.ca_holder,.dockerHubHolder) { --cc-spot-top: 3.6rem; }
+      &:has(+ :is(.ca_holder,.dockerHubHolder)) {
+        position: absolute;
+        z-index: 2;
+        inset: .9rem 1.9rem auto auto;
+        --cc-limit: calc(100% - 13rem);
+        clip-path: none;
+        margin: 0;
+        width: max-content;
+      }
+      & > .installedCardText {
+        display: block;
+        position: static;
+        transform: none;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        width: auto;
+        height: auto;
+        color: inherit;
+        font: inherit !important;
+        letter-spacing: inherit;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* Two CA classes each represent two states. Signal only these labels
+         once at insertion, with no motion, layout reads or list observer. */
+      &:is(.installedCardBackground,.betaCardBackground):not([data-cc-status]) {
+        /* Chromium may skip zero-duration events on a subsequent render. */
+        animation: cc-ca-label 1ms;
+      }
+    }
+
+    & :is(.cardFlagStack, .sidebarFlagStack) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem;
+      pointer-events: none;
+    }
+    & .ca_holder { anchor-scope: --cc-flags; }
+    & .ca_holder > .cardFlagStack {
+      anchor-name: --cc-flags;
+      position: absolute;
+      inset: .9rem .9rem auto auto;
+      max-width: calc(100% - 12rem);
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+      /* Bound the stack to the icon band, including long translations. */
+      &:has(> :nth-child(3)) {
+        width: calc(100% - 12rem);
+        --cc-chip-font: 1rem;
+        --cc-chip-size: 2rem;
+        & > * {
+          --cc-limit: calc(50% - .18rem);
+          padding-inline: .3rem .55rem;
+          letter-spacing: .01em;
+          gap: .3rem;
+        }
+      }
+      &:has(> :nth-child(5)) {
+        --cc-chip-size: 1.8rem;
+        gap: .2rem;
+      }
+      &:has(> :nth-child(7)) { --cc-chip-size: 1.5rem; }
+    }
+    & :is(.ca_holder,.dockerHubHolder) > .homespotlightIconArea {
+      position: absolute;
+      inset: var(--cc-spot-top, .9rem) .9rem auto auto;
+      width: max-content;
+      --cc-limit: calc(100% - 12rem);
+    }
+    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) .ca_applicationName {
+      width: auto;
+      max-width: calc(100% - 1rem);
+    }
+    & .cardFlagStack ~ .homespotlightIconArea { top: 3.6rem; }
+    & .cardFlagStack:has(> :nth-child(2)) ~ .homespotlightIconArea { top: 6.2rem; }
+    & .cardFlagStack:has(> :nth-child(5)) ~ .homespotlightIconArea {
+      top: 7rem;
+      --cc-chip-size: 1.85rem;
+    }
+    & .cardFlagStack:has(> :nth-child(7)) ~ .homespotlightIconArea {
+      top: 7.75rem;
+      --cc-chip-size: 1.6rem;
+    }
+    /* Follow the actual wrapped height when local anchor scoping is available.
+       Older engines reserve enough rows from the number of status labels. */
+    @supports (anchor-scope: --cc-flags) and (top: anchor(--cc-flags bottom)) {
+      & .ca_holder > .cardFlagStack ~ .homespotlightIconArea {
+        top: calc(anchor(--cc-flags bottom) + .35rem);
+      }
+    }
+    & .spotlightPopup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-start;
+      & .spotlightInfoArea { flex: 1 1 18rem; margin: 0; padding: 0; min-width: 0; }
+    }
+    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
+      --cc-kind: #ffd06a;
+      --cc-row: 70%;
+      /* Keep CA's accessible image name, dates and click target. */
+      & > div:has(> .spotlightIcon) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+      & .spotlightDate {
+        margin: 0 !important;
+        min-width: 0;
+        font: inherit;
+        color: var(--crimson-core-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        &::before { content: "Spotlight"; padding-right: .55rem; margin-right: .55rem; border-right: 1px solid #ffd06a60; color: var(--cc-kind); }
+      }
+    }
+
+    /* One masked SVG sprite, using the same fill technique as navigation. */
+    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
+          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
+          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText),
+    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
+      display: inline-flex;
+      flex-flow: row nowrap;
+      align-items: center;
+      gap: .45rem;
+      box-sizing: border-box;
+      height: var(--cc-chip-size);
+      max-width: var(--cc-limit, 100%);
+      min-width: 0;
+      padding: 0 .8rem 0 .35rem;
+      border-radius: var(--cc-chip-radius);
+      background: linear-gradient(var(--cc-chip-shine), transparent),
+        color-mix(in srgb, var(--cc-kind) var(--cc-chip-tint), var(--cc-chip-face));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-kind) 44%, var(--crimson-core-panel));
+      color: var(--cc-kind);
+      font: 650 var(--cc-chip-font)/1.15 var(--crimson-core-heading, var(--crimson-core-font));
+      letter-spacing: .035em;
+      text-transform: uppercase;
+      &::before {
+        content: "";
+        flex: none;
+        width: calc(var(--cc-chip-size) - .6rem);
+        height: calc(var(--cc-chip-size) - .6rem);
+        background: currentColor;
+        mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNjQiIHZpZXdCb3g9IjAgMCAyNCAyNjQiIGZpbGwtcnVsZT0iZXZlbm9kZCI+CiAgPHRpdGxlPkNyaW1zb24gQ29yZSBhcHBsaWNhdGlvbiBiYWRnZXM8L3RpdGxlPgogIDwhLS0gVGhlIGNpcmNsZSB0YWtlcyB0aGUgc3RhdHVzIGNvbG9yLiBUaGUgZ2x5cGggcmV2ZWFscyB0aGUgcGFuZWwgYmVsb3cuIC0tPgogIDxwYXRoIGlkPSJpbnN0YWxsZWQiIGQ9Ik0xMiAwYTEyIDEyIDAgMSAwIDAgMjQgMTIgMTIgMCAxIDAgMC0yNFogTTQuNSAxMmwyLTIgNCA0IDctNyAyIDItOSA5WiIvPgogIDxwYXRoIGlkPSJydW5uaW5nIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDI0KSIgZD0iTTEyIDBhMTIgMTIgMCAxIDAgMCAyNCAxMiAxMiAwIDEgMCAwLTI0WiBNOSA1LjV2MTNMMTkgMTJaIi8+CiAgPHBhdGggaWQ9InN0b3BwZWQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNDgpIiBkPSJNMTIgMGExMiAxMiAwIDEgMCAwIDI0IDEyIDEyIDAgMSAwIDAtMjRaIE03IDdoMTB2MTBIN1oiLz4KICA8cGF0aCBpZD0iZG9ja2VyLW9mZmljaWFsIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDcyKSIgZD0iTTEyIDBhMTIgMTIgMCAxIDAgMCAyNCAxMiAxMiAwIDEgMCAwLTI0WiBNMTIgMy41bDcgM3Y1cTAgNS03IDktNy00LTctOXYtNVogTTcgMTFsMS42LTEuNiAyLjUgMi41IDQuNC00LjRMMTcgOWwtNiA2WiIvPgogIDxwYXRoIGlkPSJ1bnJhaWQtb2ZmaWNpYWwiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgOTYpIiBkPSJNMTIgMGExMiAxMiAwIDEgMCAwIDI0IDEyIDEyIDAgMSAwIDAtMjRaIE0xMiAzbDcgNHY5bC03IDUtNy01VjdaIE04IDhoMi41djUuNWwxLjUgMSAxLjUtMVY4SDE2djYuNWwtNCAzLTQtM1oiLz4KICA8cGF0aCBpZD0iYmV0YSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxMjApIiBkPSJNMTIgMGExMiAxMiAwIDEgMCAwIDI0IDEyIDEyIDAgMSAwIDAtMjRaIE04IDRoOHYyaC0xdjRsNC41IDctMSAyaC0xM2wtMS0yTDkgMTBWNkg4WiBNMTEgNnY1bC0xLjUgMmg1TDEzIDExVjZaIi8+CiAgPHBhdGggaWQ9Indhcm5pbmciIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTQ0KSIgZD0iTTEyIDBhMTIgMTIgMCAxIDAgMCAyNCAxMiAxMiAwIDEgMCAwLTI0WiBNMTIgM2w4LjUgMTVIMy41WiBNMTAuOCA4LjZoMi40bC0uMyA1aC0xLjhaIE0xMSAxNWgydjJoLTJaIi8+CiAgPHBhdGggaWQ9InNwb3RsaWdodCIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxNjgpIiBkPSJNMTIgMGExMiAxMiAwIDEgMCAwIDI0IDEyIDEyIDAgMSAwIDAtMjRaIE0xMiAzbDIuNSA1LjcgNi4xLjYtNC42IDQuMiAxLjMgNi01LjMtMy4xLTUuMyAzLjEgMS4zLTYtNC42LTQuMiA2LjEtLjZaIi8+CiAgPHBhdGggaWQ9InVwZGF0ZSIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxOTIpIiBkPSJNMTIgMGExMiAxMiAwIDEgMCAwIDI0IDEyIDEyIDAgMSAwIDAtMjRaIE0xMiA0bDcgNy0yIDItMy41LTMuNVYxOWgtM1Y5LjVMNyAxM2wtMi0yWiIvPgogIDxwYXRoIGlkPSJzaWduZWQiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMjE2KSIgZD0iTTEyIDBhMTIgMTIgMCAxIDAgMCAyNCAxMiAxMiAwIDEgMCAwLTI0WiBNNy41IDEwVjhhNC41IDQuNSAwIDEgMSA5IDB2MkgxOHY5SDZ2LTlaIE0xMCAxMGg0VjhhMiAyIDAgMCAwLTQgMFogTTExIDEzaDJ2M2gtMloiLz4KICA8cGF0aCBpZD0idGFnIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDI0MCkiIGQ9Ik0xMiAwYTEyIDEyIDAgMSAwIDAgMjQgMTIgMTIgMCAxIDAgMC0yNFogTTUgNWg4bDcgNy04IDgtNy03WiBNOSA3LjVhMS41IDEuNSAwIDEgMCAwIDMgMS41IDEuNSAwIDEgMCAwLTNaIi8+Cjwvc3ZnPgo=") center var(--cc-row) / 100% 1100% no-repeat;
+      }
+    }
+    & .sidebarFlagStack > div:has(> .installedCardText) {
+      height: auto;
+      min-height: var(--cc-chip-size);
+      & .installedCardText { white-space: normal; overflow-wrap: anywhere; }
+    }
+    & .spotlightPopup > .spotlightIconArea { width: max-content; }
+  }
+}
+@keyframes cc-ca-label {}
 
 /* The control panel stays legible even when the global theme is bypassed. */
 #crimson-core-settings {
@@ -1944,7 +2107,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       <aside class="caMenu" aria-label="Sample categories"></aside>
       <div class="ca_templatesDisplay"></div>
     </div>
-    <dialog id="demo-detail" class="asga-drawer-panel"><h2 class="popupName"></h2><p class="popupDescription"></p>
+    <dialog id="demo-detail" class="asga-drawer-panel"><div class="sidebarFlagStack"></div><h2 class="popupName"></h2><p class="popupDescription"></p>
       <form method="dialog"><button class="caButton">Close</button></form>
     </dialog>
   </section>
@@ -2422,12 +2585,12 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 
 (() => {
   const catalog = [
-    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', 'installed', 'Installed', 'M4 4h16v16H4zm5 3v10l8-5z'],
-    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', 'official', 'Official', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
-    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', 'beta', 'Beta', 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
-    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', 'spotlight', 'Spotlight', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
-    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', 'green', 'Installed', 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
-    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', 'warning', 'Incompatible', 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
+    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', [['beta','Update available','update'], ['installed','Running','running']], null, 'M4 4h16v16H4zm5 3v10l8-5z'],
+    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', [['official','Docker Official']], 'Nov 2026', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
+    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', [['LTOfficial','Unraid Official'], ['beta','Beta','beta']], null, 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
+    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', [], 'Oct 2026', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
+    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', [['stopped','Stopped'], ['spotlight','Digitally signed']], null, 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
+    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', [['warning','Incompatible']], null, 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
   ];
   const grid = document.querySelector('#apps .ca_templatesDisplay');
   const menu = document.querySelector('#apps .caMenu');
@@ -2454,15 +2617,23 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     menu.append(button);
   }
   // Only fixed demo data is rendered. No install handlers or network requests.
-  for (const [name, type, description, color, badge, label, path] of catalog) {
+  for (const [name, type, description, color, flags, month, path] of catalog) {
+    const badges = flags.map(([kind, label, status]) =>
+      '<div class="' + kind + 'CardBackground"' + (status ? ' data-cc-status="' + status + '"' : '') +
+      '><span class="installedCardText">' + label + '</span></div>').join('');
+    const date = month ? '<div class="spotlightDate">' + month + '</div>' : '';
     const item = document.createElement('article');
-    item.innerHTML = '<div class="ca_holder"><svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
+    item.innerHTML = '<div class="ca_holder">' +
+      (badges ? '<div class="cardFlagStack">' + badges + '</div>' : '') +
+      '<svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
       '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg>' +
       '<h3 class="ca_applicationName">' + name + '</h3><span class="ca_categories">' + type + '</span>' +
       '<p class="cardDesc">' + description + '</p><div class="ca_bottomLine"><button class="infoButton">Info</button>' +
-      '<button class="actionsButton">Details</button></div></div><div class="' + badge +
-      'CardBackground"><span class="installedCardText">' + label + '</span></div>';
+      '<button class="actionsButton">Details</button></div>' +
+      (date ? '<div class="homespotlightIconArea">' + date + '</div>' : '') + '</div>';
     for (const button of item.querySelectorAll('button')) button.onclick = () => {
+      detail.querySelector('.sidebarFlagStack').innerHTML = badges +
+        (date ? '<div class="spotlightPopup"><div class="spotlightIconArea">' + date + '</div></div>' : '');
       detail.querySelector('h2').textContent = name;
       detail.querySelector('p').textContent = description + ' Sample only. Installation is unavailable in this preview.';
       detail.showModal();

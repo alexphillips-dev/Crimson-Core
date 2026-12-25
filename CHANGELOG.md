@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.21
+
+- Replace large Spotlight artwork with a compact dated star badge and add status and publisher icons to Community Applications cards and details.
+- Match Classic, Enhanced and Glass to the active Crimson Core palette. Keep CA labels, badge order and card actions intact on stable and beta.
+
 ## 2026.12.24.20
 
 - Stop the colored outline from following the mouse between the Community Applications menu, catalog and details drawer. Keep keyboard scrolling and focus indicators on controls.

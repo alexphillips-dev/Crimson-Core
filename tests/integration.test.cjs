@@ -47,6 +47,7 @@ function fixture({ loading = false, active = true, assets = [], bodyName, rootNa
     body: { hasAttribute: key => key === label && !!bodyName },
     getElementById: () => null,
     readyState: loading ? 'loading' : 'complete',
+    querySelector: () => null,
     querySelectorAll: () => assets
   });
   const hooks = { listview() {}, loadlist() {}, listview_original() {}, loadlist_original() {} };

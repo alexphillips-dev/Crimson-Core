@@ -158,12 +158,12 @@
 
 (() => {
   const catalog = [
-    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', 'installed', 'Installed', 'M4 4h16v16H4zm5 3v10l8-5z'],
-    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', 'official', 'Official', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
-    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', 'beta', 'Beta', 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
-    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', 'spotlight', 'Spotlight', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
-    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', 'green', 'Installed', 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
-    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', 'warning', 'Incompatible', 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
+    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', [['beta','Update available','update'], ['installed','Running','running']], null, 'M4 4h16v16H4zm5 3v10l8-5z'],
+    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', [['official','Docker Official']], 'Nov 2026', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
+    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', [['LTOfficial','Unraid Official'], ['beta','Beta','beta']], null, 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
+    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', [], 'Oct 2026', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
+    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', [['stopped','Stopped'], ['spotlight','Digitally signed']], null, 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
+    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', [['warning','Incompatible']], null, 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
   ];
   const grid = document.querySelector('#apps .ca_templatesDisplay');
   const menu = document.querySelector('#apps .caMenu');
@@ -190,15 +190,23 @@
     menu.append(button);
   }
   // Only fixed demo data is rendered. No install handlers or network requests.
-  for (const [name, type, description, color, badge, label, path] of catalog) {
+  for (const [name, type, description, color, flags, month, path] of catalog) {
+    const badges = flags.map(([kind, label, status]) =>
+      '<div class="' + kind + 'CardBackground"' + (status ? ' data-cc-status="' + status + '"' : '') +
+      '><span class="installedCardText">' + label + '</span></div>').join('');
+    const date = month ? '<div class="spotlightDate">' + month + '</div>' : '';
     const item = document.createElement('article');
-    item.innerHTML = '<div class="ca_holder"><svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
+    item.innerHTML = '<div class="ca_holder">' +
+      (badges ? '<div class="cardFlagStack">' + badges + '</div>' : '') +
+      '<svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
       '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg>' +
       '<h3 class="ca_applicationName">' + name + '</h3><span class="ca_categories">' + type + '</span>' +
       '<p class="cardDesc">' + description + '</p><div class="ca_bottomLine"><button class="infoButton">Info</button>' +
-      '<button class="actionsButton">Details</button></div></div><div class="' + badge +
-      'CardBackground"><span class="installedCardText">' + label + '</span></div>';
+      '<button class="actionsButton">Details</button></div>' +
+      (date ? '<div class="homespotlightIconArea">' + date + '</div>' : '') + '</div>';
     for (const button of item.querySelectorAll('button')) button.onclick = () => {
+      detail.querySelector('.sidebarFlagStack').innerHTML = badges +
+        (date ? '<div class="spotlightPopup"><div class="spotlightIconArea">' + date + '</div></div>' : '');
       detail.querySelector('h2').textContent = name;
       detail.querySelector('p').textContent = description + ' Sample only. Installation is unavailable in this preview.';
       detail.showModal();

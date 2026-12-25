@@ -517,10 +517,13 @@ def check_demo(browser, shots):
         if shots and name in ['dashboard', 'main', 'apps']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
     p.locator('a[href="#apps"]').click()
+    assert p.locator('#apps .cardFlagStack > div, #apps .homespotlightIconArea').evaluate_all(
+        """els=>els.length===10 && els.every(el=>getComputedStyle(el,'::before').maskImage.includes('data:image/svg+xml'))""")
     p.locator('#searchBox').fill('Harbor')
     expect(p.locator('#apps .ca_holder:visible')).to_have_count(1)
     p.locator('#apps .actionsButton:visible').click()
     expect(p.locator('#demo-detail')).to_be_visible()
+    expect(p.locator('#demo-detail .installedCardText')).to_have_text(['Update available', 'Running'])
     p.keyboard.press('Escape')
     p.locator('#searchBox').fill('')
     p.locator('a[href="#settings"]').click()

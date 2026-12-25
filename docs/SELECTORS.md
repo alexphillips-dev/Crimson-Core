@@ -14,9 +14,11 @@ Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. T
 
 ## Component colors
 
-The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, with no dependency on the displayed language. See [plugin integration](INTEGRATION.md).
+The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](INTEGRATION.md).
 
-The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. Keep the native wrapping and pointer behavior of `.cardFlagStack` and `.sidebarFlagStack` when changing badge colors.
+The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
+
+CA shares markup between Running and Installed, and between Beta and Update. On Apps, `integration.js` matches those labels using the WebGUI translator. A one-millisecond CSS animation with no visible movement signals when CA inserts one of those badges. The handler records only its visual variant. It never changes the label or reads layout. The initial pass covers cached results. There is no polling or new mutation observer. Scoped CSS anchors place Spotlight below wrapped rows with a row-count fallback.
 
 ## How the styles attach
 

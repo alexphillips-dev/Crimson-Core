@@ -21,6 +21,14 @@ Plugin Manager and Community Applications share Unraid's task dialog. Crimson Co
 
 The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass uses translucent gradients on scrolling cards and reserves live blur for menus and drawers. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
 
+### Card badges
+
+Crimson Core styles the labels supplied by Community Applications. A check marks an installation and a play or stop icon shows a container's reported state. The blue and orange shields distinguish Docker and Unraid publishers. A purple flask marks beta software, an amber arrow indicates an update and a red triangle highlights warnings. The lock marks a digitally signed container. Only a monthly Spotlight gets a gold star and date.
+
+Choose **Classic**, **Enhanced** or **Glass** under **App Store cards**. Badges follow the theme's fonts and surfaces, including custom and holiday colors. Status colors stay distinct. Classic has compact borders, Enhanced uses rounded tinted badges and Glass adds translucent highlights without per-card blur.
+
+Stable supplies a single corner ribbon. The beta can show multiple statuses on the same card and repeats them in the details drawer. Long labels can shorten on a crowded card. Open the beta drawer for the full text. A status that Crimson Core cannot identify keeps its original wording and a generic tag icon.
+
 When you switch to **Try Beta** in Community Applications, reload **Apps**. With **Plugin integration** enabled, Crimson Core recognizes the new search row automatically. Your card style, font choices and active palette carry over, including holiday colors. Community Applications still handles search, badge placement, drawer sizing and all install and update actions. In CA beta, hovering over the menu, catalog or details drawer targets that pane for keyboard scrolling without outlining the entire pane. Tab still highlights controls inside it.
 
 [beta]: https://github.com/unraid/community.applications/blob/76cc52b0fe058e9e90829904691db80e38b5a0cf/plugins/community.applications.plg

@@ -56,7 +56,7 @@ All eleven [built-in navigation tabs](docs/SELECTORS.md#navigation-icons) have S
 
 You can keep **Interactive effects** enabled while using the native Dashboard meter animations. See the [performance comparison](docs/PERFORMANCE.md) for the measured changes and test conditions.
 
-The Apps preview includes a searchable sample catalog and local details dialog. On Unraid, Community Applications and the optional Modern App Store provide their own content and actions. See [plugin integration](docs/INTEGRATION.md) for coverage and limitations.
+The Apps preview includes a searchable sample catalog and local details dialog. Community Applications cards use compact SVG badges for status, publisher and warnings. The gold Spotlight badge shows the original month and year. Classic keeps the badges compact, Enhanced adds rounded edges and Glass adds translucent highlights. On Unraid, Community Applications and the optional Modern App Store provide their own content and actions. See [plugin integration](docs/INTEGRATION.md) for coverage and limitations.
 
 ![Enhanced App Store cards with the Crimson palette and sample data](screenshots/apps.png)
 

@@ -97,13 +97,14 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
 #apps .caMenuItem { text-align: left; background: transparent; }
 #apps .ca_templatesDisplay { flex: 1; display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0,1fr)); }
 #apps article { position: relative; }
-#apps .ca_holder { padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
+#apps .ca_holder { position: relative; padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
 #apps svg { width: 46px; height: 46px; }
 #apps .ca_applicationName { margin: 12px 0 5px; font-size: 20px; }
 #apps .ca_categories { font-size: 12px; padding: 3px 8px; }
 #apps .cardDesc { flex: 1; }
 #apps .ca_bottomLine { width: 100%; justify-content: space-between; }
-#apps article > div + div { position: absolute; right: 10px; top: 10px; font-size: 12px; }
+#apps .ca_holder > .cardFlagStack, #apps .ca_holder > .homespotlightIconArea { max-width: calc(100% - 8.5rem); }
+html:not([data-crimson-core]) #apps .cardFlagStack { display: flex; flex-wrap: wrap; gap: .5rem; font-size: 12px; }
 #demo-detail { border: 1px solid var(--crimson-core-border); border-radius: var(--crimson-core-radius); width: min(90%,480px); padding: 25px; }
 #demo-detail::backdrop { background: #000b; }
 @media (max-width: 1120px) { #apps .ca_templatesDisplay { grid-template-columns: repeat(2,minmax(0,1fr)); } }

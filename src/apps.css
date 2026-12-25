@@ -143,37 +143,6 @@
       border-radius: 6px;
       font-style: normal;
     }
-
-    /* Stock flags are siblings of the card. Keep their anchor and the
-       localized label so the native click area and warning text survive. */
-    & .ca_holder ~ :is(.installedCardBackground,.officialCardBackground,.LTOfficialCardBackground,
-      .betaCardBackground,.warningCardBackground,.spotlightCardBackground,.greenCardBackground) {
-      --badge: var(--crimson-core-success);
-      clip-path: none;
-      background: transparent;
-      pointer-events: none;
-      &.officialCardBackground { --badge: var(--crimson-core-info); }
-      &.LTOfficialCardBackground { --badge: #caa5ff; }
-      &:is(.betaCardBackground,.spotlightCardBackground) { --badge: var(--crimson-core-warning); }
-      &.warningCardBackground { --badge: var(--crimson-core-danger); }
-      & .installedCardText {
-        pointer-events: auto;
-        position: absolute;
-        transform: none;
-        inset: .5rem .5rem auto auto;
-        width: max-content;
-        height: auto;
-        max-width: 11rem;
-        padding: .2rem .65rem;
-        border-radius: 99px;
-        border: 1px solid color-mix(in srgb, var(--badge) 45%, var(--crimson-core-panel));
-        background: color-mix(in srgb, var(--badge) 9%, var(--crimson-core-panel));
-        color: var(--badge);
-        font: 600 1.05rem/1.4 var(--crimson-core-font);
-        white-space: normal;
-        overflow-wrap: anywhere;
-      }
-    }
   }
   html[data-crimson-core][data-crimson-core-apps="glass"] body {
     --cc-store-fill: linear-gradient(140deg, #ffffff10, var(--crimson-core-light) 22%, transparent 70%), var(--crimson-core-glass);
@@ -265,21 +234,6 @@
       box-shadow: none;
     }
 
-    /* The beta renders every applicable status inside the card and again in
-       the drawer. Keep CA's flex wrap, font sizing, order and hit testing. */
-    & :is(.cardFlagStack,.sidebarFlagStack) {
-      & > :is(.installedCardBackground,.greenCardBackground) { --cc-badge: var(--crimson-core-success); }
-      & > :is(.stoppedCardBackground,.betaCardBackground,.spotlightCardBackground) { --cc-badge: var(--crimson-core-warning); }
-      & > .warningCardBackground { --cc-badge: var(--crimson-core-danger); }
-      & > :is(.officialCardBackground,.LTOfficialCardBackground) { --cc-badge: var(--crimson-core-info); }
-      & > :is(.installedCardBackground,.greenCardBackground,.stoppedCardBackground,.betaCardBackground,
-          .spotlightCardBackground,.warningCardBackground,.officialCardBackground,.LTOfficialCardBackground) {
-        color: var(--cc-badge);
-        background: color-mix(in srgb, var(--cc-badge) 7%, var(--crimson-core-panel));
-        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-badge) 45%, var(--crimson-core-panel));
-        border-radius: var(--cc-store-radius);
-      }
-    }
     & :is(.ca_homeMoreTitle,.popupSectionTitle,.ca_settingsTitle,.ca_settingHeader,.caReadmeTitle,.caStatisticsTitle) {
       color: var(--crimson-core-text);
       font-family: var(--crimson-core-heading);
@@ -347,3 +301,211 @@
     & .ca_entitySub { background: var(--crimson-core-warning); color: var(--crimson-core-bg); }
   }
 }
+
+/* CA stable puts one ribbon BEFORE its card. Beta owns a wrapping stack
+   inside the card and another in the drawer. Keep Docker Hub content,
+   favourite stars, action buttons and selection controls out of this rule. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-apps] {
+    --crimson-core-stopped: color-mix(in srgb, var(--crimson-core-danger) 65%, var(--crimson-core-text));
+    --cc-chip-radius: 99px;
+    --cc-chip-tint: 10%;
+    --cc-chip-face: var(--crimson-core-panel);
+    --cc-chip-shine: transparent;
+    --cc-chip-size: 2.3rem;
+    --cc-chip-font: 1.1rem;
+    &[data-crimson-core-apps="classic"] {
+      --cc-chip-radius: var(--crimson-core-radius);
+      --cc-chip-size: 2rem;
+      --cc-chip-tint: 4%;
+    }
+    &[data-crimson-core-apps="glass"] {
+      --cc-chip-face: color-mix(in srgb, var(--crimson-core-panel) 78%, transparent);
+      --cc-chip-shine: #ffffff18;
+    }
+
+    & :is(.ca_templatesDisplay,.ca_homeTemplates) > div:has(> .ca_holder, > .dockerHubHolder),
+    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) { position: relative; }
+
+    /* Only named status wrappers are eligible. Stable still runs fitText on
+       its rotated labels, so reset those inline sizes on the text itself. */
+    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
+          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
+          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText) {
+      --cc-kind: var(--crimson-core-muted);
+      --cc-row: 100%;
+      pointer-events: none;
+      &.installedCardBackground:where(:not([data-cc-status="unknown"])), &.greenCardBackground {
+        --cc-kind: var(--crimson-core-success);
+        --cc-row: 0%;
+      }
+      &[data-cc-status="running"] { --cc-row: 10%; }
+      &.stoppedCardBackground {
+        --cc-kind: var(--crimson-core-stopped);
+        --cc-row: 20%;
+      }
+      &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
+      &.LTOfficialCardBackground { --cc-kind: #ffab76; --cc-row: 40%; }
+      &[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
+      &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
+      &[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
+      /* CA's spotlightCardBackground actually means digitally signed. */
+      &.spotlightCardBackground { --cc-kind: #68dfd4; --cc-row: 90%; }
+
+      & + :is(.ca_holder,.dockerHubHolder) { --cc-spot-top: 3.6rem; }
+      &:has(+ :is(.ca_holder,.dockerHubHolder)) {
+        position: absolute;
+        z-index: 2;
+        inset: .9rem 1.9rem auto auto;
+        --cc-limit: calc(100% - 13rem);
+        clip-path: none;
+        margin: 0;
+        width: max-content;
+      }
+      & > .installedCardText {
+        display: block;
+        position: static;
+        transform: none;
+        margin: 0;
+        padding: 0;
+        min-width: 0;
+        width: auto;
+        height: auto;
+        color: inherit;
+        font: inherit !important;
+        letter-spacing: inherit;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* Two CA classes each represent two states. Signal only these labels
+         once at insertion, with no motion, layout reads or list observer. */
+      &:is(.installedCardBackground,.betaCardBackground):not([data-cc-status]) {
+        /* Chromium may skip zero-duration events on a subsequent render. */
+        animation: cc-ca-label 1ms;
+      }
+    }
+
+    & :is(.cardFlagStack, .sidebarFlagStack) {
+      display: flex;
+      flex-wrap: wrap;
+      gap: .35rem;
+      pointer-events: none;
+    }
+    & .ca_holder { anchor-scope: --cc-flags; }
+    & .ca_holder > .cardFlagStack {
+      anchor-name: --cc-flags;
+      position: absolute;
+      inset: .9rem .9rem auto auto;
+      max-width: calc(100% - 12rem);
+      flex-direction: row-reverse;
+      justify-content: flex-start;
+      /* Bound the stack to the icon band, including long translations. */
+      &:has(> :nth-child(3)) {
+        width: calc(100% - 12rem);
+        --cc-chip-font: 1rem;
+        --cc-chip-size: 2rem;
+        & > * {
+          --cc-limit: calc(50% - .18rem);
+          padding-inline: .3rem .55rem;
+          letter-spacing: .01em;
+          gap: .3rem;
+        }
+      }
+      &:has(> :nth-child(5)) {
+        --cc-chip-size: 1.8rem;
+        gap: .2rem;
+      }
+      &:has(> :nth-child(7)) { --cc-chip-size: 1.5rem; }
+    }
+    & :is(.ca_holder,.dockerHubHolder) > .homespotlightIconArea {
+      position: absolute;
+      inset: var(--cc-spot-top, .9rem) .9rem auto auto;
+      width: max-content;
+      --cc-limit: calc(100% - 12rem);
+    }
+    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) .ca_applicationName {
+      width: auto;
+      max-width: calc(100% - 1rem);
+    }
+    & .cardFlagStack ~ .homespotlightIconArea { top: 3.6rem; }
+    & .cardFlagStack:has(> :nth-child(2)) ~ .homespotlightIconArea { top: 6.2rem; }
+    & .cardFlagStack:has(> :nth-child(5)) ~ .homespotlightIconArea {
+      top: 7rem;
+      --cc-chip-size: 1.85rem;
+    }
+    & .cardFlagStack:has(> :nth-child(7)) ~ .homespotlightIconArea {
+      top: 7.75rem;
+      --cc-chip-size: 1.6rem;
+    }
+    /* Follow the actual wrapped height when local anchor scoping is available.
+       Older engines reserve enough rows from the number of status labels. */
+    @supports (anchor-scope: --cc-flags) and (top: anchor(--cc-flags bottom)) {
+      & .ca_holder > .cardFlagStack ~ .homespotlightIconArea {
+        top: calc(anchor(--cc-flags bottom) + .35rem);
+      }
+    }
+    & .spotlightPopup {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: flex-start;
+      & .spotlightInfoArea { flex: 1 1 18rem; margin: 0; padding: 0; min-width: 0; }
+    }
+    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
+      --cc-kind: #ffd06a;
+      --cc-row: 70%;
+      /* Keep CA's accessible image name, dates and click target. */
+      & > div:has(> .spotlightIcon) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+      & .spotlightDate {
+        margin: 0 !important;
+        min-width: 0;
+        font: inherit;
+        color: var(--crimson-core-muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        &::before { content: "Spotlight"; padding-right: .55rem; margin-right: .55rem; border-right: 1px solid #ffd06a60; color: var(--cc-kind); }
+      }
+    }
+
+    /* One masked SVG sprite, using the same fill technique as navigation. */
+    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
+          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
+          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText),
+    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
+      display: inline-flex;
+      flex-flow: row nowrap;
+      align-items: center;
+      gap: .45rem;
+      box-sizing: border-box;
+      height: var(--cc-chip-size);
+      max-width: var(--cc-limit, 100%);
+      min-width: 0;
+      padding: 0 .8rem 0 .35rem;
+      border-radius: var(--cc-chip-radius);
+      background: linear-gradient(var(--cc-chip-shine), transparent),
+        color-mix(in srgb, var(--cc-kind) var(--cc-chip-tint), var(--cc-chip-face));
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-kind) 44%, var(--crimson-core-panel));
+      color: var(--cc-kind);
+      font: 650 var(--cc-chip-font)/1.15 var(--crimson-core-heading, var(--crimson-core-font));
+      letter-spacing: .035em;
+      text-transform: uppercase;
+      &::before {
+        content: "";
+        flex: none;
+        width: calc(var(--cc-chip-size) - .6rem);
+        height: calc(var(--cc-chip-size) - .6rem);
+        background: currentColor;
+        mask: url("assets/badges.svg") center var(--cc-row) / 100% 1100% no-repeat;
+      }
+    }
+    & .sidebarFlagStack > div:has(> .installedCardText) {
+      height: auto;
+      min-height: var(--cc-chip-size);
+      & .installedCardText { white-space: normal; overflow-wrap: anywhere; }
+    }
+    & .spotlightPopup > .spotlightIconArea { width: max-content; }
+  }
+}
+@keyframes cc-ca-label {}
