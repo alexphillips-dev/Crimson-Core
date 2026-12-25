@@ -208,7 +208,7 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Settings and Tools share the native panel renderer. */
+  /* Settings, Tools and Favorites share the native panel renderer. */
   html[data-crimson-core] .Panels > .Panel {
     border: 1px solid var(--crimson-core-border);
     border-radius: 4px;
@@ -218,7 +218,8 @@
   html[data-crimson-core] .Panels > .Panel > a {
     height: 100%;
     box-sizing: border-box;
-    grid-template-rows: auto 1fr;
+    /* Center the two natural-height rows together inside the full-tile link. */
+    align-content: center;
     min-width: 0;
   }
 

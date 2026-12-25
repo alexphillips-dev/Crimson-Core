@@ -373,6 +373,35 @@ def submit(p, action):
     assert response.value.status == 200
 
 
+def check_menu_tiles(p, origin):
+    """Short and wrapped captions share the row height on native menu pages."""
+    for path, width in [('/Settings', 1914), ('/Tools', 1024), ('/Favorites', 375)]:
+        p.set_viewport_size({'width': width, 'height': 820})
+        p.goto(origin + path)
+        panels = p.locator('.Panels > .Panel')
+        expect(panels).to_have_count(5)
+        sizes = panels.evaluate_all("""nodes=>nodes.map(tile=>{
+            const link = tile.querySelector('a');
+            const icon = link.querySelector('span').getBoundingClientRect();
+            const text = link.querySelector('.PanelText').getBoundingClientRect();
+            const box = tile.getBoundingClientRect();
+            return [icon.top-box.top, box.bottom-text.bottom, text.height,
+                    tile.clientHeight-link.offsetHeight, link.scrollWidth-link.clientWidth];
+        })""")
+        assert sizes[1][2] > sizes[0][2] * 2, (path, sizes)
+        for top, bottom, _, uncovered, overflow in sizes:
+            assert abs(top-bottom) < 1, (path, top, bottom)
+            assert uncovered == 0 and overflow <= 1, (path, uncovered, overflow)
+        no_overflow(p)
+        first = panels.first.locator('a')
+        first.focus()
+        expect(first).to_be_focused()
+        first.click(position={'x': 4, 'y': 4})
+        expect(p).to_have_url(origin + SETTINGS)
+    p.set_viewport_size({'width': 1440, 'height': 960})
+    print('PASS  Settings, Tools and Favorites tile centering and link coverage')
+
+
 def check_plugin(browser, origin, tmp):
     p = browser.new_page(viewport={'width': 1440, 'height': 960})
     p.set_default_timeout(5000)
@@ -428,6 +457,7 @@ def check_plugin(browser, origin, tmp):
     assert p.evaluate(animation) == 'none'
     check_header_controls(p)
     print('PASS  Save, page reload, FolderView Plus identity and reduced motion')
+    check_menu_tiles(p, origin)
     p.goto(origin + SETTINGS)
     check_choices(p, installed=True)
     print('PASS  Header bounds, offline artwork, font loading and saved appearance choices')

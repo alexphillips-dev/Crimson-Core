@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.09
+
+- Vertically center each icon and label together in Settings, Tools and Favorites, including rows with wrapped labels.
+
 ## 2026.12.24.08
 
 - Add Emerald, Teal, Cobalt, Violet, Rose and Frost to the color palette picker and interactive preview.

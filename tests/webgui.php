@@ -23,7 +23,8 @@ if ($path === '/plugins/crimson-core/save.php') {
     require $plugin . '/save.php';
     exit;
 }
-if (!in_array($path, ['/Settings/CrimsonCore', '/Dashboard'], true)) {
+$menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
+if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard'], true)) {
     return false;
 }
 session_start();
@@ -57,6 +58,16 @@ $nav = in_array($base, ['black', 'white']) ? 'nav-top' : 'sidebar';
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Settings fixture</title>
 <style>html{font-size:62.5%}body{font:14px system-ui;margin:0}#header{height:98px}#menu{display:flex;gap:16px}#displaybox{padding:12px} .nav-item a{display:block;padding:10px}</style>
+<?php if ($menuPage && !file_exists(__DIR__ . '/default-base.css')): ?>
+<style>
+.Panels { display:grid; grid-template-columns:repeat(auto-fill,120px); gap:10px }
+.Panel { text-align:center }
+.Panel a { display:grid; padding:10px; gap:10px; align-items:start; justify-content:center }
+.PanelIcon { font-size:32px; line-height:1 }
+.PanelImg { height:33px; vertical-align:middle }
+i.favo { display:none; position:absolute; margin-left:12px }
+</style>
+<?php endif; ?>
 <?php foreach (['default-color-palette','default-base','default-dynamix',$base] as $sheet):
     if (file_exists(__DIR__ . "/$sheet.css")): ?>
 <link rel="stylesheet" href="/<?= $sheet ?>.css">
@@ -79,6 +90,24 @@ unset($button);
 <?php if ($path === '/Settings/CrimsonCore'): ?>
 <div class="title">Crimson Core</div>
 <?php eval('?>' . $page['text']); ?>
+<?php elseif ($menuPage): ?>
+<div class="Panels">
+  <?php foreach (['NFS', 'Automatic Application Updates', 'Crimson Core', 'Disk Settings', 'VPN Manager'] as $label): ?>
+    <div class="Panel">
+      <a href="/Settings/CrimsonCore">
+        <span>
+          <?php if ($label === 'Crimson Core'): ?>
+            <img class="PanelImg" src="/plugins/crimson-core/crimson-core.png" alt="">
+          <?php else: ?>
+            <i class="PanelIcon">◇</i>
+          <?php endif; ?>
+          <i class="favo">♥</i>
+        </span>
+        <div class="PanelText"><?= $label ?></div>
+      </a>
+    </div>
+  <?php endforeach; ?>
+</div>
 <?php else: ?>
   <div id="fv-settings-root"></div>
   <table class="dashboard"><tbody>
