@@ -6,6 +6,8 @@ The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.
 
 The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, with no dependency on the displayed language. See [plugin integration](INTEGRATION.md).
 
+The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. Keep the native wrapping and pointer behavior of `.cardFlagStack` and `.sidebarFlagStack` when changing badge colors.
+
 ## How the styles attach
 
 `src/views.css` requires `html[data-crimson-core]` and defers to the browser in forced colors mode. It changes the visual treatment of existing nodes. Unraid still creates, sorts and replaces them, handles clicks, computes usage thresholds and updates the graphs. The CSS does not require a mutation observer or a translated label to identify a panel.

@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.15 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.16 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -20,6 +20,10 @@ The browser suite passed with the lightweight fixture and with local copies of t
 
 Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
 
+The .16 browser suite uses [representative store markup](../tests/ca_store.py) with dynamically inserted results. It checks stable ribbons, beta search at 1440 and 375 pixels, stacked badges, layout and pointer behavior, drawer controls, confirmation text, gauges, change comparisons and the integration switch. Local checks used the shipped Community Applications 2026.12.24 and 2026.12.24b stylesheets. A separate beta pass covered Classic, Enhanced and Glass across four base themes in Chromium, Firefox and WebKit. These fixtures do not run a live catalog or install apps.
+
+To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CORE_NATIVE_CSS` and run `python3 tests/browser.py`. Put the CSS files from each package's `skins/Narrow/styles` in the corresponding `stable/` or `beta/` subdirectory under `CRIMSON_CORE_CA_CSS`. Include the stable `skins/Narrow/themes` CSS files directly in `stable/`. Without this variable the tests use minimal local styles.
+
 The .15 regression test holds the animation request during initial navigation, reload and opening Settings. It checks the first palette and artwork assignments, computed header and sample backgrounds, the settings panel, the single active holiday stylesheet and the handoff to the animated layer. The saved custom color and Reactor selection must survive intact and return when Holidays is disabled.
 
 The .14 browser checks cover preview search and details, custom hex input, reset, server persistence, all surface and background choices, independent fonts, lower motion and artwork adjustments. The PHP fixture inserts representative Unraid web components and both Apps card types and checks computed styles and click delivery. These are local fixtures. The live Community Applications catalog and Modern App Store remain on the server checklist.
@@ -38,7 +42,7 @@ The packaging suite runs the embedded Bash scripts with temporary filesystem pat
 
 ## Live server checklist
 
-- [ ] Try all three card treatments in Community Applications and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
+- [ ] Try all three card treatments in Community Applications stable, the **Try Beta** build and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 

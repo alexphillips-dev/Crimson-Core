@@ -37,7 +37,7 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 | Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Surface style | Classic keeps familiar edges. Modern adds rounded panels and shadows. Glass adds translucent surfaces and background blur. Terminal uses sharp corners and outlined panels. |
 | Background | Plain by default. Choose radial lighting, a grid, film grain, floating particles, scanlines, a vignette or OLED black. |
-| App Store cards | With plugin integration on, choose Classic, Enhanced (default) or Glass. Community Applications and Modern App Store use the same palette and font choices. |
+| App Store cards | With plugin integration on, choose Classic, Enhanced (default) or Glass. Community Applications (stable and beta) and Modern App Store automatically use the same palette and fonts. |
 | Advanced typography | Choose separate heading, number and code fonts. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
 | Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |

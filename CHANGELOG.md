@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.16
+
+- Theme the Community Applications beta search bar, mobile suggestions, stacked status badges, pinned apps and detail drawers.
+- Improve readability of confirmation dialogs, updates, removal actions, settings, live gauges and change comparisons while preserving native controls.
+
 ## 2026.12.24.15
 
 - Start directly in the holiday palette and banner on page loads and reloads. Keep the saved appearance ready for midnight or when Holidays is switched off.

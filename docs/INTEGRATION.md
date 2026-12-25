@@ -4,7 +4,8 @@ Crimson Core works without companion plugins. With the theme enabled, turn on pl
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |
-| [Community Applications][ca] | Styles cards, existing status flags, search, category links, suggestions, details, pagination and multi-install controls. | Check long names, status text, Docker Hub results, pinned apps, filters and the narrow layout. |
+| [Community Applications stable][ca] | Styles cards, existing status flags, search, category links, suggestions, details, pagination and multi-install controls. | Check long names, status text, Docker Hub results, pinned apps, filters and the narrow layout. |
+| [Community Applications beta][beta] | Styles inline and mobile search, stacked badges, pinned apps, detail drawers, settings, gauges and change comparisons. | Check keyboard selection, long badge stacks, disabled actions and confirmation text at desktop and phone widths. |
 | [Modern App Store][mas] | Matches the alternate card grid, sort controls and drawers to the active palette. | Switch both ways and check the detail drawer, badge visibility, zoom and keyboard focus. |
 | [FolderView Plus][fv] | Declares Crimson Core and supplies host colors. | In **Settings → FolderView Plus → Advanced → Themes**, check host identity and adaptation. |
 | [Appdata Cleanup Plus][acp] | Adapts the app and its confirmation dialogs, including category colors on a light base theme. | Read a review notice and cancel a dialog. Check safe, review and blocked states. |
@@ -18,7 +19,10 @@ Links point to the upstream revisions used for development. Plugin-specific sele
 
 The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass adds a frosted background. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
 
-[ca]: https://github.com/Squidly271/community.applications/tree/d00098855a29264b04b8c8f583a29cd016128c2b/source/community.applications/usr/local/emhttp/plugins/community.applications
+When you switch to **Try Beta** in Community Applications, reload **Apps**. With **Plugin integration** enabled, Crimson Core recognizes the new search row automatically. Your card style, font choices and active palette carry over, including holiday colors. Community Applications still handles search, badge placement, drawer sizing and all install and update actions.
+
+[beta]: https://github.com/unraid/community.applications/tree/5f8f8544321e37f91e886b047309cfdb86418962/source/community.applications/usr/local/emhttp/plugins/community.applications/skins/Narrow
+[ca]: https://github.com/unraid/community.applications/tree/8e8e110f1615b69a85f39d2de1b420444af8c7ec/source/community.applications/usr/local/emhttp/plugins/community.applications
 [mas]: https://github.com/ghzgod/unraid-modern-appstore/blob/e0aac8b2b92291890321091f761f58dd799db62e/src/usr/local/emhttp/plugins/modern.appstore/inject.css
 
 ## FolderView Plus

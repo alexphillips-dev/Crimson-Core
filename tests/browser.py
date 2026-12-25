@@ -14,6 +14,8 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 
+from ca_store import check_ca_store
+
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = '/Settings/CrimsonCore'
 SAVE = '/plugins/crimson-core/save.php'
@@ -976,6 +978,7 @@ def main():
                 check_plugin(browser, origin, tmp)
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
+                check_ca_store(browser, origin, tmp)
         finally:
             browser.close()
 

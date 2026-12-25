@@ -1162,9 +1162,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 }
 
 /* The Apps tab owns card dimensions, overflow, order, pinning and actions.
-   Both views inherit the same design variables, even on a calendar change. */
+   All views inherit the same design variables, even on a calendar change. */
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, #asga-view, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
+  html[data-crimson-core][data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, .caSearchRowMain, #asga-view, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
     --template-background: var(--crimson-core-panel);
     --template-hover-background: var(--crimson-core-hover);
     --template-favourite: var(--crimson-core-raised);
@@ -1184,7 +1184,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     --cc-store-fill: var(--crimson-core-surface);
     --cc-store-blur: var(--crimson-core-blur);
 
-    & :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile,.asga-repo-grid .asga-tile) {
+    & :is(.ca_holder,.dockerHubHolder,.ca_homeTemplates .ca_homeMoreCard,#asga-view .asga-tile,.asga-repo-grid .asga-tile) {
       background: var(--cc-store-fill) !important;
       border-color: var(--cc-store-border);
       border-radius: var(--cc-store-radius);
@@ -1192,7 +1192,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
     }
-    & :is(.ca_holder,.dockerHubHolder,.asga-tile):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
+    & :is(.ca_holder,.dockerHubHolder,.ca_homeMoreCard,.asga-tile):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
       border-color: var(--crimson-core-accent) !important;
       box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow, none);
     }
@@ -1213,7 +1213,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       color: var(--crimson-core-muted);
       border-radius: var(--crimson-core-radius);
     }
-    & :is(.caMenuItem:hover,.caMenuItem:focus-visible,.ca_selectedMenu,.asga-sortmenu-cur,.pageSelected,.pageNumber:hover) {
+    & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.asga-sortmenu-cur,.pageSelected,.pageNumber:hover) {
       color: var(--crimson-core-soft);
       background: var(--crimson-core-raised);
       box-shadow: inset 3px 0 var(--crimson-core-accent);
@@ -1223,14 +1223,14 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       color: var(--crimson-core-text);
       background-color: var(--crimson-core-bg);
     }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn,.asga-settings-input) {
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox),.asga-sortbtn,.asga-settings-input) {
       background: var(--crimson-core-panel);
       border: 1px solid var(--crimson-core-border);
       border-radius: var(--crimson-core-radius);
       color: var(--crimson-core-text);
       font-family: var(--crimson-core-font);
     }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn):focus-visible {
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox),.asga-sortbtn):focus-visible {
       box-shadow: var(--crimson-core-glow);
       border-color: var(--crimson-core-soft);
     }
@@ -1266,12 +1266,21 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup,.asga-btn) :is(a,span:not([class*="fa-"])) {
       color: inherit !important;
     }
-    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.asga-btn.asga-install,.multi_installButton,.searchSubmit):not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
+    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.asga-btn.asga-install,.multi_installButton,.searchSubmit):not(:disabled,.ca_disabled,.caFeedPending,.actionsUninstall,.caButtonRed,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
       background: var(--crimson-core-action) !important;
       color: var(--crimson-core-bg) !important;
     }
     & :is(.caButton,.ca_bottomLine > div,.asga-btn,.searchSubmit):is(:hover,:focus-visible) {
       box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow, none);
+    }
+    & :is(.actionsUninstall,.caButtonRed,.multi_deleteButton):not(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]) {
+      background: var(--crimson-core-danger) !important;
+      color: var(--crimson-core-bg) !important;
+    }
+    & :is(.caButton,.multi_installButton,.multi_deleteButton):is(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]) {
+      background: var(--crimson-core-panel) !important;
+      color: var(--crimson-core-muted) !important;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-line);
     }
     & :is(.spinner,.asga-boot,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
     & .spinnerBackground { background: color-mix(in srgb, var(--crimson-core-bg) 55%, transparent); }
@@ -1345,6 +1354,159 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile) {
     transition: translate .18s, box-shadow .18s, border-color .18s;
     &:hover { translate: 0 -2px; }
+  }
+}
+
+/* The next channel pins the search row, scroll region, menu and drawer
+   independently. Leave their measured offsets and containing blocks alone. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-apps]:has(.caSearchRowMain) {
+    /* CA reads these from the root when constructing its charts. */
+    --chart-grid: var(--crimson-core-border);
+    --tooltipster-content: var(--crimson-core-text);
+    --ca-red-error-color: var(--crimson-core-danger);
+    --ca-red-color: var(--crimson-core-danger);
+    --ca-green-color: var(--crimson-core-success);
+    --ca-yellow-color: var(--crimson-core-warning);
+    --ca-light-grey-color: var(--crimson-core-soft);
+    --ca-suggestion-mark-color: var(--crimson-core-text);
+    --ca-bottomBanner-bg-from: var(--crimson-core-raised);
+    --ca-bottomBanner-bg-to: var(--crimson-core-panel);
+    --ca-bottomBanner-text: var(--crimson-core-text);
+    --ca-scrim-background: color-mix(in srgb, var(--crimson-core-bg) 64%, transparent);
+    --ca-search-modal-background: var(--crimson-core-panel);
+
+    & #searchFilter .caDesktopSearchInline {
+      background: var(--crimson-core-panel);
+      border-radius: var(--crimson-core-radius);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+    }
+    & #searchFilter .caDesktopSearchInline:focus-within {
+      box-shadow: inset 0 0 0 2px var(--crimson-core-soft), var(--crimson-core-glow);
+    }
+    & #searchFilter #caInlineSearchBox::placeholder { color: var(--crimson-core-muted); opacity: 1; }
+    & :is(.caInlineSearchIcon,.caInlineSearchClear,.caInlineCaretLeft,.caInlineCaretRight,.caSearchModalIconControls) {
+      color: var(--crimson-core-soft);
+    }
+    & :is(.ca_displayCount,.ca_homeSectionSubtitle,.ca_homeSearchSubtitle,.ca_settingDescription,.caVersionTag) {
+      color: var(--crimson-core-muted);
+    }
+    & body.ca_searchModalOpen #searchFilter {
+      background: var(--crimson-core-panel);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px #0008;
+    }
+    & body.ca_searchModalOpen #searchFilter .awesomplete > ul {
+      background: transparent;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    /* Desktop uses a scrolling list. The mobile list gives mouse selection
+       precedence only after a pointer moves, independently of the keyboard. */
+    & :is(.caInlineStripWrap, #searchFilter .awesomplete) > ul > li.caButton mark {
+      background: transparent !important;
+      color: var(--crimson-core-text) !important;
+      text-decoration: underline;
+      text-underline-offset: .16em;
+    }
+    & .caInlineStripWrap > ul > li.caButton:is(:hover,[aria-selected=true]),
+    & body.ca_searchModalOpen.ca_suggestionMouseUsed #searchFilter .awesomplete > ul > li.caButton:hover,
+    & body.ca_searchModalOpen:not(.ca_suggestionMouseUsed) #searchFilter .awesomplete > ul > li.caButton[aria-selected=true] {
+      background: var(--crimson-core-soft) !important;
+      color: var(--crimson-core-bg) !important;
+      & mark { color: inherit !important; }
+    }
+    & :is(.caSearchRowButtons,.caSearchRowMain) .caButton:is(:hover,:focus-visible):not(.ca_disabled,[aria-disabled=true]) {
+      box-shadow: inset 0 0 0 1px var(--crimson-core-soft);
+    }
+    & :is(.caMenuItem.selectedMenu,.chartMenu.chartTabActive,#sortIconOptions .enabledIcon) {
+      color: var(--crimson-core-soft);
+      background-color: var(--crimson-core-raised);
+    }
+    & :is(.caMenu .caMenuDisabled,.caMenu .caMenuDisabled:hover) {
+      color: var(--crimson-core-muted);
+      box-shadow: none;
+    }
+
+    /* The beta renders every applicable status inside the card and again in
+       the drawer. Keep CA's flex wrap, font sizing, order and hit testing. */
+    & :is(.cardFlagStack,.sidebarFlagStack) {
+      & > :is(.installedCardBackground,.greenCardBackground) { --cc-badge: var(--crimson-core-success); }
+      & > :is(.stoppedCardBackground,.betaCardBackground,.spotlightCardBackground) { --cc-badge: var(--crimson-core-warning); }
+      & > .warningCardBackground { --cc-badge: var(--crimson-core-danger); }
+      & > :is(.officialCardBackground,.LTOfficialCardBackground) { --cc-badge: var(--crimson-core-info); }
+      & > :is(.installedCardBackground,.greenCardBackground,.stoppedCardBackground,.betaCardBackground,
+          .spotlightCardBackground,.warningCardBackground,.officialCardBackground,.LTOfficialCardBackground) {
+        color: var(--cc-badge);
+        background: color-mix(in srgb, var(--cc-badge) 7%, var(--crimson-core-panel));
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-badge) 45%, var(--crimson-core-panel));
+        border-radius: var(--cc-store-radius);
+      }
+    }
+    & :is(.ca_homeMoreTitle,.popupSectionTitle,.ca_settingsTitle,.ca_settingHeader,.caReadmeTitle,.caStatisticsTitle) {
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+    }
+    & :is(.ca_homeMoreArrow,.caBranchChooser a,.caShowAllResults,.caMemoryWarningAction) { color: var(--crimson-core-soft); }
+    & :is(.popupActionsArea,.popupCloseArea,.caReadmeView,.caDiffLoadingBox,.ca_settingCard,
+      .popupInfoSection,.popupRequirements,.popupChartBlock,.popupMediaSection,.caHomeOrderList > li) {
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-border);
+    }
+    & :is(.ca_settingCard,.caReadmeView,.popupInfoSection,.popupChartBlock,.popupRequirements) {
+      border-radius: var(--cc-store-radius);
+    }
+    & :is(.popupRequirements,.caMemoryWarning) { border-color: var(--crimson-core-warning); }
+    & :is(.ca_serverWarning,.featuredIncompatible,.popupDockerDisabled,.ca_red) { color: var(--crimson-core-danger); }
+    & :is(.caButton.fav,.pinPopup.pinned):not(.ca_disabled,[aria-disabled=true]) {
+      background: var(--crimson-core-soft) !important;
+      color: var(--crimson-core-bg) !important;
+    }
+    & .actionsUpdate:not(.caFeedPending,.ca_disabled,[aria-disabled=true]) {
+      color: var(--crimson-core-warning) !important;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-warning);
+    }
+
+    /* CA forces a background on all SweetAlert actions, while the WebGUI
+       gives confirm buttons a dark label. Keep each pair on one surface. */
+    & .sweet-alert.ca_sweetalert_open:not(.nchan) .sa-button-container button {
+      color: var(--crimson-core-text);
+      &:enabled.confirm:not(.danger,.warning,.red,[data-danger]) {
+        background: var(--crimson-core-action) !important;
+        color: var(--crimson-core-bg) !important;
+      }
+      &:enabled:is(.danger,.warning,.red,[data-danger]) {
+        background: var(--crimson-core-danger) !important;
+        color: var(--crimson-core-bg) !important;
+      }
+      &:focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: 2px; }
+    }
+
+    /* The native gauges have literal light faces. Keep the distinct warning,
+       high and critical arc colors and all server-controlled measurements. */
+    & .caLiveGaugeFace { fill: var(--crimson-core-bg); stroke: var(--crimson-core-border); }
+    & :is(.caLiveGaugeFaceRim,.caLiveGaugeTrack) { stroke: var(--crimson-core-line); }
+    & .caLiveGaugeTickMinor { stroke: var(--crimson-core-muted); }
+    & .caLiveGaugeTickMajor { stroke: var(--crimson-core-text); }
+    & :is(.caLiveGaugeTitle,.caLiveGaugeAxisText,.caLiveGaugeSubtitle) { fill: var(--crimson-core-text); }
+    & .caLiveGaugeSubtitleHeader { fill: var(--crimson-core-muted); }
+    & .caLiveGaugeHub { fill: var(--crimson-core-accent); stroke: var(--crimson-core-bg); }
+    & .caLiveGaugeHubInner { fill: var(--crimson-core-soft); }
+    & .caLiveGaugeNeedle { fill: var(--crimson-core-text); stroke: var(--crimson-core-bg); }
+
+    & .ca_diffText { font-family: var(--crimson-core-code); }
+    & .ca_diffDel { --cc-change: var(--crimson-core-danger); }
+    & .ca_diffAdd { --cc-change: var(--crimson-core-success); }
+    & .ca_diffText:is(.ca_diffDel,.ca_diffAdd) {
+      color: var(--crimson-core-text);
+      background: color-mix(in srgb, var(--cc-change) 12%, var(--crimson-core-bg));
+      box-shadow: inset 2px 0 var(--cc-change);
+      & :is(.ca_diffCharAdd,.ca_diffCharDel) {
+        color: var(--crimson-core-bg);
+        background: var(--cc-change);
+      }
+    }
+    & .ca_entitySub { background: var(--crimson-core-warning); color: var(--crimson-core-bg); }
   }
 }
 
