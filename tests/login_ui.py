@@ -119,7 +119,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         details.locator('summary').click()
         expect(screen).to_have_attribute('data-scene', 'tower')
         p.locator('[name=login]').check()
-        assert pick.locator('option').count() == 6
+        assert pick.locator('option').count() == 17
         for scene in ['reactor', 'relay', 'orbit', 'horizon', 'dial', 'tower']:
             pick.select_option(scene)
             expect(screen).to_have_attribute('data-scene', scene)

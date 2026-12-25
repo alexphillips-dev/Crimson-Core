@@ -33,7 +33,7 @@ test('all standard and calendar palettes keep normal text readable', () => {
   for (const colors of presets) check(colors);
   const source = fs.readFileSync(__dirname + '/../scripts/holiday-art.js', 'utf8');
   const days = [...source.matchAll(/^    (\w+): \['/gm)];
-  assert.equal(days.length, 20);
+  assert.equal(days.length, 22);
   for (const [,id] of days) check(holidayArt(id).colors);
 });
 test('custom colors include dark, saturated and near-white extremes', () => {

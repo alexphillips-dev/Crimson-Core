@@ -112,3 +112,11 @@ Verify Plugin Manager download, update discovery and rollback on a lab host. Con
 - [Unraid 7.2.0 release notes](https://docs.unraid.net/unraid-os/release-notes/7.2.0/) and [plugin overview](https://docs.unraid.net/unraid-os/using-unraid-to/customize-your-experience/plugins/)
 - [Page discovery](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/PageBuilder.php), [layout hook](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout.php) and [navigation](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php)
 - [WebGUI form protection](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/local_prepend.php) and [login template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/.login.php)
+
+## Dev coverage
+
+The browser suite exercises the section navigator, eight preview modes, keyboard navigation, settings history, upload handling, login artwork, the ten additional moving panoramas, reduced motion and optional asset recovery. The PHP tests check upgrade behavior, disabled installations, invalid profile fields, duplicate IDs, overnight clock boundaries, snapshots and diagnostics.
+
+The profile and companion suites run in Chromium, Firefox and WebKit. They use local fixtures based on Unraid 7.2.0, 7.3.6 and 7.4.1 markup. They cover browser-local choices, scheduled profiles, cross-page session rotation, 21 integration switches and responsive widths. Chromium also tests export and import, the two uploaded image slots and a simulated clock transition. See [compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for the limits of fixture coverage.
+
+For a live check, keep a signed-in tab open. Save two profiles, assign one to Day and leave Night on the base look. Check another page across the switch. After the next scheduler tick, refresh a private login window. Verify the holiday override only on eligible dates. Remove a test image, save a built-in scene and confirm that recovery works with the original settings.

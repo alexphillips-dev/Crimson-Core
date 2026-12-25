@@ -93,7 +93,7 @@ def check_startup(p):
     sizes = p.evaluate("""performance.getEntriesByType('resource').filter(r =>
       new URL(r.name).pathname.startsWith('/plugins/crimson-core/') && r.initiatorType==='script'
     ).map(r=>r.decodedBodySize)""")
-    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 104 * 1024, sizes
+    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 64 * 1024, sizes
     print(f'PASS  Dashboard loaded {len(sizes)} plugin scripts, {sum(sizes)} decoded bytes')
 
 

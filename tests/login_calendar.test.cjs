@@ -50,3 +50,24 @@ test('login custom accents match WebGUI contrast correction across the RGB range
   assert.equal(colors.length, seeds.length);
   seeds.forEach((seed, i) => assert.equal(colors[i], web.customColors(seed).accent, seed));
 });
+
+test('regional calendars and shared-date exclusions match in PHP and JavaScript', () => {
+  for (const [region, skip] of [['us', 'fathers'],['us','juneteenth'],['us','juneteenth,fathers'],
+    ['ca',''],['au',''],['international','christmas']]) {
+    const days = php(String.raw`
+      [$region, $skip] = json_decode(stream_get_contents(STDIN), true, 8, JSON_THROW_ON_ERROR);
+      $date = new DateTimeImmutable('2024-01-01', new DateTimeZone('Australia/Sydney'));
+      $cfg = ['region' => $region, 'holidaySkip' => $skip];
+      for ($i = 0; $i < 9850; ++$i) {
+          $days[] = \CrimsonCore\loginHoliday($date, $cfg);
+          $date = $date->modify('+1 day');
+      }
+      echo json_encode($days, JSON_THROW_ON_ERROR);
+    `, [region, skip]);
+    days.forEach((v, i) => {
+      const d = new Date(Date.UTC(2024, 0, 1+i));
+      assert.equal(web.holidayOn(d.getUTCFullYear(), d.getUTCMonth()+1, d.getUTCDate(), region, skip),
+                   v, [region,skip,d.toISOString()].join(' '));
+    });
+  }
+});

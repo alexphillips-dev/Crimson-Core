@@ -81,7 +81,7 @@ def check_artwork():
     for kind, actual, expected in [
         ('preview settings', fields, set(settings)),
         ('login palettes', set(palettes), set(choices['palette']) - {'custom'}),
-        ('login artwork', scenes, set(choices['loginArt'])),
+        ('login artwork', scenes, set(choices['loginArt']) - {'upload'}),
         ('holiday artwork', seasonal, set(holidays)),
     ]:
         assert actual == expected, f'Inconsistent {kind}: {sorted(actual ^ expected)}'

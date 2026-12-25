@@ -33,11 +33,35 @@ if (!is_string($token) || $token === '' || !is_string($posted) || !hash_equals($
     reply(403, 'Your session changed. Refresh this page and try again.');
 }
 $action = $_POST['action'] ?? null;
+if ($action === 'upload') {
+    if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
+    handleUpload();
+}
 if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
-    $config = is_string($json) && strlen($json) <= 4096 ? validate(json_decode($json, true, 8)) : null;
+    $config = is_string($json) && strlen($json) <= MAX_SETTINGS ? validate(json_decode($json, true, 8)) : null;
     if ($config === null) {
         reply(422, 'Invalid preferences. Reload before saving.');
+    }
+    if ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight']) {
+        reply(422, 'Choose different day and night start times.');
+    }
+    if ($config['enabled']) {
+        $selected = [$config];
+        if ($config['schedule'] !== 'off') {
+            foreach (json_decode($config['profiles'], true) as $profile) {
+                if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
+                    $selected[] = $profile['values'] + DEFAULTS;
+                }
+            }
+        }
+        foreach (['header'=>'art','login'=>'loginArt'] as $slot=>$field) {
+            if ($slot === 'login' && !$config['login']) continue;
+            if (in_array('upload', array_column($selected, $field), true)
+                && (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, DIRECTORY))) {
+                reply(422, "Upload a valid $slot image first or select a built-in scene.");
+            }
+        }
     }
     $conflicts = themeConflicts();
     if ($config['enabled'] && $conflicts) {
@@ -71,7 +95,9 @@ $loginWarning = false;
 try {
     if (missingAssets(['lib/Login.php'])) throw new \RuntimeException('Missing login helper');
     require_once __DIR__ . '/lib/Login.php';
-    syncLogin(DIRECTORY, $state, refreshSchedule: true);
+    // The scheduler handles a changed, missing or failed job itself. A normal
+    // appearance save must not reload the machine's unrelated cron entries.
+    syncLogin(DIRECTORY, $state);
 } catch (\Throwable $e) {
     // The preferences were committed. Reload the saved state and its revision
     // even when the optional login refresh could not complete.

@@ -13,6 +13,8 @@ function holidayArt(id) {
     fathers: ['Father’s Day', '#66c8ff', '#ffac59', '#0a1b2b', 'alpine'],
     juneteenth: ['Juneteenth', '#ff6364', '#a8daff', '#101b40', 'hills'],
     joint: ['Juneteenth and Father’s Day', '#ff9175', '#b7e4ff', '#121d37', 'alpine'],
+    canada: ['Canada Day', '#ff5965', '#fffbe2', '#27091d', 'alpine'],
+    australia: ['Australia Day', '#ffd54e', '#62e8b7', '#08251e', 'mesa'],
     fourth: ['Independence Day', '#71a5ff', '#ff4656', '#080e2b', 'city'],
     labor: ['Labor Day', '#ffa447', '#73ebde', '#10232c', 'works'],
     october: ['Indigenous Peoples’ Day', '#54dfc2', '#ff9d56', '#0a1c27', 'mesa'],
@@ -48,7 +50,7 @@ function holidayArt(id) {
     line('M-27-20 0-40 27-20','#e2f7ff',3) + path('M-15-16h7v9h-7zm23 0h7v9H8zM-3 0v-15h6V0', '#ffbe61');
   const medal = path('M-24-32H-5L9-7-1 6ZM5-32H24L1 6-10-7Z',b) +
     dot(0,10,24,ink) + dot(0,10,21,a) + dot(0,10,18,ink) + at(0,10,1.5,star);
-  const fireworks = ['newyear','fourth','countdown'].includes(id);
+  const fireworks = ['newyear','fourth','countdown','canada','australia'].includes(id);
   const burst = spin(18, path('M-1-11 0-38 1-11Z',a)+dot(0,-41,1.3,'#fff6cd'));
   const blaze = spin(12,path('M-5-20 0-31 5-20Z', '#fff4dc')) + dot(0,0,21,'#fff4dc') +
     dot(0,0,19,ink) + at(0,0,1.53,star);
@@ -94,6 +96,8 @@ function holidayArt(id) {
     fathers: tent+at(24,-28,.65,star),
     juneteenth: blaze,
     joint: at(-28,4,.84,tent)+at(28,-6,.92,blaze),
+    canada: at(0,0,3.4,leaf)+line('M0 29V-18M0 10-16-2M0 10 16-2',ink,1.6),
+    australia: at(-10,-22,1.25,star)+at(-10,24,1.5,star)+at(14,-5,1.1,star)+at(-32,-8,1,star)+at(0,6,.52,star),
     fourth: at(0,0,3.6,star)+at(0,0,2.75,path('M0-10 2-3 10-3 4 1 6 9 0 4-6 9-4 1-10-3-2-3Z',b))+at(0,0,1.84,star),
     labor: `<g class="spin">${spin(12,path('M-5-35H5V-22H-5Z',ink))}${dot(0,0,27,ink)}${dot(0,0,21,a)}${dot(0,0,18,ink)}</g>`+
       path('M-15-8-4-14H12V-6H2V14H-4V-6Z',b),
@@ -111,7 +115,7 @@ function holidayArt(id) {
       line('M-9-18 0 0V-23','#fff6ca',3)+dot(0,0,3,b)
   }[id];
   const motif = {
-    valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
+    canada:leaf, valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
     memorial:flower, christmas:star, veterans:star, labor:star, fathers:pine, joint:star
   }[id] || star;
   const far = repeat(6,i=>at(-360*i,0,1,ridge));

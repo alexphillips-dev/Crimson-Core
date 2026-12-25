@@ -10,13 +10,16 @@
   const restore = form.querySelector('[value="restore"]');
   const offline = form.getAttribute('action') === '#settings';
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
+  const defaults = JSON.parse(form.dataset.defaults);
+  const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
+  const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
   let busy = false;
 
   function read() {
     const values = {};
-    for (const el of form.elements) {
-      if (!el.name || el.type === 'hidden' || (el.type === 'radio' && !el.checked)) continue;
-      values[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? el.valueAsNumber : el.value;
+    for (const el of fields) {
+      if (el.type === 'radio' && !el.checked) continue;
+      values[el.name] = el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
     }
     return values;
   }
@@ -24,24 +27,28 @@
   const picker = form.elements.custom;
   let initial = JSON.stringify(read());
 
-  const ranges = [...form.querySelectorAll('input[type=range]')];
+  const ranges = fields.filter(el => el.type === 'range');
   let pending = 0, previous;
   function update() {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
     const cfg = read();
     for (const range of ranges) {
-      if (previous?.[range.name] !== cfg[range.name]) range.nextElementSibling.value = range.value + '%';
+      if (previous?.[range.name] !== cfg[range.name]) {
+        range.nextElementSibling.value = range.value + '%';
+        numeric.get(range).value = range.value;
+      }
     }
     if (form.elements.apps.disabled === cfg.integration) form.elements.apps.disabled = !cfg.integration;
     if (form.elements.strength.disabled === cfg.glow) form.elements.strength.disabled = !cfg.glow;
+    if (integrationOptions && integrationOptions.disabled === cfg.integration) integrationOptions.disabled = !cfg.integration;
     const root = document.documentElement;
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
     // The calendar owns the effective art and palette, even during unsaved
     // edits. Keep the form values available for its midnight restoration.
     for (const [name, value] of Object.entries(cfg)) {
-      if (name.startsWith('login') || ['palette','art','enabled','integration','holidays'].includes(name)) continue;
+      if (privateFields.has(name) || name.startsWith('login') || ['palette','art','enabled','integration','holidays'].includes(name)) continue;
       const key = 'crimsonCore' + name[0].toUpperCase() + name.slice(1);
       for (const target of targets) {
         if (flagNames.includes(name)) {
@@ -57,9 +64,11 @@
     if (!previous || JSON.stringify(previous) !== serialized) {
       previous = cfg;
       document.dispatchEvent(new Event('crimson-core:appearance'));
+      updateEditor(cfg);
     }
     // Reapplying defaults after Preview native layout is also an edit.
-    const changed = initial !== serialized || (offline && cfg.enabled !== root.hasAttribute('data-crimson-core'));
+    const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
+    unsaved = changed;
     const disabled = busy || !changed;
     if (save.disabled !== disabled) save.disabled = disabled;
     if (discard.disabled !== disabled) discard.disabled = disabled;
@@ -85,12 +94,445 @@
     else queuePreview();
   });
   hex.addEventListener('blur', () => { hex.value = picker.value; });
-  form.addEventListener('change', update);
+  form.addEventListener('change', ({target}) => {
+    if (target.hasAttribute('data-cc-skip')) {
+      form.elements.holidaySkip.value = exclusions.filter(el => el.checked).map(el => el.dataset.ccSkip).join(',');
+    } else if (target !== form && !fields.includes(target) && target !== hex) return;
+    update();
+    remember();
+  });
   form.addEventListener('reset', () => {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
-    setTimeout(update, 0);
+    setTimeout(() => {
+      if (comparing) compare();
+      search.value = '';
+      filterSections();
+      selectView('Dashboard');
+      // A native reset also clears the dynamically created number inputs.
+      // Repaint every linked value, even when its slider didn't change.
+      previous = null;
+      update();
+      resetHistory();
+    }, 0);
   });
+
+  // Section navigation leaves every setting mounted so native form state,
+  // accessibility labels and third-party sections all use the same inputs.
+  const one = selector => form.querySelector(selector);
+  const all = selector => [...form.querySelectorAll(selector)];
+  const integrationOptions = one('#cc-integration-options');
+  const exclusions = all('[data-cc-skip]');
+  const editor = one('.cc-editor');
+  const search = one('.cc-search input');
+  const jump = one('#cc-jump');
+  const navigation = all('[data-cc-go]');
+  const sections = new Map(all('[data-cc-section]').map(el => [el.dataset.ccSection, el]));
+  const login = one('#crimson-core-login-options');
+  const loginMonitor = one('#cc-login-monitor');
+  const view = one('#cc-view');
+  const root = document.documentElement;
+  const compareButton = one('#cc-compare');
+  const undo = one('#cc-undo'), redo = one('#cc-redo');
+  let comparing = false;
+  let unsaved = false;
+  const lastSection = 'crimson-core:section';
+
+  function currentSection(id) {
+    jump.value = id;
+    for (const item of navigation) {
+      if (item.dataset.ccGo === id) item.setAttribute('aria-current', 'location');
+      else item.removeAttribute('aria-current');
+    }
+  }
+  function goTo(id, restorePosition = false) {
+    const section = sections.get(id);
+    if (!section) return;
+    if (search.value) {
+      search.value = '';
+      filterSections();
+    }
+    if (!restorePosition && id === 'login') login.open = true;
+    if (!restorePosition && view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
+    currentSection(id);
+    if (editor.scrollHeight > editor.clientHeight) {
+      editor.scrollTop += section.getBoundingClientRect().top - editor.getBoundingClientRect().top;
+    } else if (!restorePosition) {
+      section.scrollIntoView({block:'start'});
+    }
+    if (restorePosition) return;
+    section.querySelector('[role=heading]').focus({preventScroll:true});
+    try { sessionStorage.setItem(lastSection, id); } catch { /* Optional on private browsers. */ }
+  }
+  for (const item of all('[data-cc-go],[data-cc-link]')) {
+    item.addEventListener('click', () => goTo(item.dataset.ccGo || item.dataset.ccLink));
+  }
+  jump.addEventListener('change', () => goTo(jump.value));
+  const keywords = new Map();
+  function indexSections() {
+    for (const [id, el] of sections) {
+      const text = el.textContent + (id === 'colors' ? ' palette ' + one('.cc-swatches').textContent : '');
+      keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
+    }
+  }
+  indexSections();
+  window.addEventListener('load', indexSections, {once:true});
+  let previousOpen;
+  function filterSections() {
+    const q = search.value.trim().toLowerCase();
+    if (q && !previousOpen) previousOpen = new Set(all('details[open]'));
+    let first = '';
+    for (const item of navigation) {
+      const id = item.dataset.ccGo;
+      const section = sections.get(id);
+      const match = !q || keywords.get(id).includes(q);
+      item.hidden = section.hidden = !match;
+      if (!first && match) first = id;
+      for (const detail of section.querySelectorAll('details')) {
+        if (q) detail.open = match && detail.textContent.toLowerCase().includes(q);
+        else if (previousOpen) detail.open = previousOpen.has(detail);
+      }
+    }
+    if (!q) previousOpen = null;
+    currentSection(first);
+    editor.scrollTop = 0;
+    one('#cc-no-results').hidden = !!first;
+  }
+  search.addEventListener('input', filterSections);
+  search.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const first = one('[data-cc-section]:not([hidden])');
+      if (first) first.querySelector('[role=heading]').focus();
+    }
+  });
+  let sectionFrame = 0;
+  editor.addEventListener('scroll', () => {
+    if (sectionFrame) return;
+    sectionFrame = requestAnimationFrame(() => {
+      sectionFrame = 0;
+      const top = editor.getBoundingClientRect().top + 8;
+      let active;
+      for (const [id, node] of sections) {
+        if (!node.hidden && node.getBoundingClientRect().top <= top) active = id;
+      }
+      if (active && jump.value !== active) currentSection(active);
+    });
+  }, {passive:true});
+  currentSection('overview');
+  try {
+    const id = sessionStorage.getItem(lastSection);
+    if (id) requestAnimationFrame(() => goTo(id, true));
+  } catch { /* Storage may be disabled. */ }
+
+  // The native comparison belongs only to this tab. Keep the sample and
+  // controls bound to the draft so the exit action always stays available.
+  function compare() {
+    if (busy) return;
+    if (!comparing && !root.hasAttribute('data-crimson-core')) return;
+    comparing = !comparing;
+    form.toggleAttribute('data-cc-comparing', comparing);
+    compareButton.setAttribute('aria-pressed', String(comparing));
+    compareButton.textContent = comparing ? 'Return to theme' : 'Compare with Unraid';
+    if (comparing) {
+      root.removeAttribute('data-crimson-core');
+    } else if (!form.elements.enabled.disabled) {
+      root.dataset.crimsonCore = sample.dataset.crimsonCore;
+      previous = null;
+      update();
+    }
+  }
+  compareButton.addEventListener('click', compare);
+  document.addEventListener('keydown', e => {
+    if (comparing && e.key === 'Escape' && !one('dialog[open]')) compare();
+  });
+  if (!offline) {
+    window.addEventListener('beforeunload', e => {
+      if (!unsaved) return;
+      e.preventDefault();
+      e.returnValue = true;
+    });
+  } else {
+    window.addEventListener('hashchange', () => {
+      if (comparing) compare();
+      compareButton.disabled = !root.hasAttribute('data-crimson-core');
+    });
+  }
+
+  // Only mount one sample. The existing login preview remains a separate
+  // inert shadow tree that loads its artwork on demand.
+  const originalSample = Array.from(sample.children).slice(1);
+  const displays = {
+    Main: [['Parity','Valid','32 °C'], ['Disk 1','XFS','64%'], ['Cache','ZFS','29%']],
+    Docker: [['Media','Running','1.2 GB'], ['Search','Running','308 MB'], ['Backup','Stopped','—']],
+    VMs: [['Ubuntu','Running','4 vCPU'], ['Windows','Paused','8 vCPU'], ['Lab','Stopped','2 vCPU']],
+    Apps: [['Media tools','Installed'], ['File browser','Update'], ['Search','Beta']],
+    Settings: [['Display settings','Dark'], ['Notifications','Enabled'], ['Scheduler','02:00']],
+    Notifications: [['Array started','Online'], ['Parity check','Completed'], ['Drive temperature','Check']]
+  };
+  const span = (kind, text) => {
+    const el = document.createElement('span');
+    el.className = kind;
+    el.textContent = text;
+    return el;
+  };
+  function selectView(name) {
+    const showLogin = name === 'Login' && !!loginMonitor;
+    view.value = name;
+    if (loginMonitor) loginMonitor.hidden = !showLogin;
+    sample.hidden = showLogin;
+    if (showLogin) {
+      login.open = true;
+      return;
+    }
+    if (loginMonitor && login.open) login.open = false;
+    for (const child of [...sample.children].slice(1)) child.remove();
+    sample.dataset.preview = name;
+    if (!displays[name]) {
+      sample.append(...originalSample);
+      return;
+    }
+    const title = originalSample[0].cloneNode(true);
+    title.firstElementChild.textContent = name;
+    sample.append(title);
+    for (const [label, status, value] of displays[name]) {
+      const row = document.createElement('div');
+      row.className = 'crimson-core-sample-row';
+      const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
+        ['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
+      row.append(span('', label), span('crimson-core-' + kind, status));
+      if (value) row.append(span('', value));
+      sample.append(row);
+    }
+  }
+  view.addEventListener('change', () => selectView(view.value));
+  login.addEventListener('toggle', () => {
+    if (!loginMonitor) return;
+    if (login.open) selectView('Login');
+    else if (view.value === 'Login') selectView('Dashboard');
+  });
+
+  // Capture complete changes, never every frame of a range or color drag.
+  const history = [JSON.parse(initial)];
+  let cursor = 0, stepping = false;
+  function refreshHistory() {
+    undo.disabled = cursor === 0;
+    redo.disabled = cursor === history.length - 1;
+  }
+  function resetHistory() {
+    history.splice(0, history.length, read());
+    cursor = 0;
+    refreshHistory();
+  }
+  function remember() {
+    if (stepping || busy) return;
+    const state = read();
+    if (JSON.stringify(state) === JSON.stringify(history[cursor])) return;
+    history.splice(cursor + 1, history.length, state);
+    if (history.length > 40) history.shift();
+    cursor = history.length - 1;
+    refreshHistory();
+  }
+  function apply(patch) {
+    if (busy) return;
+    for (const el of fields) {
+      if (!Object.hasOwn(patch, el.name) || (el.name === 'enabled' && el.disabled)) continue;
+      const value = patch[el.name];
+      if (el.type === 'checkbox') el.checked = value;
+      else if (el.type === 'radio') el.checked = el.value === value;
+      else el.value = value;
+    }
+    hex.value = picker.value;
+    form.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  function step(direction) {
+    if (busy || !history[cursor + direction]) return;
+    cursor += direction;
+    stepping = true;
+    try { apply(history[cursor]); } finally { stepping = false; }
+    refreshHistory();
+  }
+  undo.addEventListener('click', () => step(-1));
+  redo.addEventListener('click', () => step(1));
+  form.crimsonCoreEditor = {read, apply, goTo};
+
+  const numeric = new Map();
+  for (const range of ranges) {
+    const number = document.createElement('input');
+    number.type = 'number';
+    number.className = 'cc-value';
+    number.inputMode = 'numeric';
+    number.min = range.min;
+    number.max = range.max;
+    number.step = range.step || '1';
+    number.setAttribute('aria-label', range.closest('label').querySelector('strong').textContent + ' percent');
+    number.addEventListener('input', () => {
+      if (!number.value || !number.validity.valid) return;
+      range.value = number.value;
+      queuePreview();
+    });
+    function commit() {
+      if (number.value) range.value = number.value;
+      number.value = range.value;
+      range.dispatchEvent(new Event('change', {bubbles:true}));
+    }
+    number.addEventListener('change', commit);
+    number.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commit();
+      }
+    });
+    range.nextElementSibling.hidden = true;
+    range.closest('label').after(number);
+    numeric.set(range, number);
+  }
+  const resets = new Map();
+  const galleries = new Map();
+  function makeButton(text, label) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.textContent = text;
+    return button;
+  }
+  for (const label of all('label.crimson-core-option')) {
+    const input = label.querySelector('input[name],select[name]');
+    if (!input || !fields.includes(input)) continue;
+    const row = document.createElement('div');
+    row.className = 'cc-row';
+    label.before(row);
+    row.append(label);
+    if (numeric.has(input)) row.append(numeric.get(input));
+    const title = label.querySelector('strong').textContent;
+    if (['art','loginArt','surface','ambient','font','apps','intensity'].includes(input.name)) {
+      const gallery = makeButton('▦', 'Browse ' + title);
+      gallery.className = 'cc-gallery-button';
+      gallery.setAttribute('aria-haspopup', 'dialog');
+      gallery.addEventListener('click', () => galleryFor(input, title));
+      row.append(gallery);
+      galleries.set(input, gallery);
+    }
+    const reset = makeButton('↺', 'Reset ' + title);
+    reset.className = 'cc-reset';
+    reset.addEventListener('click', () => apply({[input.name]:defaults[input.name]}));
+    row.append(reset);
+    resets.set(input, reset);
+  }
+
+  const resetSections = new Map();
+  for (const [id, section] of sections) {
+    const names = fields.filter(el => section.contains(el)).map(el => el.name);
+    if (id === 'colors') names.push('palette', 'custom');
+    const reset = section.querySelector('[data-cc-reset-section]');
+    const patch = Object.fromEntries(names.filter(key => key !== 'profiles').map(key => [key, defaults[key]]));
+    reset.addEventListener('click', () => apply(patch));
+    resetSections.set(reset, patch);
+  }
+  one('#cc-factory').addEventListener('click', () => {
+    const {profiles, enabled, ...appearance} = defaults;
+    apply(appearance);
+  });
+  const deviation = one('#cc-deviations');
+  function setDisabled(input, value) {
+    if (input.disabled !== value) input.disabled = value;
+  }
+  function updateEditor(cfg) {
+    setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
+    for (const [range, number] of numeric) setDisabled(number, range.disabled);
+    for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
+    for (const [input, item] of resets) {
+      const changed = cfg[input.name] !== defaults[input.name];
+      setDisabled(item, !changed || input.matches(':disabled'));
+      item.parentElement.toggleAttribute('data-cc-changed', changed);
+    }
+    for (const [item, patch] of resetSections) {
+      const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
+      if (item.hidden !== hidden) item.hidden = hidden;
+    }
+    const skipped = (cfg.holidaySkip || '').split(',');
+    for (const option of exclusions) option.checked = skipped.includes(option.dataset.ccSkip);
+    const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
+    const message = count ? count + (count === 1 ? ' setting differs' : ' settings differ') +
+      ' from defaults. Use ↺ to reset.' : 'Using the default appearance.';
+    if (message !== deviation.textContent) deviation.textContent = message;
+  }
+  document.addEventListener('crimson-core:calendar', () => { if (previous) updateEditor(previous); });
+
+  const gallery = one('#cc-gallery');
+  const grid = one('.cc-gallery-grid');
+  one('#cc-gallery-close').addEventListener('click', () => gallery.close());
+  gallery.addEventListener('close', () => grid.replaceChildren());
+  function galleryFor(select, title) {
+    if (select.matches(':disabled')) return;
+    one('#cc-gallery-title').textContent = title;
+    grid.replaceChildren();
+    grid.dataset.gallery = select.name;
+    for (const option of select.options) {
+      const button = makeButton('', option.label);
+      button.dataset.choice = option.value;
+      button.setAttribute('aria-pressed', String(option.selected));
+      const preview = span('cc-card-image', '');
+      preview.setAttribute('aria-hidden', 'true');
+      if (select.name === 'art' || select.name === 'loginArt') {
+        if (['none','upload'].includes(option.value)) preview.textContent = '▧';
+        else poster(preview, option.value, select.name === 'loginArt');
+      } else if (select.name === 'font') {
+        preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
+        preview.textContent = 'Aa  34 °C   82%';
+      } else if (select.name === 'intensity') {
+        const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
+        for (let i = 0; i < count; i++) preview.append(span('', ''));
+      } else if (select.name !== 'ambient') {
+        preview.append(span('', '▣'), span('', select.name === 'apps' ? 'Media' : 'Array'));
+      }
+      button.append(preview, span('', option.label));
+      button.addEventListener('click', () => {
+        if (!select.matches(':disabled')) {
+          select.value = option.value;
+          select.dispatchEvent(new Event('change', {bubbles:true}));
+        }
+        gallery.close();
+      });
+      grid.append(button);
+    }
+    gallery.showModal();
+    grid.scrollTop = 0;
+    grid.querySelector('[aria-pressed=true]')?.focus();
+  }
+  async function poster(preview, key, isLogin) {
+    // Decode only when the gallery is opened. Drawing a single frame keeps
+    // every thumbnail still even for SVG login files with embedded animation.
+    const image = new Image();
+    const path = 'assets/login-' + key + '.svg';
+    const isLayered = !isLogin && ['dial','orbit','reactor','relay','horizon'].includes(key);
+    const subject = isLayered ? new Image() : null;
+    if (offline) {
+      const parts = isLogin ? [form.ccLoginAssets?.[path]] : form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
+      if (!parts?.[0]) { preview.textContent = '▧'; return; }
+      image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[0]);
+      if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
+    } else {
+      const file = key === 'tower' ? 'signal-tower' : key + '-wide';
+      image.src = '/plugins/crimson-core/' + (isLogin ? path : 'assets/' + file + '.svg');
+      if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
+    }
+    try {
+      await Promise.all([image.decode(), subject?.decode()]);
+      if (!preview.isConnected) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 480;
+      canvas.height = isLogin ? 270 : 124;
+      const context = canvas.getContext('2d');
+      context.drawImage(image, 0, 0, canvas.width, canvas.height);
+      if (subject) {
+        const width = Math.min(canvas.width, canvas.height * subject.naturalWidth / subject.naturalHeight);
+        context.drawImage(subject, (canvas.width-width)/2, 0, width, canvas.height);
+      }
+      preview.append(canvas);
+    } catch { preview.textContent = '▧'; }
+  }
   form.addEventListener('submit', event => {
     event.preventDefault();
     persist('save');
@@ -139,6 +581,7 @@
         throw new Error(data.message || 'Could not save. Check the server and try again.');
       }
       feedback.textContent = data.message;
+      unsaved = false;
       const next = new URL(location.href);
       next.searchParams.delete('crimson-core');
       if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');

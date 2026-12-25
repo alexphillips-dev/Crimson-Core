@@ -2,6 +2,7 @@
 """Build a portable, offline demonstration using the plugin's real CSS and settings panel."""
 import argparse
 import json
+import scenes
 from base64 import b64encode
 from pathlib import Path
 import re
@@ -37,10 +38,11 @@ def render():
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
     panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
-    files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'apps.css', 'settings.css')]
+    files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
+    license_text += '\n' + (SRC / 'assets/fonts/Additional-OFL.txt').read_text('utf-8')
     css = '/*\n' + license_text + '*/\n' + css
     scripts = (PREVIEW / 'demo.js').read_text('utf-8').replace('@@DIAL@@', data('dial.svg'))
     # Use the settings preview behavior. Keep the real network handler out of the demo.
@@ -49,6 +51,8 @@ def render():
     if not mark:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
     scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
+    scripts = scripts.replace('null /*OFFLINE_SCENES*/', json.dumps(scenes.layers()).replace('<', r'\u003c'))
+    scripts += '\n' + (SRC / 'profiles.js').read_text('utf8')
     assets = [SRC / 'login.css', *(SRC / 'assets').glob('login-*.svg'), *(SRC / 'assets/login-holidays').glob('*.svg')]
     embedded = {asset.relative_to(SRC).as_posix(): asset.read_text('utf8') for asset in sorted(assets)}
     adapter = (SRC / 'login-preview.js').read_text('utf8')

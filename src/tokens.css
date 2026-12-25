@@ -266,6 +266,53 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   --crimson-core-surface: var(--crimson-core-bg);
   --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%);
 }
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="square"] { --crimson-core-radius: 0px; }
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="soft"] { --crimson-core-radius: 6px; }
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="round"] { --crimson-core-radius: 16px; }
+
+/* Public companion aliases, available without JS or the optional integrations.
+   A surface token can include a gradient. Use surface-color for a solid fill. */
+html[data-crimson-core] {
+  --crimson-core-api-version: 1;
+  --crimson-core-surface-color: var(--crimson-core-panel);
+  --crimson-core-foreground: var(--crimson-core-text);
+  --crimson-core-focus: var(--crimson-core-soft);
+}
+
+/* Override the generated palette on the page and preview, never on individual
+   swatches. Retain the chosen accent and the meaning of each status color. */
+@media (forced-colors: none) {
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-contrast="true"] {
+    --crimson-core-bg: #000 !important;
+    --crimson-core-panel: #080808 !important;
+    --crimson-core-raised: #131313 !important;
+    --crimson-core-hover: #1f1f1f !important;
+    --crimson-core-text: #fff !important;
+    --crimson-core-muted: #e0e0e0 !important;
+    --crimson-core-border: #b3b3b3 !important;
+    --crimson-core-line: #747474 !important;
+    --crimson-core-soft: color-mix(in srgb, var(--crimson-core-accent) 32%, white) !important;
+    --crimson-core-link: var(--crimson-core-soft) !important;
+    --crimson-core-selection: var(--crimson-core-soft) !important;
+    --crimson-core-scroll: var(--crimson-core-border) !important;
+    --crimson-core-tab: var(--crimson-core-soft) !important;
+    --crimson-core-surface: var(--crimson-core-panel);
+    --crimson-core-glass: var(--crimson-core-panel);
+    --crimson-core-action: linear-gradient(var(--crimson-core-soft) 0 100%);
+    --crimson-core-blur: none;
+    /* Keep compound focus rings valid when there is no glow. */
+    --crimson-core-glow: 0 0 transparent !important;
+    --crimson-core-depth: none;
+    --crimson-core-hsl-bg: 0 0% 0% !important;
+    --crimson-core-hsl-panel: 0 0% 3% !important;
+    --crimson-core-hsl-raised: 0 0% 7% !important;
+    --crimson-core-hsl-hover: 0 0% 12% !important;
+    --crimson-core-hsl-text: 0 0% 100% !important;
+    --crimson-core-hsl-muted: 0 0% 88% !important;
+    --crimson-core-hsl-border: 0 0% 70% !important;
+    --crimson-core-hsl-soft: 0 0% 100% !important;
+  }
+}
 html[data-crimson-core] #header > .crimson-core-live,
 html[data-crimson-core] #header::before,
 #crimson-core-sample .crimson-core-brand > .crimson-core-live,

@@ -13,7 +13,7 @@ python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
 python3 -m pip install -r requirements-dev.txt
 python3 -B .github/scripts/test_issues.py
-PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium firefox webkit
 node scripts/login-holidays.cjs
 python3 scripts/scenes.py
 python3 scripts/preview.py

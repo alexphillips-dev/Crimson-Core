@@ -6,10 +6,31 @@
   const name = 'Crimson Core';
   const notify = () => window.dispatchEvent(new Event('folderviewplus:theme-change'));
 
+  const enabled = key => root.getAttribute('data-crimson-core-link' + key) !== 'false';
+  // Declarative tokens are the source of truth. This signal lets a companion
+  // repaint a canvas without polling, storing settings or scanning the DOM.
+  const announce = () => window.dispatchEvent(new Event('crimson-core:theme-change'));
+  const store = !!document.querySelector('link[href*="/crimson-core/apps.css"]');
+  let stopBadges, folderViewPresent = false;
+  function sync() {
+    // Scheduled profiles can change while the page is open.
+    const active = root.hasAttribute('data-crimson-core');
+    if (store && active && enabled('ca')) {
+      stopBadges ??= classifyBadges();
+    } else if (stopBadges) {
+      stopBadges();
+      stopBadges = null;
+    }
+    if (folderViewPresent) declare();
+    announce();
+  }
+  document.addEventListener('crimson-core:calendar', sync);
+  document.addEventListener('crimson-core:appearance', sync);
+
   // CA uses identical markup for Running/Installed and Beta/Update.
   // Only the ambiguous badges signal insertion, including virtualized results.
   // Never replace the store's text, title, ordering or event handlers.
-  if (document.querySelector('link[href*="/crimson-core/apps.css"]')) {
+  function classifyBadges() {
     const states = new Map();
     for (const [key, kind] of [['RUNNING', 'running'], ['INSTALLED', 'installed'],
       ['BETA', 'beta'], ['UPDATE AVAILABLE', 'update'], ['UPDATED', 'update']]) {
@@ -48,29 +69,40 @@
       if (!watched.has(item)) labels.observe(item, {childList: true, characterData: true, subtree: true});
       mark(item);
     }
-    document.addEventListener('animationstart', event => {
+    const inserted = event => {
       if (event.animationName === 'cc-ca-label' && event.target.matches(ambiguous)) watch(event.target);
-    });
+    };
+    document.addEventListener('animationstart', inserted);
     // A cached catalog can render before this deferred script starts.
     document.querySelectorAll(ambiguous).forEach(watch);
+    return () => {
+      labels.disconnect();
+      document.removeEventListener('animationstart', inserted);
+    };
   }
+  if (store && enabled('ca') && root.hasAttribute('data-crimson-core')) stopBadges = classifyBadges();
 
   function declare() {
-    if (!root.hasAttribute('data-crimson-core') || root.hasAttribute(label) ||
+    if (!enabled('fv') || !root.hasAttribute('data-crimson-core') || root.hasAttribute(label) ||
         document.body?.hasAttribute(label)) return;
 
     root.setAttribute(label, name);
     // Saving settings normally reloads the document. Also handle in-place
     // removal of the theme marker, without deleting another theme's identity.
     const observer = new MutationObserver(() => {
-      if (root.hasAttribute('data-crimson-core')) return;
+      if (root.hasAttribute('data-crimson-core')) {
+        if (enabled('fv')) return;
+      } else if (document.querySelector('#crimson-core-settings[data-cc-comparing]')) {
+        // The panel reinstates the marker without reloading on release.
+        return;
+      }
       observer.disconnect();
       if (root.getAttribute(label) === name) {
         root.removeAttribute(label);
         notify();
       }
     });
-    observer.observe(root, { attributes: true, attributeFilter: ['data-crimson-core'] });
+    observer.observe(root, { attributes: true, attributeFilter: ['data-crimson-core','data-crimson-core-linkfv'] });
     notify();
   }
 
@@ -88,12 +120,15 @@
 
   function ready() {
     if (!root.hasAttribute('data-crimson-core')) return;
-    if (window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
-        document.getElementById('fv-settings-root') || hasAsset()) {
-      declare();
-    } else {
-      window.addEventListener('folderviewplus:docker-host-compatibility', declare, { once: true });
+    folderViewPresent = !!(window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
+        document.getElementById('fv-settings-root') || hasAsset());
+    if (!folderViewPresent) {
+      window.addEventListener('folderviewplus:docker-host-compatibility', () => {
+        folderViewPresent = true;
+        declare();
+      }, { once: true });
     }
+    sync();
   }
 
   if (document.readyState === 'loading') {

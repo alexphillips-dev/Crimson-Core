@@ -136,3 +136,17 @@ svg .ring { animation-name: spin; animation-timing-function: linear; opacity: va
 :host([data-scene="horizon"]) .still-grid { display: none; }
 .grid { animation-name: approach; animation-timing-function: linear; --time: 2.8s; transform-origin: 800px 64px; }
 @keyframes approach { to { transform: scaleY(1.5); } }
+
+/* Weather, industrial smoke and the advancing grid. */
+.thunder { animation-name: flash; }
+@keyframes flash { 0%, 24%, 40%, 100% { opacity: 0; } 28% { opacity: var(--strength); } }
+.shower { animation-name: rain; animation-timing-function: linear; }
+@keyframes rain { to { transform: translate(-8px,24px); } }
+.rise { animation-name: smoke; }
+@keyframes smoke {
+  0%, 100% { opacity: 0; }
+  38%, 64% { opacity: var(--strength); }
+  to { transform: translate(13px,-31px); }
+}
+.tide { animation-name: rows; animation-timing-function: linear; }
+@keyframes rows { to { transform: translateY(16px); } }

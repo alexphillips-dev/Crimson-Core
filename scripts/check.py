@@ -52,6 +52,7 @@ def main():
             url = url.removeprefix('/plugins/crimson-core/')
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
+    run('php', '-d', 'error_reporting=-1', 'tests/health.php')
     run('php', '-d', 'error_reporting=-1', 'tests/conflicts.php')
     run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs', 'tests/login_calendar.test.cjs')
     run('node', 'scripts/login-holidays.cjs', '--check')
@@ -59,6 +60,8 @@ def main():
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/browser.py')
+    run(sys.executable, 'tests/profiles_ui.py')
+    run(sys.executable, 'tests/workloads.py')
 
 
 if __name__ == '__main__':

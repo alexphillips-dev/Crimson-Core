@@ -9,37 +9,7 @@ require_once __DIR__ . '/Theme.php';
 // login lock must not write CSS using helpers from the previous installation.
 define(__NAMESPACE__ . '\\LOGIN_HELPER_INODE', @fileinode(__FILE__));
 
-// Match scripts/holidays.js in the server's local calendar, including the June overlap.
-function loginHoliday(\DateTimeImmutable $date): ?string
-{
-    [$year, $month, $day, $weekday] = array_map('intval', explode('-', $date->format('Y-n-j-w')));
-    $week = intdiv($day - 1, 7) + 1;
-    if ($weekday === 1) {
-        if ($month === 5 && $day >= 25) return 'memorial';
-        $monday = [13 => 'king', 23 => 'presidents', 91 => 'labor', 102 => 'october'][$month * 10 + $week] ?? null;
-        if ($monday) return $monday;
-    }
-    if ($month === 11 && $weekday === 4 && $week === 4) return 'thanksgiving';
-    if ($weekday === 0) {
-        if ($month === 5 && $week === 2) return 'mothers';
-        if ($month === 6 && $week === 3) return $day === 19 ? 'joint' : 'fathers';
-        if ($month === 3 || $month === 4) {
-            $a = $year % 19;
-            $b = intdiv($year, 100);
-            $c = $year % 100;
-            $g = intdiv($b - intdiv($b + 8, 25) + 1, 3);
-            $h = (19*$a + $b - intdiv($b, 4) - $g + 15) % 30;
-            $l = (32 + 2*($b % 4) + 2*intdiv($c, 4) - $h - $c % 4) % 7;
-            $easter = $h + $l - 7*intdiv($a + 11*$h + 22*$l, 451) + 114;
-            if ($month === intdiv($easter, 31) && $day === $easter % 31 + 1) return 'easter';
-        }
-    }
-    return [
-        101 => 'newyear', 214 => 'valentine', 317 => 'patrick', 619 => 'juneteenth',
-        704 => 'fourth', 1031 => 'halloween', 1111 => 'veterans', 1224 => 'eve',
-        1225 => 'christmas', 1231 => 'countdown',
-    ][$month * 100 + $day] ?? null;
-}
+require_once __DIR__ . '/Calendar.php';
 
 function loginMix(string $a, string $b, float $fraction): string
 {
@@ -52,7 +22,7 @@ function loginMix(string $a, string $b, float $fraction): string
 }
 
 // Match customColors() and readable() without requiring Node on an Unraid server.
-function loginAccent(string $seed): string
+function loginAccent(string $seed, ?string $surface = null): string
 {
     $luminance = static function (string $color): float {
         $value = 0;
@@ -62,7 +32,7 @@ function loginAccent(string $seed): string
         }
         return $value;
     };
-    $target = ($luminance(loginMix('#030407', $seed, .035)) + .05) * 4.55 - .05;
+    $target = ($luminance($surface ?? loginMix('#030407', $seed, .035)) + .05) * 4.55 - .05;
     for ($i = 0; $i < 100; ++$i) {
         $color = loginMix($seed, '#ffffff', $i / 100);
         if ($luminance($color) >= $target) return $color;
@@ -77,34 +47,53 @@ function loginFile(string $file): string
     return $value;
 }
 
-function loginCss(array $config, \DateTimeImmutable $date): string
+function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTORY): string
 {
     $config = validate($config);
     if (!$config || !$config['enabled'] || !$config['login']) return '';
-    $day = $config['holidays'] ? loginHoliday($date) : null;
+    $day = $config['holidays'] ? loginHoliday($date, $config) : null;
+    $upload = !$day && $config['loginArt'] === 'upload';
     if ($day) {
         $data = json_decode(loginFile('login-holidays.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = $data[$day]['colors']['accent'];
-        $svg = loginFile("assets/login-holidays/$day.svg");
+        $accent = $data[$day]['colors']['accent'] ?? '';
     } else {
         $data = json_decode(loginFile('login-palettes.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = $config['palette'] === 'custom' ? loginAccent($config['custom']) : $data[$config['palette']]['accent'];
-        $svg = strtr(loginFile('assets/login-' . $config['loginArt'] . '.svg'), [
+        $accent = $config['palette'] === 'custom' ? loginAccent($config['custom']) : ($data[$config['palette']]['accent'] ?? '');
+    }
+    if (!is_string($accent) || !preg_match('/^#[a-f0-9]{6}$/iD', $accent)) throw new \RuntimeException('Invalid accent');
+    if ($day) {
+        $svg = loginFile("assets/login-holidays/$day.svg");
+    } else {
+        $background = $config['ambient']==='oled' ? '#000000' : (json_decode($config['colors'],true)['bg'] ?? null);
+        if ($background && $accent) $accent = loginAccent($accent, $background);
+        $svg = $upload ? '' : strtr(loginFile('assets/login-' . $config['loginArt'] . '.svg'), [
             '#ff4050' => $accent, '#ffadb0' => loginMix($accent, '#ffffff', .54),
             '#85182e' => loginMix('#100823', $accent, .5), '#290c20' => loginMix('#090618', $accent, .14),
         ]);
     }
-    if (!preg_match('/^#[a-f0-9]{6}$/iD', $accent)) throw new \RuntimeException('Invalid accent');
     $side = $config['loginLayout'];
     $style = $config['loginStyle'];
     if ($side === 'right') $svg = str_replace('<svg ', '<svg class="mirrored" ', $svg);
-    $moving = $config['loginMotion'] && !$config['reduce'];
+    $moving = $config['loginMotion'] && !$config['reduce'] && (!$day || $config['holidayMotion'] !== 'still');
+    $uploadVars = '';
+    if ($upload) {
+        require_once __DIR__ . '/Uploads.php';
+        $image = customLoginImage($config, $dir);
+        if (!is_string($image) || !preg_match('~^data:image/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$~D', $image)) {
+            throw new \RuntimeException('Missing custom login image');
+        }
+        $uploadVars = "--cc-upload-size:{$config['zoom']}%;--cc-upload-x:{$config['imageX']}%;--cc-upload-y:{$config['imageY']}%;"
+            . "--cc-mobile-x:{$config['mobileX']}%;--cc-mobile-y:{$config['mobileY']}%;"
+            . '--cc-upload-tint:' . ($config['imageTint'] ? '20%' : '0%') . ';'
+            . '--cc-upload-move:' . ($moving && $config['imageMove'] ? 'cc-upload-pan' : 'none') . ';';
+    }
     // SVG timelines animate independently of CSS. Strip their self-closing
     // elements as well as disabling keyframes, in sync with login-preview.js.
     $still = preg_replace('~<animate(?:Transform)?\b[^>]*/>~', '', $svg);
     $still = str_replace('</svg>', '<style>*{animation:none!important}</style></svg>', $still);
     // Every selector is constrained to the native login form, including on shared case styles.
     $scope = 'body:has(>section#login > .content > .form > form[action="/login"])';
+    if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($moving ? $svg : $still);
     $css = strtr(loginFile('login.css'), [
         '.cc-screen' => $scope,
         '/*login-vars*/' => "--cc-accent:$accent;--cc-dim:{$config['loginDim']}%;"
@@ -114,10 +103,10 @@ function loginCss(array $config, \DateTimeImmutable $date): string
             . '--cc-radius:' . ($style === 'terminal' ? '0px' : '18px') . ';'
             . '--cc-opacity:' . ($style === 'glass' ? '86%' : '100%') . ';'
             . '--cc-font:' . ($style === 'terminal' ? 'ui-monospace,monospace' : 'clear-sans,system-ui,sans-serif') . ';'
-            . '--cc-image:url("data:image/svg+xml;base64,' . base64_encode($moving ? $svg : $still) . '");',
+            . $uploadVars . '--cc-image:url("' . $image . '");',
     ]);
     // Embedded SVG images do not consistently inherit the page's motion preference.
-    if ($moving) {
+    if ($moving && !$upload) {
         $css .= '@media (prefers-reduced-motion:reduce){' . $scope
             . '{--cc-image:url("data:image/svg+xml;base64,' . base64_encode($still) . '")}}';
     }
@@ -160,6 +149,50 @@ function writeLoginStyle(string $path, string $css): void
 }
 
 const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php\n";
+
+// Verify bundled content before reusing the active, RAM-resident stylesheet.
+// Uploads are atomically replaced on flash, so compare their file identity
+// instead of reading the entire image from the boot device every minute.
+function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): string
+{
+    $day = $config['holidays'] ? loginHoliday($date, $config) : null;
+    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient']))];
+    if ($day) {
+        $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
+    } elseif ($config['loginArt'] === 'upload') {
+        $file = "$dir/login.image";
+        if (is_link($dir) || is_link($file) || !is_file($file) || !is_readable($file) || !($info = @stat($file))) {
+            throw new \RuntimeException('Missing custom login image');
+        }
+        $parts[] = array_intersect_key($info, array_flip(['ino','size','mtime','ctime']));
+        $parts[] = array_intersect_key($config, array_flip(['zoom','imageX','imageY','mobileX','mobileY','imageTint','imageMove']));
+        $assets = ['login-palettes.json', 'lib/Uploads.php'];
+    } else {
+        $assets = ['login-palettes.json', 'assets/login-' . $config['loginArt'] . '.svg'];
+    }
+    foreach (['login.css', ...$assets] as $file) {
+        $path = dirname(__DIR__) . '/' . $file;
+        $hash = is_file($path) ? @hash_file('sha256', $path) : false;
+        if ($hash === false) throw new \RuntimeException('Missing login asset');
+        $parts[] = $hash;
+    }
+    return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
+}
+
+// The runtime lives in RAM. Store no secrets, paths, user media or raw
+// exceptions. A cache write failure can never block native sign-in.
+function recordLoginStatus(array $status): void
+{
+    $path = dirname(__DIR__) . '/.login-status';
+    if (is_link($path) || (file_exists($path) && !is_file($path))) return;
+    $data = json_encode($status, JSON_THROW_ON_ERROR);
+    if (@file_get_contents($path, false, null, 0, 1024) === $data) return;
+    $temp = $path . '.' . bin2hex(random_bytes(8));
+    $stream = @fopen($temp, 'xb');
+    if (!$stream) return;
+    $ok = @fwrite($stream, $data) === strlen($data);
+    if (!@fclose($stream) || !$ok || !@rename($temp, $path)) @unlink($temp);
+}
 
 function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
 {
@@ -205,6 +238,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
     if (is_link($file)) throw new \RuntimeException('Unexpected login lock symlink');
     $lock = $installer ? fopen('php://fd/8', 'w') : fopen($file, 'c');
     if (!$lock || !flock($lock, LOCK_EX)) throw new \RuntimeException('Cannot lock login styling');
+    $stage = 'settings';
     try {
         // A cron process or save may have been waiting while removal ran.
         clearstatcache(true);
@@ -214,26 +248,66 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             // Fail closed but leave the previous retry job intact. A missing or
             // unreadable flash file is not a request to disable future checks.
             writeLoginStyle($path, '');
+            recordLoginStatus(['state' => 'failed-settings']);
             return;
         }
         $enabled = !$remove && $config['enabled'] && $config['login'];
-        if (!$enabled && !file_exists($dir . '/login.cron') && !is_file($path)) return;
+        if (!$enabled && !file_exists($dir . '/login.cron') && !is_file($path)) {
+            if (!$remove) recordLoginStatus(['state' => 'native']);
+            return;
+        }
+        $health = is_readable(__DIR__ . '/Health.php');
+        if ($health) require_once __DIR__ . '/Health.php';
+        $previous = $health ? loginStatus() : [];
         $active = $enabled && bypass($state, [], $dir) === '' && !scanThemePlugins('/var/log/plugins', $plugins);
+        $next = ['state' => $active ? 'active' : ($enabled ? 'paused' : 'native')];
+        $cached = false;
+        $css = '';
         if ($active) {
+            $stage = 'layout';
             $template = @file_get_contents($plugins . '/dynamix/include/.login.php');
             if (!$template || !str_contains($template, '/webGui/styles/default-cases.css')
                 || !str_contains($template, 'id="login"') || !str_contains($template, 'action="/login"')) {
                 throw new \RuntimeException('Unsupported login layout');
             }
+            $stage = 'render';
+            $date ??= new \DateTimeImmutable();
+            $effective = effectiveTheme($config, $dir, $date);
+            $next['input'] = loginRenderKey($effective, $date, $dir);
+            if (($previous['input'] ?? null) === $next['input']
+                && !is_link($path) && is_file($path) && is_string($previous['output'] ?? null)
+                && $previous['output'] === @hash_file('sha256', $path)) {
+                $cached = true;
+                $next['output'] = $previous['output'];
+            } else {
+                $css = loginCss($effective, $date, $dir);
+            }
         }
-        $css = $active ? loginCss($config, $date ?? new \DateTimeImmutable()) : '';
-        writeLoginStyle($path, $css);
+        $stage = 'style';
+        if (!$cached) {
+            writeLoginStyle($path, $css);
+            if ($active) $next['output'] = @hash_file('sha256', $path);
+        }
         // The Plugin Manager hook refreshes cron after registering the .plg.
         // Calling update_cron earlier can drop our job from the active table.
         $defer = $installer && !$remove && is_executable($plugins . '/dynamix.plugin.manager/post-hooks/crimson-core-login');
-        loginSchedule($dir, $enabled, $refreshSchedule, $defer);
+        $stage = 'schedule';
+        loginSchedule($dir, $enabled, $refreshSchedule || ($previous['state'] ?? '') === 'failed-schedule', $defer);
+        if (!$remove) {
+            if ($health && $config['enabled'] && ($active || !$config['login']) && !themeConflicts()
+                && bypass($state, [], $dir) === '' && !runtimeAssets($config, false, false)[2]) {
+                // Only capture an applied appearance after all active components
+                // succeeded. Skip unchanged snapshots and all writes on routine ticks.
+                $revision = configRevision($config, false);
+                if (($previous['applied'] ?? null) === $revision || saveSnapshot($dir, 'applied', $config)) {
+                    $next['applied'] = $revision;
+                }
+            }
+            recordLoginStatus($next);
+        }
     } catch (\Throwable $failure) {
         // A stale design must never survive a failed refresh or calendar change.
+        if (!$remove) recordLoginStatus(['state' => 'failed-' . $stage]);
         writeLoginStyle($path, '');
         throw $failure;
     } finally {

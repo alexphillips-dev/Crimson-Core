@@ -6,6 +6,92 @@ import subprocess
 
 
 class LoginLifecycle:
+    def test_scheduled_appearance_and_uploaded_login_recovery(self):
+        self.login_host()
+        base = json.loads(self.settings.read_text())
+        profile = dict(id='0abc123456789def', name='Test profile', values=dict(loginDim=31, palette='cobalt'))
+        cfg = dict(base, schedule='time', dayProfile=profile['id'], profiles=json.dumps([profile]),
+                   clockDay='08:00', clockNight='20:00', loginDim=19)
+        self.settings.write_text(json.dumps(cfg))
+
+        def tick(time):
+            worker = r'''require $argv[1];
+                \CrimsonCore\syncLogin($argv[2], [], date: new DateTimeImmutable($argv[3]));'''
+            subprocess.run(['php', '-r', worker, self.live / 'lib/Login.php', self.config, time], check=True)
+            return self.style.read_bytes()
+
+        self.assertIn(b'--cc-dim:31%', tick('2026-01-02 08:00'))
+        self.assertIn(b'--cc-dim:19%', tick('2026-01-02 20:00'))
+        self.settings.write_text(json.dumps(dict(cfg, login=False)))
+        self.assertEqual(tick('2026-01-02 10:00'), self.native)
+        self.assertFalse(self.job.exists())
+
+        uploaded = dict(base, loginArt='upload', imageX=24, imageY=80, mobileX=40,
+                        zoom=120, imageMove=True, imageTint=True, holidays=True)
+        self.settings.write_text(json.dumps(uploaded))
+        image = self.config / 'login.image'
+        image.write_bytes((self.live / 'crimson-core.png').read_bytes())
+        css = tick('2026-01-02 08:00')
+        self.assertIn(b'data:image/png;base64,', css)
+        self.assertIn(b'--cc-upload-x:24%', css)
+        self.assertIn(b'--cc-mobile-x:40%', css)
+        self.assertIn(b'--cc-upload-size:120%', css)
+        self.assertIn(b'--cc-upload-move:cc-upload-pan', css)
+        self.assertNotIn(b'data:image/png;base64,', tick('2026-12-25 10:00'))
+        self.assertEqual(tick('2026-12-26 10:00'), css)
+        self.settings.write_text(json.dumps(dict(uploaded, reduce=True, holidays=False)))
+        self.assertIn(b'--cc-upload-move:none', tick('2026-12-26 11:00'))
+        image.unlink()
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.exists())
+
+    def test_login_cache_and_scheduled_failures(self):
+        self.login_host()
+        status = self.live / '.login-status'
+        applied = self.config / 'settings.applied.json'
+        helper = self.live / 'lib/Login.php'
+        # Count actual renders in the isolated runtime, not merely file writes.
+        marker = self.base / 'renders'
+        source = helper.read_text()
+        line = '$config = validate($config);'
+        self.assertEqual(source.count(line), 1)
+        helper.write_text(source.replace(line, f"file_put_contents('{marker}', '.', FILE_APPEND); {line}"))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '.')
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        stamp = self.style.stat().st_mtime_ns
+        snapshot = applied.stat().st_mtime_ns
+        self.refresh_login()
+        self.assertEqual(applied.stat().st_mtime_ns, snapshot)
+        before = json.loads(self.settings.read_text())
+        changed = dict(before, compact=True)
+        self.settings.write_text(json.dumps(changed))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '.')
+        self.assertEqual(self.style.stat().st_mtime_ns, stamp)
+        self.assertEqual(json.loads(applied.read_text()), changed)
+        self.style.write_bytes(self.native)
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '..')
+        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.settings.write_text(json.dumps(dict(changed, loginDim=30)))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '...')
+        self.assertIn(b'--cc-dim:30%', self.style.read_bytes())
+        template = self.template.read_bytes()
+        self.template.write_text('unsupported')
+        self.settings.write_text(json.dumps(dict(changed, loginDim=20)))
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertEqual(json.loads(status.read_text())['state'], 'failed-layout')
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 30)
+        self.template.write_bytes(template)
+        self.refresh_login()
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 20)
+        self.assertIn(b'--cc-dim:20%', self.style.read_bytes())
+
     def test_login_after_registration(self):
         hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
         hooks.mkdir(parents=True)

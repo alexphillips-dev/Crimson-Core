@@ -30,6 +30,23 @@
     font-variant-numeric: tabular-nums;
   }
 
+  html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard { --crimson-core-pad: 5px; }
+  html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard { --crimson-core-pad: 16px; }
+  html[data-crimson-core][data-crimson-core-widgeticons="false"] table.dashboard .tile-header-left
+    > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,
+      .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]) {
+    display: none;
+  }
+  html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity) {
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] table.dashboard .tile-header-main { overflow-wrap: anywhere; }
+  html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible {
+    border-radius: 3px;
+    outline-offset: 3px;
+  }
+
   html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
     padding-block: var(--crimson-core-pad);
     background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel));
@@ -140,6 +157,47 @@
     font-weight: 600;
   }
 
+  /* Array, pool and boot headers stay recognizable even in a long list.
+     Limit these rules to Unraid's own device lists, excluding other plugins. */
+  html[data-crimson-core] table.disk_status:has(> tbody:is(#array_devices,[id^="pool_device"],#boot_device)) {
+    --cc-device-section: var(--crimson-core-accent);
+    & > thead > tr:first-child > td:first-child { box-shadow: inset 3px 0 var(--cc-device-section); }
+    & > tbody > tr.pool_header { background-color: var(--crimson-core-raised); }
+    & > tbody > tr.pool_header .desc { font-family: var(--crimson-core-heading); font-weight: 600; }
+    & :is(.pool-state,.diskio,.number) { font-family: var(--crimson-core-numbers); }
+    & .pool-info:focus-visible { border-radius: 3px; }
+    & > tbody > tr:not(.tr_last,.warn,.alert,.pool_header):is(:hover,:focus-within,[aria-selected="true"]) {
+      background-color: var(--crimson-core-hover);
+    }
+    &:has(> tbody[id^="pool_device"]) { --cc-device-section: var(--crimson-core-info); }
+    &:has(> tbody#boot_device) { --cc-device-section: var(--crimson-core-muted); }
+  }
+  html[data-crimson-core] tr:has(#pauseButton):has(#cancelButton) > #cancelText {
+    color: var(--crimson-core-warning);
+    line-height: 1.5;
+    border-inline-start: 2px solid currentColor;
+  }
+  /* Native tables already tint raw even rows. Count only parent rows and
+     reset odd ones, so expansions and folders never shift the stronger stripes. */
+  html[data-crimson-core][data-crimson-core-stripes="true"] {
+    & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
+      > tr:not(.tr_last,.pool_header),
+    & :is(#docker_list,#kvm_list) > tr.sortable:not(.folder,.folder-storage *),
+    & #plugin_list > tr[id] {
+      &:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+        background-color: var(--crimson-core-bg);
+      }
+    }
+    & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
+      > tr:nth-child(even of tr:not(.tr_last,.pool_header)),
+    & :is(#docker_list,#kvm_list) > tr:nth-child(even of tr.sortable:not(.folder,.folder-storage *)),
+    & #plugin_list > tr:nth-child(even of tr[id]) {
+      &:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+        background-color: color-mix(in srgb, var(--crimson-core-soft) 9%, var(--crimson-core-panel));
+      }
+    }
+  }
+
   html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder, .folder-storage *) > td:not(.folder-name) {
     text-align: start;
   }
@@ -162,6 +220,48 @@
     background-color: var(--crimson-core-panel);
     border-left: 2px solid var(--crimson-core-border);
   }
+  html[data-crimson-core] #kvm_list table.domdisk > thead.child th {
+    color: var(--crimson-core-soft);
+    font-family: var(--crimson-core-heading);
+    background-color: var(--crimson-core-raised);
+  }
+  html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder,.folder-storage *) {
+    & > :is(.ct-name,.vm-name):not(.folder-name) > .outer > .hand > img.img {
+      object-fit: contain;
+      border-radius: min(6px, var(--crimson-core-radius));
+    }
+    & .inner > i:is(.started,.stopped,.paused) + .state { font-weight: 600; }
+    & > .advanced > :is([class^="cpu-"],[class^="mem-"]), & > td .docker_readmore, & > td .vmgraphics {
+      font-family: var(--crimson-core-numbers);
+      font-variant-numeric: tabular-nums;
+    }
+    & > td.updatecolumn :is(.orange-text,.green-text) { font-weight: 600; }
+    & > td.updatecolumn a.exec:is(:hover,:focus-visible) { text-underline-offset: .2em; text-decoration: underline; }
+    & > td.ct-name:not(.folder-name) > .advanced {
+      color: var(--crimson-core-muted);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* ShowPlugins.php renders the initial rows and replaces the status/version
+     cells after an update check. Native readmore owns the description height. */
+  html[data-crimson-core] #plugin_table > #plugin_list {
+    & > tr:not(.warn,.alert):is(:hover,:focus-within) { background-color: var(--crimson-core-hover); }
+    & img.list { object-fit: contain; aspect-ratio: 1; border-radius: min(6px,var(--crimson-core-radius)); }
+    & .desc_readmore { overflow-wrap: anywhere; }
+    & .desc_readmore h4 { font-family: var(--crimson-core-heading); color: var(--crimson-core-text); }
+    & .desc_readmore + a { color: var(--crimson-core-soft); }
+    & td[id^="vid-"] { font-family: var(--crimson-core-numbers); font-variant-numeric: tabular-nums; }
+    & td[id^="vid-"] > .red-text { font-weight: 700; }
+    & td[id^="sid-"] > :is(.green-text,.orange-text,.red-text,.warning) { font-weight: 600; }
+    & td[id^="sid-"] > span:has(> .fa-refresh.fa-spin) { color: var(--crimson-core-info) !important; }
+    & td[id^="sid-"] input.update:enabled:not(:hover) {
+      border-color: var(--crimson-core-accent);
+      color: var(--crimson-core-soft);
+      background-color: var(--crimson-core-raised);
+    }
+  }
+  html[data-crimson-core] #plugin_tree { border: 1px solid var(--crimson-core-border); background: var(--crimson-core-panel); }
 
   /* Meter widths, numbers and threshold classes always come from Unraid. */
   html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar) {
@@ -357,6 +457,14 @@
     border-radius: var(--crimson-core-radius);
     box-shadow: var(--crimson-core-depth);
   }
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"])
+    :is(.Panels > .Panel, table.dashboard > tbody, .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    border-start-start-radius: var(--crimson-core-radius);
+    border-start-end-radius: var(--crimson-core-radius);
+  }
   /* Live blur is reserved for transient panels. Dashboard rows and settings
      tiles keep the tinted surface without a separate filter per item. */
   html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-alert, .swal2-popup,
@@ -377,7 +485,7 @@
   }
   html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
   html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
-  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-overlay,.swal2-backdrop-show) {
+  html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]) :is(.sweet-overlay,.swal2-backdrop-show) {
     backdrop-filter: blur(5px);
   }
   html[data-crimson-core] :is(.Panels > .Panel, table.dashboard > tbody):is(:hover,:focus-within) {
@@ -439,6 +547,19 @@
     background:
       radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / 231px 257px,
       radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / 157px 257px;
+  }
+  html[data-crimson-core][data-crimson-core-performance="light"] {
+    --crimson-core-blur: none;
+  }
+  html[data-crimson-core][data-crimson-core-contrast="true"] {
+    & body { background-image: none; }
+    &:is([data-crimson-core-ambient="dust"],[data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
+      [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before { content: none; }
+    & :is(.Panels > .Panel, table.dashboard > tbody, .ui-dialog, .sweet-alert, .swal2-popup) {
+      background: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+      backdrop-filter: none;
+    }
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {

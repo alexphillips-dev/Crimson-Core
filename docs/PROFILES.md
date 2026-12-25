@@ -1,0 +1,24 @@
+# Theme profiles and uploaded artwork
+
+[Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#profiles-and-schedules-on-dev)
+
+## Profiles and schedules on Dev
+
+Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**. Pick one of ten starting designs. For example, Midnight Relay pairs a blue palette with glass panels, while Blackout uses the native banner and an OLED black background. Use the preview, undo and redo to compare changes.
+
+1. Pick a look, adjust **Colors**, **Typography** or **Layout**, give it a name and select **Save as profile**. Keep up to ten named looks.
+2. Make a second look. Select **Update** to replace a saved look with the current one, or **Copy** to keep the original.
+3. Choose **Switch profiles**. With **Server clock**, set different start times and pick a day and a night look. A slot with no profile uses the base appearance. Times can wrap past midnight. Server time also controls themed login.
+4. Select **Save changes**. Open another WebGUI page to see the scheduled result. The settings editor stays on the base appearance so a timer cannot overwrite your draft.
+
+**Device light and dark mode** follows the browser after sign-in. Under **Performance → This browser only**, select a palette, compact spacing or static artwork and choose **Apply locally**. To clear the overrides, select **Server palette**, uncheck both options and apply locally again. These preferences live in that browser, outside the server configuration.
+
+**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and image bytes. A look that uses uploaded artwork needs a corresponding image on the destination server.
+
+### Artwork and images on Dev
+
+**Header artwork → Rotate scenes** offers a daily, hourly, 15-minute or browser-session interval. Select a subset or leave the checklist empty for all 16 built-in scenes. Timed rotation can match the login background. Session rotation stays in the tab. Holidays take precedence on eligible dates and the ordinary look resumes afterward.
+
+**Use Custom banner** keeps the banner managed by Unraid. To use separate images in Crimson Core, upload a still PNG, JPEG or WebP in **Header artwork** or **Login screen**. Each file must fit within 1.5 MiB, 16 megapixels and 8192 pixels per side. Set zoom, desktop and mobile focus, tint and movement under **Uploaded image framing**. The two images share those framing settings.
+
+**Uploading or removing a file changes that server slot immediately.** Discard and appearance snapshots cannot recover the old file. Keep your originals. Save the artwork selection to activate it. A login image is available before authentication, so remove private metadata and choose an image suitable for anyone who can reach the sign-in page. The offline demo only previews local files.

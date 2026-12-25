@@ -2,7 +2,7 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits)
 
-The tower and dial are adapted from [Alex Phillips's GitHub profile](https://github.com/alexphillips-dev/alexphillips-dev). Four original illustrations extend the set. The plugin and portable preview include all six scenes. Each pairs a central illustration with a full-width landscape.
+The tower and dial are adapted from [Alex Phillips's GitHub profile](https://github.com/alexphillips-dev/alexphillips-dev). Four original illustrations complete the first six scenes. The Dev edition adds ten more panoramas and ten corresponding login compositions. The installed theme and portable preview share the same artwork.
 
 | File | Source and treatment |
 | --- | --- |
@@ -29,7 +29,7 @@ Signal tower uses a single SVG. The header height sets the scale, and wider scre
 
 ![Signal tower with scanlines and the title switched off](../screenshots/signal-tower.png)
 
-The other five scenes use a proportional foreground over a 1600 × 100 SVG backdrop. The backdrops extend [signal traces](../src/assets/dial-wide.svg), [listening stations](../src/assets/relay-wide.svg), [circuits](../src/assets/reactor-wide.svg), [an asteroid belt](../src/assets/orbit-wide.svg) and [a sunset grid](../src/assets/horizon-wide.svg) to the edges. A mask dims the artwork behind Unraid controls. The signal flicker pulses brightness and opacity within the header bounds.
+The five other original scenes use a proportional foreground over a 1600 × 100 SVG backdrop. The backdrops extend [signal traces](../src/assets/dial-wide.svg), [listening stations](../src/assets/relay-wide.svg), [circuits](../src/assets/reactor-wide.svg), [an asteroid belt](../src/assets/orbit-wide.svg) and [a sunset grid](../src/assets/horizon-wide.svg) to the edges. A mask dims the artwork behind Unraid controls. The signal flicker pulses brightness and opacity within the header bounds.
 
 The foreground uses 92% of the live header height up to 100 pixels. From 851 to 1120 pixels it caps at 78 pixels and the title is hidden. At 850 pixels and below the decorative layer is hidden. The settings sample scales the same layers to the panel and previews the desktop title setting.
 
@@ -47,14 +47,39 @@ Under **Settings → Display Settings**, set **Show banner** to **Yes** and uplo
 | Core reactor | The segmented shield and outer ring turn in opposite directions. Light travels along the circuit paths and sparks float above the board. |
 | Deep orbit | Two moons pass behind and in front of the planet. The cloud bands shift beneath the shadow, asteroids drift and occasional meteors cross the star field. |
 | Red horizon | Grid lines advance from the vanishing point beneath a shimmering sunset with clouds, haze and shooting stars. |
+| Stormfront | Rain sweeps across a lake as roof lights blink on transmission towers. Two distant lightning strikes alternate. |
+| Neon District | An elevated train crosses a lit skyline, jets pass overhead and reflections ripple on the river. |
+| Event Horizon | Two bands of light circle a black hole. A thin disk cuts across the center. |
+| Ghost Station | A beacon lights a silent hillside radio station. Fog drifts along the shore. |
+| Midnight Divide | Curtains of green light move above a snow-capped summit and a lake. |
+| Iron Cathedral | Five chimneys vent smoke above a factory. Signal lamps blink as sparks rise from the works. |
+| The Grid | Lines advance toward a low vehicle against a striped sunset. |
+| Silent Forest | Fireflies move through pine trees as clouds cross a cratered moon. |
+| Orbital Station | A wheel turns between solar panels as small craft fly over the planet. |
+| Data Stream | Pulses travel across circuit traces around an illuminated data cube. |
 
-Run `python3 scripts/scenes.py` after editing the SVGs, `scripts/scenes.css` or `scripts/scenes.js`. The generated `src/scenes.js` contains the same local SVG layers for both the plugin and the standalone preview. Each banner uses its own shadow root so gradients, masks and keyframes stay local. The browser runs the CSS animations with different periods. The script watches artwork preferences, viewport width, page visibility and reduced motion. It uses no polling, canvas or per-frame JavaScript.
+**Presentation** changes how a scene fills the header. **Full panoramic** uses the whole width. **Centered illustration** fades the sides. **Minimal silhouette** darkens the scene and emphasizes its edges. **Cinematic** adds letterboxing. Choose **Monochrome** for grayscale, **Duotone** for a two-color tint or **Original colors** to preserve the artist’s hues when changing palettes.
+
+Use **Rotate scenes** to switch daily, hourly, every 15 minutes or at the start of a browser session. Choose the pool in **Rotation selection**. With all boxes clear, the pool includes every built-in scene. **Match login artwork** also changes the themed login scene on timed rotations. Browser session rotation applies after sign-in. The editor continues to show the underlying choices while you customize them.
+
+Edit [landscapes.py](../scripts/landscapes.py) to change the ten new scenes and four vector textures. Run `python3 scripts/scenes.py` after changing these sources, the original SVGs, `scripts/scenes.css` or `scripts/scenes.js`. The generated `src/scenes.js` requests only the selected animation layers from the same server, verifies the content against the build and keeps the CSS panorama visible if loading fails. The offline preview embeds all layers. Each banner uses its own shadow root so gradients, masks and keyframes stay local. The browser runs the CSS animations with different periods. The script watches artwork preferences, viewport width, page visibility and reduced motion. It uses no polling, canvas or per-frame JavaScript.
 
 The static backgrounds remain available with motion disabled. The live scene sits behind the native controls and ignores pointer events. Switching off **Atmospheric particles** leaves the main scene moving. **Signal flicker** separately controls the brief brightness pulse. The operating system's reduced-motion preference suppresses both scene motion and flicker.
 
 ## Holiday calendar
 
 The optional **Holidays** switch is off on new installs and upgrades. The holiday designs stay out of the regular palette and banner lists. A holiday temporarily replaces **Use Custom banner** and the usual image returns when the holiday ends. Typography, title visibility, scanlines, animation preferences and plugin integration stay under the user’s control.
+
+The **Holiday calendar** selects a collection of illustrated dates. Each region includes New Year’s Day, Valentine’s Day, St. Patrick’s Day, Western Easter Sunday, Halloween, Christmas Eve, Christmas Day and New Year’s Eve.
+
+- **International** uses just those eight dates.
+- **United States** is the default and includes all 19 dates in the table.
+- **Canada** adds Mother’s Day, Father’s Day, [Canada Day on July 1, Labour Day on the first Monday in September and Thanksgiving on the second Monday in October](https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadian-symbols.html).
+- **Australia** adds [Australia Day on January 26](https://www.library.gov.au/learn/digital-classroom/time-and-place/australia-day), Mother’s Day and [Father’s Day on the first Sunday in September](https://www.timeanddate.com/holidays/australia/father-day).
+
+Check an occasion in **Skip selected holidays** to keep your usual design on that date. When Juneteenth and Father’s Day coincide on the U.S. calendar, excluding one leaves the other active. Excluding both restores your ordinary appearance.
+
+**Holiday motion** follows the regular header by default. Set a different intensity for holiday headers or choose **Still** to stop their motion and the seasonal login animation. Device motion preferences and **Reduce motion** take priority.
 
 | Month | Dates used by Crimson Core |
 | --- | --- |
@@ -73,23 +98,35 @@ The calendar uses actual dates, including weekends. See the [U.S. Office of Pers
 
 The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
 
-The head hook loads the versioned local `src/appearance.js` before the page body. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. With animation turned off, only the settings preview needs the scene bundle.
+The head hook loads the versioned local `src/appearance.js` before the page body. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. The settings and schedule paths can load the animation controller even with motion currently disabled.
 
-Edit `scripts/holidays.js` for the WebGUI calendar, [Login.php](../src/lib/Login.php) for the login calendar and `scripts/holiday-art.js` for the vector compositions. Run `node scripts/login-holidays.cjs` and `python3 scripts/scenes.py` before rebuilding the preview and installer. Check both calendars with `node --test tests/login_calendar.test.cjs`.
+Edit `scripts/holidays.js` for the WebGUI calendar, [Calendar.php](../src/lib/Calendar.php) for the login calendar and `scripts/holiday-art.js` for the vector compositions. Run `node scripts/login-holidays.cjs` and `python3 scripts/scenes.py` before rebuilding the preview and installer. Check both calendars with `node --test tests/login_calendar.test.cjs`.
 
 ## Artwork and effects
 
 Brightness (50–150%), saturation (0–200%) and opacity (0–100%) affect the isolated artwork layer. The header controls remain outside it. The optional vignette shades the edges. Header glow adds light beneath the banner. Reduce motion pauses the animated layer, ambient particles, flicker and theme transitions even when the operating system allows motion.
 
+Under **Background**, try Blueprint, Circuit board, Topography, Hexagons, Carbon fiber, Starfield, Gradient mesh or Data rain. Adjust **Background opacity** from 0% to 100% and **Pattern scale** from 50% to 200%. **Animate background effects** controls the moving Data rain and Floating particles layers.
+
 ## Typography
 
-Monospace, Unraid default, System UI and Serif use local font stacks. The three variable fonts below are unmodified Latin WOFF2 files from Fontsource variable packages version 5.3.1. The [copyright notices and SIL Open Font License](../src/assets/fonts/OFL.txt) ship with the plugin and are embedded in the portable HTML alongside the font data.
+Monospace, Unraid default, System UI and Serif use local font stacks. The first three variable fonts below are unmodified Latin WOFF2 files from Fontsource variable packages version 5.3.1. The [copyright notices and SIL Open Font License](../src/assets/fonts/OFL.txt) ship with the plugin and are embedded in the portable HTML alongside the font data.
 
 | Font | Local asset | Weight range |
 | --- | --- | --- |
 | [Oxanium](https://fontsource.org/fonts/oxanium) | [oxanium.woff2](../src/assets/fonts/oxanium.woff2) | 200–800 |
 | [Space Grotesk](https://fontsource.org/fonts/space-grotesk) | [space-grotesk.woff2](../src/assets/fonts/space-grotesk.woff2) | 300–700 |
 | [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono) | [jetbrains-mono.woff2](../src/assets/fonts/jetbrains-mono.woff2) | 100–800 |
+| Inter (Dev) | [inter.woff2](../src/assets/fonts/inter.woff2) | 100–900 |
+| IBM Plex Sans (Dev) | [ibm-plex-sans.woff2](../src/assets/fonts/ibm-plex-sans.woff2) | 100–700 |
+| IBM Plex Mono (Dev) | [ibm-plex-mono.woff2](../src/assets/fonts/ibm-plex-mono.woff2) | 400 |
+| Fira Code (Dev) | [fira-code.woff2](../src/assets/fonts/fira-code.woff2) | 300–700 |
+| Rajdhani (Dev) | [rajdhani.woff2](../src/assets/fonts/rajdhani.woff2) | 400 |
+| Orbitron (Dev) | [orbitron.woff2](../src/assets/fonts/orbitron.woff2) | 400–900 |
+| Source Sans 3 (Dev) | [source-sans-3.woff2](../src/assets/fonts/source-sans-3.woff2) | 200–900 |
+| Exo 2 (Dev) | [exo-2.woff2](../src/assets/fonts/exo-2.woff2) | 100–900 |
+
+The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every Dev installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
 
 The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
 
@@ -101,7 +138,7 @@ The custom color picker stores a six-digit sRGB value. The [design code](../scri
 
 The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
 
-Crimson preserves the original SVG colors. For every other palette, the header and settings sample blend the accent over the complete scene, including the optional wordmark. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
+Crimson preserves the original SVG colors. By default, other regular palettes blend their accent over the header and settings sample, including the optional wordmark. In Dev, choose **Original colors** to keep the original hues or use **Colors** to override the artwork tint. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
 
 ### Crimson palette
 

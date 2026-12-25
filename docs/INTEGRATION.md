@@ -4,6 +4,8 @@
 
 Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps**. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
+**Dev only** — On the **Integrations** tab, **Companion plugins** lets you isolate a problem by turning off just one plugin's styling. Save and reload that plugin's page. Community Applications stable and beta share a switch. Modern App Store has its own switch. See [additional companions and WebGUI version checks](COMPANIONS.md) for the 14 additional integrations.
+
 | Plugin | What changes | What to verify |
 | --- | --- | --- |
 | [Community Applications stable][ca] | Styles cards, existing status flags, search, category links, suggestions, details, pagination and multi-install controls. | Check long names, status text, Docker Hub results, pinned apps, filters and the narrow layout. |
@@ -35,6 +37,8 @@ The [Apps stylesheet](../src/apps.css) is an original implementation inspired by
 
 ### Card badges
 
+**Dev only** — **Compact** tightens labels, titles and summary text. Community Applications keeps its measured card sizes for scrolling. Modern App Store descriptions use two lines in the grid. Open the details view to read more. **High contrast** gives both stores solid backgrounds even when Glass is selected.
+
 Crimson Core styles the labels supplied by Community Applications. A check marks an installation and a play or stop icon shows a container's reported state. The blue and orange shields distinguish Docker and Unraid publishers. A purple flask marks beta software, an amber arrow indicates an update and a red triangle highlights warnings. The lock marks a digitally signed container. Only a monthly Spotlight gets a gold star and date.
 
 Choose **Classic**, **Enhanced** or **Glass** under **App Store cards**. Badges follow the theme's fonts and surfaces, including custom and holiday colors. Status colors stay distinct. Classic has compact borders, Enhanced uses rounded tinted badges and Glass adds translucent highlights without per-card blur.
@@ -56,6 +60,10 @@ On a page with a recognized FolderView Plus asset, Settings root, resolver or Do
 Run `node --test tests/integration.test.cjs` from the source root to check load order, disabled pages, ownership, asset recognition, cleanup and palette mappings. On a test server, expand and collapse a nested folder on Docker and VMs. Open an action menu and dismiss it. Refresh and verify Dashboard quick actions and the saved ordering. After disabling integration, reload the tabs and confirm that Crimson Core's explicit host declaration is gone.
 
 ## Other plugin authors
+
+**Dev only** — Version 1 of the public CSS API exposes `--crimson-core-api-version` on `html[data-crimson-core]`. Use `--crimson-core-surface-color` for a solid fill, `--crimson-core-foreground` for text and `--crimson-core-focus` for keyboard outlines. These aliases remain available when plugin integration is off. Keep native fallbacks for disabled or bypassed pages and respect system forced colors.
+
+CSS updates automatically. If your plugin draws a canvas, read computed colors on startup and listen on `window` for `crimson-core:theme-change` when **Plugin integration** is enabled. The event signals that the integration started or an appearance or calendar update ran. It carries no configuration data and can repeat. Read the current tokens before redrawing.
 
 Use the theme's custom properties with native fallbacks. Avoid relying on its private settings file or artwork. A component can use the following pattern.
 

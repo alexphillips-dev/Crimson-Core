@@ -1,7 +1,28 @@
 /* The Apps tab owns card dimensions, overflow, order, pinning and actions.
    All views inherit the same design variables, even on a calendar change. */
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, .caSearchRowMain, #asga-view, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
+  /* Both stores share surfaces but can be disabled independently even when
+     Modern App Store has left the hidden Community Applications DOM mounted. */
+  html[data-crimson-core][data-crimson-core-apps] body {
+    --cc-store-border: var(--crimson-core-border);
+    --cc-store-radius: var(--crimson-core-radius);
+    --cc-store-fill: var(--crimson-core-surface);
+    --cc-store-blur: var(--crimson-core-blur);
+  }
+  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body {
+    --cc-store-radius: max(10px, var(--crimson-core-radius));
+    --cc-store-fill: linear-gradient(125deg, var(--crimson-core-light), transparent 55%), var(--crimson-core-surface);
+  }
+  html[data-crimson-core][data-crimson-core-apps="glass"] body {
+    --cc-store-fill: linear-gradient(140deg, #ffffff10, var(--crimson-core-light) 22%, transparent 70%), var(--crimson-core-glass);
+    --cc-store-blur: blur(14px) saturate(125%);
+  }
+  html[data-crimson-core][data-crimson-core-apps][data-crimson-core-performance="light"] body { --cc-store-blur: none; }
+  html[data-crimson-core][data-crimson-core-apps][data-crimson-core-contrast="true"] body {
+    --cc-store-fill: var(--crimson-core-panel);
+    --cc-store-blur: none;
+  }
+  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, .caSearchRowMain, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
     --template-background: var(--crimson-core-panel);
     --template-hover-background: var(--crimson-core-hover);
     --template-favourite: var(--crimson-core-raised);
@@ -14,14 +35,7 @@
     --a-color: var(--crimson-core-soft);
     --unraid-66-color: var(--crimson-core-soft);
     --chart-grid: var(--crimson-core-border);
-    --asga-ui-t: var(--crimson-core-soft);
-    --asga-ui-e: var(--crimson-core-accent);
-    --cc-store-border: var(--crimson-core-border);
-    --cc-store-radius: var(--crimson-core-radius);
-    --cc-store-fill: var(--crimson-core-surface);
-    --cc-store-blur: var(--crimson-core-blur);
-
-    & :is(.ca_holder,.dockerHubHolder,.ca_homeTemplates .ca_homeMoreCard,#asga-view .asga-tile,.asga-repo-grid .asga-tile) {
+    & :is(.ca_holder,.dockerHubHolder,.ca_homeTemplates .ca_homeMoreCard) {
       background: var(--cc-store-fill) !important;
       border-color: var(--cc-store-border);
       border-radius: var(--cc-store-radius);
@@ -31,85 +45,80 @@
          sample the live backdrop, even with the Glass surface selected. */
       backdrop-filter: none;
     }
-    & :is(.ca_holder,.dockerHubHolder,.ca_homeMoreCard,.asga-tile):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
+    & :is(.ca_holder,.dockerHubHolder,.ca_homeMoreCard):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
       border-color: var(--crimson-core-accent) !important;
       box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow, none);
     }
     & .searchArea input::placeholder { color: var(--crimson-core-muted); opacity: 1; }
-    & :is(.ca_applicationName,.asga-tile-name,.popupName,.ca_homeTemplatesHeader,.asga-drawer-title,.asga-count-title) {
+    & :is(.ca_applicationName,.popupName,.ca_homeTemplatesHeader) {
       color: var(--crimson-core-text);
       font-family: var(--crimson-core-heading);
       font-weight: 650;
     }
-    & :is(.ca_author,.cardDesc,.asga-tile-desc,.asga-tile-byline,.popupTableLeft,.asga-count-sub,.ca_NoAppsFound) {
+    & :is(.ca_author,.cardDesc,.popupTableLeft,.ca_NoAppsFound) {
       color: var(--crimson-core-muted);
       font-family: var(--crimson-core-font);
     }
-    & :is(.ca_categories,.ca_categoryText,.asga-tile-facts,.ca_readmore,.popup_readmore) {
+    & :is(.ca_categories,.ca_categoryText,.ca_readmore,.popup_readmore) {
       color: var(--crimson-core-soft);
     }
-    & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.asga-sortmenu-item,.pageNavigation .pageNumber) {
+    & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.pageNavigation .pageNumber) {
       color: var(--crimson-core-muted);
       border-radius: var(--crimson-core-radius);
     }
-    & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.asga-sortmenu-cur,.pageSelected,.pageNumber:hover) {
+    & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.pageSelected,.pageNumber:hover) {
       color: var(--crimson-core-soft);
       background: var(--crimson-core-raised);
       box-shadow: inset 3px 0 var(--crimson-core-accent);
     }
     & .caMenu ul { border-inline-start: 1px solid var(--crimson-core-border); }
-    & :is(.searchAreaHolder,.searchArea,.menuItems,.asga-bar,.pageNavigation) {
+    & :is(.searchAreaHolder,.searchArea,.menuItems,.pageNavigation) {
       color: var(--crimson-core-text);
       background-color: var(--crimson-core-bg);
     }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox),.asga-sortbtn,.asga-settings-input) {
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)) {
       background: var(--crimson-core-panel);
       border: 1px solid var(--crimson-core-border);
       border-radius: var(--crimson-core-radius);
       color: var(--crimson-core-text);
       font-family: var(--crimson-core-font);
     }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox),.asga-sortbtn):focus-visible {
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)):focus-visible {
       box-shadow: var(--crimson-core-glow);
       border-color: var(--crimson-core-soft);
     }
-    & :is(.awesomplete > ul,.multi_installDiv,.asga-sortmenu,.asga-refmenu,.asga-drawer-panel,.sidenav:has(#sidenavContent)) {
-      --asga-fg: var(--crimson-core-text);
-      --asga-muted: var(--crimson-core-muted);
-      --asga-line: var(--crimson-core-line);
-      --asga-control: var(--crimson-core-raised);
-      --asga-accent: var(--crimson-core-soft);
+    & :is(.awesomplete > ul,.multi_installDiv,.sidenav:has(#sidenavContent)) {
       background: var(--cc-store-fill);
       border-color: var(--cc-store-border);
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
       box-shadow: 0 12px 36px #0008;
     }
-    & :is(.awesomplete li:hover,.awesomplete [aria-selected=true],.asga-refitem:hover) {
+    & :is(.awesomplete li:hover,.awesomplete [aria-selected=true]:hover) {
       background: var(--crimson-core-hover);
       color: var(--crimson-core-text);
     }
     & .awesomplete mark { color: var(--crimson-core-soft); background: var(--crimson-core-panel); }
-    & :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection,.asga-drawer-body) {
+    & :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection) {
       color: var(--crimson-core-text);
       border-color: var(--crimson-core-line);
     }
     & :is(.caButton,.ca_bottomLine :is(.infoButton,.infoButton_docker,.supportButton,.actionsButton),
-      .actionsPopup,.asga-btn,.asga-modal-btn,.searchSubmit,.multi_installButton) {
+      .actionsPopup,.searchSubmit,.multi_installButton) {
       background: var(--crimson-core-raised) !important;
       color: var(--crimson-core-soft) !important;
       border-radius: var(--crimson-core-radius);
       box-shadow: inset 0 0 0 1px var(--crimson-core-border);
       font-family: var(--crimson-core-font);
     }
-    & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup,.asga-btn) :is(a,span:not([class*="fa-"])) {
+    & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup) :is(a,span:not([class*="fa-"])) {
       color: inherit !important;
     }
-    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.asga-btn.asga-install,.multi_installButton,.searchSubmit):not(:disabled,.ca_disabled,.caFeedPending,.actionsUninstall,.caButtonRed,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
+    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.multi_installButton,.searchSubmit):not(:disabled,.ca_disabled,.caFeedPending,.actionsUninstall,.caButtonRed,[aria-disabled=true]) {
       background: var(--crimson-core-action) !important;
       color: var(--crimson-core-bg) !important;
     }
-    & :is(.caButton,.ca_bottomLine > div,.asga-btn,.searchSubmit):is(:hover,:focus-visible) {
+    & :is(.caButton,.ca_bottomLine > div,.searchSubmit):is(:hover,:focus-visible) {
       box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow, none);
     }
     & :is(.actionsUninstall,.caButtonRed,.multi_deleteButton):not(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]) {
@@ -121,44 +130,132 @@
       color: var(--crimson-core-muted) !important;
       box-shadow: inset 0 0 0 1px var(--crimson-core-line);
     }
-    & :is(.spinner,.asga-boot,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
+    & :is(.spinner,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
     & .spinnerBackground { background: color-mix(in srgb, var(--crimson-core-bg) 55%, transparent); }
-    & :is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
-      color: var(--crimson-core-success) !important;
-      background: var(--crimson-core-panel) !important;
-      border-color: currentColor;
-    }
-    & .asga-btn.asga-appupd { color: var(--crimson-core-warning) !important; background: var(--crimson-core-panel) !important; }
-    & :is(.asga-empty-spin,.asga-boot-spin,.ca_spinner) {
+    & .ca_spinner {
       border-color: var(--crimson-core-border);
       border-top-color: var(--crimson-core-soft);
     }
   }
 
-  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body {
-    --cc-store-radius: max(10px, var(--crimson-core-radius));
-    --cc-store-fill: linear-gradient(125deg, var(--crimson-core-light), transparent 55%), var(--crimson-core-surface);
-    & :is(.ca_categories,.asga-drawer-pill) {
+  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) {
+    &:not([data-crimson-core-linkca="false"]) .ca_categories,
+    &:not([data-crimson-core-linkmodern="false"]) .asga-drawer-pill {
       background-color: var(--crimson-core-raised);
       border-radius: 6px;
       font-style: normal;
     }
   }
-  html[data-crimson-core][data-crimson-core-apps="glass"] body {
-    --cc-store-fill: linear-gradient(140deg, #ffffff10, var(--crimson-core-light) 22%, transparent 70%), var(--crimson-core-glass);
-    --cc-store-blur: blur(14px) saturate(125%);
+  html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkca="false"]) {
+    & .ca_NoAppsFound {
+      background-color: var(--crimson-core-panel);
+      border: 1px dashed var(--crimson-core-border);
+      border-radius: var(--cc-store-radius);
+      text-wrap: balance;
+    }
+    & :is(.popupDescription,.popupRepoDescription,.popupInfoSection,.caReadmeView) {
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    & .screenshot > img.screen {
+      border-radius: var(--crimson-core-radius);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+    }
+    & .screenshot:is(:hover,:focus-visible) > img.screen { outline: 2px solid var(--crimson-core-soft); }
+    & .caMenu .caMenuItem:focus-visible { outline-offset: -2px; }
+    & .ca_displayIcon { object-fit: contain; }
   }
-  html[data-crimson-core][data-crimson-core-apps] body.asga-active :is(#asga-view,.asga-bar,.asga-drawer-panel) {
-    --asga-ui-t: var(--crimson-core-soft);
-    --asga-ui-e: var(--crimson-core-accent);
-    --asga-accent: var(--crimson-core-soft);
-    --asga-fg: var(--crimson-core-text);
-    --asga-muted: var(--crimson-core-muted);
+  /* CA measures fixed cards for virtualization. Compact uses tighter text
+     and chips while retaining those offsets, touch targets and action slots. */
+  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkca="false"]) {
+    & :is(.ca_holder,.dockerHubHolder) .ca_applicationName { font-size: 1.65rem; line-height: 1.2; }
+    & .cardDesc { font-size: 1.15rem; line-height: 1.25; }
+    & .ca_categories { font-style: normal; }
+    & #apps .demo-store .ca_holder { padding: 14px; }
+    & #apps .demo-store .ca_applicationName { margin-block: 6px 2px; }
+  }
+  html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkmodern="false"]) body:where(.asga-active,:has(#asga-view)) {
+    & :is(#asga-view,.asga-bar,.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
+      --asga-ui-t: var(--crimson-core-soft);
+      --asga-ui-e: var(--crimson-core-accent);
+      --asga-accent: var(--crimson-core-soft);
+      --asga-fg: var(--crimson-core-text);
+      --asga-muted: var(--crimson-core-muted);
+      --asga-line: var(--crimson-core-line);
+      --asga-control: var(--crimson-core-raised);
+    }
+    & :is(#asga-view,.asga-repo-grid) .asga-tile {
+      background: var(--cc-store-fill) !important;
+      color: var(--crimson-core-text);
+      border-color: var(--cc-store-border);
+      border-radius: var(--cc-store-radius);
+      box-shadow: var(--crimson-core-depth);
+      backdrop-filter: none;
+      &:is(:hover,:focus-within) {
+        border-color: var(--crimson-core-accent);
+        box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow);
+      }
+    }
+    & :is(.asga-tile-name,.asga-drawer-title,.asga-count-title) {
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+      font-weight: 650;
+    }
+    & :is(.asga-tile-desc,.asga-tile-byline,.asga-count-sub,.asga-sortmenu-item) {
+      color: var(--crimson-core-muted);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(.asga-tile-facts,.asga-boot) { color: var(--crimson-core-soft); }
+    & :is(.asga-refitem:hover,.asga-sortmenu-item:is(:hover,:focus-visible),.asga-sortmenu-cur) {
+      background: var(--crimson-core-hover);
+      color: var(--crimson-core-soft);
+    }
+    & :is(.asga-sortbtn,.asga-settings-input,.asga-bar,.asga-drawer-body) {
+      background-color: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+      color: var(--crimson-core-text);
+    }
+    & :is(.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
+      background: var(--cc-store-fill);
+      border-color: var(--cc-store-border);
+      color: var(--crimson-core-text);
+      backdrop-filter: var(--cc-store-blur);
+      box-shadow: 0 12px 36px #0008;
+    }
+    & :is(.asga-btn,.asga-modal-btn) {
+      background: var(--crimson-core-raised) !important;
+      color: var(--crimson-core-soft) !important;
+      border-radius: var(--crimson-core-radius);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+      font-family: var(--crimson-core-font);
+      & :is(a,span:not([class*="fa-"])) { color: inherit !important; }
+      &:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow); }
+      &:is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
+        color: var(--crimson-core-success) !important;
+        background: var(--crimson-core-panel) !important;
+        border-color: currentColor;
+      }
+      &.asga-appupd { color: var(--crimson-core-warning) !important; }
+      &.asga-install:not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
+        background: var(--crimson-core-action) !important;
+        color: var(--crimson-core-bg) !important;
+      }
+    }
+    & :is(.asga-empty-spin,.asga-boot-spin) {
+      border-color: var(--crimson-core-border);
+      border-top-color: var(--crimson-core-soft);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkmodern="false"]) #asga-view .asga-grid > .asga-tile {
+    & > .asga-tile-desc { height: 3em; -webkit-line-clamp: 2; }
+    & > .asga-tile-btns { padding-block: 2px 8px; }
   }
 }
 @media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) {
-  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
-    :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile) {
+  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    :is(.ca_holder,.dockerHubHolder),
+  html[data-crimson-core]:where(:not([data-crimson-core-linkmodern="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    #asga-view .asga-tile {
     transition: translate .18s, box-shadow .18s, border-color .18s;
     &:hover { translate: 0 -2px; }
   }
@@ -167,7 +264,7 @@
 /* The next channel pins the search row, scroll region, menu and drawer
    independently. Leave their measured offsets and containing blocks alone. */
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-apps]:has(.caSearchRowMain) {
+  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps]:has(.caSearchRowMain) {
     /* CA reads these from the root when constructing its charts. */
     --chart-grid: var(--crimson-core-border);
     --tooltipster-content: var(--crimson-core-text);
@@ -306,7 +403,7 @@
    inside the card and another in the drawer. Keep Docker Hub content,
    favourite stars, action buttons and selection controls out of this rule. */
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-apps] {
+  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps] {
     --crimson-core-stopped: color-mix(in srgb, var(--crimson-core-danger) 65%, var(--crimson-core-text));
     --cc-chip-radius: 99px;
     --cc-chip-tint: 10%;
@@ -314,6 +411,12 @@
     --cc-chip-shine: transparent;
     --cc-chip-size: 2.3rem;
     --cc-chip-font: 1.1rem;
+    &[data-crimson-core-apps="compact"] {
+      --cc-chip-radius: 4px;
+      --cc-chip-size: 1.9rem;
+      --cc-chip-font: 1rem;
+      --cc-chip-tint: 6%;
+    }
     &[data-crimson-core-apps="classic"] {
       --cc-chip-radius: var(--crimson-core-radius);
       --cc-chip-size: 2rem;

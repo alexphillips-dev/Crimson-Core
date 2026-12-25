@@ -91,7 +91,16 @@ class PackageTests(LoginLifecycle, unittest.TestCase):
                         heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
                         ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
                         vignette=False, halo=False, effects=True, reduce=False, login=True,
-                        loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10)
+                        loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10,
+                        contrast=False, stripes=False, widgeticons=True, widgetgap='auto', corners='auto',
+                        performance='balanced', presentation='panorama', ambientOpacity=100, ambientScale=100,
+                        ambientMotion=True, region='us', holidaySkip='', holidayMotion='normal',
+                        profiles='[]', colors='{}', schedule='off', clockDay='07:00', clockNight='19:00',
+                        dayProfile='', nightProfile='', rotation='off', rotationList='', rotateLogin=False,
+                        imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
+        expected.update({'link' + plugin: True for plugin in (
+            'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
+            'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)
@@ -345,7 +354,10 @@ exec /bin/mv "$@"
         source = ROOT / "src"
         expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
-        self.assertEqual(actual, expected | {Path(".crimson-core")})
+        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status")})
+        # This fixture omits the native login template. The failure must be
+        # reported without storing raw exceptions or disabling the WebGUI.
+        self.assertEqual(json.loads((self.live / ".login-status").read_text()), {"state": "failed-layout"})
         self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
         page = (self.live / "CrimsonCore.page").read_text()
         self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
@@ -354,7 +366,7 @@ exec /bin/mv "$@"
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
                 self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with animated headers, "
-                                          b"custom colors, seven fonts and matching App Store cards.</div>\n")
+                                          b"login scenes, custom colors, 15 fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)

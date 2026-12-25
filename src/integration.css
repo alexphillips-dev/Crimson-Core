@@ -2,13 +2,13 @@
 @media (forced-colors: none) {
   /* theme.css and views.css already supply paired foregrounds and surfaces.
      Add optional resolver inputs without changing any native hover states. */
-  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"] {
+  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"]) {
     --input-text-color: var(--crimson-core-text);
     --button-border-radius: 3px;
   }
 
   /* Appdata Cleanup Plus also mounts its confirmation dialogs outside #acp-app. */
-  html[data-crimson-core] body :is(#acp-app, .sweet-alert[class*="acp-"]) {
+  html[data-crimson-core]:not([data-crimson-core-linkacp="false"]) body :is(#acp-app, .sweet-alert[class*="acp-"]) {
     --background-color: var(--crimson-core-panel);
     --mild-background-color: var(--crimson-core-bg);
     --text-color: var(--crimson-core-text);
@@ -31,7 +31,7 @@
   }
 
   /* ImpactGuard's embedded application has its own inherited color system. */
-  html[data-crimson-core] body:not(.ig-standalone) #impactguard-app {
+  html[data-crimson-core]:not([data-crimson-core-linkig="false"]) body:not(.ig-standalone) #impactguard-app {
     --ig-page: var(--crimson-core-bg);
     --ig-panel: var(--crimson-core-panel);
     --ig-inset: var(--crimson-core-bg);
@@ -60,17 +60,94 @@
   }
 
   /* Keep native wrapping and visibility for long support data and threshold grids. */
-  html[data-crimson-core] .pct-plus :is(.pct-support-preview, .pct-schedule-result),
-  html[data-crimson-core] #dvm-primary-thresholds :is(input[type="number"], input[type="text"]) {
+  html[data-crimson-core]:not([data-crimson-core-linkpct="false"]) .pct-plus :is(.pct-support-preview, .pct-schedule-result),
+  html[data-crimson-core]:not([data-crimson-core-linkdvm="false"]) #dvm-primary-thresholds :is(input[type="number"], input[type="text"]) {
     background-color: var(--crimson-core-bg);
     color: var(--crimson-core-text);
     border-color: var(--crimson-core-muted);
     font-family: var(--crimson-core-font);
+    font-variant-numeric: tabular-nums;
   }
 
-  html[data-crimson-core] .dvm-primary-threshold-scroll:focus-visible,
-  html[data-crimson-core] details.pct-plus > summary:focus-visible {
+  html[data-crimson-core]:not([data-crimson-core-linkdvm="false"]) .dvm-primary-threshold-scroll:focus-visible,
+  html[data-crimson-core]:not([data-crimson-core-linkpct="false"]) details.pct-plus > summary:focus-visible {
     outline: 2px solid var(--crimson-core-soft);
     outline-offset: 2px;
+  }
+
+  /* Target only verified plugin hooks. Keep controls, widths, interactive
+     rows, inline status colors and any third-party editor themes intact. */
+  html[data-crimson-core][data-crimson-core-linkud="true"] :is(#disk-table-body, #remotes-table-body, #historical-table-body),
+  html[data-crimson-core][data-crimson-core-linkstreams="true"] table#active_streams.share_status,
+  html[data-crimson-core][data-crimson-core-linkinfo="true"] table.share_status.small:has(> tbody:is(#bios,#cpu,#memory,#cache,#mb,#device,#ethernet,#overview)),
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] .autoheight > table.indexer.tablesorter,
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] table#zfs_master.zfs_table,
+  html[data-crimson-core][data-crimson-core-linkts="true"] table.unraid.statusTable:is(#connectionTable,#routesTable,#configTable,#statusTable),
+  html[data-crimson-core][data-crimson-core-linkupdates="true"] :is(#pluginList,#dockerApps) > table:has(.autoUpdatePlugin,.autoUpdateDocker) {
+    font-variant-numeric: tabular-nums;
+    background-color: var(--crimson-core-panel);
+    border-color: var(--crimson-core-border);
+    & > thead > tr > :is(td,th) {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+    }
+    & tr:not(.warn,.alert):is(:hover,:focus-within) > td:first-child {
+      box-shadow: inset 2px 0 var(--crimson-core-soft);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] #zfs-master-title :is(#zfsm-settings,#zfsm-refresh),
+  html[data-crimson-core][data-crimson-core-linkfcp="true"] .sweet-alert #currentTest,
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] #uploadStatus :is(.percent,.speed),
+  html[data-crimson-core][data-crimson-core-linkts="true"] #tailscale-dashboard-card .section {
+    color: var(--crimson-core-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linktemps="true"] table.dashboard :is(#cpu-temp,#mb-temp,[id^="cpu-temp"]),
+  html[data-crimson-core][data-crimson-core-linkgpu="true"] table.dashboard :is([class^="gpu-temp"], [class^="gpu-util"], [class^="gpu-memutil"], [class^="gpu-sessions"]):not([class*="bar"]) {
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+  }
+  html[data-crimson-core][data-crimson-core-linktemps="true"] select.align:is([name="cpu_temp"],[name="mb_temp"]),
+  html[data-crimson-core][data-crimson-core-linkfcp="true"] #excludedFoldersList,
+  html[data-crimson-core][data-crimson-core-linkcompose="true"] form[name="compose_manager_settings"] #PROJECTS_FOLDER,
+  html[data-crimson-core][data-crimson-core-linknvidia="true"] form#s select[name="updata_check_selected"] {
+    border-color: var(--crimson-core-border);
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+    border-radius: var(--crimson-core-radius);
+  }
+  /* The branch form starts between table and tr. HTML parsing closes it
+     before the radio rows, so scope by the plugin's actual control name. */
+  html[data-crimson-core][data-crimson-core-linknvidia="true"] td > p:has(> input[type="radio"][name="drv_version"]:checked) {
+    background-color: var(--crimson-core-raised);
+    box-shadow: -3px 0 var(--crimson-core-accent);
+  }
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] .editing #editScriptName {
+    font-family: var(--crimson-core-code);
+    color: var(--crimson-core-soft);
+  }
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] .editing #itemEditor {
+    box-shadow: 0 0 0 1px var(--crimson-core-border);
+    &:focus-within { box-shadow: 0 0 0 2px var(--crimson-core-soft); }
+  }
+  html[data-crimson-core][data-crimson-core-linkcompose="true"] .combo-btn-group .combo-btn-subgroup .dropdown-content {
+    background-color: var(--crimson-core-panel);
+    color: var(--crimson-core-text);
+    box-shadow: 0 0 0 1px var(--crimson-core-border), 0 8px 20px #0007;
+    border-radius: var(--crimson-core-radius);
+    & a:is(:focus-visible,:hover) {
+      background-color: var(--crimson-core-hover);
+      color: var(--crimson-core-soft);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkconnect="true"] #flashbackuptext {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linkconnect="true"] :is(#flashbackuperror,#flashbackupremoteerror):not(:empty) {
+    color: var(--crimson-core-danger);
+    overflow-wrap: anywhere;
   }
 }

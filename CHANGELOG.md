@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026.12.25.07
+
+- Explore a searchable settings editor with eight live previews, undo and redo, native layout comparison and controls for resetting one choice or a whole section.
+- Start with ten presets, save up to ten profiles, import or export appearances, schedule day and night looks and keep optional browser preferences.
+- Fine-tune colors and contrast, choose from 15 typefaces and adjust panels, widget spacing, alternating rows and background textures.
+- Add ten animated panoramas and matching login scenes, seven presentation modes, scene rotation and separate header and login image uploads.
+- Choose a holiday region, exclude dates and apply seasonal artwork and colors across the WebGUI and login screen.
+- Customize 21 companion integrations, including Community Applications, and improve navigation, native dialogs, responsive tables and high contrast.
+- Load animated scenes on demand, pause hidden artwork, reuse unchanged login styling and choose a performance preset.
+- Check theme health, export diagnostics and preview previous or last good appearance settings before saving.
+
 ## 2026.12.25.06
 
 - Resume development after 2026.12.25.05.

@@ -10,7 +10,7 @@ Choose one channel in **Plugins → Install Plugin**. Both install as `crimson-c
 
 ### Stable
 
-Use this address once [GitHub Releases](https://github.com/alexphillips-dev/Crimson-Core/releases) lists a stable release. The Plugins row will read **Crimson Core**. If no stable version is listed yet, the [offline preview](../Crimson-Core-Preview.html) and development channel are available.
+Use this address for the stable channel. The Plugins row reads **Crimson Core**. See [GitHub Releases](https://github.com/alexphillips-dev/Crimson-Core/releases) for stable release notes.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg

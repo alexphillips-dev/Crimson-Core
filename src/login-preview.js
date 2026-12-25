@@ -9,6 +9,7 @@
   const dialog = document.getElementById('crimson-core-login-dialog');
   const caption = document.getElementById('crimson-core-login-caption');
   const bundled = null /*OFFLINE_LOGIN*/;
+  if (bundled) options.closest('form').ccLoginAssets = bundled;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const cache = new Map();
   const version = document.currentScript?.src.split('?')[1] || '';
@@ -69,10 +70,15 @@
     const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
     const side = fields.loginLayout.value;
     const style = fields.loginStyle.value;
-    const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches;
+    const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches &&
+      !(holiday && fields.holidayMotion.value==='still');
+    const uploaded = !holiday && fields.loginArt.value==='upload';
+    const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
+    const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
+      fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
     // Header effects and typography edits also dispatch appearance events. Skip
     // unrelated edits before reading computed style or touching the live region.
-    const inputs = [file, calendar, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
+    const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
       side, style, motion, fields.login.checked, fields.loginDim.value].join('/');
     if (inputs === lastRender) return;
     lastRender = inputs;
@@ -83,23 +89,39 @@
     set('accent', accent);
     set('sparks', motion ? '""' : 'none');
     set('dim', fields.loginDim.value + '%');
+    for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {
+      if (uploaded) set(key,fields[name].value+'%');
+      else screen.style.removeProperty('--cc-'+key);
+    }
+    set('upload-move',uploaded && fields.imageMove.checked && motion ? 'cc-upload-pan' : 'none');
+    set('upload-tint',uploaded && fields.imageTint.checked ? '20%' : '0%');
     set('radius', style === 'terminal' ? '0px' : '18px');
     set('opacity', style === 'glass' ? '86%' : '100%');
     set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
     const message = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
       fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
     if (caption.textContent !== message) caption.textContent = message;
-    const key = [file, accent, motion, side === 'right'].join('/');
+    const key = [file, framing, accent, motion, side === 'right'].join('/');
     if (key === last) return;
     last = key;
     const ticket = ++serial;
     expand.disabled = true;
     try {
-      let [css, svg] = await Promise.all([asset('login.css'), asset(file)]);
+      let [css, svg] = await Promise.all([asset('login.css'), uploaded ? custom : asset(file)]);
       if (ticket !== serial) return;
       if (!css || !svg) throw new Error('Empty login asset');
       if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
         '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px}';
+      if (uploaded) {
+        const image=new Image();
+        image.src=custom;
+        await image.decode();
+        if (ticket!==serial) return;
+        set('image','url("'+custom+'")');
+        view.dataset.scene='upload';
+        expand.disabled=false;
+        return;
+      }
       if (!holiday) {
         const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
           '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
@@ -120,6 +142,7 @@
       caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
     }
   }
+  document.addEventListener('crimson-core:upload',render);
   options.addEventListener('toggle', render);
   reduced.addEventListener('change', render);
   document.addEventListener('crimson-core:appearance', render);

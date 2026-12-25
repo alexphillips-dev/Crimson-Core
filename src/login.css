@@ -36,7 +36,20 @@
     linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
     linear-gradient(90deg, #040510bb, #04051040 37%, transparent 65%),
     radial-gradient(ellipse at 65% 48%, transparent 32%, #02030c88 110%),
-    var(--cc-image) 68% center / cover no-repeat;
+    linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
+    var(--cc-image) var(--cc-upload-x,68%) var(--cc-upload-y,50%) / cover no-repeat;
+  scale: var(--cc-upload-size,100%);
+  transform-origin: var(--cc-upload-x,50%) var(--cc-upload-y,50%);
+}
+@media (max-width: 780px) {
+  .cc-screen::before {
+    --cc-upload-x: var(--cc-mobile-x,68%);
+    --cc-upload-y: var(--cc-mobile-y,50%);
+  }
+}
+@keyframes cc-upload-pan { from {scale:var(--cc-upload-size,100%)} to {scale:calc(var(--cc-upload-size,100%) + 5%)} }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-screen::before { animation: var(--cc-upload-move,none) 22s ease-in-out infinite alternate; }
 }
 /* A separate sky layer also moves in engines that freeze CSS inside SVG images. */
 @media (prefers-reduced-motion: no-preference) {
@@ -216,7 +229,8 @@
     background:
       linear-gradient(to bottom, transparent 0%, var(--cc-base) 100%) 0 0 / 100% 46svh no-repeat,
       linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
-      var(--cc-image) 92% 0 / auto 39svh no-repeat;
+      linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
+      var(--cc-image) var(--cc-mobile-x,92%) var(--cc-mobile-y,0%) / auto 39svh no-repeat;
   }
 }
 }
