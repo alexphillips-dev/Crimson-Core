@@ -20,7 +20,7 @@ tar --touch -xJf "$stage/payload.tar.xz" -C "$stage/new" --no-same-owner
    -s "$stage/new/crimson-core.png" && -s "$stage/new/README.md" ]] ||
     fail "Missing WebGUI assets."
 # Plugin Manager reads the installed README for the Plugins row.
-printf '**Update channel — @CHANNEL@**\n\n' > "$stage/description"
+printf '#### @TITLE@\n\n' > "$stage/description"
 cat "$stage/new/README.md" >> "$stage/description"
 mv -T -- "$stage/description" "$stage/new/README.md"
 printf '%s\n' 'Crimson Core' > "$stage/new/.crimson-core"

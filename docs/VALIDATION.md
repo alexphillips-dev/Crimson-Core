@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.02 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.25.01 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -30,7 +30,7 @@ Record the OS version, base theme, browser, navigation mode, display scaling and
 - [ ] Confirm that sign-in, logout and the base theme preference still behave normally. Check the system log for new PHP or plugin errors.
 - [ ] Exercise the URL bypass, native restore and DISABLE file. Confirm the preference file persists during a reboot and a newer local install.
 - [ ] Remove the plugin and refresh. Confirm that its runtime disappears and the original WebGUI returns. Reinstall with disabled preferences and verify retention.
-- [ ] Verify the Plugins row shows Development (dev). Run Check for Updates with a current build, then with a newer dev build available. Update and check settings, channel and version after reboot.
+- [ ] Verify the Plugins row shows **Crimson Core - Dev** on dev and **Crimson Core** on main. Both should display the same short description without expanding the row. Run Check for Updates with a current build, then with a newer dev build available. Update and check settings, channel and version after reboot.
 - [ ] After an authorized public release, verify Plugin Manager download, update discovery and rollback on a lab host. Confirm the Community Applications manifest, icon and issue tracker resolve.
 
 ## Source references

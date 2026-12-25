@@ -24,7 +24,7 @@ For the development build, paste this URL into **Plugins → Install Plugin** on
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-**Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows the installed channel. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
+**Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
 
 Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enable Crimson Core** and **Save changes**. Refresh any other tabs. Reinstalling Crimson Core reuses saved settings from `/boot/config/plugins/crimson-core/`.
 

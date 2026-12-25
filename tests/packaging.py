@@ -71,7 +71,8 @@ class PackageTests(unittest.TestCase):
             self.assertEqual(xml.get("version"), (ROOT / "VERSION").read_text().strip())
             self.assertEqual(xml.get("pluginURL"),
                              f"https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/{branch}/crimson-core.plg")
-            self.assertIn(f"({branch})", xml.findtext("CHANGES"))
+            title = "Crimson Core - Dev" if branch == "dev" else "Crimson Core"
+            self.assertEqual(xml.findtext("CHANGES").strip().splitlines()[0], f"### {xml.get('version')} · {title}")
             with self.assertRaises(ValueError):
                 build.check(ROOT, data, "dev" if branch == "main" else "main")
             self.assertEqual(xml.findall(".//URL"), [])
@@ -91,7 +92,8 @@ class PackageTests(unittest.TestCase):
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                content = "**Update channel — Development (dev)**\n\n".encode() + content
+                self.assertEqual(content, b"<div>A customizable dark theme for Unraid.</div>\n")
+                content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
         saved = b'{"enabled":true}'
@@ -103,8 +105,7 @@ class PackageTests(unittest.TestCase):
         self.execute(package=self.main)
         self.assertFalse((self.live / "obsolete").exists())
         description = (self.live / "README.md").read_text()
-        self.assertIn("Stable (main)", description)
-        self.assertNotIn("Development (dev)", description)
+        self.assertEqual(description, "#### Crimson Core\n\n" + (source / "README.md").read_text())
         self.assertEqual(self.settings.read_bytes(), saved)
         shutil.rmtree(self.live)  # RAM filesystem is empty after reboot.
         self.execute(package=self.main)

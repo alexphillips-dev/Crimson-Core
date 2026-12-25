@@ -10,7 +10,7 @@ For a development install, paste this address in **Plugins → Install Plugin**.
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the URL once over the old version. Leave your settings in place. Open **Plugins → Check for Updates** and confirm the row says **Development (dev)** and shows the current status.
+Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the URL once over the old version. Leave your settings in place. Open **Plugins → Check for Updates** and confirm the row says **Crimson Core - Dev** and shows the current status.
 
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
@@ -64,7 +64,7 @@ For new offline builds, repeat the local installation with a newer version. If y
 plugin install /tmp/crimson-core.plg forced
 ```
 
-Once the first stable installer is published on `main`, **Plugins → Install Plugin** can use the stable address below. The Plugins row will show **Stable (main)**.
+Once the first stable installer is published on `main`, **Plugins → Install Plugin** can use the stable address below. The Plugins row will show **Crimson Core**.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
