@@ -146,10 +146,29 @@ def check_dismiss(page):
     button.evaluate("el=>el.onclick=()=>el.dataset.clicked='yes'")
     button.click()
     expect(button).to_have_attribute('data-clicked', 'yes')
+
+    def check_native_alignment():
+        # Chromium can serialize flex-end as flow-end. Check where the visible
+        # action group actually sits, including the nested confirm wrapper.
+        left, right = footer.evaluate("""el=>{
+          const box=el.getBoundingClientRect();
+          const buttons=Array.from(el.querySelectorAll('button'), b=>b.getBoundingClientRect())
+            .filter(b=>b.width && b.height);
+          return [Math.min(...buttons.map(b=>b.left))-box.left,
+                  box.right-Math.max(...buttons.map(b=>b.right))];
+        }""")
+        assert 0 <= right < left - 1, (page.url, left, right)
+
     sheet.evaluate("el=>{el.dataset.hasCancelButton='true';el.querySelector('.cancel').hidden=false}")
-    expect(footer).to_have_css('justify-content', 'flex-end')
-    sheet.evaluate("el=>{el.dataset.hasCancelButton='false';el.querySelector('.nchan-state').remove()}")
-    expect(footer).to_have_css('justify-content', 'flex-end')
+    expect(sheet.locator('.cancel')).to_be_visible()
+    check_native_alignment()
+    sheet.evaluate("""el=>{
+      el.dataset.hasCancelButton='false';
+      el.querySelector('.cancel').hidden=true;
+      el.querySelector('.nchan-state').remove();
+    }""")
+    expect(sheet.locator('.cancel')).to_be_hidden()
+    check_native_alignment()
     sheet.evaluate('el=>el.remove()')
 
 
