@@ -2,6 +2,16 @@
 
 The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). These are source checks. A running server is still needed for validation with live updates and installed plugins.
 
+## Navigation icons
+
+![All eleven Unraid tabs with Apps active](../screenshots/navigation.png)
+
+The strip above uses the Unraid 7.4.1 navigation template rendered locally with all eleven tasks enabled. [Aurora's navigation](https://github.com/Tunefish92/Aurora-Theme/blob/main/unraid-tapeory.css#L6316-L6367) inspired the placement beside each label.
+
+In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php), task links have stable paths even when the titles are translated. `src/theme.css` matches those paths and six offline preview links. It excludes the utility area and leaves other routes alone. In the sidebar, the SVG occupies the existing font icon slot. Forced colors mode keeps the original navigation.
+
+Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. The link supplies the color through `currentColor`. Keep the row order, mask height and position intervals in sync with `check_navigation` in the browser tests.
+
 ## Component colors
 
 The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, with no dependency on the displayed language. See [plugin integration](INTEGRATION.md).

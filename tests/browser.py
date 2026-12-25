@@ -505,6 +505,8 @@ def check_demo(browser, shots):
     p.on('request', lambda req: errors.append(req.url) if req.url.startswith(('http:', 'https:')) else None)
     p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri())
     expect(p).to_have_title('Crimson Core • Offline WebGUI preview')
+    assert p.locator('#menu .nav-item a').evaluate_all('''links=>links.length===6 &&
+        links.every(a=>getComputedStyle(a,'::before').maskImage.includes('data:image/svg+xml'))''')
     expect(p.locator('#crimson-core-settings')).to_have_attribute('action', '#settings')
     expect(p.locator('.crimson-core-brand')).to_have_attribute('aria-hidden', 'true')
     expect(p.locator('#footer')).to_contain_text('CRIMSON CORE')
@@ -552,6 +554,82 @@ def submit(p, action):
     with p.expect_response(lambda r: r.url.endswith(SAVE)) as response, p.expect_navigation(wait_until='load'):
         p.locator('button[value=' + action + ']').click()
     assert response.value.status == 200
+
+
+def check_navigation(browser, origin, tmp):
+    """Match task URLs even with translated labels and reordered plugin tabs."""
+    tasks = ['Dashboard', 'Main', 'Favorites', 'Shares', 'Users', 'Settings',
+             'Plugins', 'Docker', 'VMs', 'Apps', 'Tools']
+    file = tmp / 'config/settings.json'
+    saved = file.read_bytes()
+    p = browser.new_page(reduced_motion='reduce')
+    try:
+        cfg = json.loads(saved) | dict(enabled=True, integration=False, holidays=False, palette='violet')
+        file.write_text(json.dumps(cfg))
+        for base in ['black', 'white', 'gray', 'azure']:
+            sidebar = base in ['gray', 'azure']
+            p.set_viewport_size({'width': 1600, 'height': 920})
+            p.goto(origin + '/Dashboard?base=' + base)
+            # Model PageBuilder's font glyph and keep an existing plugin icon.
+            p.add_style_tag(content="""
+              .Theme--sidebar .nav-item a[href="/Main"]::before { content:"M" }
+              .nav-item a[href="/ImpactGuard"]::before { content:"IG" }
+            """)
+            if os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
+                p.evaluate("document.querySelector('head style').remove()")
+            else:
+                p.add_style_tag(content="""
+                    #menu { display:block }
+                    .nav-tile { display:flex; overflow:auto; white-space:nowrap }
+                    .nav-item { flex:none }
+                    .Theme--sidebar .nav-tile { flex-direction:column }
+                """)
+            p.evaluate("""names=>{
+              const tabs = names.toReversed().map(name=>
+                '<div class="nav-item'+(name==='Main'?' active':'')+'"><a href="/'+name+'">'+
+                (name==='Settings'?'Einstellungen':name)+'</a></div>').join('');
+              const menu=document.querySelector('#menu');
+              const tiles='<div class="nav-tile">'+tabs+
+                '<div class="nav-item"><a href="/ImpactGuard">ImpactGuard</a></div></div>'+
+                '<div class="nav-tile right"><div class="nav-item util"><a href="/Apps">Utility</a></div></div>';
+              menu.innerHTML=document.documentElement.classList.contains('Theme--sidebar') ?
+                '<div id="nav-block">'+tiles+'</div>' : tiles;
+              menu.onclick=e=>{e.preventDefault();window.clicked=e.target.getAttribute('href')};
+            }""", tasks)
+            icons = p.evaluate("""names=>names.map(name=>{
+              const a=document.querySelector('.nav-tile:not(.right) a[href="/'+name+'"]');
+              const s=getComputedStyle(a,'::before');
+              return [s.content,s.maskImage.endsWith('/assets/navigation.svg")'),s.maskPosition.split(' ').at(-1),
+                      s.width,s.height,s.backgroundColor===getComputedStyle(a).color];
+            })""", tasks)
+            for i, (content, sprite, row, width, height, tint) in enumerate(icons):
+                assert content == '""' and sprite and row == f'{10*i}%' and tint, (base, tasks[i], icons[i])
+                assert width == height and (width == '26px' if sidebar else float(width[:-2]) >= 14)
+            assert p.evaluate("""()=>performance.getEntriesByType('resource')
+                .filter(r=>r.name.endsWith('/assets/navigation.svg')).length""") == 1
+            assert p.locator('[href="/ImpactGuard"]').evaluate("a=>getComputedStyle(a,'::before').content") == '"IG"'
+            assert p.locator('.right a').evaluate("a=>getComputedStyle(a,'::before').maskImage") == 'none'
+            if not sidebar:
+                p.set_viewport_size({'width': 375, 'height': 820})
+                assert p.locator('.nav-tile').first.evaluate('e=>e.scrollWidth>e.clientWidth && e.clientWidth<=innerWidth')
+            settings = p.get_by_role('link', name='Einstellungen')
+            settings.focus()
+            p.keyboard.press('Enter')
+            assert p.evaluate('window.clicked') == '/Settings'
+            main = p.locator('[href="/Main"]')
+            main.click(position={'x': 21, 'y': 15})
+            assert p.evaluate('window.clicked') == '/Main'
+            p.emulate_media(forced_colors='active')
+            assert main.evaluate("a=>getComputedStyle(a,'::before').maskImage") == 'none'
+            if sidebar:
+                assert main.evaluate("a=>getComputedStyle(a,'::before').content") == '"M"'
+            p.emulate_media(forced_colors='none')
+        p.goto(origin + '/Dashboard?crimson-core=off')
+        assert p.locator('[href="/Dashboard"]').evaluate("a=>getComputedStyle(a,'::before').maskImage") == 'none'
+    finally:
+        p.close()
+        file.write_bytes(saved)
+    print('PASS  All eleven SVG task icons, native sidebar, utility and plugin isolation, focus and scrolling')
 
 
 def check_menu_tiles(p, origin):
@@ -983,6 +1061,7 @@ def main():
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
                 check_performance(browser, origin, tmp)
+                check_navigation(browser, origin, tmp)
         finally:
             browser.close()
 

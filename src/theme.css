@@ -159,6 +159,51 @@ html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
   box-shadow: inset 3px 0 var(--crimson-core-accent);
   color: var(--crimson-core-soft);
 }
+/* Match Unraid task routes, independent of translated names or tab order.
+   The offline demo uses hash links. Utilities and plugin tabs own their icons. */
+@media (forced-colors: none) {
+  @supports (mask-image: linear-gradient(black, black)) or (-webkit-mask-image: linear-gradient(black, black)) {
+    /* Keep Unraid's native sidebar icon slot and hover label offset. */
+    html[data-crimson-core].Theme--sidebar #menu {
+      --cc-nav-size: 26px;
+      --cc-nav-gap: 25px;
+    }
+    html[data-crimson-core] #menu .nav-tile:not(.right) > .nav-item:not(.util) > a:is(
+      [href="/Dashboard"], [href="/Main"], [href="/Favorites"], [href="/Shares"], [href="/Users"],
+      [href="/Settings"], [href="/Plugins"], [href="/Docker"], [href="/VMs"], [href="/Apps"], [href="/Tools"],
+      [href="#dashboard"], [href="#main"], [href="#settings"], [href="#docker"], [href="#vms"], [href="#apps"]
+    ) {
+      /* Eleven rows in navigation.svg give ten equal positioning intervals. */
+      --cc-nav-row: 0%;
+      &:is([href="/Main"], [href="#main"]) { --cc-nav-row: 10%; }
+      &[href="/Favorites"] { --cc-nav-row: 20%; }
+      &[href="/Shares"] { --cc-nav-row: 30%; }
+      &[href="/Users"] { --cc-nav-row: 40%; }
+      &:is([href="/Settings"], [href="#settings"]) { --cc-nav-row: 50%; }
+      &[href="/Plugins"] { --cc-nav-row: 60%; }
+      &:is([href="/Docker"], [href="#docker"]) { --cc-nav-row: 70%; }
+      &:is([href="/VMs"], [href="#vms"]) { --cc-nav-row: 80%; }
+      &:is([href="/Apps"], [href="#apps"]) { --cc-nav-row: 90%; }
+      &[href="/Tools"] { --cc-nav-row: 100%; }
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--cc-nav-gap, .45em);
+      &::before {
+        content: "";
+        display: block;
+        flex: none;
+        width: var(--cc-nav-size, 1.25em);
+        height: var(--cc-nav-size, 1.25em);
+        pointer-events: none;
+        background-color: currentColor;
+        --cc-nav-mask: url("assets/navigation.svg") center var(--cc-nav-row) / 100% 1100% no-repeat;
+        -webkit-mask: var(--cc-nav-mask);
+        mask: var(--cc-nav-mask);
+      }
+    }
+  }
+}
 html[data-crimson-core] #footer {
   color: var(--crimson-core-muted);
   background-color: var(--crimson-core-bg);

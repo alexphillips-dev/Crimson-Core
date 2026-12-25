@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.18
+
+- Add palette-aware SVG icons to all eleven native Unraid tabs in the top bar and sidebar.
+- Keep translated labels, existing plugin icons and utility controls intact, with offline preview support.
+
 ## 2026.12.24.17
 
 - Keep Dashboard readings in sync with Unraid and reduce page startup work, including during holidays.

@@ -32,6 +32,8 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 
 ## Appearance and behavior
 
+All eleven [built-in navigation tabs](docs/SELECTORS.md#navigation-icons) have SVG icons in the top bar and sidebar. Each icon follows its label's color as you change palettes, hover or move keyboard focus. Third-party tabs keep their own icons.
+
 | Option | Effect |
 | --- | --- |
 | Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |

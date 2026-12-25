@@ -668,6 +668,51 @@ html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
   box-shadow: inset 3px 0 var(--crimson-core-accent);
   color: var(--crimson-core-soft);
 }
+/* Match Unraid task routes, independent of translated names or tab order.
+   The offline demo uses hash links. Utilities and plugin tabs own their icons. */
+@media (forced-colors: none) {
+  @supports (mask-image: linear-gradient(black, black)) or (-webkit-mask-image: linear-gradient(black, black)) {
+    /* Keep Unraid's native sidebar icon slot and hover label offset. */
+    html[data-crimson-core].Theme--sidebar #menu {
+      --cc-nav-size: 26px;
+      --cc-nav-gap: 25px;
+    }
+    html[data-crimson-core] #menu .nav-tile:not(.right) > .nav-item:not(.util) > a:is(
+      [href="/Dashboard"], [href="/Main"], [href="/Favorites"], [href="/Shares"], [href="/Users"],
+      [href="/Settings"], [href="/Plugins"], [href="/Docker"], [href="/VMs"], [href="/Apps"], [href="/Tools"],
+      [href="#dashboard"], [href="#main"], [href="#settings"], [href="#docker"], [href="#vms"], [href="#apps"]
+    ) {
+      /* Eleven rows in navigation.svg give ten equal positioning intervals. */
+      --cc-nav-row: 0%;
+      &:is([href="/Main"], [href="#main"]) { --cc-nav-row: 10%; }
+      &[href="/Favorites"] { --cc-nav-row: 20%; }
+      &[href="/Shares"] { --cc-nav-row: 30%; }
+      &[href="/Users"] { --cc-nav-row: 40%; }
+      &:is([href="/Settings"], [href="#settings"]) { --cc-nav-row: 50%; }
+      &[href="/Plugins"] { --cc-nav-row: 60%; }
+      &:is([href="/Docker"], [href="#docker"]) { --cc-nav-row: 70%; }
+      &:is([href="/VMs"], [href="#vms"]) { --cc-nav-row: 80%; }
+      &:is([href="/Apps"], [href="#apps"]) { --cc-nav-row: 90%; }
+      &[href="/Tools"] { --cc-nav-row: 100%; }
+
+      display: inline-flex;
+      align-items: center;
+      gap: var(--cc-nav-gap, .45em);
+      &::before {
+        content: "";
+        display: block;
+        flex: none;
+        width: var(--cc-nav-size, 1.25em);
+        height: var(--cc-nav-size, 1.25em);
+        pointer-events: none;
+        background-color: currentColor;
+        --cc-nav-mask: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNjQiIHZpZXdCb3g9IjAgMCAyNCAyNjQiIGZpbGw9Im5vbmUiIHN0cm9rZT0iYmxhY2siIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj4KICA8dGl0bGU+Q3JpbXNvbiBDb3JlIG5hdmlnYXRpb24gaWNvbnM8L3RpdGxlPgogIDwhLS0gT25lIDI0LXVuaXQgcm93IHBlciB0YXNrLiBUaGUgbWFzayBpbmhlcml0cyB0aGUgbGluaydzIGZvcmVncm91bmQgY29sb3IuIC0tPgogIDxnIGlkPSJEYXNoYm9hcmQiPgogICAgPHBhdGggZD0iTTQgMTlhMTAgMTAgMCAxIDEgMTYgMEg0WiBNNSAxMmgxbTYtN3YybTYgNWgxTTEyIDE1bDQtNiIvPgogICAgPGNpcmNsZSBjeD0iMTIiIGN5PSIxNSIgcj0iMS43IiBmaWxsPSJibGFjayIgc3Ryb2tlPSJub25lIi8+CiAgPC9nPgogIDxnIGlkPSJNYWluIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDI0KSI+CiAgICA8cmVjdCB4PSIyIiB5PSIzIiB3aWR0aD0iMjAiIGhlaWdodD0iNyIgcng9IjIiLz4KICAgIDxyZWN0IHg9IjIiIHk9IjE0IiB3aWR0aD0iMjAiIGhlaWdodD0iNyIgcng9IjIiLz4KICAgIDxwYXRoIGQ9Ik02IDYuNWguMjVNMTQgNi41aDRNNiAxNy41aC4yNU0xNCAxNy41aDQiLz4KICA8L2c+CiAgPGcgaWQ9IkZhdm9yaXRlcyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0OCkiPgogICAgPHBhdGggZD0ibTEyIDIgMy4xIDYuNSA3LjEgMS01LjEgNSAuOTkgN0wxMiAxOC4xbC02LjEgMy40IDEtNy01LjEtNSA3LjEtMVoiLz4KICA8L2c+CiAgPGcgaWQ9IlNoYXJlcyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA3MikiPgogICAgPHBhdGggZD0iTTIgMThWNnEwLTIgMi0yaDVsMyAzaDZxMiAwIDIgMnYyTTIgMThsMy03aDE3bC0zIDhxLS40IDEtMiAxSDRxLTIgMC0yLTJaIi8+CiAgPC9nPgogIDxnIGlkPSJVc2VycyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA5NikiPgogICAgPGNpcmNsZSBjeD0iOSIgY3k9IjgiIHI9IjQiLz4KICAgIDxwYXRoIGQ9Ik0yIDIwdi0xYTUgNSAwIDAgMSA1LTVoNGE1IDUgMCAwIDEgNSA1djFNMTYgNGE0IDQgMCAwIDEgMCA4bTIgMmE1IDUgMCAwIDEgNCA1djEiLz4KICA8L2c+CiAgPGcgaWQ9IlNldHRpbmdzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEyMCkiPgogICAgPHBhdGggZD0iTTEwIDJoNGwuNyAyLjcgMi4xIDEuMiAyLjctLjggMiAzLjUtMiAydjIuOGwyIDItMiAzLjUtMi43LS44LTIuMSAxLjJMMTQgMjJoLTRsLS43LTIuNy0yLjEtMS4yLTIuNy44LTItMy41IDItMnYtMi44bC0yLTIgMi0zLjUgMi43LjggMi4xLTEuMloiLz4KICAgIDxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjMuNCIvPgogIDwvZz4KICA8ZyBpZD0iUGx1Z2lucyIgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxNDQpIj4KICAgIDxwYXRoIGQ9Ik0zIDZoNWEzIDMgMCAxIDEgNiAwaDR2NGEzIDMgMCAxIDEgMCA2djVoLTVhMyAzIDAgMSAwLTYgMEgzdi01YTMgMyAwIDEgMCAwLTZaIi8+CiAgPC9nPgogIDxnIGlkPSJEb2NrZXIiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTY4KSI+CiAgICA8cGF0aCBkPSJNMiAxNWgxNWw1LTMtMiA1cS0yIDQtOCA0SDhxLTUgMC02LTZaIi8+CiAgICA8cGF0aCBzdHJva2U9Im5vbmUiIGZpbGw9ImJsYWNrIiBkPSJNMyAxMGg0djNIM3ptNSAwaDR2M0g4em01IDBoNHYzaC00ek04IDZoNHYzSDh6bTUgMGg0djNoLTR6bTAtNGg0djNoLTR6Ii8+CiAgPC9nPgogIDxnIGlkPSJWTXMiIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTkyKSI+CiAgICA8cmVjdCB4PSIyIiB5PSIzIiB3aWR0aD0iMjAiIGhlaWdodD0iMTQiIHJ4PSIyIi8+CiAgICA8cGF0aCBkPSJNMTIgMTd2NG0tNSAwaDEwTTcgN2wzIDMtMyAzbTYgMGg0Ii8+CiAgPC9nPgogIDxnIGlkPSJBcHBzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDIxNikiPgogICAgPHJlY3QgeD0iMyIgeT0iMyIgd2lkdGg9IjciIGhlaWdodD0iNyIgcng9IjEuNSIvPgogICAgPHJlY3QgeD0iMTQiIHk9IjMiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHJ4PSIxLjUiLz4KICAgIDxyZWN0IHg9IjMiIHk9IjE0IiB3aWR0aD0iNyIgaGVpZ2h0PSI3IiByeD0iMS41Ii8+CiAgICA8cmVjdCB4PSIxNCIgeT0iMTQiIHdpZHRoPSI3IiBoZWlnaHQ9IjciIHJ4PSIxLjUiLz4KICA8L2c+CiAgPGcgaWQ9IlRvb2xzIiB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDI0MCkiPgogICAgPHBhdGggZD0iTTIxLjUgNy41YTYuNSA2LjUgMCAwIDEtOC42IDcuNGwtNiA2YTIuOCAyLjggMCAwIDEtNC00bDYtNmE2LjUgNi41IDAgMCAxIDcuNC04LjZsLTQuMSA0LjEgMSAzLjQgMy40IDFaIi8+CiAgPC9nPgo8L3N2Zz4K") center var(--cc-nav-row) / 100% 1100% no-repeat;
+        -webkit-mask: var(--cc-nav-mask);
+        mask: var(--cc-nav-mask);
+      }
+    }
+  }
+}
 html[data-crimson-core] #footer {
   color: var(--crimson-core-muted);
   background-color: var(--crimson-core-bg);
