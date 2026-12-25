@@ -55,17 +55,23 @@ The installer contains a checksummed, base64-encoded tar.xz payload in an inline
 
 ## Export a development ZIP
 
-After validation, commit and push `dev`. Check that the worktree is clean and that the local commit matches the remote. From the repository root, run the following in Bash. The ZIP and its checksum go in the parent directory.
+After validation, commit and push `dev`. Check that the worktree is clean and that the local commit matches the remote. From the repository root, run the following in Bash. The ZIP and its checksum go in the project's Git-ignored `Archives/` folder. Exporting from `HEAD` keeps older archives and local reports out of each ZIP.
 
 ```sh
 (
   set -eu
+  cd "$(git rev-parse --show-toplevel)"
   test "$(git branch --show-current)" = dev
   test -z "$(git status --porcelain)"
   test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/dev | cut -f1)"
   name="Crimson-Core-dev-$(cat VERSION).zip"
-  git archive --format=zip --prefix=Crimson-Core/ --output="../$name" HEAD
-  cd ..
+  mkdir -p Archives
+  test ! -e "Archives/$name" && test ! -e "Archives/$name.sha256" || {
+    echo "This version already has an export. Keeping the existing files." >&2
+    exit 1
+  }
+  git archive --format=zip --prefix=Crimson-Core/ --output="Archives/$name" HEAD
+  cd Archives
   sha256sum "$name" > "$name.sha256"
   sha256sum --check "$name.sha256"
 )

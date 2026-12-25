@@ -8,7 +8,7 @@ The repository root contains the plugin, build scripts, browser preview and test
 2. Edit runtime files in `src/`, sample content in `preview/` and the installer templates in `scripts/installer/`. The WebGUI entry is `CrimsonCore.page` and the Buttons hook is `CrimsonCoreHook.page`.
 3. Follow [the build instructions](docs/RELEASE.md) to rebuild `src/scenes.js` and `src/appearance.js` from `src/tokens.css`, the SVGs, `scripts/scenes.*`, `scripts/design.js`, `scripts/holidays.js` and `scripts/holiday-art.js`, then refresh `crimson-core.plg`, `Crimson-Core-Preview.html`, the icon and screenshots. Review the artwork comparisons along with the page screenshots.
 4. Run the Linux [validation suite](docs/VALIDATION.md). Check staged files for personal paths, credentials, local dependencies and temporary files.
-5. Use `scripts/dev_finalize.sh` for a dev push. Verify the remote commit, raw installer and validation job. The release job runs only for a matching version tag. Keep any development ZIP and checksum outside the repository.
+5. Use `scripts/dev_finalize.sh` for a dev push. Verify the remote commit, raw installer and validation job. The release job runs only for a matching version tag. Save development ZIPs and their checksums in the project's Git-ignored `Archives/` folder. Store local performance reports in `Archives/Reports/`. Keep the parent Workspaces folder clear of generated files.
 
 ## Before public release
 
