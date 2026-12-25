@@ -24,7 +24,15 @@ printf '#### @TITLE@\n\n' > "$stage/description"
 cat "$stage/new/README.md" >> "$stage/description"
 mv -T -- "$stage/description" "$stage/new/README.md"
 printf '%s\n' 'Crimson Core' > "$stage/new/.crimson-core"
-mkdir -p -- "$config"
+# Older versions created this directory even when the user never enabled the theme.
+if [[ ! -e "$config" && ! -e "$live" ]]; then
+    php -r '
+        require $argv[1];
+        exit(\CrimsonCore\storeConfig(\CrimsonCore\DEFAULTS, $argv[2]) ? 0 : 1);
+    ' "$stage/new/lib/Theme.php" "$config" || fail "Could not save first-install preferences."
+else
+    mkdir -p -- "$config"
+fi
 if [[ -d "$live" ]]; then
     mv -T -- "$live" "$stage/old"
 fi

@@ -1,6 +1,6 @@
 # Install, verify and recover
 
-The target is Unraid 7.2.0 or later. Start on a test server and keep a terminal or SSH session open for the first activation. Disable any other whole-WebGUI theme first. Keep your usual Unraid display settings.
+The target is Unraid 7.2.0 or later. Crimson Core activates automatically on first install. Start on a test server and keep a terminal or SSH session open. Disable any other whole-WebGUI theme first. Keep your usual Unraid display settings.
 
 ## Install or update from GitHub
 
@@ -35,7 +35,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. A fresh installation starts disabled. Enable the theme and save. If you installed it before, the saved preferences will apply.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. On first install, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. The title and compact spacing start off.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
 The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
@@ -80,7 +80,7 @@ Use **Plugins → Installed Plugins → Crimson Core → Remove**, or run the fo
 plugin remove crimson-core.plg
 ```
 
-Reload open tabs. Removal clears the plugin runtime and any pending next-boot installer. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. To return to first-install defaults, back up and move those two files out of the plugin directory while the plugin is uninstalled.
+Reload open tabs. Removal clears the plugin runtime and any pending next-boot installer. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
 
 ## What runs
 

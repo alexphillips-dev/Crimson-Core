@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{CHOICES, DEFAULTS};
+use const CrimsonCore\{CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use function CrimsonCore\{bypass, head, panel, readConfig, storeConfig, validate};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
@@ -35,7 +35,7 @@ function render(string $dir, bool $settings = false, array $state = [], array $q
 
 function validateSchema(): void
 {
-    expect(DEFAULTS['enabled'] === false, 'Fresh installs must leave the WebGUI unchanged');
+    expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
     expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
     foreach (CHOICES as $key => $choices) {
         foreach (array_keys($choices) as $choice) {
@@ -61,7 +61,7 @@ function testPersistence(string $dir, array $active): void
 {
     $file = "$dir/settings.json";
     $lock = "$dir/.settings.lock";
-    expect(readConfig($dir) === [DEFAULTS, false], 'Empty configuration');
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, false], 'Keep older installs with no preferences inactive');
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
@@ -87,7 +87,7 @@ function testPersistence(string $dir, array $active): void
     expect(file_get_contents($file) === $before, 'Failed writes must preserve existing preferences');
     rename($file, "$dir/saved");
     symlink("$dir/saved", $file);
-    expect(readConfig($dir) === [DEFAULTS, true], 'Do not load redirected preferences');
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Do not load redirected preferences');
     expect(!storeConfig(DEFAULTS, $dir), 'Do not overwrite redirected preferences');
     unlink($file);
 
@@ -100,7 +100,7 @@ function testPersistence(string $dir, array $active): void
     rmdir($file);
     rename("$dir/saved", $file);
     expect(file_get_contents($file) === $before, 'Backup data unchanged');
-    expect(storeConfig(DEFAULTS, $dir) && render($dir) === '', 'Recover after failed write');
+    expect(storeConfig(NATIVE_DEFAULTS, $dir) && render($dir) === '', 'Recover after failed write');
 }
 
 function testBadConfig(string $dir, array $active): void
@@ -108,7 +108,7 @@ function testBadConfig(string $dir, array $active): void
     foreach (['{', 'null', '{"enabled":true}', str_repeat(' ', 4097) . json_encode($active),
               json_encode(['palette' => '<untrusted>'] + $active)] as $bad) {
         file_put_contents("$dir/settings.json", $bad);
-        expect(readConfig($dir) === [DEFAULTS, true], 'Malformed data must return safe defaults');
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Malformed data must return safe defaults');
         expect(render($dir) === '', 'Malformed data must leave the theme off');
         $panel = render($dir, true);
         expect(str_contains($panel, 'role="alert"') && !str_contains($panel, '<untrusted>'),

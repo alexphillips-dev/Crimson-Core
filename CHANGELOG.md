@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.11
+
+- Fresh installs now open with the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. The title and compact spacing start off.
+- Updates and reinstalls preserve existing preferences, including previous installations that never enabled the theme.
+
 ## 2026.12.24.10
 
 - Apply the selected palette to the settings panel, preview, and all six header illustrations, including the optional title.

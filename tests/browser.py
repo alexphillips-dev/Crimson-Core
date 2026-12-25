@@ -86,7 +86,8 @@ def render_icon(browser):
 def check_tower(p, shots):
     """Check both former joins for a dark sky seam or a step in the lake."""
     header = p.locator('#header')
-    p.evaluate("document.documentElement.removeAttribute('data-crimson-core-wordmark')")
+    # Measure the shoreline beneath the dark scanlines, then capture the actual defaults.
+    p.evaluate("document.documentElement.removeAttribute('data-crimson-core-scan')")
     for width, height in [(1914, 86), (1280, 112), (980, 64), (3440, 86)]:
         p.set_viewport_size({'width': width, 'height': 920})
         header.evaluate("(h,n)=>{h.style.minHeight='0'; h.style.height=n+'px'}", height)
@@ -123,6 +124,7 @@ def check_tower(p, shots):
             header.screenshot(path=ROOT / 'screenshots/signal-tower.png')
             p.evaluate("document.documentElement.removeAttribute('data-crimson-core-scan')")
     header.evaluate("h=>h.removeAttribute('style')")
+    p.evaluate("document.documentElement.setAttribute('data-crimson-core-scan','')")
     p.evaluate("document.documentElement.setAttribute('data-crimson-core-wordmark','')")
 
 
@@ -192,7 +194,7 @@ def check_choices(p, installed=False):
     for control, expected in [(art, ART), (font, FONTS)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
     title = p.locator('input[name=wordmark]')
-    expect(title).to_be_checked()
+    expect(title).not_to_be_checked()
     for index, (scene, face) in enumerate(zip(ART, FONTS)):
         art.select_option(scene)
         font.select_option(face)
@@ -286,7 +288,7 @@ def check_panoramas(p, shots):
             p.evaluate("document.documentElement.dataset.crimsonCore='crimson'")
     p.evaluate("""()=>{
         document.documentElement.dataset.crimsonCoreArt='tower';
-        document.documentElement.toggleAttribute('data-crimson-core-wordmark',true);
+        document.documentElement.removeAttribute('data-crimson-core-wordmark');
     }""")
     if shots:
         p.evaluate("""async rows=>{
@@ -385,8 +387,23 @@ def check_palettes(p, shots):
     menu.select_option('crimson')
 
 
+def check_first_install(p):
+    for key in ['enabled', 'glow', 'scan', 'motion', 'integration']:
+        expect(p.locator(f'[name={key}]')).to_be_checked()
+    for key in ['wordmark', 'compact']:
+        expect(p.locator(f'[name={key}]')).not_to_be_checked()
+    expect(p.locator('[name=palette]:checked')).to_have_value('crimson')
+    expect(p.locator('[name=art]')).to_have_value('tower')
+    expect(p.locator('[name=font]')).to_have_value('mono')
+    root = p.locator('html')
+    for suffix, value in [('', 'crimson'), ('-art', 'tower'), ('-font', 'mono')]:
+        expect(root).to_have_attribute('data-crimson-core' + suffix, value)
+    for flag in ['glow', 'motion', 'scan', 'compact', 'wordmark']:
+        assert (root.get_attribute('data-crimson-core-' + flag) is not None) == (flag in ['glow', 'motion', 'scan'])
+
+
 def check_demo(browser, shots):
-    p = browser.new_page(viewport={'width': 1440, 'height': 950})
+    p = browser.new_page(viewport={'width': 1440, 'height': 950}, reduced_motion='reduce')
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.on('request', lambda req: errors.append(req.url) if req.url.startswith(('http:', 'https:')) else None)
@@ -401,6 +418,7 @@ def check_demo(browser, shots):
         no_overflow(p)
         if shots and name in ['dashboard', 'main']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
+    check_first_install(p)
     check_tower(p, shots)
     check_header_fit(p)
     check_panoramas(p, shots)
@@ -483,25 +501,33 @@ def check_plugin(browser, origin, tmp):
                             ({'settings': ' ' * 4097}, 422)]:
         assert p.request.post(target, form=BASIC | payload).status == status
     assert not file.exists()
-    print('PASS  First load, authentication, request token checks and rejected input')
+    print('PASS  Missing settings, authentication, request token checks and rejected input')
+    subprocess.run(['php', '-r', r'require $argv[1]; exit(\CrimsonCore\storeConfig(\CrimsonCore\DEFAULTS, $argv[2]) ? 0 : 1);',
+                    tmp / 'plugins/crimson-core/lib/Theme.php', file.parent], check=True)
+    initial = file.read_bytes()
+    p.goto(origin + '/Dashboard')
+    expect(p.locator('html')).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+    assert get('') == 'crimson' and get('-art') == 'tower' and get('-wordmark') is None
     p.goto(origin + SETTINGS)
+    check_first_install(p)
+    expect(p.locator('#crimson-core-state')).to_have_text('Active')
+    print('PASS  First-install appearance, active theme and integration')
     expect(p.locator('#crimson-core-settings')).to_have_attribute('action', SAVE)
     expect(p.locator('.crimson-core-help a')).to_have_attribute('href', SETTINGS + '?crimson-core=off')
     assert p.evaluate("typeof document.getElementById('crimson-core-settings').action") == 'string'
     expect(p.locator('[value=save]')).to_be_disabled()
-    p.locator('[name=wordmark]').uncheck()
+    p.locator('[name=wordmark]').check()
     p.locator('[name=compact]').check()
     p.locator('[type=reset]').click()
     expect(p.locator('[name=compact]')).not_to_be_checked()
-    expect(p.locator('[name=wordmark]')).to_be_checked()
+    expect(p.locator('[name=wordmark]')).not_to_be_checked()
     expect(p.locator('[value=save]')).to_be_disabled()
-    for key in ['enabled', 'compact', 'motion', 'scan']:
-        p.locator('[name=' + key + ']').check()
+    p.locator('[name=compact]').check()
     p.locator('[name=palette][value=amber]').check()
     p.locator('[name=art]').select_option('dial')
     p.locator('[name=font]').select_option('native')
     expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core', 'amber')
-    assert get('') is None and not file.exists()
+    assert get('') == 'amber' and file.read_bytes() == initial
     submit(p, 'save')
     active = json.loads(file.read_text())
     assert active['enabled'] and active['compact'] and active['art'] == 'dial'

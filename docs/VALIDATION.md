@@ -1,20 +1,22 @@
 # Validation record
 
-Crimson Core 2026.12.24.10 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.11 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
-| `python3 tests/packaging.py` | Six tests for reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
+| `python3 tests/packaging.py` | Eight tests for first-install defaults on both channels, retained disabled and empty configurations, reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
 | `python3 tests/channels.py` | Eastern midnight in winter and summer, the retired revision, revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
 | `php tests/runtime.php` | Older preferences with no title field, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
-| `python3 tests/browser.py` | Offline preview, live palette changes and discard, swatch stability, settings controls, banner and sample colors, rendered artwork at both edges, Signal tower sky and shoreline continuity at four widths from 980 to 3440 pixels, short and tall headers, tile alignment and click targets in Settings, Tools and Favorites, title visibility, clickable header controls, local font loading, save and reload for every artwork and typography option, PHP save endpoint, token and session rejection, discard, activation, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and 36 combinations of nine palettes and four Unraid base themes. |
+| `python3 tests/browser.py` | First-install controls and header flags in the offline preview and PHP fixture, live palette changes and discard, swatch stability, settings controls, banner and sample colors, rendered artwork at both edges, Signal tower sky and shoreline continuity at four widths from 980 to 3440 pixels, short and tall headers, tile alignment and click targets in Settings, Tools and Favorites, title visibility, clickable header controls, local font loading, save and reload for every artwork and typography option, PHP save endpoint, token and session rejection, discard, activation, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and 36 combinations of nine palettes and four Unraid base themes. |
 | `python3 scripts/check.py` | Syntax checks, Community Applications metadata and version checks, SVG titles, PNG dimensions and local asset paths, runtime and integration tests, portable preview freshness and browser tests. |
 
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
+
+For 2026.12.24.11, the packaged installer activated the requested appearance on a fresh fixture. Upgrades from .10 preserved custom, disabled, empty, bypassed and malformed configurations through a simulated reboot. Only the fresh and explicitly enabled custom cases loaded theme styles.
 
 For 2026.12.24.10, an additional check on the PHP fixture used Unraid 7.4.1 styles and sampled rendered pixels in both the header and the settings preview. Chromium passed all 54 artwork and palette combinations. Firefox and WebKit passed all six illustrations in Violet, Emerald and Cobalt. The check also covered saving, reloading and the theme bypass.
 
@@ -26,8 +28,8 @@ The packaging suite runs the embedded Bash scripts with temporary filesystem pat
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 
-- [ ] Install the dev build on a lab server. Confirm no visual change on first load and one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
-- [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Switch off **Show Crimson Core title** and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Enable and save. Refresh another tab and verify the result.
+- [ ] Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
+- [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
 - [ ] Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.
 - [ ] Exercise sorting, expanded rows, context menus, dashboard refreshes, form validation and copy/paste. Follow [SELECTORS.md](SELECTORS.md) and [INTEGRATION.md](INTEGRATION.md).

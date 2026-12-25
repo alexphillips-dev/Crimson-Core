@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the exact installer scripts against stand-in Unraid paths on Linux."""
 import fcntl
+import json
 import os
 from pathlib import Path
 import re
@@ -79,9 +80,33 @@ class PackageTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             build.check(ROOT, self.dev.replace(b"min=", b"minimum="), "dev")
 
-    def test_install_upgrade_reboot_and_remove(self):
+    def test_first_install_only(self):
+        expected = dict(enabled=True, palette='crimson', art='tower', wordmark=False, font='mono',
+                        compact=False, glow=True, scan=True, motion=True, integration=True)
+        for package in (self.dev, self.main):
+            self.execute(package=package)
+            self.assertEqual(json.loads(self.settings.read_text()), expected)
+            disabled = json.dumps(dict(expected, enabled=False, palette='violet', scan=False, motion=False))
+            self.settings.write_text(disabled)
+            self.execute(package=package)
+            self.execute('remove', package=package)
+            self.execute(package=package)
+            self.assertEqual(self.settings.read_text(), disabled)
+            self.execute('remove', package=package)
+            shutil.rmtree(self.config)
+
+    def test_legacy_empty_config_stays_native(self):
+        self.config.mkdir()
         self.execute()
         self.assertFalse(self.settings.exists())
+        (self.config / 'DISABLE').touch()
+        self.execute()
+        self.assertFalse(self.settings.exists())
+        self.assertTrue((self.config / 'DISABLE').is_file())
+
+    def test_install_upgrade_reboot_and_remove(self):
+        self.execute()
+        self.assertTrue(self.settings.is_file())
         source = ROOT / "src"
         expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}

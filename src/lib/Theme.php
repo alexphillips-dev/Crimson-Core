@@ -6,16 +6,21 @@ namespace CrimsonCore;
 const DIRECTORY = '/boot/config/plugins/crimson-core';
 const URL = '/plugins/crimson-core/';
 const DEFAULTS = [
-    'enabled' => false,
+    'enabled' => true,
     'palette' => 'crimson',
     'art' => 'tower',
-    'wordmark' => true,
+    'wordmark' => false,
     'font' => 'mono',
     'compact' => false,
     'glow' => true,
-    'scan' => false,
-    'motion' => false,
+    'scan' => true,
+    'motion' => true,
     'integration' => true,
+];
+// Only the installer opts a new server in. Older installs can have no saved file.
+const NATIVE_DEFAULTS = [
+    ...DEFAULTS,
+    'enabled' => false, 'wordmark' => true, 'scan' => false, 'motion' => false,
 ];
 const CHOICES = [
     'palette' => [
@@ -59,7 +64,7 @@ function readConfig(string $dir = DIRECTORY): array
 {
     $file = $dir . '/settings.json';
     if (!file_exists($file)) {
-        return [DEFAULTS, false];
+        return [NATIVE_DEFAULTS, false];
     }
     $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
     $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
@@ -68,7 +73,7 @@ function readConfig(string $dir = DIRECTORY): array
         $saved['wordmark'] = true;
     }
     $data = validate($saved);
-    return [$data ?? DEFAULTS, $data === null];
+    return [$data ?? NATIVE_DEFAULTS, $data === null];
 }
 
 function storeConfig(array $config, string $dir = DIRECTORY): bool

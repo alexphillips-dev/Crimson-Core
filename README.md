@@ -4,7 +4,7 @@
 
 <p align="center">A standalone Unraid WebGUI theme by <a href="https://github.com/alexphillips-dev">Alex Phillips</a></p>
 
-**Development build · Unraid 7.2.0+ target · Disabled on first install**
+**Development build · Unraid 7.2.0+ target · Active on first install**
 
 Crimson Core brings six header illustrations and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
@@ -26,7 +26,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 **Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
 
-Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enable Crimson Core** and **Save changes**. Refresh any other tabs. Reinstalling Crimson Core reuses saved settings from `/boot/config/plugins/crimson-core/`.
+Refresh the WebGUI after installation. New installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
 
@@ -36,10 +36,10 @@ Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enab
 | --- | --- |
 | Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
-| Show Crimson Core title | Turn this off for the artwork alone. The title starts on and appears above 1120 px when artwork is selected. |
+| Show Crimson Core title | The title starts off. Turn it on to show the lettering alongside the artwork above 1120 px. |
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
-| Glow, scanlines and signal flicker | Tune the header and accent effects. Motion and scanlines start off. The operating system's reduced-motion setting takes priority. |
+| Glow, scanlines and signal flicker | All three effects start on. The operating system's reduced-motion setting takes priority. |
 | Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
 
 ![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)

@@ -25,7 +25,7 @@ The other five scenes use a proportional foreground over a 1600 × 100 SVG backd
 
 The foreground uses 92% of the live header height up to 100 pixels. From 851 to 1120 pixels it caps at 78 pixels and the title is hidden. At 850 pixels and below the decorative layer is hidden. The settings sample scales the same layers to the panel and previews the desktop title setting.
 
-**Show Crimson Core title** controls only the lettering and its shadow. Older preferences load with the switch on, without writing to flash. Choosing **No artwork** hides both the illustration and title and keeps the switch value for the next scene.
+**Show Crimson Core title** controls only the lettering and its shadow. The title starts hidden on new installs. Preferences saved before the switch was introduced keep the title visible without writing to flash. Choosing **No artwork** hides both the illustration and title and keeps the switch value for the next scene.
 
 ## Typography
 

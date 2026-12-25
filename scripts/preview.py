@@ -25,9 +25,7 @@ def render():
         $dir = sys_get_temp_dir().'/crimson-core-demo-'.bin2hex(random_bytes(10));
         if (!mkdir($dir, 0700)) exit(1);
         try {
-            $cfg = \CrimsonCore\DEFAULTS;
-            $cfg['enabled'] = true;
-            file_put_contents($dir.'/settings.json', json_encode($cfg));
+            file_put_contents($dir.'/settings.json', json_encode(\CrimsonCore\DEFAULTS));
             \CrimsonCore\panel([], [], $dir);
         } finally {
             unlink($dir.'/settings.json');
