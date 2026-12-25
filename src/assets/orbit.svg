@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200">
+  <title>Crimson Core / Deep orbit</title>
+  <defs>
+    <radialGradient id="nebula">
+      <stop stop-color="#fe142c"/><stop offset=".48" stop-color="#9d041d" stop-opacity=".68"/>
+      <stop offset="1" stop-color="#3a0111" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="shadow" cx=".76" cy=".81" r=".87">
+      <stop stop-color="#080309"/><stop offset=".55" stop-color="#0c030d" stop-opacity=".96"/>
+      <stop offset=".78" stop-color="#3e0516" stop-opacity=".52"/><stop offset=".96" stop-color="#ff271a" stop-opacity=".04"/>
+      <stop offset="1" stop-color="#fff6c7" stop-opacity=".9"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".6" y2="1">
+      <stop stop-color="#fff6cb"/><stop offset=".24" stop-color="#ff6f4d"/>
+      <stop offset=".66" stop-color="#ed0829"/><stop offset="1" stop-color="#570615"/>
+    </linearGradient>
+    <linearGradient id="ice">
+      <stop stop-color="#65081f"/><stop offset=".38" stop-color="#ff3046"/>
+      <stop offset=".68" stop-color="#ffcc97"/><stop offset="1" stop-color="#f71235"/>
+    </linearGradient>
+    <clipPath id="planet"><circle r="74"/></clipPath>
+    <path id="star" fill="#ffd9ba" d="M0-12 2-2 10 0 2 2 0 12-2 2-10 0-2-2Z"/>
+  </defs>
+  <ellipse cx="229" cy="94" rx="199" ry="94" fill="url(#nebula)"/>
+  <path stroke="#fa6064" stroke-width="2" d="M49 119h2m17-43h2m29 24h2m13-72h2m24 46h3m29-37h3m24 147h3m119-18h2m43-14h2m30-20h2m-6-31h2m55-31h2m-126-47h3m-4 101h3m-194 31h3m292-38h2"/>
+  <use href="#star" x="130" y="55"/><use href="#star" x="354" y="129"/>
+  <g transform="translate(238 100) rotate(-17)">
+    <g fill="none" stroke="#de2539">
+      <ellipse rx="213" ry="44" stroke-dasharray="2 8" opacity=".7"/>
+      <ellipse rx="183" ry="32" stroke-width="3"/>
+      <ellipse rx="167" ry="28" stroke-width="7" stroke="#7c041e"/>
+    </g>
+    <g clip-path="url(#planet)">
+      <circle r="74" fill="#ff3e2c"/>
+      <path d="M-85-50Q-10-24 80-55M-80-16Q0 8 80-22M-80 30Q0 57 80 31" stroke="#ba0d27" stroke-width="14" fill="none"/>
+      <path d="M-80-58Q-20-32 80-61M-87-38Q10-13 82-47M-84-27Q10 1 85-33M-83 4Q0 24 85 0" stroke="#ff9d6f" stroke-width="3" fill="none"/>
+      <circle r="74" fill="url(#shadow)"/>
+    </g>
+    <circle r="74" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
+    <g fill="none" stroke="url(#ice)">
+      <path d="M-184 0a184 32 0 0 0 368 0" stroke-width="3"/>
+      <path d="M-169 0a169 27 0 0 0 338 0" stroke-width="8"/>
+      <path d="M-154 0a154 21 0 0 0 308 0M-199 0a199 38 0 0 0 398 0" stroke-width="1.8"/>
+    </g>
+  </g>
+  <g stroke="url(#rim)" stroke-width="1.5">
+    <circle cx="339" cy="36" r="16" fill="#08050a"/><circle cx="339" cy="36" r="16" fill="url(#shadow)"/>
+    <circle cx="161" cy="149" r="9" fill="#190511"/>
+  </g>
+</svg>

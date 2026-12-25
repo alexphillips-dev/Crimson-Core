@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Run the installed pages in an isolated PHP WebGUI stand-in and the offline demo in Chromium."""
 import argparse
+from base64 import b64encode
 from contextlib import contextmanager
 import json
 import os
@@ -18,6 +19,8 @@ SETTINGS = '/Settings/CrimsonCore'
 SAVE = '/plugins/crimson-core/save.php'
 TOKEN = 'fixture-only'
 BASIC = {'csrf_token': TOKEN, 'crimson_core_csrf': TOKEN, 'action': 'save'}
+ART = ('tower', 'dial', 'relay', 'reactor', 'orbit', 'horizon', 'none')
+FONTS = ('mono', 'native', 'oxanium', 'space-grotesk', 'jetbrains-mono', 'system', 'serif')
 
 
 @contextmanager
@@ -79,6 +82,120 @@ def render_icon(browser):
     page.close()
 
 
+def check_header_fit(p):
+    # Paint the tower's full bounding box so even a clipped dark edge is measurable.
+    header = p.locator('#header')
+    box = '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="330"><rect width="560" height="330" fill="lime"/></svg>'
+    marker = 'url("data:image/svg+xml;base64,' + b64encode(box.encode()).decode() + '")'
+    header.evaluate("(h,src)=>h.style.setProperty('--crimson-core-art',src)", marker)
+    for width, height in [(1920, 88), (1280, 112), (980, 64)]:
+        p.set_viewport_size({'width': width, 'height': 920})
+        header.evaluate("(h,n)=>{h.style.minHeight='0'; h.style.height=n+'px'}", height)
+        assert header.evaluate("h=>getComputedStyle(h,'::before').pointerEvents") == 'none'
+        png = b64encode(header.screenshot()).decode()
+        top, bottom = p.evaluate("""async png=>{
+            const img=new Image();
+            img.src='data:image/png;base64,'+png;
+            await img.decode();
+            const canvas=document.createElement('canvas');
+            canvas.width=img.width; canvas.height=img.height;
+            const ctx=canvas.getContext('2d');
+            ctx.drawImage(img,0,0);
+            const rows=[];
+            for(let y=0;y<img.height;y++){
+                const row=ctx.getImageData(0,y,img.width,1).data;
+                if(row.some((v,i)=>i%4===1 && v>240 && row[i-1]<10)) rows.push(y);
+            }
+            return [rows[0],rows.at(-1)];
+        }""", png)
+        assert 0 < top < bottom < height - 1 and bottom - top > height * .65, (width, top, bottom)
+    header.evaluate("h=>h.removeAttribute('style')")
+    p.set_viewport_size({'width': 850, 'height': 820})
+    assert header.evaluate("h=>getComputedStyle(h,'::before').content") == 'none'
+    p.set_viewport_size({'width': 1440, 'height': 950})
+
+
+def check_choices(p, installed=False):
+    sample = p.locator('#crimson-core-sample')
+    art = p.locator('select[name=art]')
+    font = p.locator('select[name=font]')
+    for control, expected in [(art, ART), (font, FONTS)]:
+        assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
+    for scene, face in zip(ART, FONTS):
+        art.select_option(scene)
+        font.select_option(face)
+        expect(sample).to_have_attribute('data-crimson-core-art', scene)
+        expect(sample).to_have_attribute('data-crimson-core-font', face)
+        image, size = p.locator('.crimson-core-brand').evaluate("""el=>{
+            const s=getComputedStyle(el,'::before'); return [s.backgroundImage,s.backgroundSize];
+        }""")
+        assert size == 'contain'
+        if scene == 'none':
+            assert image == 'none'
+        elif installed:
+            assert f'/assets/{scene}.svg' in image
+        else:
+            assert b64encode((ROOT / 'src/assets' / (scene+'.svg')).read_bytes()).decode() in image
+        family = sample.evaluate("el=>getComputedStyle(el).fontFamily")
+        if face in ('oxanium', 'space-grotesk', 'jetbrains-mono'):
+            label = font.locator('option:checked').text_content()
+            assert label in family
+            assert p.evaluate("""async label=>{
+                const faces=await document.fonts.load('14px "Crimson Core '+label+'"');
+                return faces.length>0 && faces.every(f=>f.status==='loaded');
+            }""", label)
+        if installed:
+            submit(p, 'save')
+            expect(art).to_have_value(scene)
+            expect(font).to_have_value(face)
+            assert p.locator('body').evaluate("el=>getComputedStyle(el).fontFamily") == family
+            assert p.locator('html').get_attribute('data-crimson-core-art') == scene
+            applied = p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+            if scene != 'none':
+                assert f'/assets/{scene}.svg' in applied
+            else:
+                assert applied == 'none'
+        no_overflow(p)
+
+
+def capture_artwork(browser):
+    """Show six examples using the offline settings panel's actual styles and labels."""
+    p = browser.new_page(viewport={'width': 1000, 'height': 600})
+    p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
+    p.evaluate("""async () => {
+        const sample = document.querySelector('#crimson-core-sample');
+        const form = document.querySelector('#crimson-core-settings');
+        const gallery = document.createElement('div');
+        gallery.style.cssText = 'display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; background:#100b0e';
+        for (const option of form.elements.art.options) {
+            if (option.value === 'none') continue;
+            form.elements.art.value = option.value;
+            form.elements.font.selectedIndex = option.index;
+            form.dispatchEvent(new Event('change'));
+            const card = document.createElement('div');
+            card.style.cssText = 'border:1px solid #58252e; background:#1c0307';
+            const brand = sample.querySelector('.crimson-core-brand').cloneNode();
+            brand.style.setProperty('--crimson-core-art', getComputedStyle(sample).getPropertyValue('--crimson-core-art'));
+            const label = document.createElement('div');
+            label.style.cssText = 'display:flex; justify-content:space-between; padding:10px 16px; font-size:16px';
+            label.style.fontFamily = getComputedStyle(sample).fontFamily;
+            const face = document.createElement('span');
+            face.style.color = '#ff9395';
+            face.textContent = form.elements.font.selectedOptions[0].textContent;
+            label.append(option.textContent, face);
+            card.append(brand, label);
+            gallery.append(card);
+        }
+        sample.replaceChildren(gallery);
+        sample.removeAttribute('data-crimson-core-art');
+        document.body.replaceChildren(sample);
+        sample.style.cssText = 'margin:0; border:0';
+        await document.fonts.ready;
+    }""")
+    p.locator('#crimson-core-sample').screenshot(path=ROOT / 'screenshots/artwork.png')
+    p.close()
+
+
 def check_demo(browser, shots):
     p = browser.new_page(viewport={'width': 1440, 'height': 950})
     errors = []
@@ -95,6 +212,8 @@ def check_demo(browser, shots):
         no_overflow(p)
         if shots and name in ['dashboard', 'main', 'settings']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
+    check_header_fit(p)
+    check_choices(p)
     p.locator('[name=art]').select_option('dial')
     p.locator('[value=amber][name=palette]').check()
     p.locator('[value=save]').click()
@@ -171,6 +290,9 @@ def check_plugin(browser, origin, tmp):
     p.emulate_media(reduced_motion='reduce')
     assert p.evaluate(animation) == 'none'
     print('PASS  Save, page reload, FolderView Plus identity and reduced motion')
+    p.goto(origin + SETTINGS)
+    check_choices(p, installed=True)
+    print('PASS  Header bounds, offline artwork, font loading and saved appearance choices')
     for palette in ['obsidian', 'amber', 'crimson']:
         cfg = active | {'palette': palette, 'integration': False}
         result = p.request.post(target, form=BASIC | {'settings': json.dumps(cfg)})
@@ -232,6 +354,8 @@ def main():
                 render_icon(browser)
                 return
             check_demo(browser, args.screenshots)
+            if args.screenshots:
+                capture_artwork(browser)
             with host() as (origin, tmp):
                 check_plugin(browser, origin, tmp)
         finally:

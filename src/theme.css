@@ -106,16 +106,17 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
   z-index: -1;
   pointer-events: none;
   inset: 0;
+  /* Follow the actual header height. The cap keeps wide scenes clear of the wordmark. */
   background:
     var(--crimson-core-scan),
-    url("assets/wordmark.svg") calc(50% - 108px) 50% / 184px auto no-repeat,
-    var(--crimson-core-art) calc(50% + 102px) var(--crimson-core-art-y) / calc(102px * var(--crimson-core-art-width)) auto no-repeat;
+    url("assets/wordmark.svg") calc(50% - 100px) center / 184px auto no-repeat,
+    var(--crimson-core-art) calc(50% + var(--crimson-core-art-offset)) center / auto min(92%, 86px) no-repeat;
 }
 html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimson-core-text); background-color: var(--crimson-core-bg); }
 html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-border); }
 @media (max-width: 1120px) {
   html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
-    background: var(--crimson-core-scan), var(--crimson-core-art) center var(--crimson-core-art-y) / calc(90px * var(--crimson-core-art-width)) auto no-repeat;
+    background: var(--crimson-core-scan), var(--crimson-core-art) center / auto min(92%, 78px) no-repeat;
     mask-image: linear-gradient(90deg, transparent 30%, black 45% 55%, transparent 70%);
   }
 }

@@ -38,7 +38,7 @@ function validateSchema(): void
     expect(DEFAULTS['enabled'] === false, 'Fresh installs must leave the WebGUI unchanged');
     expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
     foreach (CHOICES as $key => $choices) {
-        foreach ($choices as $choice) {
+        foreach (array_keys($choices) as $choice) {
             $candidate = array_replace(DEFAULTS, [$key => $choice]);
             expect(validate($candidate) === $candidate, "Valid option for $key");
         }

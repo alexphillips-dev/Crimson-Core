@@ -13,7 +13,8 @@ PREVIEW = ROOT / "preview"
 
 def data(name):
     raw = (SRC / "assets" / name).read_bytes()
-    return "data:image/svg+xml;base64," + b64encode(raw).decode("ascii")
+    mime = {'.svg': 'image/svg+xml', '.woff2': 'font/woff2'}[Path(name).suffix]
+    return f"data:{mime};base64," + b64encode(raw).decode("ascii")
 
 
 def render():
@@ -39,7 +40,9 @@ def render():
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'settings.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
-    css = re.sub(r'url\("assets/([\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
+    css = re.sub(r'url\("assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
+    license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
+    css = '/*\n' + license_text + '*/\n' + css
     scripts = (PREVIEW / 'demo.js').read_text('utf-8').replace('@@DIAL@@', data('dial.svg'))
     # Use the settings preview behavior. Keep the real network handler out of the demo.
     settings = (SRC / 'settings.js').read_text('utf-8')

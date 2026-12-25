@@ -63,7 +63,7 @@
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
 #crimson-core-settings .crimson-core-option select {
   appearance: auto;
-  width: 158px;
+  width: 172px;
   max-width: 55%;
   border: 1px solid #79565b;
   border-radius: 3px;
@@ -144,17 +144,22 @@
 }
 #crimson-core-sample .crimson-core-brand {
   position: relative;
-  background: #050304;
+  background: #050304 url("assets/wordmark.svg") 8% center / 44% auto no-repeat;
   height: 118px;
 }
 #crimson-core-sample .crimson-core-brand::before {
   position: absolute;
   content: "";
-  inset: 0;
-  background: var(--crimson-core-scan), url("assets/wordmark.svg") 8% 50% / 44% auto no-repeat, var(--crimson-core-art) 90% center / auto 112% no-repeat;
+  inset: 5% 2% 5% 51%;
+  background: var(--crimson-core-art) center / contain no-repeat;
 }
-#crimson-core-sample[data-crimson-core-art="tower"] .crimson-core-brand::before { background-position: center, 8% center, 100% center; }
-#crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::before { background: var(--crimson-core-scan), url("assets/wordmark.svg") center / 46% auto no-repeat; }
+#crimson-core-sample .crimson-core-brand::after {
+  position: absolute;
+  content: "";
+  inset: 0;
+  background: var(--crimson-core-scan);
+}
+#crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand { background-position: center; }
 #crimson-core-sample .crimson-core-sample-row {
   display: flex;
   justify-content: space-between;

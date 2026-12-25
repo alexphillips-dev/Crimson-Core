@@ -1,3 +1,22 @@
+/* Local variable fonts are requested only when selected. */
+@font-face {
+  font-family: "Crimson Core Oxanium";
+  src: url("assets/fonts/oxanium.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Crimson Core Space Grotesk";
+  src: url("assets/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Crimson Core JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
 /* Scope theme tokens to the active page or the self-contained settings preview. */
 :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
   --crimson-core-bg: #050304;
@@ -20,8 +39,7 @@
   --crimson-core-glow: none;
   --crimson-core-scan: none;
   --crimson-core-art: url("assets/tower.svg");
-  --crimson-core-art-width: 2.35;
-  --crimson-core-art-y: 15%;
+  --crimson-core-art-offset: 108px;
 }
 :is(html, #crimson-core-sample)[data-crimson-core="obsidian"] {
   --crimson-core-bg: #050506;
@@ -48,12 +66,21 @@
   --crimson-core-muted: #d9b998;
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: clear-sans, system-ui, sans-serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: "Crimson Core Oxanium", system-ui, sans-serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: "Crimson Core Space Grotesk", system-ui, sans-serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: "Crimson Core JetBrains Mono", var(--crimson-core-mono); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: system-ui, sans-serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: Georgia, Cambria, "Liberation Serif", serif; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="tower"] { --crimson-core-art-offset: 80px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
   --crimson-core-art: url("assets/dial.svg");
-  --crimson-core-art-width: 1.15;
-  --crimson-core-art-y: 50%;
+  --crimson-core-art-offset: 56px;
 }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="relay"] { --crimson-core-art: url("assets/relay.svg"); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="reactor"] { --crimson-core-art: url("assets/reactor.svg"); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="orbit"] { --crimson-core-art: url("assets/orbit.svg"); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="horizon"] { --crimson-core-art: url("assets/horizon.svg"); }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="none"] { --crimson-core-art: none; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
   --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);

@@ -17,9 +17,17 @@ const DEFAULTS = [
     'integration' => true,
 ];
 const CHOICES = [
-    'palette' => ['crimson', 'obsidian', 'amber'],
-    'art' => ['tower', 'dial', 'none'],
-    'font' => ['mono', 'native'],
+    'palette' => ['crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber'],
+    'art' => [
+        'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
+        'reactor' => 'Core reactor', 'orbit' => 'Deep orbit', 'horizon' => 'Red horizon',
+        'none' => 'No artwork',
+    ],
+    'font' => [
+        'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
+        'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
+        'system' => 'System UI', 'serif' => 'Serif',
+    ],
 ];
 
 /** Only accept complete typed documents. Fail closed on unknown keys or future schemas. */
@@ -31,7 +39,10 @@ function validate(mixed $candidate): ?array
     $out = [];
     foreach (DEFAULTS as $key => $default) {
         $value = $candidate[$key] ?? null;
-        if (isset(CHOICES[$key]) ? !in_array($value, CHOICES[$key], true) : !is_bool($value)) {
+        $valid = isset(CHOICES[$key])
+            ? is_string($value) && isset(CHOICES[$key][$value])
+            : is_bool($value);
+        if (!$valid) {
             return null;
         }
         $out[$key] = $value;

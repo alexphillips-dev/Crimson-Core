@@ -53,7 +53,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           </div>
           <fieldset class="crimson-core-choice">
             <legend>Color palette</legend>
-            <?php foreach (['crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber'] as $id => $label): ?>
+            <?php foreach (CHOICES['palette'] as $id => $label): ?>
               <label>
                 <input type="radio" name="palette" value="<?= $id ?>" <?= $config['palette'] === $id ? 'checked' : '' ?>>
                 <span class="crimson-core-swatches crimson-core-<?= $id ?>"></span><?= $label ?>
@@ -63,19 +63,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           <small>Preview uses example values. The original illustrations stay red in every palette.</small>
         </div>
         <div>
-          <label class="crimson-core-option"><strong>Header artwork</strong>
-            <select name="art">
-              <?php foreach (['tower' => 'Signal tower', 'dial' => 'Socket 318', 'none' => 'No artwork'] as $id => $label): ?>
-                <option value="<?= $id ?>" <?= $config['art'] === $id ? 'selected' : '' ?>><?= $label ?></option>
+          <?php foreach (['art' => 'Header artwork', 'font' => 'Typography'] as $key => $title): ?>
+          <label class="crimson-core-option"><strong><?= $title ?></strong>
+            <select name="<?= $key ?>">
+              <?php foreach (CHOICES[$key] as $id => $label): ?>
+                <option value="<?= $id ?>" <?= $config[$key] === $id ? 'selected' : '' ?>><?= $label ?></option>
               <?php endforeach; ?>
             </select>
           </label>
-          <label class="crimson-core-option"><strong>Typography</strong>
-            <select name="font">
-              <option value="mono" <?= $config['font'] === 'mono' ? 'selected' : '' ?>>Monospace</option>
-              <option value="native" <?= $config['font'] === 'native' ? 'selected' : '' ?>>Unraid default</option>
-            </select>
-          </label>
+          <?php endforeach; ?>
           <?php
           toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
           toggle($config, 'glow', 'Accent glow', 'Highlight the active tab and focused settings cards.');

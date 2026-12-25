@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.04
+
+- Fit the entire illustration inside the Unraid header and settings preview, including the Signal tower reflection.
+- Add Relay array, Core reactor, Deep orbit and Red horizon to Header artwork.
+- Add Oxanium, Space Grotesk, JetBrains Mono, System UI and Serif to Typography. Fonts and artwork work offline.
+
 ## 2026.12.24.03
 
 - Show Crimson Core - Dev on development builds and Crimson Core on stable builds, with the same short description in Plugins.

@@ -21,7 +21,10 @@ CA = "ca/crimson-core.xml"
 REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
             "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "integration.js", "integration.css", "settings.css", "settings.js",
-            "assets/dial.svg", "assets/tower.svg", "assets/wordmark.svg", "assets/icon.svg")
+            "assets/dial.svg", "assets/tower.svg", "assets/wordmark.svg", "assets/icon.svg",
+            "assets/relay.svg", "assets/reactor.svg", "assets/orbit.svg", "assets/horizon.svg",
+            "assets/fonts/oxanium.woff2", "assets/fonts/space-grotesk.woff2",
+            "assets/fonts/jetbrains-mono.woff2", "assets/fonts/OFL.txt")
 SUFFIXES = {".page", ".php", ".js", ".css", ".md", ".txt", ".json", ".svg",
             ".png", ".webp", ".jpg", ".woff", ".woff2", ".ttf"}
 

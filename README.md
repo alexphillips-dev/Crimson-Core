@@ -6,7 +6,7 @@
 
 **Development build · Unraid 7.2.0+ target · Disabled on first install**
 
-Crimson Core brings the Lorn Exchange tower and Socket 318 dial into the Unraid header. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
+Crimson Core brings six header illustrations and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
 [Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md) · [Codex handoff](CODEX_HANDOFF.md)
 
@@ -35,17 +35,21 @@ Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enab
 | Option | Effect |
 | --- | --- |
 | Crimson, Obsidian or Amber | Switch the accents and surfaces. Status colors remain distinct. |
-| Signal tower, Socket 318 or no artwork | Select the header illustration. Narrow screens reserve room for the server controls. |
-| Monospace or native type | Use the local system monospace stack or Unraid's own font. |
+| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Illustrations fit the header height and hide on narrow screens to leave room for server controls. |
+| Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
 | Glow, scanlines and signal flicker | Tune the header and accent effects. Motion and scanlines start off. The operating system's reduced-motion setting takes priority. |
 | Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
+
+![Six header and typography pairings from the settings preview](screenshots/artwork.png)
+
+Mix any illustration with any typeface. Check the sample under **Settings → User Utilities → Crimson Core** before saving.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 
 ## Boundaries
 
-- The standard WebGUI header loads local styles through Unraid's Buttons hook. There are no core patches, background jobs, external fonts or telemetry.
+- The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There are no core patches, background jobs or telemetry.
 - Login, password setup, standalone apps and isolated windows retain their own appearance. Unraid owns chart data, canvas labels, toast behavior and live update logic.
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](docs/RELEASE.md).
 - Start with one whole-WebGUI theme active. For a conflict, try switching off plugin integration, then compare the same view with the theme bypassed.

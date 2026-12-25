@@ -6,7 +6,7 @@ The repository root contains the plugin, build scripts, browser preview and test
 
 1. Check the branch, upstream and working tree. Preserve unrelated work and existing history.
 2. Edit runtime files in `src/`, sample content in `preview/` and the installer templates in `scripts/installer/`. The WebGUI entry is `CrimsonCore.page` and the Buttons hook is `CrimsonCoreHook.page`.
-3. Follow [the build instructions](docs/RELEASE.md) to refresh `crimson-core.plg`, `Crimson-Core-Preview.html`, the icon and screenshots. Review all generated assets.
+3. Follow [the build instructions](docs/RELEASE.md) to refresh `crimson-core.plg`, `Crimson-Core-Preview.html`, the icon and screenshots. Review the artwork comparisons along with the page screenshots.
 4. Run the Linux [validation suite](docs/VALIDATION.md). Check staged files for personal paths, credentials, local dependencies and temporary files.
 5. Use `scripts/dev_finalize.sh` for a dev push. Verify the remote commit, raw installer and validation job. The release job runs only for a matching version tag. Keep any development ZIP and checksum outside the repository.
 
