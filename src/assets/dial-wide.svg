@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 100" preserveAspectRatio="none">
+  <title>Crimson Core / Socket 318 · signal telemetry</title>
+  <defs>
+    <linearGradient id="haze" x2="0" y2="1">
+      <stop stop-color="#0b0309"/><stop offset=".5" stop-color="#570619"/><stop offset="1" stop-color="#090209"/>
+    </linearGradient>
+    <g id="osc" fill="none" stroke="#cd112a">
+      <circle r="125" stroke-dasharray="2 5" stroke-width="4"/>
+      <circle r="97"/><circle r="92" stroke-dasharray="30 4"/>
+      <circle r="74" stroke-dasharray="1 3" stroke-width="6"/>
+      <circle r="64"/><circle r="58" stroke-dasharray="23 9" stroke-width="2"/>
+      <path d="M-93 0 0-45 93 0 0 45Z M-65 0 0-31 65 0 0 31Z M-35-35 35 35M-35 35 35-35"/>
+      <path d="M-46 0Q0-34 46 0Q0 34-46 0Z" fill="#120009" stroke="#ff563e"/>
+      <circle r="15" fill="#bd041b" stroke="#ff593b"/><circle r="10" fill="#06030a"/>
+      <path d="M0-9Q-6 0 0 9Q6 0 0-9" fill="#fff5d8" stroke="none"/>
+    </g>
+    <pattern id="tick" width="60" height="100" patternUnits="userSpaceOnUse">
+      <path stroke="#990920" d="M0 0v11m5-11v4m5-4v4m5-4v4m5-4v4m5-4v4m5-4v7m5-7v4m5-4v4m5-4v4m5-4v4m5-4v4M0 100V89m5 11v-4m5 4v-4m5 4v-4m5 4v-4m5 4v-4m5 4v-7m5 7v-4m5 4v-4m5 4v-4m5 4v-4m5 4v-4"/>
+    </pattern>
+    <g id="signal" fill="none">
+      <path stroke="#ad0e27" stroke-dasharray="2 3" d="M0 26H725M0 74H725"/>
+      <path stroke="#8a061c" d="M0 47h740M0 53h740M236 0l100 100M336 0 236 100M460 0l100 100M560 0 460 100"/>
+      <path stroke="#ff3743" stroke-width="1.25" d="M0 50h144l7-8 6 19 5-13 5 2h54l5-6 6 9 6-3h27l9-14 5 31 7-53 7 71 6-49 6 21 6-7h14l4-9 4 9h183l8 9 7-29 7 39 6-25 4 6h74l6-5 6 9 6-4h39l6-11 5 28 6-42 7 61 6-54 7 24 5-6h45"/>
+      <use href="#osc" transform="translate(413 50) scale(.83)"/>
+    </g>
+  </defs>
+  <path fill="url(#haze)" d="M0 0h1600v100H0Z"/>
+  <path fill="url(#tick)" d="M0 0h1600v100H0Z"/>
+  <use href="#signal"/><use href="#signal" transform="translate(1600 0) scale(-1 1)"/>
+  <circle cx="800" cy="50" r="95" fill="none" stroke="#ad031e" stroke-width="6" stroke-dasharray="1 5"/>
+  <circle cx="800" cy="50" r="83" fill="#0f020b" stroke="#ce102b"/>
+</svg>

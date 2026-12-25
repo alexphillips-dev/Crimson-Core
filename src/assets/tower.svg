@@ -12,13 +12,21 @@
         <stop stop-color="#100205"/><stop offset=".5" stop-color="#4c020d"/><stop offset="1" stop-color="#c10a13"/>
       </linearGradient>
       <linearGradient id="lake" x2="0" y2="1"><stop stop-color="#a60917"/><stop offset=".26" stop-color="#52030e"/><stop offset="1" stop-color="#050304"/></linearGradient>
-      <linearGradient id="fade"><stop stop-color="#050304"/><stop offset="1" stop-color="#050304" stop-opacity="0"/></linearGradient>
+      <linearGradient id="edges">
+        <stop/><stop offset=".31" stop-color="white"/><stop offset=".8" stop-color="white"/><stop offset="1"/>
+      </linearGradient>
+      <linearGradient id="ends" x2="0" y2="1">
+        <stop/><stop offset=".08" stop-color="white"/><stop offset=".91" stop-color="white"/><stop offset="1"/>
+      </linearGradient>
+      <mask id="sides"><rect width="560" height="330" fill="url(#edges)"/></mask>
+      <mask id="blend"><rect width="560" height="330" fill="url(#ends)" mask="url(#sides)"/></mask>
       <path id="pine" d="M0-60l4 16-2-1 6 12-5-3 8 15-6-3 8 13-8-3L16-3 2-6V0h-4v-6l-13 3 10-12-8 4 8-13-6 3 8-15-5 3 6-12-2 1z"/>
       <g id="pole">
         <path d="M-3 0h6v-105h-6zM-25-98h50v4h-50zM-17-82h34v4h-34z"/>
         <path stroke-width="2" d="M-18-104v9m11 0v-9m25 0v9m-10 0v-9M-13-87v6m26 0v-6M-19-95L0-76l19-19"/>
       </g>
     </defs>
+    <g mask="url(#blend)">
     <rect width="560" height="238" fill="url(#sky)"/>
     <circle class="corona" cx="315" cy="140" r="160" fill="url(#corona)"/>
     <circle cx="315" cy="140" r="104" fill="url(#umbra)" stroke="#ff4a47" stroke-width="2"/>
@@ -270,5 +278,5 @@
 <use href="#pine" transform="translate(471 291) scale(0.75)"/>
 <use href="#pine" transform="translate(461 294) scale(0.7)"/>
     </g>
-    <path fill="url(#fade)" d="M0 0H207V330H0Z"/>
-  <defs><linearGradient id="tail"><stop stop-color="#050304" stop-opacity="0"/><stop offset="1" stop-color="#050304"/></linearGradient></defs><path fill="url(#tail)" d="M446 0H560V330H446Z"/></svg>
+    </g>
+</svg>

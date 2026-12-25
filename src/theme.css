@@ -102,22 +102,31 @@ html[data-crimson-core] #header {
 }
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
   content: "";
-  position: absolute;
   z-index: -1;
-  pointer-events: none;
-  inset: 0;
-  /* Follow the actual header height. The cap keeps wide scenes clear of the wordmark. */
-  background:
-    var(--crimson-core-scan),
-    url("assets/wordmark.svg") calc(50% - 100px) center / 184px auto no-repeat,
-    var(--crimson-core-art) calc(50% + var(--crimson-core-art-offset)) center / auto min(92%, 86px) no-repeat;
+  --crimson-core-subject-height: min(92%, 100px);
+  --crimson-core-title-x: calc(50% - 208px);
+  --crimson-core-title-width: 184px;
+  /* Dim the scene underneath the host controls without leaving empty side bands. */
+  mask-image: linear-gradient(90deg, #0004 0, #0006 180px, black 310px,
+    black calc(100% - 500px), #0005 calc(100% - 365px), #0004);
 }
 html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimson-core-text); background-color: var(--crimson-core-bg); }
 html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-border); }
+@media (min-width: 851px) {
+  /* Unraid's banner gradient otherwise turns opaque behind the server details. */
+  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
+    --header-gradient-end: rgb(5 3 4 / 25%);
+  }
+  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
+    background-color: transparent;
+  }
+}
 @media (max-width: 1120px) {
   html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
-    background: var(--crimson-core-scan), var(--crimson-core-art) center / auto min(92%, 78px) no-repeat;
-    mask-image: linear-gradient(90deg, transparent 30%, black 45% 55%, transparent 70%);
+    --crimson-core-title: none;
+    --crimson-core-shade: none;
+    --crimson-core-subject-height: min(92%, 78px);
+    mask-image: linear-gradient(90deg, #0004 20%, black 36% 54%, #0004 68%);
   }
 }
 @media (max-width: 850px) {

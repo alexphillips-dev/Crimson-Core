@@ -9,6 +9,7 @@ const DEFAULTS = [
     'enabled' => false,
     'palette' => 'crimson',
     'art' => 'tower',
+    'wordmark' => true,
     'font' => 'mono',
     'compact' => false,
     'glow' => true,
@@ -57,7 +58,12 @@ function readConfig(string $dir = DIRECTORY): array
         return [DEFAULTS, false];
     }
     $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
-    $data = is_string($raw) && strlen($raw) <= 4096 ? validate(json_decode($raw, true, 8)) : null;
+    $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
+    // Older installations always displayed the title. Upgrade in memory only.
+    if (is_array($saved) && !array_key_exists('wordmark', $saved)) {
+        $saved['wordmark'] = true;
+    }
+    $data = validate($saved);
     return [$data ?? DEFAULTS, $data === null];
 }
 
@@ -145,7 +151,7 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
         }
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
-    foreach (['compact', 'glow', 'scan', 'motion'] as $flag) {
+    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion'] as $flag) {
         if ($config[$flag]) {
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }

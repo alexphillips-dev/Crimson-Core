@@ -9,9 +9,6 @@
       <stop stop-color="#ffe2aa"/><stop offset=".22" stop-color="#ff8056"/>
       <stop offset=".52" stop-color="#ff233b"/><stop offset="1" stop-color="#800727"/>
     </linearGradient>
-    <linearGradient id="floor" x2="0" y2="1">
-      <stop stop-color="#fb243c"/><stop offset=".35" stop-color="#bf0d32"/><stop offset="1" stop-color="#900420" stop-opacity="0"/>
-    </linearGradient>
     <clipPath id="bars">
       <path d="M150 0h180v57H150zM150 60h180v10H150zM150 74h180v9H150zM150 88h180v8H150zM150 102h180v6H150zM150 115h180v4H150z"/>
     </clipPath>
@@ -30,7 +27,6 @@
     <path fill="#ac0e30" d="m79 68 39 29-21-7 13 15-23-13zm64 16 37 25-18-6-7 4zm209-8-28 28 5-11-34 21zm57-20-15 40-6-9-21 15z"/>
     <path fill="#08040c" d="M0 128V89l39 24 49-16 25 14 18-4 36 13 39-2 34 9 46-8 39-8 13-9 22 7 45-17 19 6 56-24v54Z"/>
     <path fill="url(#dusk)" opacity=".32" d="M0 127h480v58H0z"/>
-    <path fill="none" stroke="url(#floor)" stroke-width="2" d="M0 127h480M0 132h480M0 140h480M0 152h480M0 171h480M0 195h480M240 127v73m-16-73-54 73m38-73L86 200m106-73L0 197m176-70L0 166m151-39L0 146m256-19 54 73m-38-73 122 73m-106-73 192 70m-176-70 176 39m-151-39 151 19"/>
     <path stroke="#ff8670" stroke-width="2" d="M144 127h192"/>
   </g>
 </svg>

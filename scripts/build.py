@@ -23,6 +23,8 @@ REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-
             "views.css", "integration.js", "integration.css", "settings.css", "settings.js",
             "assets/dial.svg", "assets/tower.svg", "assets/wordmark.svg", "assets/icon.svg",
             "assets/relay.svg", "assets/reactor.svg", "assets/orbit.svg", "assets/horizon.svg",
+            "assets/tower-wide.svg", "assets/dial-wide.svg", "assets/relay-wide.svg",
+            "assets/reactor-wide.svg", "assets/orbit-wide.svg", "assets/horizon-wide.svg",
             "assets/fonts/oxanium.woff2", "assets/fonts/space-grotesk.woff2",
             "assets/fonts/jetbrains-mono.woff2", "assets/fonts/OFL.txt")
 SUFFIXES = {".page", ".php", ".js", ".css", ".md", ".txt", ".json", ".svg",

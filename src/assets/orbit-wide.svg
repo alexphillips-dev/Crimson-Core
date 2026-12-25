@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 100" preserveAspectRatio="none">
+  <title>Crimson Core / Deep orbit · the outer belt</title>
+  <defs>
+    <radialGradient id="gas">
+      <stop stop-color="#f21736"/><stop offset=".4" stop-color="#960624" stop-opacity=".73"/>
+      <stop offset="1" stop-color="#480b42" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="moon" cx=".37" cy=".81" r=".8">
+      <stop stop-color="#090411"/><stop offset=".66" stop-color="#190315"/>
+      <stop offset=".88" stop-color="#b60b2c"/><stop offset="1" stop-color="#ff956b"/>
+    </radialGradient>
+    <pattern id="stars" width="379" height="97" patternUnits="userSpaceOnUse">
+      <path stroke="#ffada3" d="M4 9h1m12 36h1m10 23h2m9 21h1m4-57h1m5 19h2m9-44h1m14 52h1m3 20h1m8-41h2m21 7h1m9 16h1m37-49h1m9 19h1m4 31h2m7-41h1m13 62h1m13-55h2m7 22h1m17 19h1m23 6h1m7-69h1m36 32h2m11-4h1m18 22h1m23-28h1m18 55h1"/>
+      <path fill="#ffe6c5" d="m114 18 1 4 5 1-5 1-1 4-1-4-5-1 5-1zm156 36 1 6 7 1-7 1-1 6-1-6-7-1 7-1z"/>
+    </pattern>
+    <g id="rocks" fill="#150412" stroke="#ec263c" stroke-width=".7">
+      <path d="m0 19 4-4 6 5-3 2zm24 12 5-3 2 4-4 4zm32-15 2-4 5 3-2 4zm30-4 9-7 12 5-1 7-12 5-7-3zm41-10 4-1 4 3-7 1zm17 19 5-4 3 5-5 3zm41-17 5-4 4 3-7 3z"/>
+    </g>
+  </defs>
+  <path fill="#090310" d="M0 0h1600v100H0Z"/>
+  <ellipse cx="770" cy="52" rx="974" ry="55" transform="rotate(-5 770 52)" fill="url(#gas)"/>
+  <ellipse cx="514" cy="59" rx="559" ry="35" transform="rotate(7 514 59)" fill="url(#gas)" opacity=".42"/>
+  <path fill="url(#stars)" d="M0 0h1600v100H0Z"/>
+  <g fill="none" stroke="#ee566b" stroke-width=".7">
+    <path d="M-50 92Q395-18 788 49T1690 15M-70 86Q369-24 780 41T1670 13" opacity=".68"/>
+    <path d="M0 39Q419 145 795 47T1600 60" stroke-dasharray="4 6"/>
+  </g>
+  <g fill="url(#moon)">
+    <circle cx="427" cy="45" r="32"/><circle cx="357" cy="65" r="9"/>
+    <circle cx="607" cy="18" r="5"/><circle cx="1012" cy="45" r="12"/>
+    <circle cx="1204" cy="104" r="77" transform="rotate(-32 1204 104)"/>
+    <circle cx="1333" cy="14" r="7"/><circle cx="1524" cy="45" r="24"/>
+  </g>
+  <use href="#rocks" transform="translate(140 45) rotate(-8)"/>
+  <use href="#rocks" transform="translate(492 75) rotate(-10) scale(.72)"/>
+  <use href="#rocks" transform="translate(948 20) rotate(-6) scale(.85)"/>
+  <use href="#rocks" transform="translate(1285 59) rotate(-8)"/>
+</svg>

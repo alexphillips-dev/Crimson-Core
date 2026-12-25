@@ -8,7 +8,7 @@
   const save = form.querySelector('[value="save"]');
   const discard = form.querySelector('[type="reset"]');
   const restore = form.querySelector('[value="restore"]');
-  const flagNames = ['compact', 'glow', 'scan', 'motion'];
+  const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion'];
   let busy = false;
 
   function read() {
@@ -24,6 +24,7 @@
     sample.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCoreFont = cfg.font;
     sample.dataset.crimsonCoreArt = cfg.art;
+    form.elements.wordmark.disabled = cfg.art === 'none';
     for (const flag of flagNames) sample.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;

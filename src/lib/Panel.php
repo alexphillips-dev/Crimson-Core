@@ -44,7 +44,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         <div>
           <?php toggle($config, 'enabled', 'Enable Crimson Core', 'Apply to the WebGUI for everyone using this server.', $blocked); ?>
           <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
-            <div class="crimson-core-brand" role="img" aria-label="Crimson Core"></div>
+            <div class="crimson-core-brand" aria-hidden="true"></div>
             <div class="crimson-core-sample-row"><b>Array</b><span>Sample data</span></div>
             <div class="crimson-core-sample-row"><span>Disk 1</span><span class="crimson-core-ok">● Online</span><span>31 °C</span></div>
             <div class="crimson-core-sample-row"><span>Disk 2</span><span class="crimson-core-check">▲ Check</span><span>46 °C</span></div>
@@ -71,12 +71,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               <?php endforeach; ?>
             </select>
           </label>
+          <?php if ($key === 'art') {
+              toggle($config, 'wordmark', 'Show Crimson Core title', 'Display the name alongside the artwork on wide screens.');
+          } ?>
           <?php endforeach; ?>
           <?php
           toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
           toggle($config, 'glow', 'Accent glow', 'Highlight the active tab and focused settings cards.');
           toggle($config, 'scan', 'CRT scanlines', 'Add fine horizontal lines to the header only.');
-          toggle($config, 'motion', 'Signal flicker', 'Briefly shift the artwork. Respects reduced motion.');
+          toggle($config, 'motion', 'Signal flicker', 'Briefly pulse the artwork. Respects reduced motion.');
           toggle($config, 'integration', 'Plugin integration', 'Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.');
           ?>
         </div>

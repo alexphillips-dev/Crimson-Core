@@ -39,7 +39,9 @@
   --crimson-core-glow: none;
   --crimson-core-scan: none;
   --crimson-core-art: url("assets/tower.svg");
-  --crimson-core-art-offset: 108px;
+  --crimson-core-panorama: url("assets/tower-wide.svg");
+  --crimson-core-title: none;
+  --crimson-core-shade: none;
 }
 :is(html, #crimson-core-sample)[data-crimson-core="obsidian"] {
   --crimson-core-bg: #050506;
@@ -72,16 +74,43 @@
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: system-ui, sans-serif; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: Georgia, Cambria, "Liberation Serif", serif; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="tower"] { --crimson-core-art-offset: 80px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
   --crimson-core-art: url("assets/dial.svg");
-  --crimson-core-art-offset: 56px;
+  --crimson-core-panorama: url("assets/dial-wide.svg");
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="relay"] { --crimson-core-art: url("assets/relay.svg"); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="reactor"] { --crimson-core-art: url("assets/reactor.svg"); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="orbit"] { --crimson-core-art: url("assets/orbit.svg"); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="horizon"] { --crimson-core-art: url("assets/horizon.svg"); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="none"] { --crimson-core-art: none; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="relay"] {
+  --crimson-core-art: url("assets/relay.svg");
+  --crimson-core-panorama: url("assets/relay-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="reactor"] {
+  --crimson-core-art: url("assets/reactor.svg");
+  --crimson-core-panorama: url("assets/reactor-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="orbit"] {
+  --crimson-core-art: url("assets/orbit.svg");
+  --crimson-core-panorama: url("assets/orbit-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="horizon"] {
+  --crimson-core-art: url("assets/horizon.svg");
+  --crimson-core-panorama: url("assets/horizon-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-wordmark]:not([data-crimson-core-art="none"]) {
+  --crimson-core-title: url("assets/wordmark.svg");
+  --crimson-core-shade: radial-gradient(ellipse closest-side, #050304f2 40%, #050304c9 65%, transparent);
+}
+/* Only the landscape scales horizontally. Keep the focal illustration and type proportional. */
+html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
+#crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--crimson-core-scan),
+    var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,
+    var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat,
+    var(--crimson-core-art) center / auto var(--crimson-core-subject-height) no-repeat,
+    var(--crimson-core-panorama) center / 100% 100% no-repeat;
+}
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
   --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);
 }
@@ -95,8 +124,8 @@
     animation: crimson-core-carrier 10s linear infinite;
   }
   @keyframes crimson-core-carrier {
-    0%, 93%, 95%, 100% { opacity: 1; transform: translateX(0); }
-    94% { opacity: .75; transform: translateX(-2px); }
-    94.5% { opacity: .9; transform: translateX(1px); }
+    0%, 93%, 95%, 100% { opacity: 1; filter: none; }
+    94% { opacity: .75; filter: brightness(1.4); }
+    94.5% { opacity: .9; filter: brightness(.8); }
   }
 }

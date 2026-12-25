@@ -35,13 +35,14 @@ Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enab
 | Option | Effect |
 | --- | --- |
 | Crimson, Obsidian or Amber | Switch the accents and surfaces. Status colors remain distinct. |
-| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Illustrations fit the header height and hide on narrow screens to leave room for server controls. |
+| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
+| Show Crimson Core title | Turn this off for the artwork alone. The title starts on and appears above 1120 px when artwork is selected. |
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
 | Glow, scanlines and signal flicker | Tune the header and accent effects. Motion and scanlines start off. The operating system's reduced-motion setting takes priority. |
 | Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
 
-![Six header and typography pairings from the settings preview](screenshots/artwork.png)
+![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)
 
 Mix any illustration with any typeface. Check the sample under **Settings → User Utilities → Crimson Core** before saving.
 

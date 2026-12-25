@@ -92,6 +92,8 @@ def check_header_fit(p):
         p.set_viewport_size({'width': width, 'height': 920})
         header.evaluate("(h,n)=>{h.style.minHeight='0'; h.style.height=n+'px'}", height)
         assert header.evaluate("h=>getComputedStyle(h,'::before').pointerEvents") == 'none'
+        title = header.evaluate("h=>getComputedStyle(h,'::before').getPropertyValue('--crimson-core-title')")
+        assert (title.strip() != 'none') == (width > 1120)
         png = b64encode(header.screenshot()).decode()
         top, bottom = p.evaluate("""async png=>{
             const img=new Image();
@@ -115,27 +117,62 @@ def check_header_fit(p):
     p.set_viewport_size({'width': 1440, 'height': 950})
 
 
+def check_header_controls(p):
+    # Model the consolidated header's gradient and right-aligned native controls.
+    header = p.locator('#header')
+    header.evaluate("""h=>{
+        h.classList.add('unraid-consolidated-header');
+        const overlay = document.createElement('div');
+        overlay.style.cssText='position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,transparent 55%,var(--header-gradient-end,#111) 78%)';
+        const button = document.createElement('button');
+        button.style.cssText='position:absolute; right:12px; top:20px';
+        button.textContent='Media server • unraid-server';
+        button.onclick=()=>button.dataset.clicked='yes';
+        h.append(overlay,button);
+    }""")
+    for width in (1910, 980):
+        p.set_viewport_size({'width': width, 'height': 960})
+        button = header.locator('button')
+        button.evaluate("b=>delete b.dataset.clicked")
+        button.click()
+        expect(button).to_have_attribute('data-clicked', 'yes')
+        assert header.evaluate("h=>getComputedStyle(h).getPropertyValue('--header-gradient-end')").strip()
+        no_overflow(p)
+    p.set_viewport_size({'width': 1440, 'height': 960})
+
+
 def check_choices(p, installed=False):
     sample = p.locator('#crimson-core-sample')
     art = p.locator('select[name=art]')
     font = p.locator('select[name=font]')
     for control, expected in [(art, ART), (font, FONTS)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
-    for scene, face in zip(ART, FONTS):
+    title = p.locator('input[name=wordmark]')
+    expect(title).to_be_checked()
+    for index, (scene, face) in enumerate(zip(ART, FONTS)):
         art.select_option(scene)
         font.select_option(face)
         expect(sample).to_have_attribute('data-crimson-core-art', scene)
         expect(sample).to_have_attribute('data-crimson-core-font', face)
+        show_title = index % 2 == 0 and scene != 'none'
+        if scene == 'none':
+            expect(title).to_be_disabled()
+        else:
+            expect(title).to_be_enabled()
+            title.set_checked(show_title)
         image, size = p.locator('.crimson-core-brand').evaluate("""el=>{
             const s=getComputedStyle(el,'::before'); return [s.backgroundImage,s.backgroundSize];
         }""")
-        assert size == 'contain'
         if scene == 'none':
             assert image == 'none'
-        elif installed:
-            assert f'/assets/{scene}.svg' in image
         else:
-            assert b64encode((ROOT / 'src/assets' / (scene+'.svg')).read_bytes()).decode() in image
+            assert size.endswith('100% 100%')
+            def asset(name):
+                if installed:
+                    return f'/assets/{name}.svg'
+                return b64encode((ROOT / 'src/assets' / (name+'.svg')).read_bytes()).decode()
+            assert asset(scene) in image and asset(scene+'-wide') in image
+            assert (asset('wordmark') in image) == show_title
         family = sample.evaluate("el=>getComputedStyle(el).fontFamily")
         if face in ('oxanium', 'space-grotesk', 'jetbrains-mono'):
             label = font.locator('option:checked').text_content()
@@ -152,48 +189,69 @@ def check_choices(p, installed=False):
             assert p.locator('html').get_attribute('data-crimson-core-art') == scene
             applied = p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
             if scene != 'none':
-                assert f'/assets/{scene}.svg' in applied
+                assert f'/assets/{scene}.svg' in applied and f'/assets/{scene}-wide.svg' in applied
+                assert ('/assets/wordmark.svg' in applied) == show_title == title.is_checked()
             else:
                 assert applied == 'none'
         no_overflow(p)
 
 
-def capture_artwork(browser):
-    """Show six examples using the offline settings panel's actual styles and labels."""
-    p = browser.new_page(viewport={'width': 1000, 'height': 600})
-    p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
-    p.evaluate("""async () => {
-        const sample = document.querySelector('#crimson-core-sample');
-        const form = document.querySelector('#crimson-core-settings');
-        const gallery = document.createElement('div');
-        gallery.style.cssText = 'display:grid; grid-template-columns:1fr 1fr; gap:14px; padding:18px; background:#100b0e';
-        for (const option of form.elements.art.options) {
-            if (option.value === 'none') continue;
-            form.elements.art.value = option.value;
-            form.elements.font.selectedIndex = option.index;
-            form.dispatchEvent(new Event('change'));
-            const card = document.createElement('div');
-            card.style.cssText = 'border:1px solid #58252e; background:#1c0307';
-            const brand = sample.querySelector('.crimson-core-brand').cloneNode();
-            brand.style.setProperty('--crimson-core-art', getComputedStyle(sample).getPropertyValue('--crimson-core-art'));
-            const label = document.createElement('div');
-            label.style.cssText = 'display:flex; justify-content:space-between; padding:10px 16px; font-size:16px';
-            label.style.fontFamily = getComputedStyle(sample).fontFamily;
-            const face = document.createElement('span');
-            face.style.color = '#ff9395';
-            face.textContent = form.elements.font.selectedOptions[0].textContent;
-            label.append(option.textContent, face);
-            card.append(brand, label);
-            gallery.append(card);
-        }
-        sample.replaceChildren(gallery);
-        sample.removeAttribute('data-crimson-core-art');
-        document.body.replaceChildren(sample);
-        sample.style.cssText = 'margin:0; border:0';
-        await document.fonts.ready;
+def check_panoramas(p, shots):
+    """Compare rendered sides with an empty header, then capture the actual full-width scenes."""
+    header = p.locator('#header')
+    p.set_viewport_size({'width': 1440, 'height': 960})
+    p.evaluate("document.documentElement.dataset.crimsonCoreArt='none'")
+    blank = b64encode(header.screenshot()).decode()
+    gallery = []
+    for index, scene in enumerate(ART[:-1]):
+        show = index % 2 == 0
+        p.evaluate("""([scene,show])=>{
+            document.documentElement.dataset.crimsonCoreArt=scene;
+            document.documentElement.toggleAttribute('data-crimson-core-wordmark',show);
+        }""", [scene, show])
+        png = b64encode(header.screenshot()).decode()
+        changes = p.evaluate("""async parts=>{
+            const [a,b]=await Promise.all(parts.map(async data=>{
+                const img=new Image();
+                img.src='data:image/png;base64,'+data;
+                await img.decode();
+                const c=document.createElement('canvas');
+                c.width=img.width; c.height=img.height;
+                const ctx=c.getContext('2d');
+                ctx.drawImage(img,0,0);
+                return [0,c.width-100].map(x=>ctx.getImageData(x,0,100,c.height).data);
+            }));
+            return a.map((side,i)=>side.reduce((count,v,j)=>count+(j%4===0 && Math.abs(v-b[i][j])>5),0));
+        }""", [blank, png])
+        assert min(changes) > 400, (scene, changes)
+        if shots:
+            label = p.locator(f'[name=art] option[value="{scene}"]').text_content()
+            gallery.append([label, show, png])
+    p.evaluate("""()=>{
+        document.documentElement.dataset.crimsonCoreArt='tower';
+        document.documentElement.toggleAttribute('data-crimson-core-wordmark',true);
     }""")
-    p.locator('#crimson-core-sample').screenshot(path=ROOT / 'screenshots/artwork.png')
-    p.close()
+    if shots:
+        p.evaluate("""async rows=>{
+            const gallery=document.createElement('div');
+            gallery.id='gallery';
+            for(const [label,show,png] of rows) {
+                const bar=document.createElement('div');
+                bar.style.cssText='display:flex; justify-content:space-between; padding:8px 24px; font: bold 16px monospace; background:#220a10; color:#f6e5df';
+                const note=document.createElement('span');
+                note.textContent=show?'Title on':'Title off';
+                note.style.color='#ff9699';
+                bar.append(label,note);
+                const image=new Image();
+                image.src='data:image/png;base64,'+png;
+                image.style.display='block';
+                await image.decode();
+                gallery.append(bar,image);
+            }
+            document.body.append(gallery);
+        }""", gallery)
+        p.locator('#gallery').screenshot(path=ROOT / 'screenshots/artwork.png')
+        p.locator('#gallery').evaluate('el=>el.remove()')
 
 
 def check_demo(browser, shots):
@@ -204,7 +262,7 @@ def check_demo(browser, shots):
     p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri())
     expect(p).to_have_title('Crimson Core • Offline WebGUI preview')
     expect(p.locator('#crimson-core-settings')).to_have_attribute('action', '#settings')
-    expect(p.locator('.crimson-core-brand')).to_have_attribute('aria-label', 'Crimson Core')
+    expect(p.locator('.crimson-core-brand')).to_have_attribute('aria-hidden', 'true')
     expect(p.locator('#footer')).to_contain_text('CRIMSON CORE')
     for name in ['dashboard', 'main', 'docker', 'vms', 'settings']:
         p.locator(f'.nav-item a[href="#{name}"]').click()
@@ -213,6 +271,7 @@ def check_demo(browser, shots):
         if shots and name in ['dashboard', 'main', 'settings']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
     check_header_fit(p)
+    check_panoramas(p, shots)
     check_choices(p)
     p.locator('[name=art]').select_option('dial')
     p.locator('[value=amber][name=palette]').check()
@@ -220,6 +279,7 @@ def check_demo(browser, shots):
     expect(p.locator('#dashboard')).to_be_visible()
     expect(p.locator('html')).to_have_attribute('data-crimson-core', 'amber')
     expect(p.locator('html')).to_have_attribute('data-crimson-core-art', 'dial')
+    assert not p.locator('html').evaluate("el=>el.hasAttribute('data-crimson-core-wordmark')")
     p.locator('#demo-palette').select_option('obsidian')
     expect(p.locator('html')).to_have_attribute('data-crimson-core', 'obsidian')
     p.set_viewport_size({'width': 375, 'height': 812})
@@ -267,9 +327,11 @@ def check_plugin(browser, origin, tmp):
     expect(p.locator('.crimson-core-help a')).to_have_attribute('href', SETTINGS + '?crimson-core=off')
     assert p.evaluate("typeof document.getElementById('crimson-core-settings').action") == 'string'
     expect(p.locator('[value=save]')).to_be_disabled()
+    p.locator('[name=wordmark]').uncheck()
     p.locator('[name=compact]').check()
     p.locator('[type=reset]').click()
     expect(p.locator('[name=compact]')).not_to_be_checked()
+    expect(p.locator('[name=wordmark]')).to_be_checked()
     expect(p.locator('[value=save]')).to_be_disabled()
     for key in ['enabled', 'compact', 'motion', 'scan']:
         p.locator('[name=' + key + ']').check()
@@ -289,6 +351,7 @@ def check_plugin(browser, origin, tmp):
     assert p.evaluate(animation) == 'crimson-core-carrier'
     p.emulate_media(reduced_motion='reduce')
     assert p.evaluate(animation) == 'none'
+    check_header_controls(p)
     print('PASS  Save, page reload, FolderView Plus identity and reduced motion')
     p.goto(origin + SETTINGS)
     check_choices(p, installed=True)
@@ -354,8 +417,6 @@ def main():
                 render_icon(browser)
                 return
             check_demo(browser, args.screenshots)
-            if args.screenshots:
-                capture_artwork(browser)
             with host() as (origin, tmp):
                 check_plugin(browser, origin, tmp)
         finally:

@@ -144,22 +144,16 @@
 }
 #crimson-core-sample .crimson-core-brand {
   position: relative;
-  background: #050304 url("assets/wordmark.svg") 8% center / 44% auto no-repeat;
-  height: 118px;
+  container-type: inline-size;
+  height: clamp(50px, 6cqw, 86px);
+  background: #050304;
 }
-#crimson-core-sample .crimson-core-brand::before {
-  position: absolute;
+#crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
   content: "";
-  inset: 5% 2% 5% 51%;
-  background: var(--crimson-core-art) center / contain no-repeat;
+  --crimson-core-subject-height: min(92%, 15cqw);
+  --crimson-core-title-width: 22%;
+  --crimson-core-title-x: calc(50% - 29cqw);
 }
-#crimson-core-sample .crimson-core-brand::after {
-  position: absolute;
-  content: "";
-  inset: 0;
-  background: var(--crimson-core-scan);
-}
-#crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand { background-position: center; }
 #crimson-core-sample .crimson-core-sample-row {
   display: flex;
   justify-content: space-between;
@@ -214,7 +208,6 @@
   #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
   #crimson-core-settings #crimson-core-feedback { flex-basis: 100%; text-align: left; order: -1; }
   #crimson-core-settings button[value="restore"] { width: 100%; order: 2; }
-  #crimson-core-sample .crimson-core-brand { height: 88px; }
 }
 @media (forced-colors: active) {
   #crimson-core-settings input[type="checkbox"] { appearance: auto; }
@@ -234,5 +227,4 @@
   #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
   #crimson-core-settings .crimson-core-actions button { padding-inline: 10px; }
   #crimson-core-sample .crimson-core-sample-row { padding-inline: 9px; font-size: 12px; }
-  #crimson-core-sample .crimson-core-brand { height: 76px; }
 }

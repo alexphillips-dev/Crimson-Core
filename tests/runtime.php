@@ -65,6 +65,14 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
+    $legacy = $active;
+    unset($legacy['wordmark']);
+    file_put_contents($file, json_encode($legacy));
+    expect(readConfig($dir) === [$active, false], 'Preserve all preferences from before the title switch');
+    expect(file_get_contents($file) === json_encode($legacy), 'Loading old preferences must not write to flash');
+    expect(storeConfig(['wordmark' => false] + $active, $dir), 'Hide the header title');
+    expect(!str_contains(render($dir), 'crimsonCoreWordmark'), 'Omit the disabled title');
+    expect(storeConfig($active, $dir), 'Re-enable the title');
     touch($file, 1234567890);
     expect(storeConfig($active, $dir), 'No-op save');
     clearstatcache(true, $file);
@@ -115,7 +123,8 @@ function testHead(string $dir, array $active): void
     expect(preg_match('/Object\.assign\(document\.documentElement\.dataset,(\{.*?\})\)/', $html, $m) === 1,
         'Boot script must set the theme dataset');
     $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
-                 'crimsonCoreCompact' => 'on', 'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on'];
+                 'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
+                 'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on'];
     expect(json_decode($m[1], true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
@@ -170,7 +179,7 @@ function testRecoveryAndPanel(string $dir, array $active): void
 }
 
 $dir = sys_get_temp_dir() . '/crimson-core-config-' . bin2hex(random_bytes(12));
-$active = ['enabled' => true, 'palette' => 'amber', 'art' => 'dial', 'font' => 'native',
+$active = ['enabled' => true, 'palette' => 'amber', 'art' => 'dial', 'wordmark' => true, 'font' => 'native',
            'compact' => true, 'glow' => false, 'scan' => true, 'motion' => true] + DEFAULTS;
 try {
     validateSchema();

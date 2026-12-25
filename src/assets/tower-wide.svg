@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 100" preserveAspectRatio="none">
+  <title>Crimson Core / Signal tower · valley transmission lines</title>
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#0d020a"/><stop offset=".32" stop-color="#710618"/><stop offset=".63" stop-color="#ff3432"/>
+      <stop offset=".7" stop-color="#4c0010"/><stop offset="1" stop-color="#10030a"/>
+    </linearGradient>
+    <pattern id="woods" width="47" height="29" patternUnits="userSpaceOnUse">
+      <path fill="#090208" d="m0 29 5-12-3 1 6-14 6 15-3-1 4 9 6-16 5 12 8-23 6 16-3-1 7 14Z"/>
+    </pattern>
+    <g id="pylon" stroke="#080208" fill="none" stroke-linejoin="round">
+      <path stroke-width="2" d="M-12 0 0-59 12 0M-7-27h14M-5-39h10M-3-49h6"/>
+      <path d="M-10-1 7-15-5-26 4-38-2-49M10-1-7-15 5-26-4-38 2-49M-6-32h-14l14-6H6l14 6H6M-3-45h-12l12-5h6l12 5H3M-19-32v4m38-4v4m-33-17v3m28-3v3"/>
+      <circle cy="-59" r="2" fill="#ff3e38"/><circle cy="-59" r=".8" fill="#ffd2ac" stroke="none"/>
+    </g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v100H0Z"/>
+  <path fill="#ff624e" opacity=".38" d="M0 24l254-2 109 2-122 2zM287 37l207-4 114 2-206 3zM619 23l101-1-61 3zM867 34l312-4-128 5zM1250 27l236-4 114 2v2z"/>
+  <path fill="#73091c" d="M0 66V29l104 16 95-15 57 15 37-5 65 9 45-7 94 13 94-17 42 11 92 13 101 3 113-22 87 10 98-16 54 7 72-12 63 8 87-13 100 9 100-5v35Z"/>
+  <path fill="#350415" d="M0 67V41l132-11 103 15 79-7 77 16 43-6 72 13 110-11 103 13 145 2 82-11 67 7 99-22 50 9 58-8 39 6 121-19 220 23v17Z"/>
+  <path fill="url(#woods)" d="M0 29h300v29H0zM340 44h123v14H340zM1100 44h155v14h-155zM1260 29h340v29h-340z"/>
+  <g stroke="#16010a" fill="none">
+    <path d="M0 11Q190 66 388 25Q514 69 656 46Q800 66 944 46Q1086 69 1212 25Q1410 66 1600 11"/>
+    <path d="M0 23Q202 80 388 39Q514 79 656 52Q800 74 944 52Q1086 79 1212 39Q1398 80 1600 23"/>
+  </g>
+  <use href="#pylon" transform="translate(388 67)"/><use href="#pylon" transform="translate(656 66) scale(.46)"/>
+  <use href="#pylon" transform="translate(944 66) scale(.46)"/><use href="#pylon" transform="translate(1212 67)"/>
+  <path fill="#090208" d="M0 50L308 53 406 63 492 59 670 65 800 66 955 64 1030 60 1200 61 1360 48 1600 52V100H0Z"/>
+  <path fill="#400816" d="M312 68H1290L990 76 1120 80 945 85 1040 94 906 100H621L487 93 606 88 450 82 590 77Z"/>
+  <path stroke="#a00922" fill="none" d="M435 71h666m-552 3h440m-445 7h70m26 3h62m-99 8h80m233-14h88m-112 8h45m-84 10h98"/>
+  <path stroke="#ff3227" d="M313 61h4m9 0h4m77 5h7m54-3h6m586 1h6m13 0h3m98 2h4m67-7h3"/>
+</svg>

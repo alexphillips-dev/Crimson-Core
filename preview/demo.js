@@ -116,7 +116,7 @@
     else delete root.dataset.crimsonCore;
     root.dataset.crimsonCoreArt = value('art');
     root.dataset.crimsonCoreFont = value('font');
-    for (const name of ['compact', 'scan', 'glow', 'motion']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
+    for (const name of ['wordmark', 'compact', 'scan', 'glow', 'motion']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
     $('demo-palette').value = value('palette');
     $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
   }

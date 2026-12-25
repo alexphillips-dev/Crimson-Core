@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.05
+
+- Extend all six illustrations across the full header and dim the artwork behind Unraid controls.
+- Add Show Crimson Core title to hide the name independently of the artwork. Existing preferences keep the title enabled.
+
 ## 2026.12.24.04
 
 - Fit the entire illustration inside the Unraid header and settings preview, including the Signal tower reflection.
