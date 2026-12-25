@@ -168,7 +168,7 @@ function setupDesign(root, sample) {
   applyDesign();
 }
 
-// Bundled inside scenes.js. No URL, storage key or manual date selector.
+// The initial paint and midnight timer use the same server calendar and illustration.
 function holidayOn(year, month, day) {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const week = Math.ceil(day / 7);
@@ -201,6 +201,40 @@ function holidayOn(year, month, day) {
   return fixed[month * 100 + day] || null;
 }
 
+function calendarFormat(zone) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
+  });
+}
+
+function holidayAt(formatter, now) {
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  return holidayOn(parts.year, parts.month, parts.day);
+}
+
+function installHoliday(key, theme) {
+  const existing = document.getElementById('crimson-core-season');
+  if (existing?.dataset.key === key) return existing;
+  existing?.remove();
+  // Use the very same composition as a still image for reduced motion.
+  const image = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  const title = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 46\" fill=\"#f6e5df\" fill-rule=\"evenodd\">\n  <title>Crimson Core</title>\n  <defs>\n    <path id=\"c\" d=\"M0 5 5 0h15l5 5v10h-9V8H9v26h7v-7h9v10l-5 5H5l-5-5Z\"/>\n    <path id=\"r\" d=\"M0 42V0h20l5 5v16l-5 5 6 16h-9l-5-15H9v15ZM9 19h7V8H9Z\"/>\n    <path id=\"o\" d=\"M0 5 5 0h16l5 5v32l-5 5H5l-5-5ZM9 8v26h8V8Z\"/>\n  </defs>\n  <g transform=\"translate(2 2)\">\n    <use href=\"#c\"/>\n    <use href=\"#r\" x=\"30\"/>\n    <path transform=\"translate(61)\" d=\"M0 0h9v42H0Z\"/>\n    <path transform=\"translate(75)\" d=\"M0 42V0h10l6 19 6-19h10v42h-8V17l-6 17h-4L8 17v25Z\"/>\n    <path transform=\"translate(112)\" d=\"M0 5 5 0h15l5 5v8h-9V8H9v8h11l5 5v16l-5 5H5l-5-5v-9h9v6h7v-9H5l-5-5Z\"/>\n    <use href=\"#o\" x=\"142\"/>\n    <path transform=\"translate(173)\" d=\"M0 42V0h9l10 23V0h8v42h-9L8 19v23Z\"/>\n    <g fill=\"#ff343e\" transform=\"translate(221)\">\n      <use href=\"#c\"/>\n      <use href=\"#o\" x=\"30\"/>\n      <use href=\"#r\" x=\"61\"/>\n      <path transform=\"translate(92)\" d=\"M0 0h23v8H9v8h11v9H9v9h14v8H0Z\"/>\n    </g>\n  </g>\n  <path d=\"M1 14H339M5 33H338\" stroke=\"#050304\" opacity=\".22\"/>\n</svg>\n";
+  const style = document.createElement('style');
+  style.id = 'crimson-core-season';
+  style.dataset.key = key;
+  const tokens = Object.entries(theme.colors).map(([name, value]) =>
+    '--crimson-core-' + name + ':' + value + ';').join('');
+  // The panel can be parsed before its deferred preview handler runs.
+  const match = '[data-crimson-core="' + key + '"]';
+  const selector = ':is(html' + match + ',html' + match + ' :is(#crimson-core-settings,#crimson-core-sample),' +
+    ':is(#crimson-core-settings,#crimson-core-sample)' + match + ')';
+  style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
+    image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
+    image(title.replace('#ff343e', theme.colors.accent)) + ';}';
+  document.head.append(style);
+  return style;
+}
+
 function setupHolidays(scenes, root, sample) {
   const panel = document.getElementById('crimson-core-settings');
   const controls = panel?.elements;
@@ -208,15 +242,16 @@ function setupHolidays(scenes, root, sample) {
   if (!panel && !saved) return;
 
   // The portable preview has no server and uses the local browser calendar.
-  const {clock, zone} = document.currentScript.dataset;
-  const offset = clock ? Number(clock) - Date.now() : 0;
+  const start = document.getElementById('crimson-core-start');
+  const {clock, zone} = (start || document.currentScript).dataset;
+  const offset = clock ? Number(clock) - Number(start?.dataset.started || Date.now()) : 0;
   let formatter;
   try {
-    formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
-    });
+    formatter = calendarFormat(zone);
   } catch { return; }
-  const base = {palette: root.dataset.crimsonCore, art: root.dataset.crimsonCoreArt};
+  const base = start ? JSON.parse(start.dataset.config) : {
+    crimsonCore: root.dataset.crimsonCore, crimsonCoreArt: root.dataset.crimsonCoreArt
+  };
   const note = document.getElementById('crimson-core-holiday-status');
   const menu = document.getElementById('demo-palette');
   let current = null, style, timer;
@@ -238,17 +273,7 @@ function setupHolidays(scenes, root, sample) {
     const theme = holidayArt(id);
     const key = 'holiday-' + id;
     scenes[key] = theme.svg;
-    // Use the very same composition as a still image for reduced motion.
-    const image = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-    const title = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 340 46\" fill=\"#f6e5df\" fill-rule=\"evenodd\">\n  <title>Crimson Core</title>\n  <defs>\n    <path id=\"c\" d=\"M0 5 5 0h15l5 5v10h-9V8H9v26h7v-7h9v10l-5 5H5l-5-5Z\"/>\n    <path id=\"r\" d=\"M0 42V0h20l5 5v16l-5 5 6 16h-9l-5-15H9v15ZM9 19h7V8H9Z\"/>\n    <path id=\"o\" d=\"M0 5 5 0h16l5 5v32l-5 5H5l-5-5ZM9 8v26h8V8Z\"/>\n  </defs>\n  <g transform=\"translate(2 2)\">\n    <use href=\"#c\"/>\n    <use href=\"#r\" x=\"30\"/>\n    <path transform=\"translate(61)\" d=\"M0 0h9v42H0Z\"/>\n    <path transform=\"translate(75)\" d=\"M0 42V0h10l6 19 6-19h10v42h-8V17l-6 17h-4L8 17v25Z\"/>\n    <path transform=\"translate(112)\" d=\"M0 5 5 0h15l5 5v8h-9V8H9v8h11l5 5v16l-5 5H5l-5-5v-9h9v6h7v-9H5l-5-5Z\"/>\n    <use href=\"#o\" x=\"142\"/>\n    <path transform=\"translate(173)\" d=\"M0 42V0h9l10 23V0h8v42h-9L8 19v23Z\"/>\n    <g fill=\"#ff343e\" transform=\"translate(221)\">\n      <use href=\"#c\"/>\n      <use href=\"#o\" x=\"30\"/>\n      <use href=\"#r\" x=\"61\"/>\n      <path transform=\"translate(92)\" d=\"M0 0h23v8H9v8h11v9H9v9h14v8H0Z\"/>\n    </g>\n  </g>\n  <path d=\"M1 14H339M5 33H338\" stroke=\"#050304\" opacity=\".22\"/>\n</svg>\n";
-    style = document.createElement('style');
-    const tokens = Object.entries(theme.colors).map(([name, value]) =>
-      '--crimson-core-' + name + ':' + value + ';').join('');
-    const selector = ':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core="' + key + '"]';
-    style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
-      image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
-      image(title.replace('#ff343e', theme.colors.accent)) + ';}';
-    document.head.append(style);
+    style = installHoliday(key, theme);
     if (note) note.textContent = theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.';
   }
 
@@ -258,8 +283,7 @@ function setupHolidays(scenes, root, sample) {
     clearTimeout(timer);
     if (enabled) {
       const now = Date.now() + offset;
-      const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
-      id = holidayOn(parts.year, parts.month, parts.day);
+      id = holidayAt(formatter, now);
       // Find the next change of local date, including 23- and 25-hour days.
       const today = formatter.format(now);
       let low = now, high = now + 27 * 3600000;
@@ -270,10 +294,15 @@ function setupHolidays(scenes, root, sample) {
       }
       timer = setTimeout(sync, high - now + 10);
     }
-    if (!id && !current) return;
+    if (!id && !current) {
+      // The date can change while the rest of the document downloads.
+      const initial = document.getElementById('crimson-core-season');
+      if (!initial) return;
+      initial.remove();
+    }
     paint(id);
-    const palette = id ? 'holiday-' + id : controls?.palette.value || base.palette;
-    const art = id ? palette : controls?.art.value || base.art;
+    const palette = id ? 'holiday-' + id : controls?.palette.value || base.crimsonCore;
+    const art = id ? palette : controls?.art.value || base.crimsonCoreArt;
     if (root.hasAttribute('data-crimson-core')) {
       root.dataset.crimsonCore = palette;
       root.dataset.crimsonCoreArt = art;

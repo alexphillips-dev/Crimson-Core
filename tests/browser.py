@@ -879,6 +879,62 @@ def check_holidays(browser, origin, tmp):
     expect(p.locator('[name=compact]')).to_be_checked()
     assert json.loads(file.read_text()) == expected
 
+    # Hold the deferred animation script across a real paint. Check the very
+    # first assigned palette and artwork as well as the resulting CSS. A final
+    # screenshot alone would miss a flash or a saved scene behind the live SVG.
+    p.add_init_script("""
+      window.paints = [];
+      new MutationObserver(records => {
+        for (const r of records) {
+          if (r.target !== document.documentElement) continue;
+          window.paints.push(r.oldValue, r.target.getAttribute(r.attributeName));
+        }
+      }).observe(document, {subtree:true, attributeOldValue:true,
+        attributeFilter:['data-crimson-core','data-crimson-core-art']});
+    """)
+    p.emulate_media(reduced_motion='no-preference')
+    server = '2026-12-25T12:00:00-05:00'
+    vivid = expected | dict(palette='custom', custom='#f408d4', art='reactor', wordmark=True)
+    file.write_text(json.dumps(vivid))
+    held = []
+    p.route('**/scenes.js*', lambda route: held.append(route))
+    for path in ['/Dashboard', None, SETTINGS]:
+        if path:
+            p.goto(origin + path, wait_until='commit')
+        else:
+            p.reload(wait_until='commit')
+        p.wait_for_function("document.readyState === 'interactive'")
+        assert len(held) == 1
+        appearance('holiday-christmas', 'holiday-christmas')
+        expect(p.locator('#crimson-core-season')).to_have_count(1)
+        expect(p.locator('.crimson-core-live')).to_have_count(0)
+        if path == SETTINGS:
+            expect(p.locator('#crimson-core-settings')).to_have_css('background-color', 'rgb(4, 31, 28)')
+        for selector in ['#header'] + (['.crimson-core-brand'] if path == SETTINGS else []):
+            layer = p.locator(selector).evaluate("""el=>{
+              const s=getComputedStyle(el,'::before');
+              return [s.getPropertyValue('--crimson-core-accent').trim(),
+                s.backgroundImage.includes('Christmas'), s.backgroundImage.includes('reactor'),
+                s.backgroundImage.includes('signal-tower'),s.display];
+            }""")
+            assert layer[:4] == ['#55e195', True, False, False] and layer[4] != 'none', layer
+        held.pop().continue_()
+        p.wait_for_load_state()
+        expect(p.locator('#header > .crimson-core-live')).to_have_attribute('data-scene', 'holiday-christmas')
+        expect(p.locator('#crimson-core-season')).to_have_count(1)
+        assert p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').display") == 'none'
+        if path == SETTINGS:
+            p.locator('[name=compact]').check()
+        assert set(p.evaluate('window.paints.filter(Boolean)')) == {'holiday-christmas'}
+        assert json.loads(file.read_text()) == vivid
+    p.unroute('**/scenes.js*')
+    switch.uncheck()
+    appearance('custom', 'reactor')
+    expect(p.locator('#crimson-core-season')).to_have_count(0)
+    expect(p.locator('#header > .crimson-core-live')).to_have_attribute('data-scene', 'reactor')
+    file.write_text(json.dumps(expected))
+    print('PASS  Holiday first paint during delayed startup, reload, navigation and settings edits')
+
     server = '2026-10-31T23:59:55-04:00'
     p.goto(origin + '/Dashboard')
     appearance('holiday-halloween', 'holiday-halloween')

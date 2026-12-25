@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.14 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.15 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -19,6 +19,8 @@ Crimson Core 2026.12.24.14 targets the Unraid 7.2.0 WebGUI interface. Local veri
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
 
 Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
+
+The .15 regression test holds the animation request during initial navigation, reload and opening Settings. It checks the first palette and artwork assignments, computed header and sample backgrounds, the settings panel, the single active holiday stylesheet and the handoff to the animated layer. The saved custom color and Reactor selection must survive intact and return when Holidays is disabled.
 
 The .14 browser checks cover preview search and details, custom hex input, reset, server persistence, all surface and background choices, independent fonts, lower motion and artwork adjustments. The PHP fixture inserts representative Unraid web components and both Apps card types and checks computed styles and click delivery. These are local fixtures. The live Community Applications catalog and Modern App Store remain on the server checklist.
 

@@ -30,11 +30,10 @@
     }
     form.elements.apps.disabled = !cfg.integration;
     form.elements.strength.disabled = !cfg.glow;
-    form.dataset.crimsonCore = cfg.palette;
-    // Preview the active page without enabling a disabled or bypassed theme.
+    // Never re-apply the saved palette between holiday updates. The calendar
+    // owns both attributes until it restores the normal selection.
     const root = document.documentElement;
-    if (root.hasAttribute('data-crimson-core')) root.dataset.crimsonCore = cfg.palette;
-    sample.dataset.crimsonCore = cfg.palette;
+    const seasonal = (root.dataset.crimsonCore || sample.dataset.crimsonCore || '').startsWith('holiday-');
     form.elements.wordmark.disabled = cfg.art === 'none';
     form.elements.animated.disabled = form.elements.motion.disabled = cfg.art === 'none';
     for (const key of ['intensity', 'speed', 'particles']) {
@@ -43,8 +42,12 @@
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
     for (const target of targets) {
+      if (!seasonal) {
+        target.dataset.crimsonCore = cfg.palette;
+        target.dataset.crimsonCoreArt = cfg.art;
+      }
       for (const [name, value] of Object.entries(cfg)) {
-        if (['palette', 'enabled', 'integration', 'holidays', ...flagNames].includes(name)) continue;
+        if (['palette', 'art', 'enabled', 'integration', 'holidays', ...flagNames].includes(name)) continue;
         target.dataset['crimsonCore' + name[0].toUpperCase() + name.slice(1)] = value;
       }
       for (const flag of flagNames) target.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);

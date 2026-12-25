@@ -68,7 +68,7 @@ Mix any illustration with any palette and typeface under **Settings → User Uti
 
 Open **Settings → User Utilities → Crimson Core**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
 
-On a holiday the usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open pages switch at midnight without a reload. The [calendar](docs/ARTWORK.md#holiday-calendar) covers 19 U.S. holidays.
+On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open pages switch at midnight without a reload. The [calendar](docs/ARTWORK.md#holiday-calendar) covers 19 U.S. holidays.
 
 ## Boundaries
 

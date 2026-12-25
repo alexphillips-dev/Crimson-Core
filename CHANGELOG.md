@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.15
+
+- Start directly in the holiday palette and banner on page loads and reloads. Keep the saved appearance ready for midnight or when Holidays is switched off.
+
 ## 2026.12.24.14
 
 - Build a custom palette from a color or hex value and keep text readable across standard, custom and holiday themes.

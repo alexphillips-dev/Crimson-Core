@@ -177,12 +177,16 @@ function asset(string $file): string
     return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
 }
 
-function sceneScript(): void
+function calendarClock(): string
 {
     // Unraid sets the PHP timezone from /etc/localtime in local_prepend.php.
     $zone = htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8');
-    echo '<script defer src="', asset('scenes.js'), '" data-zone="', $zone,
-        '" data-clock="', (int)(microtime(true) * 1000), '"></script>', "\n";
+    return ' data-zone="' . $zone . '" data-clock="' . (int)(microtime(true) * 1000) . '"';
+}
+
+function sceneScript(bool $started = false): void
+{
+    echo '<script defer src="', asset('scenes.js'), '"', $started ? '' : calendarClock(), '></script>', "\n";
 }
 
 function head(array $state, array $query, string $dir = DIRECTORY): void
@@ -215,13 +219,19 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }
     }
-    echo '<script>Object.assign(document.documentElement.dataset,',
-        json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR), ');</script>', "\n";
+    $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+    $startup = $config['holidays'] ? @file_get_contents(dirname(__DIR__) . '/holiday-start.js') : false;
+    if ($startup) {
+        echo '<script id="crimson-core-start"', calendarClock(), ' data-config="',
+            htmlspecialchars($json, ENT_QUOTES, 'UTF-8'), '">', $startup, '</script>', "\n";
+    } else {
+        echo '<script>Object.assign(document.documentElement.dataset,', $json, ');</script>', "\n";
+    }
     foreach ($css as $file) {
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
     }
     if ($config['integration']) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    sceneScript();
+    sceneScript((bool)$startup);
 }

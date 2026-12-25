@@ -63,6 +63,8 @@ The calendar uses actual dates, including weekends. See the [U.S. Office of Pers
 
 The server supplies its clock and timezone with the local scene script. The calendar schedules the next local midnight and rechecks when a tab becomes visible. It uses no network calendar or background job. The offline preview follows the browser’s local date. The only new stored field is `holidays`. Normal selections remain in `palette` and `art` throughout the override.
 
+When Holidays is enabled, the head hook runs the local `src/holiday-start.js` inline before loading the theme stylesheets. The calendar selects a single palette and panorama. The deferred animation code reuses the seasonal stylesheet and keeps the saved selection available for midnight. No page hiding or extra network request is needed.
+
 Edit `scripts/holidays.js` for the calendar and `scripts/holiday-art.js` for the vector compositions. Run `python3 scripts/scenes.py` before rebuilding the preview and installer. Each scene provides its own colors, landscape and central illustration. The animated and still versions share the same SVG.
 
 ## Artwork and effects

@@ -1,4 +1,4 @@
-// Bundled inside scenes.js. No URL, storage key or manual date selector.
+// The initial paint and midnight timer use the same server calendar and illustration.
 function holidayOn(year, month, day) {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const week = Math.ceil(day / 7);
@@ -31,6 +31,40 @@ function holidayOn(year, month, day) {
   return fixed[month * 100 + day] || null;
 }
 
+function calendarFormat(zone) {
+  return new Intl.DateTimeFormat('en-US', {
+    timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
+  });
+}
+
+function holidayAt(formatter, now) {
+  const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
+  return holidayOn(parts.year, parts.month, parts.day);
+}
+
+function installHoliday(key, theme) {
+  const existing = document.getElementById('crimson-core-season');
+  if (existing?.dataset.key === key) return existing;
+  existing?.remove();
+  // Use the very same composition as a still image for reduced motion.
+  const image = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+  const title = '' /*WORDMARK*/;
+  const style = document.createElement('style');
+  style.id = 'crimson-core-season';
+  style.dataset.key = key;
+  const tokens = Object.entries(theme.colors).map(([name, value]) =>
+    '--crimson-core-' + name + ':' + value + ';').join('');
+  // The panel can be parsed before its deferred preview handler runs.
+  const match = '[data-crimson-core="' + key + '"]';
+  const selector = ':is(html' + match + ',html' + match + ' :is(#crimson-core-settings,#crimson-core-sample),' +
+    ':is(#crimson-core-settings,#crimson-core-sample)' + match + ')';
+  style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
+    image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
+    image(title.replace('#ff343e', theme.colors.accent)) + ';}';
+  document.head.append(style);
+  return style;
+}
+
 function setupHolidays(scenes, root, sample) {
   const panel = document.getElementById('crimson-core-settings');
   const controls = panel?.elements;
@@ -38,15 +72,16 @@ function setupHolidays(scenes, root, sample) {
   if (!panel && !saved) return;
 
   // The portable preview has no server and uses the local browser calendar.
-  const {clock, zone} = document.currentScript.dataset;
-  const offset = clock ? Number(clock) - Date.now() : 0;
+  const start = document.getElementById('crimson-core-start');
+  const {clock, zone} = (start || document.currentScript).dataset;
+  const offset = clock ? Number(clock) - Number(start?.dataset.started || Date.now()) : 0;
   let formatter;
   try {
-    formatter = new Intl.DateTimeFormat('en-US', {
-      timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
-    });
+    formatter = calendarFormat(zone);
   } catch { return; }
-  const base = {palette: root.dataset.crimsonCore, art: root.dataset.crimsonCoreArt};
+  const base = start ? JSON.parse(start.dataset.config) : {
+    crimsonCore: root.dataset.crimsonCore, crimsonCoreArt: root.dataset.crimsonCoreArt
+  };
   const note = document.getElementById('crimson-core-holiday-status');
   const menu = document.getElementById('demo-palette');
   let current = null, style, timer;
@@ -68,17 +103,7 @@ function setupHolidays(scenes, root, sample) {
     const theme = holidayArt(id);
     const key = 'holiday-' + id;
     scenes[key] = theme.svg;
-    // Use the very same composition as a still image for reduced motion.
-    const image = svg => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
-    const title = '' /*WORDMARK*/;
-    style = document.createElement('style');
-    const tokens = Object.entries(theme.colors).map(([name, value]) =>
-      '--crimson-core-' + name + ':' + value + ';').join('');
-    const selector = ':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core="' + key + '"]';
-    style.textContent = selector + '{' + tokens + '--crimson-core-art:none;--crimson-core-panorama:' +
-      image(theme.svg) + ';}' + selector + '[data-crimson-core-wordmark]{--crimson-core-title:' +
-      image(title.replace('#ff343e', theme.colors.accent)) + ';}';
-    document.head.append(style);
+    style = installHoliday(key, theme);
     if (note) note.textContent = theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.';
   }
 
@@ -88,8 +113,7 @@ function setupHolidays(scenes, root, sample) {
     clearTimeout(timer);
     if (enabled) {
       const now = Date.now() + offset;
-      const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
-      id = holidayOn(parts.year, parts.month, parts.day);
+      id = holidayAt(formatter, now);
       // Find the next change of local date, including 23- and 25-hour days.
       const today = formatter.format(now);
       let low = now, high = now + 27 * 3600000;
@@ -100,10 +124,15 @@ function setupHolidays(scenes, root, sample) {
       }
       timer = setTimeout(sync, high - now + 10);
     }
-    if (!id && !current) return;
+    if (!id && !current) {
+      // The date can change while the rest of the document downloads.
+      const initial = document.getElementById('crimson-core-season');
+      if (!initial) return;
+      initial.remove();
+    }
     paint(id);
-    const palette = id ? 'holiday-' + id : controls?.palette.value || base.palette;
-    const art = id ? palette : controls?.art.value || base.art;
+    const palette = id ? 'holiday-' + id : controls?.palette.value || base.crimsonCore;
+    const art = id ? palette : controls?.art.value || base.crimsonCoreArt;
     if (root.hasAttribute('data-crimson-core')) {
       root.dataset.crimsonCore = palette;
       root.dataset.crimsonCoreArt = art;
