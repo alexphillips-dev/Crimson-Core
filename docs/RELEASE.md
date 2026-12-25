@@ -39,7 +39,11 @@ bash scripts/dev_finalize.sh --message "Describe the change here." --push
 
 The finalizer accepts a staged, tested package. It can also prepare the package itself when given `--note` with staged package inputs. Omit `--push` to create a local commit only. Documentation-only changes outside the installer keep the existing version. Use `PYTHON` to select the Python executable.
 
-The builder picks the next UTC `YYYY.MM.DD.NN` across the working version, local and fetched dev/main manifests and matching tags. Revisions start at `.01` and stop at `.99` because Plugin Manager compares strings. The guard rejects unchanged or lower versions when package inputs change. Running `scripts/build.py` alone rebuilds the current version. For a detached checkout or source ZIP the builder reads the existing channel, or accepts an explicit `--branch dev` or `--branch main`.
+The version date rolls over at midnight in New York (EST in winter, EDT in summer), regardless of the build machine's time zone. The builder picks the next `YYYY.MM.DD.NN` across the working version, local and fetched dev/main manifests and matching tags. Revisions normally start at `.01` and stop at `.99` because Plugin Manager compares strings.
+
+The dev installer published as `2026.12.25.01` before Eastern midnight was relabeled `2026.12.24.03`. The guard allows only that exact date correction against the original commit with an unchanged payload. December 25 starts at `.02` so installations that received the earlier label can update normally. All other package changes require a higher version.
+
+Running `scripts/build.py` alone rebuilds the current version. For a detached checkout or source ZIP the builder reads the existing channel, or accepts an explicit `--branch dev` or `--branch main`.
 
 After a push, the finalizer compares the fetched dev commit with HEAD and verifies the raw URL byte for byte. If GitHub still serves a cached build, wait for the branch URL to refresh and rerun `python3 scripts/package.py verify-remote --branch dev`.
 

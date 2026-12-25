@@ -9,6 +9,7 @@ import time
 from urllib.error import URLError
 from urllib.request import urlopen
 from xml.etree import ElementTree as ET
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 sys.dont_write_bytecode = True
 import build
@@ -16,20 +17,41 @@ import build
 ROOT = build.ROOT
 INPUTS = ("src", "scripts/build.py", "scripts/installer", "VERSION", "CHANGELOG.md", build.NAME)
 VERSION = r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]{2})?"
+# This label was already published when the builder still used UTC.
+RETIRED_VERSION = "2026.12.25.01"
 
 
 def git(*args):
     return subprocess.check_output(["git", *args], cwd=ROOT, encoding="utf8").strip()
 
 
+def eastern_date(instant):
+    try:
+        eastern = ZoneInfo("America/New_York")
+    except ZoneInfoNotFoundError:
+        if sys.platform != "win32":
+            raise
+        # Windows ships its own time zone database, even without Python tzdata.
+        command = (
+            f"$t = [DateTimeOffset]::FromUnixTimeSeconds({int(instant.timestamp())}); "
+            "[TimeZoneInfo]::ConvertTimeBySystemTimeZoneId($t, 'Eastern Standard Time')"
+            ".ToString('yyyy.MM.dd', [Globalization.CultureInfo]::InvariantCulture)"
+        )
+        return subprocess.check_output(["powershell.exe", "-NoProfile", "-NonInteractive",
+                                        "-Command", command], text=True).strip()
+    return instant.astimezone(eastern).strftime("%Y.%m.%d")
+
+
 def next_version(today, versions):
     # Plugin Manager compares strings. A third revision digit would sort below .99.
     highest = max(versions, default="")
     if highest[:10] > today:
-        raise ValueError(f"UTC date {today} precedes published version {highest}")
+        raise ValueError(f"Eastern date {today} precedes published version {highest}")
     revision = int(highest[11:] or 0) + 1 if highest.startswith(today) else 1
+    if f"{today}.{revision:02d}" == RETIRED_VERSION:
+        revision += 1
     if revision > 99:
-        raise ValueError("Daily revision limit reached. Use the next UTC date.")
+        raise ValueError("Daily revision limit reached. Use the next Eastern date.")
     return f"{today}.{revision:02d}"
 
 
@@ -49,7 +71,7 @@ def known_versions():
 def prepare(branch, notes):
     if not notes or any(not n.strip() or "\n" in n or "\r" in n for n in notes):
         raise ValueError("Give one --note per change")
-    today = datetime.now(timezone.utc).strftime("%Y.%m.%d")
+    today = eastern_date(datetime.now(timezone.utc))
     version = next_version(today, known_versions())
     log = ROOT / "CHANGELOG.md"
     intro, marker, history = log.read_text(encoding="utf8").partition("## ")
@@ -62,19 +84,28 @@ def prepare(branch, notes):
     print(f"Prepared {branch} {version}")
 
 
+def is_date_correction(branch, base, previous, current):
+    # Permit only the original dev installer with its two date labels corrected.
+    return (branch == "dev" and base == "bbe1aaed386fe1fd03d6ab7c7e25e338282bdc6d"
+            and previous.replace(RETIRED_VERSION.encode(), b"2026.12.24.03") == current)
+
+
 def guard(branch, base):
     data = (ROOT / build.NAME).read_bytes()
     build.check(ROOT, data, branch)
     version = ET.fromstring(data).attrib["version"]
     build.sync_template(ROOT, branch, version, True)
+    if version == RETIRED_VERSION:
+        raise ValueError("This version was already published. Prepare the next revision.")
     if not re.fullmatch(VERSION, version) or len(version) != 13 or version.endswith(".00"):
         raise ValueError("New packages require YYYY.MM.DD.01 through YYYY.MM.DD.99")
     if base and base != "0" * 40:
         if not re.fullmatch("[0-9a-f]{40}", base):
             raise ValueError("Expected the previous commit SHA")
         if git("diff", "--name-only", base, "--", *INPUTS) and git("ls-tree", "--name-only", base, "--", build.NAME):
-            old = ET.fromstring(git("show", f"{base}:{build.NAME}")).attrib["version"]
-            if version <= old:
+            previous = subprocess.check_output(["git", "show", f"{base}:{build.NAME}"], cwd=ROOT)
+            old = ET.fromstring(previous).attrib["version"]
+            if version <= old and not is_date_correction(branch, base, previous, data):
                 raise ValueError(f"Package inputs changed. Version {version} must exceed {old}")
     print(f"Verified {branch} {version} ({build.sha256(data)})")
 

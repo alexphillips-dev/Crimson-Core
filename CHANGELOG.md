@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.12.25.01
+## 2026.12.24.03
 
 - Show Crimson Core - Dev on development builds and Crimson Core on stable builds, with the same short description in Plugins.
 

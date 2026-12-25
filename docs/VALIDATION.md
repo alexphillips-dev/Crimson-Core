@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.25.01 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.03 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -8,7 +8,7 @@ Crimson Core 2026.12.25.01 targets the Unraid 7.2.0 WebGUI interface. Local veri
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
 | `python3 tests/packaging.py` | Six tests for reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
-| `python3 tests/channels.py` | Revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
+| `python3 tests/channels.py` | Eastern midnight in winter and summer, the retired revision, revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
 | `php tests/runtime.php` | Preferences, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
 | `python3 tests/browser.py` | Click-through offline preview, PHP save endpoint, token and session rejection, discard, activation, reload, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and twelve base-theme/palette combinations. |

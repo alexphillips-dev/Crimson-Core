@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise branch builds and the staged dev workflow in a disposable local repository."""
 from pathlib import Path
+from datetime import datetime
 import shutil
 import subprocess
 import sys
@@ -16,6 +17,27 @@ import package
 
 
 class ChannelTests(unittest.TestCase):
+    def test_eastern_midnight(self):
+        for instant, expected in [
+            ("2026-12-25T00:07:41+00:00", "2026.12.24"),
+            ("2026-12-25T04:59:59+00:00", "2026.12.24"),
+            ("2026-12-25T05:00:00+00:00", "2026.12.25"),
+            ("2026-07-02T03:59:59+00:00", "2026.07.01"),
+            ("2026-07-02T04:00:00+00:00", "2026.07.02"),
+        ]:
+            self.assertEqual(package.eastern_date(datetime.fromisoformat(instant)), expected)
+
+    def test_retired_revision(self):
+        self.assertEqual(package.next_version("2026.12.24", ["2026.12.24.02"]), "2026.12.24.03")
+        self.assertEqual(package.next_version("2026.12.25", ["2026.12.24.03"]), "2026.12.25.02")
+        self.assertEqual(package.next_version("2026.12.26", ["2026.12.25.02"]), "2026.12.26.01")
+        base = "bbe1aaed386fe1fd03d6ab7c7e25e338282bdc6d"
+        old, new = b"2026.12.25.01", b"2026.12.24.03"
+        self.assertTrue(package.is_date_correction("dev", base, old, new))
+        self.assertFalse(package.is_date_correction("main", base, old, new))
+        self.assertFalse(package.is_date_correction("dev", "1" * 40, old, new))
+        self.assertFalse(package.is_date_correction("dev", base, old, new + b"changed"))
+
     def test_ordering(self):
         day = "2026.12.24"
         for old, new in [([], ".01"), ([day], ".01"), ([day + ".01"], ".02"),
@@ -35,13 +57,13 @@ class ChannelTests(unittest.TestCase):
             for branch in ("dev", "main"):
                 (root / build.NAME).write_bytes(build.build(ROOT, branch))
                 self.assertEqual(build.detect_branch(root), branch)
-                build.sync_template(root, branch, "2026.12.25.01", False)
+                build.sync_template(root, branch, "2026.12.25.02", False)
                 ca = ET.parse(root / build.CA)
                 self.assertEqual(ca.findtext("PluginURL"), build.channel_url(branch))
                 self.assertIn(f"/{branch}/src/", ca.findtext("Icon"))
                 self.assertEqual(ca.findtext("Date"), "2026-12-25")
                 with self.assertRaises(ValueError):
-                    build.sync_template(root, "main" if branch == "dev" else "dev", "2026.12.25.01", True)
+                    build.sync_template(root, "main" if branch == "dev" else "dev", "2026.12.25.02", True)
             (root / build.NAME).write_text('<PLUGIN pluginURL="https://example.org/other.plg"/>')
             with self.assertRaises(ValueError):
                 build.detect_branch(root)
