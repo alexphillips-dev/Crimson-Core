@@ -1,5 +1,7 @@
 # Artwork and design
 
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits)
+
 The tower and dial are adapted from [Alex Phillips's GitHub profile](https://github.com/alexphillips-dev/alexphillips-dev). Four original illustrations extend the set. The plugin and portable preview include all six scenes. Each pairs a central illustration with a full-width landscape.
 
 | File | Source and treatment |
@@ -19,7 +21,7 @@ The tower and dial are adapted from [Alex Phillips's GitHub profile](https://git
 - **Software.** The [MIT License](../LICENSE) credits Alex Phillips. Keep its copyright and permission notice with copies or substantial portions of the software. The installer includes [the same notice](../src/LICENSE.txt).
 - **Profile art.** Alex Phillips created the original tower and dial illustrations. Crimson Core includes adaptations in the theme and preview. The project grants no separate license to reuse those two illustrations outside Crimson Core.
 - **Branding and scenes.** The [repository banner](../banner.png), wordmark, plugin icon, [navigation icons](../src/assets/navigation.svg), header panoramas, login scenes and seasonal artwork are part of the project's visual design. Keep the credits with redistributed copies. For permission questions about using art or branding separately, [contact the maintainer](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=support_troubleshooting.yml).
-- **Fonts.** The bundled fonts have their own [SIL Open Font License and author notices](../src/assets/fonts/OFL.txt). Keep these notices with the fonts. See [Typography](#typography) for the individual sources.
+- **Fonts.** The bundled fonts have their own [SIL Open Font License and author notices](../src/assets/fonts/OFL.txt). Keep these notices with the fonts. See [Typography](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits#typography) for the individual sources.
 
 ## Header sizing
 
@@ -69,7 +71,7 @@ The optional **Holidays** switch is off on new installs and upgrades. The holida
 
 The calendar uses actual dates, including weekends. See the [U.S. Office of Personnel Management calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) for federal observances and the [U.S. Naval Observatory’s Easter date explanation](https://aa.usno.navy.mil/faq/easter) for the Gregorian calculation.
 
-The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](INSTALL.md#login-styling) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
+The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
 
 The head hook loads the versioned local `src/appearance.js` before the page body. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. With animation turned off, only the settings preview needs the scene bundle.
 

@@ -1,5 +1,7 @@
 # Companion plugins
 
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility)
+
 Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps**. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 | Plugin | What changes | What to verify |
@@ -15,7 +17,7 @@ Crimson Core works without companion plugins. With the theme enabled, turn on pl
 
 Links point to the upstream revisions used for development. Plugin-specific selectors and private CSS properties can change between releases. Disable the integration and reload to isolate a conflict. Use **Restore native theme** to remove all Crimson Core colors.
 
-If a plugin still looks wrong, compare the affected page with [Crimson Core bypassed](INSTALL.md#disable-or-recover). Include both plugin versions, the affected page and any difference between those two checks in a [compatibility report](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=plugin_compatibility.yml). For Apps, include the stable or beta channel and the **App Store cards** setting. Remove names, addresses and other private details from examples.
+If a plugin still looks wrong, compare the affected page with [Crimson Core bypassed](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery). Include both plugin versions, the affected page and any difference between those two checks in a [compatibility report](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=plugin_compatibility.yml). For Apps, include the stable or beta channel and the **App Store cards** setting. Remove names, addresses and other private details from examples.
 
 ## Conflicting WebGUI themes
 

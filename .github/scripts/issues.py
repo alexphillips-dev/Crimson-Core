@@ -65,20 +65,20 @@ def post(url, **payload):
 
 
 MARKER = "<!-- crimson-core-first-issue -->"
-DOCS = "https://github.com/alexphillips-dev/Crimson-Core/blob/dev"
+DOCS = "https://github.com/alexphillips-dev/Crimson-Core/wiki"
 
 
 def welcome_text(labels):
     if "enhancement" in labels:
-        tip = "A short example of how you would use this feature helps us assess the idea."
+        tip = f"Check the [appearance guide]({DOCS}/Appearance) and share an example of how you would use this feature."
     elif "performance" in labels:
-        tip = "If safe, compare the same action with Reduce motion enabled and share any change in timing."
+        tip = f"If safe, compare the same action with [Reduce motion]({DOCS}/Performance) enabled and share any change in timing."
     elif "compatibility" in labels:
-        tip = f"See the [integration guide]({DOCS}/docs/INTEGRATION.md) and include the other plugin’s version."
+        tip = f"See the [integration guide]({DOCS}/Compatibility) and include the other plugin’s version."
     elif labels & {"area: login", "area: installer"}:
-        tip = f"If access is affected, start with the [recovery guide]({DOCS}/docs/INSTALL.md#disable-or-recover)."
+        tip = f"If access is affected, start with the [recovery guide]({DOCS}/Recovery)."
     else:
-        tip = f"The [theme guide]({DOCS}/README.md) covers settings and recovery. Include the affected version and page if relevant."
+        tip = f"The [troubleshooting guide]({DOCS}/Troubleshooting) covers settings and recovery. Include the affected version and page if relevant."
     return (f"Welcome to Crimson Core! Thanks for opening your first issue here.\n\n{tip}\n\n"
             "Please redact private details from screenshots and logs. "
             "You can add any updates in this thread.\n" + MARKER)

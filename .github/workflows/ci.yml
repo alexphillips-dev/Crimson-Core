@@ -23,6 +23,10 @@ jobs:
         with:
           node-version: "22"
           package-manager-cache: false
+      - name: Check documentation, sidebar and support routes
+        run: |
+          git clone --depth 1 https://github.com/alexphillips-dev/Crimson-Core.wiki.git "$RUNNER_TEMP/wiki"
+          python3 -B .github/scripts/wiki_links.py "$RUNNER_TEMP/wiki"
       - name: Check runtime and installer
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}

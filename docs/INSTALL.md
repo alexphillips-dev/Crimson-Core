@@ -1,5 +1,7 @@
 # Install, verify and recover
 
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation)
+
 The target is Unraid 7.2.0 or later. Crimson Core activates automatically on first install. Start on a test server and keep a terminal or SSH session open. A detected whole-WebGUI theme pauses activation. Keep your usual Unraid display settings.
 
 ## Install or update from GitHub
@@ -14,7 +16,7 @@ Use this address once [GitHub Releases](https://github.com/alexphillips-dev/Crim
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
 ```
 
-If you prefer a specific published version, download `crimson-core.plg` and `SHA256SUMS` from the same release. In a clean directory on Linux, run `sha256sum --check SHA256SUMS` and confirm that `crimson-core.plg` passes. See the [release guide](RELEASE.md) for provenance checks. Use the verified file in the [local installation steps](#install-the-zip-build).
+If you prefer a specific published version, download `crimson-core.plg` and `SHA256SUMS` from the same release. In a clean directory on Linux, run `sha256sum --check SHA256SUMS` and confirm that `crimson-core.plg` passes. See the [release guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow) for provenance checks. Use the verified file in the [local installation steps](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation#install-a-local-file).
 
 ### Development
 
@@ -30,11 +32,11 @@ Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **no
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
 
-The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](ARTWORK.md#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
+The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
 
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
-See [troubleshooting](TROUBLESHOOTING.md) for update errors, missing artwork or an inactive theme.
+See [troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) for update errors, missing artwork or an inactive theme.
 
 ## Install the ZIP build
 
@@ -70,7 +72,7 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
 
 - To use Crimson Core, uninstall all listed themes from **Plugins** and reload the page. Your saved on/off choice takes effect again, subject to Safe Mode and the DISABLE file.
 - To keep Crimson Core off afterward, choose **Restore native theme** while paused. You can still preview and save appearance changes without changing the saved on/off choice.
-- Crimson Core never removes another plugin or edits its files. The [detection rules and limits](INTEGRATION.md#conflicting-webgui-themes) explain which plugins trigger the pause.
+- Crimson Core never removes another plugin or edits its files. The [detection rules and limits](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes) explain which plugins trigger the pause.
 
 ## Login styling
 
@@ -112,7 +114,7 @@ For new offline builds, repeat the local installation with a newer version. If y
 plugin install /tmp/crimson-core.plg forced
 ```
 
-To switch channels, install the [destination URL](#install-or-update-from-github) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
+To switch channels, install the [destination URL](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
 
 A manual installation keeps a queued next-boot update only if it is newer and uses the same channel. A superseded update or one from a different channel is cleared when the new runtime is installed. If Crimson Core cannot recognize the queued installer, inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying. Failed login cleanup during removal leaves the queued installer intact.
 

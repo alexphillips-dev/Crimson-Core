@@ -1,5 +1,7 @@
 # Performance checks
 
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance)
+
 ## Pre-release baseline
 
 The browser suite runs [performance checks](../tests/performance.py) on every CI validation. The limits below count work in the installed plugin fixture. They apply independently of the runner’s CPU speed. A change to a limit should include a new measurement and explain the extra work.
@@ -57,6 +59,6 @@ The tests ran in headless Chromium 151 on Ubuntu 24.04 under WSL, at 1920 × 108
 
 ## Regression checks
 
-Run `python3 scripts/check.py` as described in [the build instructions](RELEASE.md). [Browser checks](../tests/performance.py) exercise the actual CSS transitions, artwork keyframes, preview scheduling and resource selection. They avoid timing thresholds that fluctuate with CI load. The [store checks](../tests/ca_store.py) cover stable and beta layouts. See [validation](VALIDATION.md) for optional local stylesheets and the live server checklist.
+Run `python3 scripts/check.py` as described in [the build instructions](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow). [Browser checks](../tests/performance.py) exercise the actual CSS transitions, artwork keyframes, preview scheduling and resource selection. They avoid timing thresholds that fluctuate with CI load. The [store checks](../tests/ca_store.py) cover stable and beta layouts. See [validation](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing) for optional local stylesheets and the live server checklist.
 
 When changing the design system, regenerate both JavaScript bundles with `python3 scripts/scenes.py`. The first derives the preset table from `src/tokens.css`, handles startup and reuses the effective design for the settings preview. The second contains the local animations. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.

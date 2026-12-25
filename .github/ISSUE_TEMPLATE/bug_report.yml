@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        If the theme prevents access, start with the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover).
+        If the theme prevents access, start with the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery).
 
         **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
   - type: dropdown

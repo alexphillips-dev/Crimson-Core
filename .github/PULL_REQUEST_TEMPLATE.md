@@ -20,5 +20,5 @@
 - [ ] Existing preferences, upgrades and removal remain compatible.
 - [ ] I checked performance and reduced motion where relevant.
 - [ ] Generated artwork, preview, screenshots, installer and channel metadata match the source.
-- [ ] Documentation and change notes reflect the change.
+- [ ] The [wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki), offline guides and change notes reflect the change.
 - [ ] The diff and attachments exclude credentials, personal information and local artifacts.

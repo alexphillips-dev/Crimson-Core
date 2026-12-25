@@ -1,6 +1,8 @@
 # Native view coverage
 
-The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). See the [validation record](VALIDATION.md#live-server-checklist) for live testing and the [upgrade checklist](#recheck-after-upgrading-unraid) for changes in future versions.
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference)
+
+The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). See the [validation record](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist) for live testing and the [upgrade checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist) for changes in future versions.
 
 ## Navigation icons
 
@@ -14,7 +16,7 @@ Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. T
 
 ## Component colors
 
-The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](INTEGRATION.md).
+The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).
 
 The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
 
@@ -40,7 +42,7 @@ CA shares markup between Running and Installed, and between Beta and Update. On 
 
 - Unraid draws chart lines, grid and labels inside `#cpuchart` and `#netchart`. The theme styles the canvas surface and frame. White and Azure keep a light plotting area for their dark labels. Dynamic pie fills and usage percentages remain under WebGUI control.
 - Web components can isolate their internals. Native toast colors, actions, timing and placement remain under Unraid's control. Standalone windows and embedded applications that omit the standard layout keep their own styling.
-- Optional login styling scopes `src/login.css` to a body containing the native `section#login > .content > .form > form[action="/login"]`. The settings preview renders a separate inert sample in a shadow root. See [login styling](INSTALL.md#login-styling).
+- Optional login styling scopes `src/login.css` to a body containing the native `section#login > .content > .form > form[action="/login"]`. The settings preview renders a separate inert sample in a shadow root. See [login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen).
 - The table styles retain native scrolling, column sizes and visibility rules. A narrow screen may require horizontal scrolling. FolderView Plus controls its own folder state and storage cells.
 - Shared properties follow [default-base.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-base.css), [default-dynamix.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-dynamix.css) and the [native theme styles](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins/dynamix/styles/themes).
 

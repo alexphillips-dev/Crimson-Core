@@ -1,5 +1,7 @@
 # Build and release Crimson Core
 
+[Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow)
+
 ## Development on dev
 
 Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). Pushing a new installer makes it available to Plugin Manager immediately. Branch pushes run validation without creating a GitHub Release or submitting a Community Applications listing.
@@ -69,14 +71,14 @@ Run the [release tool](../scripts/release.py) from a clean Linux checkout with G
 | Command | Effect |
 | --- | --- |
 | `python3 scripts/release.py prepare --note "Describe the stable release."` | Starts on current Dev after successful CI. Creates a local release branch, prepares a higher Eastern revision, switches the installer and CA metadata to Main, validates the candidate and commits it locally. Repeat `--note` as needed. |
-| `python3 scripts/release.py propose` | Pushes the prepared branch and opens a PR into Main. Review the exact package and [first release notes](FIRST_RELEASE.md). |
+| `python3 scripts/release.py propose` | Pushes the prepared branch and opens a PR into Main. Review the exact package and [first release notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases#first-stable-release-highlights). |
 | `python3 scripts/release.py promote` | Checks that Dev is still the parent and only release files changed. Requires a matching open PR and passing checks. Merges the exact head with a merge commit and compares the Main tree with the reviewed tree. This publishes the Main installer to Plugin Manager. |
 | `git switch main && git pull --ff-only origin main` | Synchronizes the local Main checkout. Wait for the Main push validation to pass. |
 | `python3 scripts/release.py tag` | Checks the raw installer and successful Main CI, creates the annotated version tag and pushes it. This triggers publication. |
 | `python3 scripts/release.py verify` | On Main, verifies the public release, both assets, provenance, tag commit and raw URL. |
 | `python3 scripts/release.py sync` | After verification on Main, creates a local sync branch, prepares a newer Dev installer from Main, runs all tests and pushes Dev by fast-forward. Returns to Dev and verifies the published Dev installer. |
 
-Keep Dev unchanged between preparation and sync. If the release branch is stale, review changes and prepare a fresh candidate. If Dev advanced after promotion, reconcile the histories before retrying. The tool never forces a push. A failed local test can leave a working branch with changes to inspect. Avoid moving release tags or overwriting published versions. Fix forward with a newer version. See [local rollback](INSTALL.md#update-and-roll-back) for individual servers.
+Keep Dev unchanged between preparation and sync. If the release branch is stale, review changes and prepare a fresh candidate. If Dev advanced after promotion, reconcile the histories before retrying. The tool never forces a push. A failed local test can leave a working branch with changes to inspect. Avoid moving release tags or overwriting published versions. Fix forward with a newer version. See [local rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) for individual servers.
 
 ### Release safeguards
 
@@ -100,3 +102,15 @@ The [Dependabot configuration](../.github/dependabot.yml) takes effect when it r
 The [CA template](../ca/crimson-core.xml) follows the installer channel. Dev carries the beta flag. Stable preparation switches the installer, icon and screenshots to Main, clears the beta flag and checks the version date, category, project, support URL and minimum Unraid version. The [CA XML guide](https://ca.unraid.net/submit/help/repository-xml) describes submission requirements.
 
 After release verification, use the validated Main copy of the template. Confirm the raw installer, icon, three screenshots and support link resolve. Review the XML separately in [unraid-ca-templates](https://github.com/alexphillips-dev/unraid-ca-templates), run the CA submission checks and request review separately. The release scripts never submit to CA.
+
+
+## Updating documentation
+
+The [wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Contributing#update-the-wiki) is the online guide. Keep offline reference material in this directory and update the corresponding wiki page when behavior changes. The wiki uses its own Git history. Check incoming links before moving or retiring a page.
+
+```sh
+git clone https://github.com/alexphillips-dev/Crimson-Core.wiki.git Archives/Wiki
+python3 -B .github/scripts/wiki_links.py Archives/Wiki
+```
+
+If the checkout already exists, use `git -C Archives/Wiki pull --ff-only` instead of cloning. Check the sidebar and page anchors before publishing. CI also checks the published wiki against the repository links.
