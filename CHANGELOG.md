@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.10
+
+- Apply the selected palette to the settings panel, preview, and all six header illustrations, including the optional title.
+- Preview colors immediately on the active page. Discard restores the saved palette.
+
 ## 2026.12.24.09
 
 - Vertically center each icon and label together in Settings, Tools and Favorites, including rows with wrapped labels.

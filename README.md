@@ -34,7 +34,7 @@ Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enab
 
 | Option | Effect |
 | --- | --- |
-| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The preview shows your choice immediately. Status colors stay consistent. |
+| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
 | Show Crimson Core title | Turn this off for the artwork alone. The title starts on and appears above 1120 px when artwork is selected. |
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
@@ -44,7 +44,7 @@ Refresh and open **Settings → User Utilities → Crimson Core**. Select **Enab
 
 ![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)
 
-Mix any illustration with any typeface. Check the sample under **Settings → User Utilities → Crimson Core** before saving.
+Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 

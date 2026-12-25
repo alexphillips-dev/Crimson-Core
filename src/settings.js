@@ -21,6 +21,10 @@
 
   function update() {
     const cfg = read();
+    form.dataset.crimsonCore = cfg.palette;
+    // Preview the active page without enabling a disabled or bypassed theme.
+    const root = document.documentElement;
+    if (root.hasAttribute('data-crimson-core')) root.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCoreFont = cfg.font;
     sample.dataset.crimsonCoreArt = cfg.art;

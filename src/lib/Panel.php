@@ -31,7 +31,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     ?>
     <link rel="stylesheet" href="<?= asset('tokens.css') ?>">
     <link rel="stylesheet" href="<?= asset('settings.css') ?>">
-    <form id="crimson-core-settings" action="<?= URL ?>save.php" method="post" autocomplete="off">
+    <form id="crimson-core-settings" action="<?= URL ?>save.php" method="post" autocomplete="off"
+          data-crimson-core="<?= esc($config['palette']) ?>">
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
         <span id="crimson-core-state"><?= $reason ? 'Bypassed' : ($active ? 'Active' : 'Native theme') ?></span>
@@ -60,7 +61,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               </label>
             <?php endforeach; ?>
           </fieldset>
-          <small>Preview uses example values. The original illustrations stay red in every palette.</small>
+          <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
         </div>
         <div>
           <?php foreach (['art' => 'Header artwork', 'font' => 'Typography'] as $key => $title): ?>

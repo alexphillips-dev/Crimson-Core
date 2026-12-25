@@ -276,7 +276,14 @@ def check_panoramas(p, shots):
         assert min(changes) > 400, (scene, changes)
         if shots:
             label = p.locator(f'[name=art] option[value="{scene}"]').text_content()
-            gallery.append([label, show, png])
+            palette = ('violet', 'emerald', 'amber', 'teal', 'cobalt', 'rose')[index]
+            colors = p.evaluate("""palette=>{
+                document.documentElement.dataset.crimsonCore = palette;
+                const style = getComputedStyle(document.documentElement);
+                return ['panel','text','soft'].map(name=>style.getPropertyValue('--crimson-core-'+name));
+            }""", palette)
+            gallery.append([label, palette.title(), show, colors, b64encode(header.screenshot()).decode()])
+            p.evaluate("document.documentElement.dataset.crimsonCore='crimson'")
     p.evaluate("""()=>{
         document.documentElement.dataset.crimsonCoreArt='tower';
         document.documentElement.toggleAttribute('data-crimson-core-wordmark',true);
@@ -285,12 +292,14 @@ def check_panoramas(p, shots):
         p.evaluate("""async rows=>{
             const gallery=document.createElement('div');
             gallery.id='gallery';
-            for(const [label,show,png] of rows) {
+            for(const [label,palette,show,[panel,text,soft],png] of rows) {
                 const bar=document.createElement('div');
-                bar.style.cssText='display:flex; justify-content:space-between; padding:8px 24px; font: bold 16px monospace; background:#220a10; color:#f6e5df';
+                bar.style.cssText='display:flex; justify-content:space-between; padding:8px 24px; font: bold 16px monospace';
+                bar.style.background=panel;
+                bar.style.color=text;
                 const note=document.createElement('span');
-                note.textContent=show?'Title on':'Title off';
-                note.style.color='#ff9699';
+                note.textContent=palette+(show?' · Title on':' · Title off');
+                note.style.color=soft;
                 bar.append(label,note);
                 const image=new Image();
                 image.src='data:image/png;base64,'+png;
@@ -304,25 +313,74 @@ def check_panoramas(p, shots):
         p.locator('#gallery').evaluate('el=>el.remove()')
 
 
+def check_banner_tint(p, banner, palette):
+    """Measure the painted illustration, excluding logos and native controls."""
+    png = b64encode(banner.screenshot()).decode()
+    matches = p.evaluate("""async png=>{
+        const img = new Image();
+        img.src='data:image/png;base64,'+png;
+        await img.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=img.width; canvas.height=img.height;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(img,0,0);
+        const w=Math.min(img.height*2, img.width);
+        const pixels=ctx.getImageData((img.width-w)/2,0,w,img.height).data;
+        const accent=getComputedStyle(document.querySelector('#crimson-core-sample'))
+            .getPropertyValue('--crimson-core-accent').trim().slice(1).match(/../g).map(v=>parseInt(v,16));
+        const high=accent.indexOf(Math.max(...accent)), low=accent.indexOf(Math.min(...accent));
+        let count=0;
+        for(let i=0;i<pixels.length;i+=4) {
+            if(pixels[i+high]-pixels[i+low]>35) count++;
+        }
+        return count;
+    }""", png)
+    assert matches > 40, (palette, banner, matches)
+
+
+def check_panel_colors(p, palette):
+    panel = p.locator('#crimson-core-settings')
+    expect(panel).to_have_attribute('data-crimson-core', palette)
+    sample = p.locator('#crimson-core-sample')
+    expect(sample).to_have_attribute('data-crimson-core', palette)
+    background = "el=>getComputedStyle(el).backgroundColor"
+    accent = sample.locator('.crimson-core-track span').evaluate(background)
+    assert panel.evaluate(background) == sample.evaluate(background)
+    save = panel.locator('[value=save]')
+    # The native sidebar themes use the palette's divider color on disabled buttons.
+    allowed = {accent}
+    if save.is_disabled():
+        allowed.add(sample.locator('.crimson-core-track').evaluate(background))
+    assert save.evaluate(background) in allowed
+    assert panel.locator('input[type=checkbox]:checked').first.evaluate(background) == accent
+    return accent
+
+
 def check_palettes(p, shots):
     choices = p.locator('.crimson-core-choice')
     menu = p.locator('#demo-palette')
     assert choices.locator('input').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTES)
     assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == list(PALETTES)
     accents = set()
+    swatches = choices.locator('.crimson-core-swatches')
+    strips = 'els=>els.map(el=>getComputedStyle(el).backgroundImage)'
+    original = swatches.evaluate_all(strips)
     for palette in PALETTES:
         radio = choices.locator(f'input[value="{palette}"]')
         radio.check()
-        sample = p.locator('#crimson-core-sample')
-        expect(sample).to_have_attribute('data-crimson-core', palette)
-        accent = sample.locator('.crimson-core-track span').evaluate("el=>getComputedStyle(el).backgroundColor")
+        accent = check_panel_colors(p, palette)
+        assert swatches.evaluate_all(strips) == original
+        expect(p.locator('html')).to_have_attribute('data-crimson-core', palette)
+        expect(menu).to_have_value(palette)
+        check_banner_tint(p, p.locator('#header'), palette)
+        check_banner_tint(p, p.locator('.crimson-core-brand'), palette)
         strip = radio.evaluate("el=>getComputedStyle(el.nextElementSibling).backgroundImage")
         assert accent in strip and accent not in accents, (palette, accent, strip)
         accents.add(accent)
         if shots and palette == 'violet':
             choices.screenshot(path=ROOT / 'screenshots/palettes.png')
-        menu.select_option(palette)
-        expect(p.locator('html')).to_have_attribute('data-crimson-core', palette)
+            p.evaluate("window.scrollTo(0,0)")
+            p.screenshot(path=ROOT / 'screenshots/settings.png', full_page=True)
         expect(radio).to_be_checked()
     menu.select_option('crimson')
 
@@ -341,7 +399,7 @@ def check_demo(browser, shots):
         p.locator(f'.nav-item a[href="#{name}"]').click()
         expect(p.locator('#' + name)).to_be_visible()
         no_overflow(p)
-        if shots and name in ['dashboard', 'main', 'settings']:
+        if shots and name in ['dashboard', 'main']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
     check_tower(p, shots)
     check_header_fit(p)
@@ -459,6 +517,14 @@ def check_plugin(browser, origin, tmp):
     print('PASS  Save, page reload, FolderView Plus identity and reduced motion')
     check_menu_tiles(p, origin)
     p.goto(origin + SETTINGS)
+    p.locator('[name=palette][value=violet]').check()
+    check_panel_colors(p, 'violet')
+    assert get('') == 'violet' and json.loads(file.read_text()) == active
+    check_banner_tint(p, p.locator('#header'), 'violet')
+    p.locator('[type=reset]').click()
+    expect(p.locator('html')).to_have_attribute('data-crimson-core', 'amber')
+    check_panel_colors(p, 'amber')
+    expect(p.locator('[value=save]')).to_be_disabled()
     check_choices(p, installed=True)
     print('PASS  Header bounds, offline artwork, font loading and saved appearance choices')
     for palette in (*PALETTES[1:], 'crimson'):
@@ -479,7 +545,7 @@ def check_plugin(browser, origin, tmp):
             p.goto(origin + SETTINGS + '?base=' + base)
             expect(p.locator('[name=enabled]')).to_be_checked()
             expect(p.locator(f'[name=palette][value="{palette}"]')).to_be_checked()
-            expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core', palette)
+            check_panel_colors(p, palette)
             no_overflow(p)
     print('PASS  36 base theme and palette combinations, semantic colors and meter widths')
     p.set_viewport_size({'width': 375, 'height': 812})

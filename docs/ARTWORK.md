@@ -43,7 +43,9 @@ The browser falls back to local fonts for other scripts. The plugin requests onl
 
 ![Nine palette swatches in Settings with Violet selected](../screenshots/palettes.png)
 
-The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue. The illustrations retain their original red tones. Health indicators keep their status colors.
+The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
+
+Crimson preserves the original SVG colors. For every other palette, the header and settings sample blend the accent over the complete scene, including the optional wordmark. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
 
 ### Crimson palette
 

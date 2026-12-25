@@ -18,7 +18,7 @@
   font-display: swap;
 }
 /* Scope theme tokens to the active page or the self-contained settings preview. */
-:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label) {
   --crimson-core-bg: #050304;
   --crimson-core-panel: #1c0307;
   --crimson-core-raised: #2b080d;
@@ -41,10 +41,11 @@
   /* The tower, valley and lake share a single horizon at every aspect ratio. */
   --crimson-core-art: none;
   --crimson-core-panorama: url("assets/signal-tower.svg");
+  --crimson-core-tint: none;
   --crimson-core-title: none;
   --crimson-core-shade: none;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="obsidian"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="obsidian"] {
   --crimson-core-bg: #050506;
   --crimson-core-panel: #111012;
   --crimson-core-raised: #1d191c;
@@ -56,7 +57,7 @@
   --crimson-core-text: #f7eeec;
   --crimson-core-muted: #c2b6b8;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="amber"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="amber"] {
   --crimson-core-bg: #090604;
   --crimson-core-panel: #1b1108;
   --crimson-core-raised: #2c1c0e;
@@ -68,7 +69,7 @@
   --crimson-core-text: #fff0dd;
   --crimson-core-muted: #d9b998;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="emerald"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="emerald"] {
   --crimson-core-bg: #030b07;
   --crimson-core-panel: #081c13;
   --crimson-core-raised: #0e2b1d;
@@ -80,7 +81,7 @@
   --crimson-core-text: #e4f8eb;
   --crimson-core-muted: #a5cdb8;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="teal"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="teal"] {
   --crimson-core-bg: #020b0e;
   --crimson-core-panel: #061b20;
   --crimson-core-raised: #0a2930;
@@ -92,7 +93,7 @@
   --crimson-core-text: #e0f9f8;
   --crimson-core-muted: #a1c9ce;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="cobalt"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="cobalt"] {
   --crimson-core-bg: #040914;
   --crimson-core-panel: #0a1630;
   --crimson-core-raised: #10254a;
@@ -104,7 +105,7 @@
   --crimson-core-text: #e6f0ff;
   --crimson-core-muted: #a7beda;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="violet"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="violet"] {
   --crimson-core-bg: #0b0713;
   --crimson-core-panel: #190f2a;
   --crimson-core-raised: #291b43;
@@ -116,7 +117,7 @@
   --crimson-core-text: #f3eaff;
   --crimson-core-muted: #c2b1dc;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="rose"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="rose"] {
   --crimson-core-bg: #0e050b;
   --crimson-core-panel: #230d1b;
   --crimson-core-raised: #38152e;
@@ -128,7 +129,7 @@
   --crimson-core-text: #ffeaf3;
   --crimson-core-muted: #dcb0c4;
 }
-:is(html, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="frost"] {
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="frost"] {
   --crimson-core-bg: #080c10;
   --crimson-core-panel: #121a22;
   --crimson-core-raised: #1d2833;
@@ -171,6 +172,11 @@
   --crimson-core-title: url("assets/wordmark.svg");
   --crimson-core-shade: radial-gradient(ellipse closest-side, #050304f2 40%, #050304c9 65%, transparent);
 }
+/* Tint only the composed artwork. Native logos, controls and status indicators
+   stay outside this isolated background. Crimson keeps the original SVG colors. */
+:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"]) {
+  --crimson-core-tint: linear-gradient(var(--crimson-core-accent) 0 100%);
+}
 /* Only the landscape scales horizontally. Keep the focal illustration and type proportional. */
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 #crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
@@ -178,11 +184,13 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   inset: 0;
   pointer-events: none;
   background:
+    var(--crimson-core-tint),
     var(--crimson-core-scan),
     var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,
     var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat,
     var(--crimson-core-art) center / auto var(--crimson-core-subject-height) no-repeat,
-    var(--crimson-core-panorama) center / 100% 100% no-repeat;
+    var(--crimson-core-bg) var(--crimson-core-panorama) center / 100% 100% no-repeat;
+  background-blend-mode: color, normal, normal, normal, normal, normal;
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
   --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);

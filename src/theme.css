@@ -115,7 +115,7 @@ html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-bo
 @media (min-width: 851px) {
   /* Unraid's banner gradient otherwise turns opaque behind the server details. */
   html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
-    --header-gradient-end: rgb(5 3 4 / 25%);
+    --header-gradient-end: color-mix(in srgb, var(--crimson-core-bg) 25%, transparent);
   }
   html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
     background-color: transparent;

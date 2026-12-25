@@ -123,6 +123,9 @@
     $('demo-palette').value = value('palette');
     $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
   }
+  panel.addEventListener('change', () => {
+    $('demo-palette').value = panel.elements.palette.value;
+  });
   $('demo-palette').addEventListener('change', event => {
     panel.elements.palette.value = event.target.value;
     panel.elements.enabled.checked = true;
