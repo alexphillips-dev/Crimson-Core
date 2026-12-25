@@ -156,7 +156,7 @@
     --asga-muted: var(--crimson-core-muted);
   }
 }
-@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) {
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
     :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile) {
     transition: translate .18s, box-shadow .18s, border-color .18s;
@@ -339,16 +339,16 @@
         --cc-kind: var(--crimson-core-success);
         --cc-row: 0%;
       }
-      &[data-cc-status="running"] { --cc-row: 10%; }
+      &.installedCardBackground[data-cc-status="running"] { --cc-row: 10%; }
       &.stoppedCardBackground {
         --cc-kind: var(--crimson-core-stopped);
         --cc-row: 20%;
       }
       &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
       &.LTOfficialCardBackground { --cc-kind: #ffab76; --cc-row: 40%; }
-      &[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
+      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
       &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
-      &[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
+      &.betaCardBackground[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
       /* CA's spotlightCardBackground actually means digitally signed. */
       &.spotlightCardBackground { --cc-kind: #68dfd4; --cc-row: 90%; }
 
@@ -378,9 +378,8 @@
         overflow: hidden;
         text-overflow: ellipsis;
       }
-      /* Two CA classes each represent two states. Signal only these labels
-         once at insertion, with no motion, layout reads or list observer. */
-      &:is(.installedCardBackground,.betaCardBackground):not([data-cc-status]) {
+      /* Signal insertion even when CA clones an already classified badge. */
+      &:is(.installedCardBackground,.betaCardBackground) {
         /* Chromium may skip zero-duration events on a subsequent render. */
         animation: cc-ca-label 1ms;
       }

@@ -43,7 +43,8 @@
   new ResizeObserver(([entry]) => {
     screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
   }).observe(view);
-  document.getElementById('crimson-core-login-expand').addEventListener('click', () => {
+  const expand = document.getElementById('crimson-core-login-expand');
+  expand.addEventListener('click', () => {
     dialog.prepend(view);
     dialog.showModal();
   });
@@ -85,9 +86,11 @@
     if (key === last) return;
     last = key;
     const ticket = ++serial;
+    expand.disabled = true;
     try {
       let [css, svg] = await Promise.all([asset('login.css'), asset(file)]);
       if (ticket !== serial) return;
+      if (!css || !svg) throw new Error('Empty login asset');
       if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
         '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px}';
       if (!holiday) {
@@ -101,10 +104,12 @@
       if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
       set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
       view.dataset.scene = holiday ? calendar : fields.loginArt.value;
+      expand.disabled = false;
     } catch {
       if (ticket !== serial) return;
       last = null;
       screen.style.removeProperty('--cc-image');
+      delete view.dataset.scene;
       caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
     }
   }

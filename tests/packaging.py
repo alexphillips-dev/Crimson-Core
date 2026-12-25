@@ -18,9 +18,10 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "scripts"))
 import build  # noqa: E402
+from login_lifecycle import LoginLifecycle
 
 
-class PackageTests(unittest.TestCase):
+class PackageTests(LoginLifecycle, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dev = build.build(ROOT, "dev")
@@ -237,7 +238,10 @@ class PackageTests(unittest.TestCase):
         self.style.write_bytes(damaged)
         self.refresh_login(success=False)
         self.assertEqual(self.style.read_bytes(), damaged)
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
         self.execute("remove", success=False)
+        self.assertEqual(self.pending.read_bytes(), self.dev)
         self.assertEqual(self.style.read_bytes(), damaged)
         self.assertTrue(self.live.exists())
 
@@ -357,8 +361,47 @@ exec /bin/mv "$@"
         self.assertIn("Damaged payload", failure.stderr)
         self.assertTrue(marker.exists())
 
+    def test_next_boot_update_follows_channel_and_version(self):
+        self.pending.parent.mkdir()
+        other = self.pending.with_name("unrelated.plg")
+        other.write_bytes(b"another plugin")
+        for branch, current, opposite in (("dev", self.dev, self.main), ("main", self.main, self.dev)):
+            self.execute(package=current)
+            version = ET.fromstring(current).get("version").encode()
+            for candidate, queued_version, keep in (
+                    (current, b"2020.01.01.01", False), (current, version, False),
+                    (current, b"2099.01.01.01", True), (opposite, b"2099.01.01.01", False)):
+                with self.subTest(branch=branch, version=queued_version, keep=keep):
+                    queued = candidate.replace(version, queued_version)
+                    self.pending.write_bytes(queued)
+                    self.execute(package=current)
+                    self.assertEqual(self.pending.exists(), keep)
+                    if keep:
+                        self.assertEqual(self.pending.read_bytes(), queued)
+                    self.assertEqual(other.read_bytes(), b"another plugin")
+
+    def test_invalid_or_redirected_queue_preserves_installed_copy(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(b"unrecognized data")
+        self.execute(package=self.main, success=False)
+        self.assertEqual(self.pending.read_bytes(), b"unrecognized data")
+        self.pending.unlink()
+        target = self.base / "unrelated.plg"
+        target.write_bytes(self.dev)
+        self.pending.symlink_to(target)
+        self.execute(package=self.main, success=False)
+        self.execute("remove", success=False)
+        self.assertTrue(marker.exists())
+        self.assertTrue(self.pending.is_symlink())
+        self.assertEqual(target.read_bytes(), self.dev)
+
     def test_failed_promotion_rolls_back(self):
         self.execute()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
         marker = self.live / "still-installed"
         marker.touch()
         # Fail only the final rename, allowing the cleanup trap to restore old/.
@@ -367,6 +410,22 @@ exec /bin/mv "$@"
         shim.chmod(0o755)
         env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
         self.execute(package=self.main, success=False, env=env)
+        self.assertTrue(marker.exists())
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+
+    def test_concurrent_queue_replacement_rolls_back(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        # Simulate a new download between checking the queue and committing the install.
+        shim = self.base / "cmp"
+        shim.write_text('#!/bin/bash\nprintf replacement > "$4"\nexec /usr/bin/cmp "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        self.execute(package=self.main, success=False, env=env)
+        self.assertEqual(self.pending.read_bytes(), b"replacement")
         self.assertTrue(marker.exists())
 
     def test_refuse_busy_and_unknown_destinations(self):
@@ -397,6 +456,20 @@ exec /bin/mv "$@"
         (src / "linked.css").symlink_to(src / "README.md")
         with self.assertRaises(ValueError):
             build.source_tar(self.base)
+
+    def test_only_declared_runtime_paths_can_ship(self):
+        # Source archives lack a Git index. The same manifest applies there.
+        src = self.base / "src"
+        shutil.copytree(ROOT / "src", src)
+        self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
+        for extra in ("lib/local.php", "assets/private.json", "node_modules/acme/package.json"):
+            with self.subTest(path=extra):
+                path = src / extra
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("local development data")
+                with self.assertRaisesRegex(ValueError, "outside the runtime manifest"):
+                    build.source_tar(self.base)
+                path.unlink()
 
 
 if __name__ == "__main__":

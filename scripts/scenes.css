@@ -27,7 +27,8 @@ svg.subject { height: var(--crimson-core-subject-height); margin: auto; }
 .glass::after { content: ""; background: var(--crimson-core-tint); mix-blend-mode: color; }
 .fx { display: inline; }
 :host(:not([data-particles])) .particles { display: none; }
-svg [class] {
+/* Scene classes set their own timing and rotation speed. */
+:where(svg [class]) {
   animation-duration: calc(var(--time, 8s) * var(--pace));
   animation-delay: calc(var(--offset, 0s) + var(--phase, 0s));
   animation-timing-function: ease-in-out;

@@ -157,17 +157,18 @@ function writeLoginStyle(string $path, string $css): void
 
 const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php\n";
 
-function loginSchedule(string $dir, bool $on): void
+function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
 {
     $job = $dir . '/login.cron';
     if (is_link($job) || is_link($dir)) throw new \RuntimeException('Unexpected schedule symlink');
     $existing = is_file($job) ? file_get_contents($job) : null;
-    if ($existing === ($on ? LOGIN_JOB : null)) return;
+    $changed = $existing !== ($on ? LOGIN_JOB : null);
+    if (!$changed && (!$refresh || !$on)) return;
     if ($existing !== null && $existing !== LOGIN_JOB) {
         if (!$on) return;
         throw new \RuntimeException('Unrecognized login schedule');
     }
-    if ($on) {
+    if ($changed && $on) {
         $handle = @fopen($job, 'xb');
         if (!$handle) throw new \RuntimeException('Cannot create login schedule');
         $written = fwrite($handle, LOGIN_JOB);
@@ -176,27 +177,41 @@ function loginSchedule(string $dir, bool $on): void
             @unlink($job);
             throw new \RuntimeException('Cannot write login schedule');
         }
-    } elseif (!unlink($job)) {
+    } elseif ($changed && !unlink($job)) {
         throw new \RuntimeException('Cannot remove login schedule');
     }
-    if ($dir === '/boot/config/plugins/crimson-core' && is_executable('/usr/local/sbin/update_cron')) {
+    if (!$defer && $dir === '/boot/config/plugins/crimson-core' && is_executable('/usr/local/sbin/update_cron')) {
         exec('/usr/local/sbin/update_cron', $output, $status);
         if ($status !== 0) {
-            if ($on) @unlink($job);
-            else file_put_contents($job, LOGIN_JOB, LOCK_EX);
+            if ($changed && $on) @unlink($job);
+            elseif ($changed) file_put_contents($job, LOGIN_JOB, LOCK_EX);
             throw new \RuntimeException('Cannot refresh Unraid schedules');
         }
     }
 }
 
-function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeImmutable $date = null): void
+function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeImmutable $date = null,
+                   bool $refreshSchedule = false, bool $installer = false): void
 {
     $plugins = dirname(__DIR__, 2);
     $path = $plugins . '/dynamix/styles/default-cases.css';
-    $lock = fopen(__FILE__, 'r');
+    // The installer holds descriptor 8 until the runtime swap/removal finishes.
+    // Never open the same lock a second time inside that transaction.
+    $file = $plugins . '/.crimson-core-login.lock';
+    if (is_link($file)) throw new \RuntimeException('Unexpected login lock symlink');
+    $lock = $installer ? fopen('php://fd/8', 'w') : fopen($file, 'c');
     if (!$lock || !flock($lock, LOCK_EX)) throw new \RuntimeException('Cannot lock login styling');
     try {
-        [$config] = readConfig($dir);
+        // A cron process or save may have been waiting while removal ran.
+        clearstatcache(true);
+        if (!is_file(__FILE__)) return;
+        [$config, $invalid] = readConfig($dir);
+        if (!$remove && ($invalid || !is_file($dir . '/settings.json'))) {
+            // Fail closed but leave the previous retry job intact. A missing or
+            // unreadable flash file is not a request to disable future checks.
+            writeLoginStyle($path, '');
+            return;
+        }
         $enabled = !$remove && $config['enabled'] && $config['login'];
         if (!$enabled && !file_exists($dir . '/login.cron') && !is_file($path)) return;
         $active = $enabled && bypass($state, [], $dir) === '' && !scanThemePlugins('/var/log/plugins', $plugins);
@@ -209,7 +224,10 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         }
         $css = $active ? loginCss($config, $date ?? new \DateTimeImmutable()) : '';
         writeLoginStyle($path, $css);
-        loginSchedule($dir, $enabled);
+        // The Plugin Manager hook refreshes cron after registering the .plg.
+        // Calling update_cron earlier can drop our job from the active table.
+        $defer = $installer && !$remove && is_executable($plugins . '/dynamix.plugin.manager/post-hooks/crimson-core-login');
+        loginSchedule($dir, $enabled, $refreshSchedule, $defer);
     } catch (\Throwable $failure) {
         // A stale design must never survive a failed refresh or calendar change.
         writeLoginStyle($path, '');

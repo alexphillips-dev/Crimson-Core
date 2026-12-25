@@ -5,6 +5,37 @@ from pathlib import Path
 from playwright.sync_api import expect
 
 
+def check_scene_timing(p, layers):
+    """Check the cascaded animation values on both the live header and sample."""
+    motions = {
+        'tower': ('.lamp', 3.6, 'ease-in-out'),
+        'relay': ('.subject .track', 18, 'ease-in-out'),
+        'dial': ('.dial.spin', 62, 'linear'),
+        'reactor': ('.spin', 26, 'linear'),
+        'orbit': ('.moon', 72, 'linear'),
+        'horizon': ('.grid', 2.8, 'linear'),
+    }
+    for scene, (selector, base, easing) in motions.items():
+        p.locator('[name=art]').select_option(scene)
+        for intensity, turn in [('subtle', 1), ('cinematic', .8), ('dynamic', .64)]:
+            p.locator('[name=intensity]').select_option(intensity)
+            for speed, pace in [('normal', 1), ('slow', 1.75), ('fast', .62)]:
+                p.locator('[name=speed]').select_option(speed)
+                duration = base * pace * (turn if scene in ('dial', 'reactor', 'orbit') else 1)
+                timings = layers.evaluate_all("""(els,selector)=>els.map(el=>{
+                  const root=el.shadowRoot, s=getComputedStyle(root.querySelector(selector));
+                  const linear=[...root.querySelectorAll('.spin,.moon,.grid,.meteor,.float')]
+                    .every(n=>getComputedStyle(n).animationTimingFunction==='linear');
+                  const synced=[...root.querySelectorAll('.moon > .near,.moon > .far')]
+                    .every(n=>getComputedStyle(n).animationDuration===getComputedStyle(n.parentNode).animationDuration);
+                  return [parseFloat(s.animationDuration),s.animationTimingFunction,linear,synced];
+                })""", selector)
+                assert len(timings) == 2
+                for seconds, curve, linear, synced in timings:
+                    assert abs(seconds-duration) < .001 and curve == easing and linear and synced, (
+                        scene, intensity, speed, timings)
+
+
 def check_visual_regressions(browser, origin, tmp):
     file = tmp / 'config/settings.json'
     saved = file.read_bytes()
@@ -33,6 +64,8 @@ def check_visual_regressions(browser, origin, tmp):
     try:
         file.write_text(json.dumps(cfg))
         p.goto(origin + '/Settings/CrimsonCore')
+        check_scene_timing(p, layers)
+        p.locator('[name=art]').select_option('tower')
         p.get_by_text('Artwork and effects', exact=True).click()
         expect(layers).to_have_count(2)
         off = shadows()
@@ -85,8 +118,23 @@ def check_visual_regressions(browser, origin, tmp):
         hide_art()
         slider.fill('100')
         expect(holiday_layers).to_have_count(2)
+        expect(holiday_layers.first.locator('.fall').first).to_have_css('animation-timing-function', 'linear')
+        p.clock.set_fixed_time('2026-07-04T12:00:00Z')
+        p.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}))")
+        rings = p.locator('.crimson-core-live[data-scene="holiday-fourth"] .ring')
+        expect(rings).to_have_count(2)
+        assert rings.evaluate_all("""rings=>rings.every(ring=>{
+            const a=ring.getAnimations()[0];
+            a.pause();
+            a.currentTime=0;
+            const before=ring.getBoundingClientRect();
+            a.currentTime=a.effect.getTiming().duration / 4;
+            const after=ring.getBoundingClientRect();
+            const m=new DOMMatrix(getComputedStyle(ring).transform);
+            return Math.abs(m.b-1)<.001 && Math.abs(before.x-after.x)<1 && Math.abs(before.y-after.y)<1;
+        })""")
         assert not errors, errors
     finally:
         p.close()
         file.write_bytes(saved)
-    print('PASS  Header glow, zero-opacity motion, holiday remount and full preview reactivation')
+    print('PASS  Header timing, glow, zero-opacity motion, holiday rings and full preview reactivation')

@@ -74,7 +74,7 @@ For a still banner, switch off both **Animated artwork** and **Signal flicker**.
 
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
-Pressing Enter in the custom hex field saves your changes. Controls lock briefly while the server responds. If another tab saved newer preferences, reload and reapply your edits. **Restore native theme** always keeps the latest saved appearance.
+Pressing Enter in the custom hex field saves your changes. Controls lock briefly while the server responds. If another tab saved newer preferences, reload and reapply your edits. The **Restore native theme** button keeps the latest compatible appearance settings. If the saved format is unreadable or newer than this version, Crimson Core [backs up the original file](docs/INSTALL.md#disable-or-recover) before replacing it.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 

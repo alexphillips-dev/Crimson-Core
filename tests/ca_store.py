@@ -266,6 +266,29 @@ def check_badges(page, origin):
     page.locator('.cardFlagStack').evaluate("el=>el.innerHTML='<div class=betaCardBackground>' + "
                                            "'<span class=installedCardText>BETA</span></div>'")
     expect(page.locator('.cardFlagStack [data-cc-status="beta"]')).to_have_count(1)
+    # Keep both wrappers alive. Exercise text replacement, character-data
+    # edits, a translated status, replacement labels and cloned badges.
+    beta = page.locator('.cardFlagStack .betaCardBackground')
+    installed = page.locator('.sidebarFlagStack .installedCardBackground')
+
+    def status(item, kind, row):
+        expect(item).to_have_attribute('data-cc-status', kind)
+        assert item.evaluate("e=>getComputedStyle(e,'::before').maskPosition.split(' ').at(-1)") == f'{row}%'
+
+    beta.evaluate("e=>e.firstElementChild.textContent='Update available'")
+    installed.evaluate("e=>e.firstElementChild.firstChild.data='En marche'")
+    status(beta, 'update', 80)
+    status(installed, 'running', 10)
+    installed.evaluate("e=>e.innerHTML='<span class=installedCardText>Installed</span>'")
+    status(installed, 'installed', 0)
+    beta.evaluate("""e=>{
+        const copy=e.cloneNode(true);
+        copy.firstElementChild.textContent='Beta';
+        e.replaceWith(copy);
+    }""")
+    status(beta, 'beta', 50)
+    beta.evaluate("e=>e.firstElementChild.textContent='Unknown status'")
+    status(beta, 'unknown', 100)
     # A single publisher badge above the monthly Spotlight, as on the home page.
     page.locator('.cardFlagStack').evaluate(
         '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
@@ -275,9 +298,20 @@ def check_badges(page, origin):
         check_badge_alignment(page.locator('.homespotlightIconArea'))
         check_badge_alignment(page.locator('.sidebarFlagStack .LTOfficialCardBackground'))
         check_badge_alignment(page.locator('.spotlightPopup .spotlightIconArea'))
-    page.emulate_media(forced_colors='active')
-    assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
-    page.emulate_media(forced_colors='none')
+    # Verify the forced-colors gate independently of reduced motion and the
+    # effects switch, with a positive hover control for each animated style.
+    card = page.locator('.ca_holder')
+    page.evaluate("""()=>Object.assign(document.documentElement.dataset,
+                     {crimsonCoreEffects:'true',crimsonCoreReduce:'false'})""")
+    for mode in ['enhanced', 'glass']:
+        page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
+        page.emulate_media(forced_colors='none', reduced_motion='no-preference')
+        card.hover()
+        expect(card).to_have_css('translate', '0px -2px')
+        page.emulate_media(forced_colors='active', reduced_motion='no-preference')
+        expect(card).to_have_css('translate', 'none')
+        assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
+    page.emulate_media(forced_colors='none', reduced_motion='reduce')
 
 
 def check_ca_store(browser, origin, tmp):

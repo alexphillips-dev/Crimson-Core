@@ -141,6 +141,8 @@
       feedback.textContent = data.message;
       const next = new URL(location.href);
       next.searchParams.delete('crimson-core');
+      if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
+      else next.searchParams.delete('crimson-core-login');
       location.replace(next.href);
     } catch (error) {
       busy = false;

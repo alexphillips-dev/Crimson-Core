@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.25.03
+
+- Register login scheduling after installation, keep automatic recovery through temporary settings loss and prevent removal races.
+- Back up unsupported preferences, honor explicit opt-outs and reload saved settings with a warning if login styling needs repair.
+- Protect queued updates on failure, reconcile channel changes and restrict installer contents to declared runtime files.
+- Correct header timing and seven seasonal rings. Refresh reused App Store badges and respect forced colors.
+
 ## 2026.12.25.02
 
 - Enable login styling with Signal lake on fresh installs and preserve existing login preferences.

@@ -145,6 +145,14 @@ function testPersistence(string $dir, array $active): void
 
 function testBadConfig(string $dir, array $active): void
 {
+    $future = json_encode($active + ['future' => ['layout' => 'next']]);
+    file_put_contents("$dir/settings.json", $future);
+    expect(restoreNative($dir), 'Recover a newer schema');
+    expect(readConfig($dir) === [['enabled' => false] + $active, false], 'Preserve recognized appearance on downgrade');
+    $backups = glob("$dir/settings.json.*.bak");
+    expect(count($backups) === 1 && file_get_contents($backups[0]) === $future, 'Preserve unsupported fields byte for byte');
+    expect(restoreNative($dir) && glob("$dir/settings.json.*.bak") === $backups, 'Do not back up a no-op restore');
+
     foreach (['{', 'null', '{"enabled":true}', str_repeat(' ', 4097) . json_encode($active),
               json_encode(['palette' => '<untrusted>'] + $active)] as $bad) {
         file_put_contents("$dir/settings.json", $bad);
@@ -155,6 +163,9 @@ function testBadConfig(string $dir, array $active): void
             'Warn on malformed data without rendering it');
     }
     expect(storeConfig($active, $dir), 'Repair malformed preferences');
+    $copies = array_diff(glob("$dir/settings.json.*.bak"), $backups);
+    expect(count($copies) === 1 && file_get_contents(reset($copies)) === $bad, 'Back up malformed data before an explicit save');
+    expect(file_get_contents($backups[0]) === $future, 'Keep older backups intact');
 }
 
 function testHead(string $dir, array $active): void

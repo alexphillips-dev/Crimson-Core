@@ -699,6 +699,19 @@ def check_settings_safety(browser, origin, tmp):
             p.reload()
             expect(p.locator('[name=enabled]')).to_be_checked()
 
+            # Applying a block after an explicit opt-out must not resurrect it.
+            p.locator('[name=enabled]').uncheck()
+            if mode == 'DISABLE':
+                disable.touch()
+            else:
+                state.write_bytes(ini.replace(b'safeMode="no"', b'safeMode="yes"'))
+            submit(p, 'save')
+            assert json.loads(file.read_text()) == active | dict(compact=True, enabled=False)
+            disable.unlink(missing_ok=True)
+            state.write_bytes(ini)
+            p.reload()
+            expect(p.locator('[name=enabled]')).not_to_be_checked()
+
         p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
         field.fill('#19b6ce')
         field.press('Enter')
@@ -758,6 +771,83 @@ def check_runtime_recovery(browser, origin, tmp):
     print('PASS  Missing runtime files, recovery, preserved appearance and repaired status')
 
 
+def check_login_recovery(browser, origin, tmp):
+    file = tmp / 'config/settings.json'
+    original = file.read_bytes()
+    cfg = json.loads(original) | dict(enabled=True, login=True, loginArt='tower', compact=False, holidays=False)
+    plugin = tmp / 'plugins/crimson-core'
+    p = browser.new_page()
+    p.set_default_timeout(5000)
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    warning = p.locator('#crimson-core-login-repair')
+    expand = p.locator('#crimson-core-login-expand')
+    try:
+        for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'login-palettes.json',
+                     'login-holidays.json', 'assets/login-tower.svg'):
+            file.write_text(json.dumps(cfg))
+            asset = plugin / name
+            contents = asset.read_bytes()
+            asset.unlink()
+            try:
+                p.goto(origin + SETTINGS)
+                expect(warning).to_contain_text(name)
+                expect(p.locator('#crimson-core-state')).to_have_text('Login needs repair')
+                assert p.locator('html').get_attribute('data-crimson-core')
+                expect(p.locator('[name=enabled]')).to_be_enabled()
+                expect(p.locator('[value=restore]')).to_be_enabled()
+                p.locator('#crimson-core-login-options summary').click()
+                expect(p.locator('[name=login]')).to_be_enabled()
+                if name in ('login-preview.js', 'login.css'):
+                    expect(expand).to_have_count(0)
+                if name == 'assets/login-tower.svg':
+                    expect(p.locator('#crimson-core-login-caption')).to_contain_text('Preview unavailable')
+                    expect(expand).to_be_disabled()
+                    p.locator('[name=loginArt]').select_option('relay')
+                    expect(expand).to_be_enabled()
+                if name == 'lib/Login.php':
+                    submit(p, 'restore')
+                    expect(warning).to_contain_text('Preferences saved')
+                    assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+            finally:
+                asset.write_bytes(contents)
+
+        # The appearance save commits even when the native login layout is unsupported.
+        # The second save must operate on the committed revision, including after reload.
+        file.write_text(json.dumps(cfg))
+        template = tmp / 'plugins/dynamix/include/.login.php'
+        contents = template.read_bytes()
+        template.write_text('unsupported layout')
+        try:
+            p.goto(origin + SETTINGS)
+            expect(warning).to_have_count(0)
+            form = p.locator('#crimson-core-settings')
+            revision = form.get_attribute('data-revision')
+            p.locator('[name=compact]').check()
+            submit(p, 'save')
+            assert 'crimson-core-login=warning' in p.url
+            expect(warning).to_contain_text('Preferences saved')
+            assert form.get_attribute('data-revision') != revision
+            assert json.loads(file.read_text()) == cfg | dict(compact=True)
+            p.reload()
+            expect(warning).to_be_visible()
+            expect(p.locator('[name=compact]')).to_be_checked()
+            expect(p.locator('[value=save]')).to_be_disabled()
+            p.locator('#crimson-core-login-options summary').click()
+            p.locator('[name=login]').uncheck()
+            submit(p, 'save')
+            expect(warning).to_have_count(0)
+            assert json.loads(file.read_text()) == cfg | dict(compact=True, login=False)
+            assert not (file.parent / 'login.cron').exists()
+        finally:
+            template.write_bytes(contents)
+        assert not errors, errors
+    finally:
+        p.close()
+        file.write_bytes(original)
+    print('PASS  Scoped login dependency warnings, partial saves, recovery and settings revision refresh')
+
+
 def check_theme_conflicts(browser, origin, tmp, shots=False):
     """The server enforces the lock even on stale forms or direct save requests."""
     file = tmp / 'config/settings.json'
@@ -799,6 +889,18 @@ def check_theme_conflicts(browser, origin, tmp, shots=False):
         expect(banner).to_be_hidden()
         expect(toggle).to_be_checked()
         expect(toggle).to_be_enabled()
+
+        # A new conflicting theme cannot cancel a change made while unlocked.
+        toggle.uncheck()
+        install('Aurora-Theme')
+        submit(p, 'save')
+        paused()
+        (registry / 'Aurora-Theme.plg').unlink()
+        p.reload()
+        expect(toggle).not_to_be_checked()
+        assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+        file.write_bytes(saved)
+        p.reload()
 
         # Detect a plugin installed in another tab, without discarding unsaved work.
         install('Aurora-Theme')
@@ -1401,6 +1503,7 @@ def main():
                 check_plugin(browser, origin, tmp)
                 check_settings_safety(browser, origin, tmp)
                 check_runtime_recovery(browser, origin, tmp)
+                check_login_recovery(browser, origin, tmp)
                 check_visual_regressions(browser, origin, tmp)
                 check_login(browser, origin, tmp, submit, args.screenshots)
                 check_design(browser, origin, tmp)

@@ -21,6 +21,8 @@ python3 tests/channels.py
 python3 scripts/check.py
 ```
 
+The installer accepts only the runtime paths in `REQUIRED` in `scripts/build.py`. Declare new runtime files there and keep local dependencies and scratch files outside `src/`. The builder rejects unexpected paths even when Git ignores them or the source comes from a ZIP.
+
 ## Prepare and push dev
 
 The workflow follows [FolderView Plus](https://github.com/alexphillips-dev/FolderView-Plus/blob/dev/scripts/dev_finalize.sh). The branch determines the raw GitHub `pluginURL` and CA template URLs. The filename, plugin identity and preferences stay the same across channels. Each update is a complete snapshot with an embedded SHA-256 check.

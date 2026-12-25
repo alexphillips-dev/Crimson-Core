@@ -29,6 +29,9 @@ test('only the actual 2026 calendar dates trigger an override', () => {
     assert.doesNotMatch(svg, /undefined|NaN|<script|<foreignObject|href="(?!#)/i);
     for (const [,id] of svg.matchAll(/(?:href="|url\()#([\w-]+)/g)) assert.ok(svg.includes('id="' + id + '"'));
   }
+  for (const id of ['countdown','fourth','labor','valentine','newyear','juneteenth','veterans']) {
+    assert.match(holidayArt(id).svg, /<circle class="ring"[^>]*r="42"/, id);
+  }
 });
 
 test('movable dates, leap years, overlapping celebrations and actual weekend dates', () => {

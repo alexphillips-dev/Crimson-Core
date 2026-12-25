@@ -152,7 +152,41 @@ function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled =
 function restoreNative(string $dir = DIRECTORY): bool
 {
     // Recovery must work from an old tab without undoing newer appearance edits.
-    return updateConfig($dir, static fn(array $previous): array => ['enabled' => false] + $previous);
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($dir): array {
+        if ($invalid && is_file($dir . '/settings.json')) {
+            // A newer version may have added keys. Preserve the compatible fields
+            // only if the entire known schema still validates, with activation off.
+            $raw = @file_get_contents($dir . '/settings.json', false, null, 0, 4097);
+            $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
+            if (is_array($saved)) {
+                $previous = validate(array_intersect_key($saved, DEFAULTS)) ?? $previous;
+            }
+        }
+        return ['enabled' => false] + $previous;
+    });
+}
+
+// Retain the exact original on flash before replacing unsupported settings.
+// A failed read, copy or verification must leave the only good copy intact.
+function backupInvalidConfig(string $file): bool
+{
+    if (is_link($file) || !is_file($file)) return false;
+    $backup = $file . '.' . bin2hex(random_bytes(10)) . '.bak';
+    $source = @fopen($file, 'rb');
+    if (!$source) return false;
+    $target = @fopen($backup, 'xb');
+    if (!$target) {
+        fclose($source);
+        return false;
+    }
+    $size = @filesize($file);
+    $ok = $size !== false && @stream_copy_to_stream($source, $target) === $size && @fflush($target);
+    fclose($source);
+    $closed = @fclose($target);
+    $digest = $ok && $closed ? @hash_file('sha256', $backup) : false;
+    if ($digest !== false && @hash_file('sha256', $file) === $digest) return true;
+    @unlink($backup);
+    return false;
 }
 
 function updateConfig(string $dir, callable $update): bool
@@ -191,7 +225,7 @@ function updateConfig(string $dir, callable $update): bool
         }
         $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
         $closed = @fclose($stream);
-        if (!$ok || !$closed || !@rename($tmp, $file)) {
+        if (!$ok || !$closed || ($invalid && !backupInvalidConfig($file)) || !@rename($tmp, $file)) {
             return false;
         }
         $tmp = null;
@@ -272,14 +306,38 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php');
     }
+    return [$css, $scenes, missingAssets(array_merge($css, $required))];
+}
+
+function missingAssets(array $files): array
+{
     $missing = [];
-    foreach (array_merge($css, $required) as $file) {
+    foreach ($files as $file) {
         $path = dirname(__DIR__) . '/' . $file;
         if (!is_file($path) || !is_readable($path) || !@filesize($path)) {
             $missing[] = $file;
         }
     }
-    return [$css, $scenes, $missing];
+    return $missing;
+}
+
+// Scope login diagnostics to Settings. A broken preview should never disable
+// the WebGUI theme or prevent the user from turning off login styling.
+function missingLoginAssets(array $config): array
+{
+    $files = ['login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php',
+              'login-palettes.json', 'login-holidays.json', 'assets/login-' . $config['loginArt'] . '.svg'];
+    $missing = missingAssets($files);
+    if ($config['holidays'] && !in_array('lib/Login.php', $missing, true)) {
+        try {
+            require_once __DIR__ . '/Login.php';
+            $day = loginHoliday(new \DateTimeImmutable());
+            if ($day) $missing = array_merge($missing, missingAssets(["assets/login-holidays/$day.svg"]));
+        } catch (\Throwable $e) {
+            $missing[] = 'lib/Login.php';
+        }
+    }
+    return $missing;
 }
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false, bool $settingsPage = false): void

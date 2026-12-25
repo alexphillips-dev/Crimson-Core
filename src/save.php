@@ -7,10 +7,11 @@ require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-function reply(int $code, string $message, array $conflicts = []): never
+function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts]);
+    echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts,
+                      'loginWarning' => $loginWarning]);
     exit;
 }
 
@@ -50,8 +51,9 @@ if ($action === 'save') {
     if (!is_string($revision) || !preg_match('/^[0-9a-f]{64}$/D', $revision)) {
         reply(409, 'Reload the settings page before saving.');
     }
-    // A disabled switch does not express a new activation preference.
-    $keepEnabled = !$config['enabled'] && ($conflicts || $reason !== '' || ($_POST['paused'] ?? '') === '1');
+    // Preserve the old preference only when the submitting form was locked.
+    // A conflict that arrived mid-edit must never cancel an explicit opt-out.
+    $keepEnabled = !$config['enabled'] && ($_POST['paused'] ?? '') === '1';
 } elseif ($action !== 'restore') {
     reply(400, 'Unknown action.');
 }
@@ -65,15 +67,22 @@ try {
 if (!$ok) {
     reply(500, 'Could not write settings. Check the boot device and free space.');
 }
+$loginWarning = false;
 try {
+    if (missingAssets(['lib/Login.php'])) throw new \RuntimeException('Missing login helper');
     require_once __DIR__ . '/lib/Login.php';
-    syncLogin(DIRECTORY, $state);
+    syncLogin(DIRECTORY, $state, refreshSchedule: true);
 } catch (\Throwable $e) {
-    reply(500, 'Preferences saved, but login styling could not be refreshed. Check the Unraid login layout and reinstall Crimson Core if needed.');
+    // The preferences were committed. Reload the saved state and its revision
+    // even when the optional login refresh could not complete.
+    $loginWarning = true;
 }
 if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
     // The native recovery form still works if settings.js is missing.
-    header('Location: /Settings/CrimsonCore', true, 303);
+    header('Location: /Settings/CrimsonCore' . ($loginWarning ? '?crimson-core-login=warning' : ''), true, 303);
     exit;
+}
+if ($loginWarning) {
+    reply(200, 'Preferences saved, but login styling could not be refreshed.', loginWarning: true);
 }
 reply(200, 'Preferences saved.');

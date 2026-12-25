@@ -54,12 +54,16 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     $reason = bypass($state, $query, $dir);
     $conflicts = themeConflicts();
     [, , $missing] = runtimeAssets($config, false, true);
+    $loginMissing = missingLoginAssets($config);
+    $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
+    $loginWarning = ($query['crimson-core-login'] ?? '') === 'warning';
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
     $active = $config['enabled'] && !$reason && !$blocked;
     $status = match (true) {
         (bool)$missing => 'Repair needed',
         (bool)$conflicts => 'Paused',
         $reason !== '' => 'Bypassed',
+        $active && ($loginMissing || $loginWarning) => 'Login needs repair',
         $active => 'Active',
         default => 'Native theme',
     };
@@ -75,6 +79,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
       Your preferences are preserved.
     </div>
     <?php if (array_intersect($missing, ['settings.js', 'save.php'])): ?>
+    <?php if ($loginWarning): ?>
+    <p role="alert">Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.</p>
+    <?php endif; ?>
     <?php if (!in_array('save.php', $missing, true) && !empty($state['csrf_token'])): ?>
     <form action="<?= URL ?>save.php" method="post">
       <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
@@ -105,8 +112,20 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
       </div>
       <?php if ($reason): ?><div class="crimson-core-warning" role="status"><?= esc($reason) ?></div><?php endif; ?>
+      <?php if ($loginMissing || $loginWarning): ?>
+        <div class="crimson-core-warning" id="crimson-core-login-repair" role="alert">
+          <?php if ($loginWarning): ?>
+            <strong>Preferences saved, but login styling could not be refreshed.</strong>
+          <?php endif; ?>
+          <?php if ($loginMissing): ?>
+            Login styling needs repair. Missing or unreadable files include <?= esc(implode(', ', $loginMissing)) ?>.
+          <?php endif; ?>
+          You can turn off <b>Theme the login screen</b> under Login screen and save again.
+          Reinstall Crimson Core from <a href="/Plugins">Plugins</a> if the problem persists.
+        </div>
+      <?php endif; ?>
       <?php if ($invalid): ?>
-        <div class="crimson-core-warning" role="alert">Preferences could not be read. Saving replaces them with your selections.</div>
+        <div class="crimson-core-warning" role="alert">Preferences could not be read. Saving or restoring backs up the original as <code>settings.json.*.bak</code> before replacing it.</div>
       <?php endif; ?>
       <fieldset id="crimson-core-controls">
       <div class="crimson-core-columns">
@@ -159,6 +178,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         <div class="crimson-core-columns">
           <div>
             <?php toggle($config, 'login', 'Theme the login screen', 'Applies to everyone before sign-in. Unraid keeps its native login form, SSO and password recovery.'); ?>
+            <?php if ($previewAvailable): ?>
             <div id="crimson-core-login-slot">
               <div id="crimson-core-login-preview" role="img" aria-label="Login design preview with sample data"></div>
             </div>
@@ -167,6 +187,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             <dialog id="crimson-core-login-dialog" aria-label="Login screen preview">
               <button type="button">Close preview</button>
             </dialog>
+            <?php else: ?>
+              <small>Login preview unavailable until the missing files are restored.</small>
+            <?php endif; ?>
           </div>
           <div>
             <?php
@@ -256,6 +279,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     }
     ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
+    <?php if ($previewAvailable): ?>
     <script defer src="<?= asset('login-preview.js') ?>"></script>
+    <?php endif; ?>
     <?php
 }

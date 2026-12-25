@@ -169,7 +169,7 @@ function holidayArt(id) {
       ${['countdown','fourth','labor','valentine','newyear','juneteenth','veterans'].includes(id) ? `
       ${dot(0,0,38,ink)}
       <circle r="39" fill="none" stroke="${a}" opacity=".7"/>
-      <circle class="charge" style="--time:32s;--length:-96" r="42" fill="none" stroke-dasharray="16 3 2 3" stroke="${b}"/>
+      <circle class="ring" style="--time:32s" r="42" fill="none" stroke-dasharray="16 3 2 3" stroke="${b}"/>
       ${dot(0,0,38,'url(#light)')}` :
       `<ellipse fill="url(#light)" rx="102" ry="62"/>
       <circle r="35" fill="${ink}" fill-opacity=".73" stroke="${b}" stroke-opacity=".56"/>`}

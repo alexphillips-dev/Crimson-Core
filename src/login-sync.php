@@ -15,7 +15,9 @@ if ($zone && str_starts_with($zone, '/usr/share/zoneinfo/')) {
 }
 $state = @parse_ini_file('/var/local/emhttp/var.ini', false, INI_SCANNER_RAW) ?: [];
 try {
-    syncLogin($argv[1] ?? DIRECTORY, $state, ($argv[2] ?? '') === 'remove');
+    $action = $argv[2] ?? '';
+    syncLogin($argv[1] ?? DIRECTORY, $state, $action === 'remove',
+        installer: in_array($action, ['install', 'remove'], true));
 } catch (\Throwable $e) {
     fwrite(STDERR, "Crimson Core could not refresh the login theme. Check the installation and login stylesheet.\n");
     exit(1);

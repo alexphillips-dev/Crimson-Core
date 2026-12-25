@@ -64,11 +64,14 @@ The native login template loads `/webGui/styles/default-cases.css` separately fr
 
 While enabled, `/boot/config/plugins/crimson-core/login.cron` schedules a local PHP check once a minute for server date changes, theme conflicts and persistent bypass. Unchanged content is left alone. A scheduled change takes effect on the next login page load. **Restore native theme**, disabling the option and uninstalling remove the managed block and schedule. Keep the plugin installed while disabling the option if you plan to roll back to an older version without login cleanup.
 
-If the login layout is unsupported or a required asset is missing, check the reported error and reinstall the current version. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
+After installation, Plugin Manager runs a one-time hook that refreshes the schedule once Crimson Core is registered. If the settings file temporarily disappears or becomes unreadable, the login page returns to its native appearance and the existing job keeps checking for recovery. Saving a change with login theming enabled also refreshes registration.
+
+If **Login needs repair** appears after a save, your saved preferences have already reloaded. Check the files listed in the warning. You can disable **Theme the login screen** and save again or reinstall the current version to repair missing files. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
 
 ## Disable or recover
 
-- **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs.
+- **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs. If you switched off the theme before a new conflict appeared, saving keeps it off after the conflict clears.
+- **Unsupported settings** — Before Save or Restore replaces an unrecognized file, Crimson Core verifies a copy under `/boot/config/plugins/crimson-core/settings.json.<random>.bak`. Restore keeps compatible fields when they form a complete valid configuration. If verification fails, the original stays in place.
 - **If files are missing** — The settings page lists the affected files. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
 - **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state.
 - **From a terminal** — Create the persistent bypass file and reload the WebGUI.
@@ -98,6 +101,8 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-cor
 ```
 
 Both channels use the same plugin name and settings. Switch deliberately by installing the destination URL over the existing plugin. Prefer a newer version. Installing an equal or older version requires a forced install and a settings backup. Future checks use the destination channel.
+
+A manual installation keeps a queued next-boot update only if it is newer and uses the same channel. A superseded update or one from a different channel is cleared when the new runtime is installed. If Crimson Core cannot recognize the queued installer, inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying. Failed login cleanup during removal leaves the queued installer intact.
 
 ## Remove
 

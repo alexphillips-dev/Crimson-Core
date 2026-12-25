@@ -1,13 +1,19 @@
 # Validation record
 
-Crimson Core 2026.12.25.02 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.25.03 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+
+## Audit regressions
+
+- The [login lifecycle tests](../tests/login_lifecycle.py) check registration order, explicit cron repair, missing and malformed preferences, and a PHP worker that outlives removal. The packaging suite also checks queued updates, failed removal, unexpected source paths and channel changes.
+- The settings tests cover verified backups, an opt-out during a new conflict, missing login assets and saving again after a partial failure.
+- The browser suite checks computed header timing across six designs, three intensities and three speeds. It also checks moving holiday rings, status labels updated in place and forced-color card hover behavior.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
-| `python3 tests/packaging.py` | Fifteen tests for both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login defaults, legacy preferences and schedule ownership. |
+| `python3 tests/packaging.py` | Twenty-three tests for both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login defaults, legacy preferences and schedule ownership. |
 | `node --test tests/login_calendar.test.cjs` | Compare 9,862 dates from 2024 through 2050 and 733 custom accents between PHP login rendering and WebGUI JavaScript. |
 | `node scripts/login-holidays.cjs --check` | Verify the 20 full-screen seasonal designs and palette catalog against their sources. |
 | `php tests/conflicts.php` | Known theme identifiers and 25 README examples covering global themes, widgets, compatibility statements, scoped styles and login pages. |
@@ -73,6 +79,7 @@ Record the OS version, base theme, browser, navigation mode, display scaling and
 - [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
 - [ ] On a lab host with a conflicting theme installed, confirm the banner names it, the switch stays off and disabled, and other pages load without Crimson Core styling. Remove the theme and reload to verify the saved choice.
+- [ ] With Community Applications already installed, verify that a fresh install adds exactly one active login job. Confirm login styling after reboot and that removal leaves no job or style block.
 - [ ] Check that **Holidays** starts off. On a matching server date, enable it, check that only the normal choices appear in the selectors and confirm that disabling it restores the original appearance. Avoid changing a production server clock.
 - [ ] With **Show banner** enabled and an uploaded image, select **Use Custom banner**. Check the header and preview after saving, reloading and switching scenes. Confirm the original image returns after a holiday.
 - [ ] Compare all six scenes at each motion intensity and speed. Check the sample and active header. Hide and reopen the tab, then enable system reduced motion and verify that both motion and flicker stop. Check that disabling particles alone leaves the scene moving. Verify the static fallback with both movement and flicker off.

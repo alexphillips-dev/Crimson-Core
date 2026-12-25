@@ -21,15 +21,33 @@
         } catch { /* A missing translation must leave the original label usable. */ }
       }
     }
+    const ambiguous = '.installedCardBackground, .betaCardBackground';
     function mark(item) {
       const label = item.querySelector(':scope > .installedCardText');
-      if (label) item.dataset.ccStatus = states.get(label.textContent.trim().toUpperCase()) || 'unknown';
+      if (!label) return;
+      const status = states.get(label.textContent.trim().toUpperCase()) || 'unknown';
+      if (item.dataset.ccStatus !== status) item.dataset.ccStatus = status;
+    }
+    // CA can reuse a badge, replacing either the text node or the label.
+    // Observe these small wrappers only. No catalog scans or attribute feedback.
+    const labels = new MutationObserver(records => {
+      const changed = new Set();
+      for (const {target} of records) {
+        const el = target.nodeType === Node.TEXT_NODE ? target.parentElement : target;
+        const item = el?.closest(ambiguous);
+        if (item?.isConnected) changed.add(item);
+      }
+      changed.forEach(mark);
+    });
+    function watch(item) {
+      mark(item);
+      labels.observe(item, {childList: true, characterData: true, subtree: true});
     }
     document.addEventListener('animationstart', event => {
-      if (event.animationName === 'cc-ca-label') mark(event.target);
+      if (event.animationName === 'cc-ca-label' && event.target.matches(ambiguous)) watch(event.target);
     });
     // A cached catalog can render before this deferred script starts.
-    document.querySelectorAll('.installedCardBackground, .betaCardBackground').forEach(mark);
+    document.querySelectorAll(ambiguous).forEach(watch);
   }
 
   function declare() {
