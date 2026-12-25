@@ -23,11 +23,11 @@ function holidayArt(id) {
     christmas: ['Christmas Day', '#55e195', '#ff475d', '#041f1c', 'snow'],
     countdown: ['New Year’s Eve', '#ffcd55', '#da87ff', '#1c0c33', 'city']
   }[id];
-  const mix = (x, y, pct) => `color-mix(in srgb, ${x} ${pct}%, ${y})`;
+  const mix = (x, y, pct) => mixHex(y, x, pct / 100);
   const colors = {
-    bg: mix(ink,'black',52), panel: ink, raised: mix(a,ink,12),
+    bg: mix(ink,'#000000',52), panel: ink, raised: mix(a,ink,12),
     line: mix(a,ink,21), border: mix(a,ink,38), hover: mix(a,ink,19),
-    accent: a, soft: mix(a,'white',65), text: mix(a,'white',11), muted: mix(a,'#c7c9d2',23)
+    accent: a, soft: mix(a,'#ffffff',65), text: mix(a,'#ffffff',11), muted: mix(a,'#c7c9d2',23)
   };
   const repeat = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
   const at = (x,y,s,body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;

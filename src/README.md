@@ -1,1 +1,1 @@
-<div>Give Unraid a cinematic dark theme with six panoramic headers, nine color palettes and seven fonts.</div>
+<div>Give Unraid a cinematic dark theme with animated headers, custom colors, seven fonts and matching App Store cards.</div>

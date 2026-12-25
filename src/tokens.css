@@ -34,9 +34,22 @@
   --crimson-core-danger: #ff635e;
   --crimson-core-info: #89cfff;
   --crimson-core-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --crimson-core-face-mono: var(--crimson-core-mono);
+  --crimson-core-face-native: clear-sans, system-ui, sans-serif;
+  --crimson-core-face-oxanium: "Crimson Core Oxanium", system-ui, sans-serif;
+  --crimson-core-face-space-grotesk: "Crimson Core Space Grotesk", system-ui, sans-serif;
+  --crimson-core-face-jetbrains-mono: "Crimson Core JetBrains Mono", var(--crimson-core-mono);
+  --crimson-core-face-system: system-ui, sans-serif;
+  --crimson-core-face-serif: Georgia, Cambria, "Liberation Serif", serif;
   --crimson-core-font: var(--crimson-core-mono);
+  --crimson-core-radius: 4px;
+  --crimson-core-depth: none;
+  --crimson-core-blur: none;
+  --crimson-core-surface: var(--crimson-core-panel);
+  --crimson-core-opacity: 1;
+  --crimson-core-strength: 1;
   --crimson-core-pad: 10px;
-  --crimson-core-glow: none;
+  --crimson-core-glow: 0 0 transparent;
   --crimson-core-scan: none;
   /* The tower, valley and lake share a single horizon at every aspect ratio. */
   --crimson-core-art: none;
@@ -141,12 +154,12 @@
   --crimson-core-text: #f0f7fc;
   --crimson-core-muted: #b2c6d5;
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: clear-sans, system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: "Crimson Core Oxanium", system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: "Crimson Core Space Grotesk", system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: "Crimson Core JetBrains Mono", var(--crimson-core-mono); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: Georgia, Cambria, "Liberation Serif", serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: var(--crimson-core-face-native); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: var(--crimson-core-face-oxanium); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
   --crimson-core-art: url("assets/dial.svg");
@@ -194,7 +207,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   background-blend-mode: color, normal, normal, normal, normal, normal;
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
-  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);
+  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) calc(23% * var(--crimson-core-strength)), transparent);
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-scan] {
   --crimson-core-scan: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px);
@@ -210,10 +223,10 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   }
   /* Keep flicker opacity-only. Filtering the entire moving layer stalls WebKit. */
   @keyframes crimson-core-carrier {
-    0%, 93%, 95%, 100% { opacity: 1; }
-    93.6% { opacity: .78; }
-    94% { opacity: .98; }
-    94.5% { opacity: .87; }
+    0%, 93%, 95%, 100% { opacity: var(--crimson-core-opacity); }
+    93.6% { opacity: calc(.78 * var(--crimson-core-opacity)); }
+    94% { opacity: calc(.98 * var(--crimson-core-opacity)); }
+    94.5% { opacity: calc(.87 * var(--crimson-core-opacity)); }
   }
 }
 
@@ -229,3 +242,48 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   isolation: isolate;
   background: var(--crimson-core-bg);
 }
+
+/* Design choices belong to both the active WebGUI and the isolated preview. */
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+  --crimson-core-action: linear-gradient(115deg, var(--crimson-core-accent), var(--crimson-core-soft));
+  --crimson-core-light: color-mix(in srgb, var(--crimson-core-accent) 12%, transparent);
+  --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 88%, transparent);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="modern"] {
+  --crimson-core-radius: 12px;
+  --crimson-core-depth: 0 5px 15px #0005;
+  --crimson-core-surface: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 70%);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="glass"] {
+  --crimson-core-radius: 14px;
+  --crimson-core-blur: blur(14px) saturate(115%);
+  --crimson-core-depth: inset 0 1px #ffffff18, 0 8px 28px #0006;
+  --crimson-core-surface: linear-gradient(135deg, var(--crimson-core-light), transparent 65%), var(--crimson-core-glass);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="terminal"] {
+  --crimson-core-radius: 0px;
+  --crimson-core-depth: inset 0 0 0 1px var(--crimson-core-border);
+  --crimson-core-surface: var(--crimson-core-bg);
+  --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%);
+}
+html[data-crimson-core] #header > .crimson-core-live,
+html[data-crimson-core] #header::before,
+#crimson-core-sample .crimson-core-brand > .crimson-core-live,
+#crimson-core-sample .crimson-core-brand::before {
+  opacity: var(--crimson-core-opacity);
+  filter: brightness(var(--crimson-core-brightness, 1)) saturate(var(--crimson-core-saturation, 1));
+}
+:is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
+  box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"]) {
+  --crimson-core-halo: 0 8px 34px color-mix(in srgb, var(--crimson-core-accent) calc(20% * var(--crimson-core-opacity)), transparent);
+}
+html[data-crimson-core][data-crimson-core-vignette="true"]:not([data-crimson-core-art="none"]) #header::before,
+html[data-crimson-core][data-crimson-core-vignette="true"] #header > .crimson-core-live,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-brand::before,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-live {
+  mask-image: radial-gradient(ellipse 60% 76%, black 38%, #0002 95%, transparent);
+}
+html[data-crimson-core][data-crimson-core-reduce="true"] #header::before,
+#crimson-core-sample[data-crimson-core-reduce="true"] .crimson-core-brand::before { animation: none !important; }

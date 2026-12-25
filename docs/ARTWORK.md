@@ -65,6 +65,10 @@ The server supplies its clock and timezone with the local scene script. The cale
 
 Edit `scripts/holidays.js` for the calendar and `scripts/holiday-art.js` for the vector compositions. Run `python3 scripts/scenes.py` before rebuilding the preview and installer. Each scene provides its own colors, landscape and central illustration. The animated and still versions share the same SVG.
 
+## Artwork and effects
+
+Brightness (50–150%), saturation (0–200%) and opacity (0–100%) affect the isolated artwork layer. The header controls remain outside it. The optional vignette shades the edges. Header glow adds light beneath the banner. Reduce motion pauses the animated layer, ambient particles, flicker and theme transitions even when the operating system allows motion.
+
 ## Typography
 
 Monospace, Unraid default, System UI and Serif use local font stacks. The three variable fonts below are unmodified Latin WOFF2 files from Fontsource variable packages version 5.3.1. The [copyright notices and SIL Open Font License](../src/assets/fonts/OFL.txt) ship with the plugin and are embedded in the portable HTML alongside the font data.
@@ -75,11 +79,13 @@ Monospace, Unraid default, System UI and Serif use local font stacks. The three 
 | [Space Grotesk](https://fontsource.org/fonts/space-grotesk) | [space-grotesk.woff2](../src/assets/fonts/space-grotesk.woff2) | 300–700 |
 | [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono) | [jetbrains-mono.woff2](../src/assets/fonts/jetbrains-mono.woff2) | 100–800 |
 
-The browser falls back to local fonts for other scripts. The plugin requests only the selected typeface. The settings panel keeps its own controls legible while the sample reflects the selection.
+The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
 
 ## Color palettes
 
-![Nine palette swatches in Settings with Violet selected](../screenshots/palettes.png)
+![Nine presets and a custom color swatch in Settings with Violet selected](../screenshots/palettes.png)
+
+The custom color picker stores a six-digit sRGB value. The [design code](../scripts/design.js) derives a family of dark surfaces and checks foreground contrast against the lightest base surface. It lightens colors as needed, preserving health hues. A holiday uses its own palette until the next local day. Rebuild the scene bundle after editing these calculations.
 
 The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
 

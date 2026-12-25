@@ -13,37 +13,43 @@
 
   function read() {
     const values = {};
-    for (const name of ['palette', 'font', 'art', 'intensity', 'speed']) values[name] = form.elements[name].value;
-    for (const name of ['enabled', ...flagNames, 'integration', 'holidays']) values[name] = form.elements[name].checked;
+    for (const el of form.elements) {
+      if (!el.name || el.type === 'hidden' || (el.type === 'radio' && !el.checked)) continue;
+      values[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? el.valueAsNumber : el.value;
+    }
     return values;
   }
+  const hex = form.querySelector('#crimson-core-hex');
+  const picker = form.elements.custom;
   const initial = JSON.stringify(read());
 
   function update() {
     const cfg = read();
+    for (const range of form.querySelectorAll('input[type=range]')) {
+      range.nextElementSibling.value = range.value + '%';
+    }
+    form.elements.apps.disabled = !cfg.integration;
+    form.elements.strength.disabled = !cfg.glow;
     form.dataset.crimsonCore = cfg.palette;
     // Preview the active page without enabling a disabled or bypassed theme.
     const root = document.documentElement;
     if (root.hasAttribute('data-crimson-core')) root.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCore = cfg.palette;
-    sample.dataset.crimsonCoreFont = cfg.font;
-    sample.dataset.crimsonCoreArt = cfg.art;
-    sample.dataset.crimsonCoreSpeed = cfg.speed;
-    sample.dataset.crimsonCoreIntensity = cfg.intensity;
     form.elements.wordmark.disabled = cfg.art === 'none';
     form.elements.animated.disabled = form.elements.motion.disabled = cfg.art === 'none';
     for (const key of ['intensity', 'speed', 'particles']) {
       form.elements[key].disabled = !cfg.animated || cfg.art === 'none';
     }
-    for (const flag of flagNames) sample.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
-    if (root.hasAttribute('data-crimson-core')) {
-      root.dataset.crimsonCoreArt = cfg.art;
-      root.dataset.crimsonCoreSpeed = cfg.speed;
-      root.dataset.crimsonCoreIntensity = cfg.intensity;
-      for (const flag of ['animated', 'particles', 'wordmark', 'scan', 'motion']) {
-        root.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
+    const targets = [form, sample];
+    if (root.hasAttribute('data-crimson-core')) targets.push(root);
+    for (const target of targets) {
+      for (const [name, value] of Object.entries(cfg)) {
+        if (['palette', 'enabled', 'integration', 'holidays', ...flagNames].includes(name)) continue;
+        target.dataset['crimsonCore' + name[0].toUpperCase() + name.slice(1)] = value;
       }
+      for (const flag of flagNames) target.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
     }
+    if (!cfg.integration) delete root.dataset.crimsonCoreApps;
     document.dispatchEvent(new Event('crimson-core:appearance'));
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;
@@ -51,6 +57,18 @@
     feedback.removeAttribute('data-error');
     feedback.textContent = busy ? 'Saving…' : changed ? 'Unsaved changes' : 'No changes';
   }
+  form.addEventListener('input', ({target}) => {
+    if (target.type === 'range') return update();
+    if (target === hex) {
+      if (!/^#?[a-f0-9]{6}$/i.test(hex.value)) return;
+      picker.value = '#' + hex.value.replace('#', '');
+    } else if (target === picker) {
+      hex.value = picker.value;
+    } else return;
+    form.elements.palette.value = 'custom';
+    update();
+  });
+  hex.addEventListener('blur', () => { hex.value = picker.value; });
   form.addEventListener('change', update);
   form.addEventListener('reset', () => setTimeout(update, 0));
   form.addEventListener('submit', async event => {

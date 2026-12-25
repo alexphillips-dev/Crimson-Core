@@ -1,0 +1,186 @@
+/* The Apps tab owns card dimensions, overflow, order, pinning and actions.
+   Both views inherit the same design variables, even on a calendar change. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, #asga-view, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
+    --template-background: var(--crimson-core-panel);
+    --template-hover-background: var(--crimson-core-hover);
+    --template-favourite: var(--crimson-core-raised);
+    --sidebar-background: var(--crimson-core-panel);
+    --sidebar-text: var(--crimson-core-text);
+    --support-popup-text: var(--crimson-core-text);
+    --support-popup-background: var(--crimson-core-raised);
+    --ca-dark-purple-color: var(--crimson-core-soft);
+    --ca-shadow-color: var(--crimson-core-bg);
+    --a-color: var(--crimson-core-soft);
+    --unraid-66-color: var(--crimson-core-soft);
+    --chart-grid: var(--crimson-core-border);
+    --asga-ui-t: var(--crimson-core-soft);
+    --asga-ui-e: var(--crimson-core-accent);
+    --cc-store-border: var(--crimson-core-border);
+    --cc-store-radius: var(--crimson-core-radius);
+    --cc-store-fill: var(--crimson-core-surface);
+    --cc-store-blur: var(--crimson-core-blur);
+
+    & :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile,.asga-repo-grid .asga-tile) {
+      background: var(--cc-store-fill) !important;
+      border-color: var(--cc-store-border);
+      border-radius: var(--cc-store-radius);
+      box-shadow: var(--crimson-core-depth);
+      color: var(--crimson-core-text);
+      backdrop-filter: var(--cc-store-blur);
+    }
+    & :is(.ca_holder,.dockerHubHolder,.asga-tile):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
+      border-color: var(--crimson-core-accent) !important;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow, none);
+    }
+    & .searchArea input::placeholder { color: var(--crimson-core-muted); opacity: 1; }
+    & :is(.ca_applicationName,.asga-tile-name,.popupName,.ca_homeTemplatesHeader,.asga-drawer-title,.asga-count-title) {
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+      font-weight: 650;
+    }
+    & :is(.ca_author,.cardDesc,.asga-tile-desc,.asga-tile-byline,.popupTableLeft,.asga-count-sub,.ca_NoAppsFound) {
+      color: var(--crimson-core-muted);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(.ca_categories,.ca_categoryText,.asga-tile-facts,.ca_readmore,.popup_readmore) {
+      color: var(--crimson-core-soft);
+    }
+    & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.asga-sortmenu-item,.pageNavigation .pageNumber) {
+      color: var(--crimson-core-muted);
+      border-radius: var(--crimson-core-radius);
+    }
+    & :is(.caMenuItem:hover,.caMenuItem:focus-visible,.ca_selectedMenu,.asga-sortmenu-cur,.pageSelected,.pageNumber:hover) {
+      color: var(--crimson-core-soft);
+      background: var(--crimson-core-raised);
+      box-shadow: inset 3px 0 var(--crimson-core-accent);
+    }
+    & .caMenu ul { border-inline-start: 1px solid var(--crimson-core-border); }
+    & :is(.searchAreaHolder,.searchArea,.menuItems,.asga-bar,.pageNavigation) {
+      color: var(--crimson-core-text);
+      background-color: var(--crimson-core-bg);
+    }
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn,.asga-settings-input) {
+      background: var(--crimson-core-panel);
+      border: 1px solid var(--crimson-core-border);
+      border-radius: var(--crimson-core-radius);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn):focus-visible {
+      box-shadow: var(--crimson-core-glow);
+      border-color: var(--crimson-core-soft);
+    }
+    & :is(.awesomplete > ul,.multi_installDiv,.asga-sortmenu,.asga-refmenu,.asga-drawer-panel,.sidenav:has(#sidenavContent)) {
+      --asga-fg: var(--crimson-core-text);
+      --asga-muted: var(--crimson-core-muted);
+      --asga-line: var(--crimson-core-line);
+      --asga-control: var(--crimson-core-raised);
+      --asga-accent: var(--crimson-core-soft);
+      background: var(--cc-store-fill);
+      border-color: var(--cc-store-border);
+      color: var(--crimson-core-text);
+      backdrop-filter: var(--cc-store-blur);
+      box-shadow: 0 12px 36px #0008;
+    }
+    & :is(.awesomplete li:hover,.awesomplete [aria-selected=true],.asga-refitem:hover) {
+      background: var(--crimson-core-hover);
+      color: var(--crimson-core-text);
+    }
+    & .awesomplete mark { color: var(--crimson-core-soft); background: var(--crimson-core-panel); }
+    & :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection,.asga-drawer-body) {
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-line);
+    }
+    & :is(.caButton,.ca_bottomLine :is(.infoButton,.infoButton_docker,.supportButton,.actionsButton),
+      .actionsPopup,.asga-btn,.asga-modal-btn,.searchSubmit,.multi_installButton) {
+      background: var(--crimson-core-raised) !important;
+      color: var(--crimson-core-soft) !important;
+      border-radius: var(--crimson-core-radius);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup,.asga-btn) :is(a,span:not([class*="fa-"])) {
+      color: inherit !important;
+    }
+    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.asga-btn.asga-install,.multi_installButton,.searchSubmit):not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
+      background: var(--crimson-core-action) !important;
+      color: var(--crimson-core-bg) !important;
+    }
+    & :is(.caButton,.ca_bottomLine > div,.asga-btn,.searchSubmit):is(:hover,:focus-visible) {
+      box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow, none);
+    }
+    & :is(.spinner,.asga-boot,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
+    & .spinnerBackground { background: color-mix(in srgb, var(--crimson-core-bg) 55%, transparent); }
+    & :is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
+      color: var(--crimson-core-success) !important;
+      background: var(--crimson-core-panel) !important;
+      border-color: currentColor;
+    }
+    & .asga-btn.asga-appupd { color: var(--crimson-core-warning) !important; background: var(--crimson-core-panel) !important; }
+    & :is(.asga-empty-spin,.asga-boot-spin,.ca_spinner) {
+      border-color: var(--crimson-core-border);
+      border-top-color: var(--crimson-core-soft);
+    }
+  }
+
+  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body {
+    --cc-store-radius: max(10px, var(--crimson-core-radius));
+    --cc-store-fill: linear-gradient(125deg, var(--crimson-core-light), transparent 55%), var(--crimson-core-surface);
+    & :is(.ca_displayIcon,.asga-tile-head img) { filter: drop-shadow(0 2px 6px var(--crimson-core-light)); }
+    & :is(.ca_categories,.asga-drawer-pill) {
+      background-color: var(--crimson-core-raised);
+      border-radius: 6px;
+      font-style: normal;
+    }
+
+    /* Stock flags are siblings of the card. Keep their anchor and the
+       localized label so the native click area and warning text survive. */
+    & .ca_holder ~ :is(.installedCardBackground,.officialCardBackground,.LTOfficialCardBackground,
+      .betaCardBackground,.warningCardBackground,.spotlightCardBackground,.greenCardBackground) {
+      --badge: var(--crimson-core-success);
+      clip-path: none;
+      background: transparent;
+      pointer-events: none;
+      &.officialCardBackground { --badge: var(--crimson-core-info); }
+      &.LTOfficialCardBackground { --badge: #caa5ff; }
+      &:is(.betaCardBackground,.spotlightCardBackground) { --badge: var(--crimson-core-warning); }
+      &.warningCardBackground { --badge: var(--crimson-core-danger); }
+      & .installedCardText {
+        pointer-events: auto;
+        position: absolute;
+        transform: none;
+        inset: .5rem .5rem auto auto;
+        width: max-content;
+        height: auto;
+        max-width: 11rem;
+        padding: .2rem .65rem;
+        border-radius: 99px;
+        border: 1px solid color-mix(in srgb, var(--badge) 45%, var(--crimson-core-panel));
+        background: color-mix(in srgb, var(--badge) 9%, var(--crimson-core-panel));
+        color: var(--badge);
+        font: 600 1.05rem/1.4 var(--crimson-core-font);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+  html[data-crimson-core][data-crimson-core-apps="glass"] body {
+    --cc-store-fill: linear-gradient(140deg, var(--crimson-core-light), transparent 70%), var(--crimson-core-glass);
+    --cc-store-blur: blur(14px) saturate(125%);
+  }
+  html[data-crimson-core][data-crimson-core-apps] body.asga-active :is(#asga-view,.asga-bar,.asga-drawer-panel) {
+    --asga-ui-t: var(--crimson-core-soft);
+    --asga-ui-e: var(--crimson-core-accent);
+    --asga-accent: var(--crimson-core-soft);
+    --asga-fg: var(--crimson-core-text);
+    --asga-muted: var(--crimson-core-muted);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile) {
+    transition: translate .18s, box-shadow .18s, border-color .18s;
+    &:hover { translate: 0 -2px; }
+  }
+}

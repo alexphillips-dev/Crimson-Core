@@ -2,6 +2,10 @@
 
 The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). These are source checks. A running server is still needed for validation with live updates and installed plugins.
 
+## Component colors
+
+The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, with no dependency on the displayed language. See [plugin integration](INTEGRATION.md).
+
 ## How the styles attach
 
 `src/views.css` requires `html[data-crimson-core]` and defers to the browser in forced colors mode. It changes the visual treatment of existing nodes. Unraid still creates, sorts and replaces them, handles clicks, computes usage thresholds and updates the graphs. The CSS does not require a mutation observer or a translated label to identify a panel.

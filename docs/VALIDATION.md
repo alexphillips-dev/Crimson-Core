@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.13 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.14 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -13,9 +13,14 @@ Crimson Core 2026.12.24.13 targets the Unraid 7.2.0 WebGUI interface. Local veri
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
 | `node --test tests/holidays.test.cjs` | Full 2026 calendar, weekend dates, leap years, Easter, the June overlap and unique holiday artwork and accent colors. |
 | `python3 tests/browser.py` | Frame comparisons across all three horizontal thirds of each banner with flicker off, playback speed, intensity, particles, simulated tab visibility, first-install controls and header flags in the offline preview and PHP fixture, live palette changes and discard, swatch stability, settings controls, banner and sample colors, rendered artwork at both edges, Signal tower sky and shoreline continuity at four widths from 980 to 3440 pixels, short and tall headers, tile alignment and click targets in Settings, Tools and Favorites, title visibility, clickable header controls, local font loading, save and reload for every artwork and typography option, PHP save endpoint, token and session rejection, discard, activation, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and 36 combinations of nine palettes and four Unraid base themes. |
+| `node --test tests/design.test.cjs` | Contrast across nine preset palettes, 20 calendar designs including the shared date, and 125 RGB samples. The checks cover token pairs. Translucency, gradients and embedded images still need visual inspection. |
 | `python3 scripts/check.py` | Syntax checks, Community Applications metadata and version checks, SVG titles, PNG dimensions and local asset paths, runtime and integration tests, scene bundle and portable preview freshness and browser tests. |
 
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
+
+Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
+
+The .14 browser checks cover preview search and details, custom hex input, reset, server persistence, all surface and background choices, independent fonts, lower motion and artwork adjustments. The PHP fixture inserts representative Unraid web components and both Apps card types and checks computed styles and click delivery. These are local fixtures. The live Community Applications catalog and Modern App Store remain on the server checklist.
 
 For 2026.12.24.13, Chromium, Firefox and WebKit checked all 19 holiday dates and the shared June design in the offline preview, including animated layers, SVG decoding, matching titles and restoration. The PHP browser fixture used a simulated New York server clock and a Tokyo browser to check midnight changes, consecutive holidays, unsaved edits, the recovery URL and rejection of manually submitted holiday IDs. The .12 to .13 installer and simulated reboot preserved existing files across six upgrade cases. Holidays remained off.
 
@@ -30,6 +35,8 @@ For the 2026.12.24.08 upgrade check, Chromium loaded a local installation of .06
 The packaging suite runs the embedded Bash scripts with temporary filesystem paths. A lab system is still needed to verify [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, live updates and hardware behavior.
 
 ## Live server checklist
+
+- [ ] Try all three card treatments in Community Applications and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 

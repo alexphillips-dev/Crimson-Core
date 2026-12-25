@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const calendar = {};
-for (const file of ['holidays.js', 'holiday-art.js']) {
+for (const file of ['design.js', 'holidays.js', 'holiday-art.js']) {
   vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + file, 'utf8'), calendar);
 }
 const {holidayOn, holidayArt} = calendar;

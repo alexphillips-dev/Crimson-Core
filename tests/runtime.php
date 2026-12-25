@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{ANIMATION_DEFAULTS, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use function CrimsonCore\{bypass, head, panel, readConfig, storeConfig, validate};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
@@ -54,8 +54,17 @@ function validateSchema(): void
         expect(validate($missing) === null, "Missing $key");
         expect(validate($missing + ['extra' => $default]) === null, "Substitution for $key");
         foreach ([null, 0, 1, 'true', 'false', [], ['value' => $default], '<invalid>'] as $invalid) {
+            if (is_int($default) && is_int($invalid)) continue;
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Invalid type or value for $key");
         }
+    }
+    foreach (RANGES as $key => [$min, $max]) {
+        foreach ([$min - 1, $max + 1, '99', 1.5, true] as $invalid) {
+            expect(validate([$key => $invalid] + DEFAULTS) === null, "Reject invalid $key");
+        }
+    }
+    foreach (['#abc', '#ffeedd;', '#123456\n', 'red', '#fff}body{'] as $invalid) {
+        expect(validate(['custom' => $invalid] + DEFAULTS) === null, 'Reject malformed color');
     }
     foreach ([null, true, 'enabled', [], array_values(DEFAULTS), DEFAULTS + ['future' => 1]] as $invalid) {
         expect(validate($invalid) === null, 'Reject malformed and unsupported schemas');
@@ -70,7 +79,13 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
-    $previous = array_diff_key($active, ['holidays' => false]);
+    $old = array_diff_key($active, DESIGN_DEFAULTS);
+    file_put_contents($file, json_encode($old));
+    expect(readConfig($dir) === [$active, false], 'Keep pre-design preferences');
+    expect(file_get_contents($file) === json_encode($old), 'Migration does not touch flash');
+    file_put_contents($file, json_encode($old + ['surface' => 'glass']));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Reject partial schema');
+    $previous = array_diff_key($old, ['holidays' => false]);
     file_put_contents($file, json_encode($previous));
     expect(readConfig($dir) === [$active, false], 'Holidays stays off on upgrade');
     expect(file_get_contents($file) === json_encode($previous), 'Calendar migration is read-only');
@@ -143,10 +158,13 @@ function testHead(string $dir, array $active): void
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
                  'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
                  'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
+    foreach (DESIGN_DEFAULTS as $name => $value) {
+        $expected['crimsonCore' . ucfirst($name)] = $value;
+    }
     expect(json_decode($m[1], true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
-    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'integration.js', 'scenes.js'];
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'integration.js', 'scenes.js'];
     expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
     foreach ($urls[1] as $url) {
         expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),
@@ -154,7 +172,7 @@ function testHead(string $dir, array $active): void
     }
     expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
     $standalone = render($dir);
-    expect(!str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),
+    expect(!str_contains($standalone, 'apps.css') && !str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),
         'Companion styles and script are optional');
     expect(storeConfig($active, $dir), 'Restore preferences after integration test');
 }

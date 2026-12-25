@@ -193,6 +193,30 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   .demo-stat { font-size: 25px; }
 }
 
+.demo-store-top, .demo-store, #apps .ca_bottomLine { display: flex; gap: 12px; }
+.demo-store-top { align-items: center; flex-wrap: wrap; justify-content: space-between; margin: 28px 0; }
+.demo-store-top h2 { margin: 0; }
+#apps input, #apps button { border: 0; padding: 9px 14px; max-width: 100%; }
+#apps .caMenu { display: flex; flex-direction: column; gap: 5px; width: 175px; }
+#apps .caMenuItem { text-align: left; background: transparent; }
+#apps .ca_templatesDisplay { flex: 1; display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0,1fr)); }
+#apps article { position: relative; }
+#apps .ca_holder { padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
+#apps svg { width: 46px; height: 46px; }
+#apps .ca_applicationName { margin: 12px 0 5px; font-size: 20px; }
+#apps .ca_categories { font-size: 12px; padding: 3px 8px; }
+#apps .cardDesc { flex: 1; }
+#apps .ca_bottomLine { width: 100%; justify-content: space-between; }
+#apps article > div + div { position: absolute; right: 10px; top: 10px; font-size: 12px; }
+#demo-detail { border: 1px solid var(--crimson-core-border); border-radius: var(--crimson-core-radius); width: min(90%,480px); padding: 25px; }
+#demo-detail::backdrop { background: #000b; }
+@media (max-width: 1120px) { #apps .ca_templatesDisplay { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+@media (max-width: 800px) {
+  .demo-store { flex-direction: column; }
+  #apps .caMenu { flex-direction: row; width: auto; flex-wrap: wrap; }
+  #apps .ca_templatesDisplay { grid-template-columns: 1fr; }
+}
+
 /* Local variable fonts are requested only when selected. */
 @font-face {
   font-family: "Crimson Core Oxanium";
@@ -229,9 +253,22 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   --crimson-core-danger: #ff635e;
   --crimson-core-info: #89cfff;
   --crimson-core-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  --crimson-core-face-mono: var(--crimson-core-mono);
+  --crimson-core-face-native: clear-sans, system-ui, sans-serif;
+  --crimson-core-face-oxanium: "Crimson Core Oxanium", system-ui, sans-serif;
+  --crimson-core-face-space-grotesk: "Crimson Core Space Grotesk", system-ui, sans-serif;
+  --crimson-core-face-jetbrains-mono: "Crimson Core JetBrains Mono", var(--crimson-core-mono);
+  --crimson-core-face-system: system-ui, sans-serif;
+  --crimson-core-face-serif: Georgia, Cambria, "Liberation Serif", serif;
   --crimson-core-font: var(--crimson-core-mono);
+  --crimson-core-radius: 4px;
+  --crimson-core-depth: none;
+  --crimson-core-blur: none;
+  --crimson-core-surface: var(--crimson-core-panel);
+  --crimson-core-opacity: 1;
+  --crimson-core-strength: 1;
   --crimson-core-pad: 10px;
-  --crimson-core-glow: none;
+  --crimson-core-glow: 0 0 transparent;
   --crimson-core-scan: none;
   /* The tower, valley and lake share a single horizon at every aspect ratio. */
   --crimson-core-art: none;
@@ -336,12 +373,12 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
   --crimson-core-text: #f0f7fc;
   --crimson-core-muted: #b2c6d5;
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: clear-sans, system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: "Crimson Core Oxanium", system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: "Crimson Core Space Grotesk", system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: "Crimson Core JetBrains Mono", var(--crimson-core-mono); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: system-ui, sans-serif; }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: Georgia, Cambria, "Liberation Serif", serif; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: var(--crimson-core-face-native); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: var(--crimson-core-face-oxanium); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
   --crimson-core-art: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIzMzAiIGhlaWdodD0iMzMwIiB2aWV3Qm94PSItMTY1IC0xNjUgMzMwIDMzMCI+PHRpdGxlPkNyaW1zb24gQ29yZSAvIFNvY2tldCAzMTgg4oCiIEFsZXggUGhpbGxpcHM8L3RpdGxlPgo8ZGVmcz4KICAgIDxyYWRpYWxHcmFkaWVudCBpZD0iYXVyYSI+PHN0b3Agc3RvcC1jb2xvcj0iIzc2MDAwZSIgc3RvcC1vcGFjaXR5PSIuNTQiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiMzNTAxMDkiIHN0b3Atb3BhY2l0eT0iMCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPgo8ZyBmaWxsPSJub25lIiBzdHJva2U9IiNjMjBmMjMiPgoKICAgIDxjaXJjbGUgcj0iMTg1IiBmaWxsPSJ1cmwoI2F1cmEpIiBzdHJva2U9Im5vbmUiLz4KICAgIDxwYXRoIGQ9Ik0tMTU1IDBIMTU1TTAtMTU1VjE1NU0tMTEwLTExMEwxMTAgMTEwTTExMC0xMTBMLTExMCAxMTAiIHN0cm9rZT0iIzU3MTAxOSIgc3Ryb2tlLWRhc2hhcnJheT0iMiA2Ii8+CiAgICA8Y2lyY2xlIHI9IjEzMCIgc3Ryb2tlPSIjNTkxMDFhIi8+CiAgICA8Y2lyY2xlIHI9IjExNSIgc3Ryb2tlPSIjOGMxMTIwIiBzdHJva2UtZGFzaGFycmF5PSIyIDUiLz4KICAgIDxnIGNsYXNzPSJkaWFsIHNwaW4iIHN0eWxlPSItLXRpbWU6NjJzIj4KICAgICAgPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMCkiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTAtMTI1djExIi8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDEyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxOCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDMwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDQyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSg0OCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoNTQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDYwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoNjYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDcyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSg3OCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoODQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDkwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoOTYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDEwMikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTA4KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxMTQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDEyMCkiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTAtMTI1djExIi8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDEyNikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTMyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxMzgpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDE0NCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTUwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTU2KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxNjIpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDE2OCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTc0KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxODApIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0wLTEyNXYxMSIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgxODYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDE5MikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMTk4KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyMDQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDIxMCkiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTAtMTI1djExIi8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDIxNikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjIyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyMjgpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDIzNCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjQwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjQ2KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyNTIpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDI1OCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjY0KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyNzApIiBzdHJva2Utd2lkdGg9IjIiIGQ9Ik0wLTEyNXYxMSIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyNzYpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDI4MikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMjg4KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgyOTQpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDMwMCkiIHN0cm9rZS13aWR0aD0iMiIgZD0iTTAtMTI1djExIi8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDMwNikiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzEyKSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgzMTgpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDMyNCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzMwKSIgc3Ryb2tlLXdpZHRoPSIyIiBkPSJNMC0xMjV2MTEiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzM2KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgo8cGF0aCB0cmFuc2Zvcm09InJvdGF0ZSgzNDIpIiBzdHJva2Utd2lkdGg9IjEiIGQ9Ik0wLTEyNXY0Ii8+CjxwYXRoIHRyYW5zZm9ybT0icm90YXRlKDM0OCkiIHN0cm9rZS13aWR0aD0iMSIgZD0iTTAtMTI1djQiLz4KPHBhdGggdHJhbnNmb3JtPSJyb3RhdGUoMzU0KSIgc3Ryb2tlLXdpZHRoPSIxIiBkPSJNMC0xMjV2NCIvPgogICAgICA8Y2lyY2xlIHI9IjEzOCIgc3Ryb2tlLWRhc2hhcnJheT0iMTU2IDMxIDI2IDggNjkgNzAiIHN0cm9rZS13aWR0aD0iMiIvPgogICAgICA8cGF0aCBkPSJNLTctMTQ0TDAtMTM1TDctMTQ0Wk0xMzctNGg4djhoLTh6IiBmaWxsPSIjZmYzNDNlIi8+CiAgICA8L2c+CiAgICA8ZyBjbGFzcz0iZnggc3BpbiIgZGlzcGxheT0ibm9uZSIgc3R5bGU9Ii0tdGltZToxMnMiPgogICAgICA8Y2lyY2xlIHI9IjExMyIgc3Ryb2tlPSJub25lIiBmaWxsPSJ0cmFuc3BhcmVudCIvPgogICAgICA8cGF0aCBmaWxsPSIjZmY0NTU0IiBmaWxsLW9wYWNpdHk9Ii4yNSIgc3Ryb2tlPSJub25lIiBkPSJNMCAwVi0xMTFBMTExIDExMSAwIDAgMSA3NS04MloiLz4KICAgICAgPHBhdGggc3Ryb2tlPSIjZmY5ODYyIiBzdHJva2Utd2lkdGg9IjMiIGQ9Ik0wIDAgNzUtODIiLz4KICAgIDwvZz4KICAgIDxnIGNsYXNzPSJzZWFsIiBzdHJva2Utd2lkdGg9IjIiPgogICAgICA8Y2lyY2xlIGNsYXNzPSJzcGluIiBzdHlsZT0iLS10aW1lOjM4czthbmltYXRpb24tZGlyZWN0aW9uOnJldmVyc2UiIHI9IjEwMiIgc3Ryb2tlPSIjZmYyNzM3IiBzdHJva2UtZGFzaGFycmF5PSIxMzAgMTcgNDIgOCIvPgogICAgICA8cGF0aCBkPSJNMC0xMTAgOTUgNTVILTk1Wk0wIDExMC05NS01NUg5NVoiIHN0cm9rZT0iIzgwMTMyMSIvPgogICAgICA8cGF0aCBkPSJNMC0xMDYgNjYtMjIgMCAxMDAtNjYtMjJaTTAtODcgNDQtMTUgMCA2My00NC0xNVoiIHN0cm9rZT0iI2ZmMzQzZSIvPgogICAgICA8cGF0aCBkPSJNLTY2LTIyIDAgMTAgNjYtMjJNLTgyIDMzIDAtMTAgODIgMzNNMC0xMDVWMTAyIiBzdHJva2U9IiNmYTE4MmIiLz4KICAgICAgPGNpcmNsZSByPSI3OCIgc3Ryb2tlLWRhc2hhcnJheT0iMSA1IiBzdHJva2Utd2lkdGg9IjUiLz4KICAgICAgPGcgdHJhbnNmb3JtPSJyb3RhdGUoMCkiPjxjaXJjbGUgY3k9Ii0xMDIiIHI9IjYiIGZpbGw9IiMwODAyMDMiLz48Y2lyY2xlIGN5PSItMTAyIiByPSIyIiBmaWxsPSIjZmY0MDUwIi8+PC9nPgo8ZyB0cmFuc2Zvcm09InJvdGF0ZSgxMjApIj48Y2lyY2xlIGN5PSItMTAyIiByPSI2IiBmaWxsPSIjMDgwMjAzIi8+PGNpcmNsZSBjeT0iLTEwMiIgcj0iMiIgZmlsbD0iI2ZmNDA1MCIvPjwvZz4KPGcgdHJhbnNmb3JtPSJyb3RhdGUoMjQwKSI+PGNpcmNsZSBjeT0iLTEwMiIgcj0iNiIgZmlsbD0iIzA4MDIwMyIvPjxjaXJjbGUgY3k9Ii0xMDIiIHI9IjIiIGZpbGw9IiNmZjQwNTAiLz48L2c+CiAgICA8L2c+CiAgICA8cGF0aCBkPSJNLTU4IDBRMC00OCA1OCAwUTAgNDgtNTggMFoiIGZpbGw9IiMwOTAyMDQiIHN0cm9rZT0iI2ZmMjUzNyIgc3Ryb2tlLXdpZHRoPSIyLjQiLz4KICAgIDxjaXJjbGUgcj0iMjAiIHN0cm9rZT0iI2E4MTAyMSIgc3Ryb2tlLXdpZHRoPSIzIi8+CiAgICA8Y2lyY2xlIGNsYXNzPSJwdWxzZSIgc3R5bGU9Ii0tdGltZTozLjdzIiByPSIxMiIgZmlsbD0iI2RlMGIyMSIvPgogICAgPHBhdGggZD0iTTAtMTRRLTcgMCAwIDE0UTcgMCAwLTE0IiBmaWxsPSIjMTQwMDAzIiBzdHJva2U9Im5vbmUiLz4KICAgIDxjaXJjbGUgY3g9Ii01IiBjeT0iLTYiIHI9IjMiIGZpbGw9IiNmZmYxZTEiIHN0cm9rZT0ibm9uZSIvPgogIDwvZz4KICAgIDwvc3ZnPgo=");
@@ -389,7 +426,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   background-blend-mode: color, normal, normal, normal, normal, normal;
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
-  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) 23%, transparent);
+  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) calc(23% * var(--crimson-core-strength)), transparent);
 }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-scan] {
   --crimson-core-scan: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px);
@@ -405,10 +442,10 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   }
   /* Keep flicker opacity-only. Filtering the entire moving layer stalls WebKit. */
   @keyframes crimson-core-carrier {
-    0%, 93%, 95%, 100% { opacity: 1; }
-    93.6% { opacity: .78; }
-    94% { opacity: .98; }
-    94.5% { opacity: .87; }
+    0%, 93%, 95%, 100% { opacity: var(--crimson-core-opacity); }
+    93.6% { opacity: calc(.78 * var(--crimson-core-opacity)); }
+    94% { opacity: calc(.98 * var(--crimson-core-opacity)); }
+    94.5% { opacity: calc(.87 * var(--crimson-core-opacity)); }
   }
 }
 
@@ -424,6 +461,51 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
   isolation: isolate;
   background: var(--crimson-core-bg);
 }
+
+/* Design choices belong to both the active WebGUI and the isolated preview. */
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+  --crimson-core-action: linear-gradient(115deg, var(--crimson-core-accent), var(--crimson-core-soft));
+  --crimson-core-light: color-mix(in srgb, var(--crimson-core-accent) 12%, transparent);
+  --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 88%, transparent);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="modern"] {
+  --crimson-core-radius: 12px;
+  --crimson-core-depth: 0 5px 15px #0005;
+  --crimson-core-surface: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 70%);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="glass"] {
+  --crimson-core-radius: 14px;
+  --crimson-core-blur: blur(14px) saturate(115%);
+  --crimson-core-depth: inset 0 1px #ffffff18, 0 8px 28px #0006;
+  --crimson-core-surface: linear-gradient(135deg, var(--crimson-core-light), transparent 65%), var(--crimson-core-glass);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="terminal"] {
+  --crimson-core-radius: 0px;
+  --crimson-core-depth: inset 0 0 0 1px var(--crimson-core-border);
+  --crimson-core-surface: var(--crimson-core-bg);
+  --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%);
+}
+html[data-crimson-core] #header > .crimson-core-live,
+html[data-crimson-core] #header::before,
+#crimson-core-sample .crimson-core-brand > .crimson-core-live,
+#crimson-core-sample .crimson-core-brand::before {
+  opacity: var(--crimson-core-opacity);
+  filter: brightness(var(--crimson-core-brightness, 1)) saturate(var(--crimson-core-saturation, 1));
+}
+:is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
+  box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"]) {
+  --crimson-core-halo: 0 8px 34px color-mix(in srgb, var(--crimson-core-accent) calc(20% * var(--crimson-core-opacity)), transparent);
+}
+html[data-crimson-core][data-crimson-core-vignette="true"]:not([data-crimson-core-art="none"]) #header::before,
+html[data-crimson-core][data-crimson-core-vignette="true"] #header > .crimson-core-live,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-brand::before,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-live {
+  mask-image: radial-gradient(ellipse 60% 76%, black 38%, #0002 95%, transparent);
+}
+html[data-crimson-core][data-crimson-core-reduce="true"] #header::before,
+#crimson-core-sample[data-crimson-core-reduce="true"] .crimson-core-brand::before { animation: none !important; }
 
 /* Reuse the WebGUI's color system. Leave sizes, positioning, indicators, icons
    and the user's chosen sidebar/top navigation mode under Unraid's control. */
@@ -941,6 +1023,331 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   }
 }
 
+/* Keep the component variables local to Unraid's UI. In particular do not
+   replace third-party .dark themes or their primary/destructive colors. */
+@media (forced-colors: none) {
+  html[data-crimson-core] :is(.unapi, .unapi.dark, .unapi [data-theme]) {
+    --background: var(--crimson-core-hsl-bg);
+    --foreground: var(--crimson-core-hsl-text);
+    --card: var(--crimson-core-hsl-panel);
+    --card-foreground: var(--crimson-core-hsl-text);
+    --popover: var(--crimson-core-hsl-raised);
+    --popover-foreground: var(--crimson-core-hsl-text);
+    --muted: var(--crimson-core-hsl-raised);
+    --muted-foreground: var(--crimson-core-hsl-muted);
+    --primary: var(--crimson-core-hsl-accent);
+    --primary-foreground: var(--crimson-core-hsl-bg);
+    --secondary: var(--crimson-core-hsl-raised);
+    --secondary-foreground: var(--crimson-core-hsl-text);
+    --accent: var(--crimson-core-hsl-hover);
+    --accent-foreground: var(--crimson-core-hsl-soft);
+    --border: var(--crimson-core-hsl-border);
+    --input: var(--crimson-core-hsl-muted);
+    --ring: var(--crimson-core-hsl-soft);
+    --destructive: var(--crimson-core-hsl-danger);
+    --destructive-foreground: var(--crimson-core-hsl-bg);
+    --ui-bg: var(--crimson-core-bg);
+    --ui-bg-muted: var(--crimson-core-panel);
+    --ui-bg-elevated: var(--crimson-core-raised);
+    --ui-bg-accented: var(--crimson-core-hover);
+    --ui-bg-inverted: var(--crimson-core-text);
+    --ui-text: var(--crimson-core-text);
+    --ui-text-highlighted: var(--crimson-core-text);
+    --ui-text-toned: var(--crimson-core-text);
+    --ui-text-muted: var(--crimson-core-muted);
+    --ui-text-dimmed: var(--crimson-core-muted);
+    --ui-text-inverted: var(--crimson-core-bg);
+    --ui-border: var(--crimson-core-border);
+    --ui-border-muted: var(--crimson-core-line);
+    --ui-border-accented: var(--crimson-core-muted);
+    --ui-primary: var(--crimson-core-soft);
+    --ui-error: var(--crimson-core-danger);
+    --radius: var(--crimson-core-radius);
+    --ui-radius: var(--crimson-core-radius);
+  }
+
+  html[data-crimson-core] :is(div.title, .sweet-alert h2, .ui-dialog-title, table.dashboard .tile-header-main,
+    #displaybox h1, #displaybox h2, #displaybox h3, table.tablesorter thead th) {
+    font-family: var(--crimson-core-heading, var(--crimson-core-font));
+  }
+  html[data-crimson-core] :is(.usage-disk, .usage-bar, .usage-disk span, .usage-bar span,
+    table.dashboard .w18, .demo-values, #statusbar, td.numeric, td[data-sort-value], .disk_status td.text-right) {
+    font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] :is(pre, code, kbd, #logBody, .logLine, fieldset.CMD) {
+    font-family: var(--crimson-core-code, var(--crimson-core-mono));
+  }
+  html[data-crimson-core][data-crimson-core-surface="terminal"] :is(div.title, .tile-header-main) {
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
+  html[data-crimson-core]:not([data-crimson-core-size="regular"]) :is(#displaybox, table.dashboard td, table.tablesorter td, .PanelText) {
+    font-size: calc(1.4rem * var(--crimson-core-scale, 1));
+  }
+  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > .Panel, table.dashboard > tbody,
+    .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    background: var(--crimson-core-surface);
+    border-radius: var(--crimson-core-radius);
+    box-shadow: var(--crimson-core-depth);
+    backdrop-filter: var(--crimson-core-blur);
+  }
+  html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
+  html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
+  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-overlay,.swal2-backdrop-show) {
+    backdrop-filter: blur(5px);
+  }
+  html[data-crimson-core] :is(.Panels > .Panel, table.dashboard > tbody):is(:hover,:focus-within) {
+    box-shadow: var(--crimson-core-glow);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(input[type=submit], input[type=button], button:not([role]), a.button, select, input[type=text]) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] :is(input[type=submit], button[type=submit], button.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *) {
+    background-image: var(--crimson-core-action);
+    color: var(--crimson-core-bg);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar, .usage-disk > span:first-child, .usage-bar > span:first-child) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] body {
+    background-image: var(--cc-atmosphere, none);
+    background-size: var(--cc-texture-size, cover);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  html[data-crimson-core][data-crimson-core-ambient="aurora"] {
+    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
+      radial-gradient(ellipse at 95% 90%, var(--crimson-core-light), transparent 50%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grid"] {
+    --cc-texture-size: 32px 32px;
+    --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
+      linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="lines"] {
+    --cc-atmosphere: repeating-linear-gradient(transparent 0 3px, #0006 3px 4px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="shade"] {
+    --cc-atmosphere: radial-gradient(ellipse at center, var(--crimson-core-light), #000a 100%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grain"] {
+    --cc-texture-size: 160px 160px;
+    --cc-atmosphere: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIj4KICA8dGl0bGU+Q3JpbXNvbiBDb3JlIGZpbG0gZ3JhaW48L3RpdGxlPgogIDxmaWx0ZXIgaWQ9Im5vaXNlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg3IiBudW1PY3RhdmVzPSIzIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+CiAgICA8ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+CiAgPC9maWx0ZXI+CiAgPHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxNjAiIG9wYWNpdHk9Ii4wOSIgZmlsdGVyPSJ1cmwoI25vaXNlKSIvPgo8L3N2Zz4K");
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] {
+    --cc-texture-size: 231px 257px, 157px 197px, 293px 153px;
+    --cc-atmosphere: radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px),
+      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px),
+      radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body {
+    animation: crimson-core-drift 70s linear infinite;
+    animation-play-state: var(--crimson-core-play, running);
+  }
+  @keyframes crimson-core-drift { to { background-position: 0 -257px, 0 -394px, 0 -153px; } }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role]),.Panels > .Panel, table.dashboard > tbody, input[type=text]) {
+    transition: border-color .16s, box-shadow .16s, background-color .16s;
+  }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role])):enabled:hover { box-shadow: var(--crimson-core-glow); }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(.usage-disk,.usage-bar) > span:first-child { transition: width .35s ease-out, background-color .2s; }
+}
+
+/* The Apps tab owns card dimensions, overflow, order, pinning and actions.
+   Both views inherit the same design variables, even on a calendar change. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, #asga-view, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
+    --template-background: var(--crimson-core-panel);
+    --template-hover-background: var(--crimson-core-hover);
+    --template-favourite: var(--crimson-core-raised);
+    --sidebar-background: var(--crimson-core-panel);
+    --sidebar-text: var(--crimson-core-text);
+    --support-popup-text: var(--crimson-core-text);
+    --support-popup-background: var(--crimson-core-raised);
+    --ca-dark-purple-color: var(--crimson-core-soft);
+    --ca-shadow-color: var(--crimson-core-bg);
+    --a-color: var(--crimson-core-soft);
+    --unraid-66-color: var(--crimson-core-soft);
+    --chart-grid: var(--crimson-core-border);
+    --asga-ui-t: var(--crimson-core-soft);
+    --asga-ui-e: var(--crimson-core-accent);
+    --cc-store-border: var(--crimson-core-border);
+    --cc-store-radius: var(--crimson-core-radius);
+    --cc-store-fill: var(--crimson-core-surface);
+    --cc-store-blur: var(--crimson-core-blur);
+
+    & :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile,.asga-repo-grid .asga-tile) {
+      background: var(--cc-store-fill) !important;
+      border-color: var(--cc-store-border);
+      border-radius: var(--cc-store-radius);
+      box-shadow: var(--crimson-core-depth);
+      color: var(--crimson-core-text);
+      backdrop-filter: var(--cc-store-blur);
+    }
+    & :is(.ca_holder,.dockerHubHolder,.asga-tile):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
+      border-color: var(--crimson-core-accent) !important;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow, none);
+    }
+    & .searchArea input::placeholder { color: var(--crimson-core-muted); opacity: 1; }
+    & :is(.ca_applicationName,.asga-tile-name,.popupName,.ca_homeTemplatesHeader,.asga-drawer-title,.asga-count-title) {
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+      font-weight: 650;
+    }
+    & :is(.ca_author,.cardDesc,.asga-tile-desc,.asga-tile-byline,.popupTableLeft,.asga-count-sub,.ca_NoAppsFound) {
+      color: var(--crimson-core-muted);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(.ca_categories,.ca_categoryText,.asga-tile-facts,.ca_readmore,.popup_readmore) {
+      color: var(--crimson-core-soft);
+    }
+    & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.asga-sortmenu-item,.pageNavigation .pageNumber) {
+      color: var(--crimson-core-muted);
+      border-radius: var(--crimson-core-radius);
+    }
+    & :is(.caMenuItem:hover,.caMenuItem:focus-visible,.ca_selectedMenu,.asga-sortmenu-cur,.pageSelected,.pageNumber:hover) {
+      color: var(--crimson-core-soft);
+      background: var(--crimson-core-raised);
+      box-shadow: inset 3px 0 var(--crimson-core-accent);
+    }
+    & .caMenu ul { border-inline-start: 1px solid var(--crimson-core-border); }
+    & :is(.searchAreaHolder,.searchArea,.menuItems,.asga-bar,.pageNavigation) {
+      color: var(--crimson-core-text);
+      background-color: var(--crimson-core-bg);
+    }
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn,.asga-settings-input) {
+      background: var(--crimson-core-panel);
+      border: 1px solid var(--crimson-core-border);
+      border-radius: var(--crimson-core-radius);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input,.asga-sortbtn):focus-visible {
+      box-shadow: var(--crimson-core-glow);
+      border-color: var(--crimson-core-soft);
+    }
+    & :is(.awesomplete > ul,.multi_installDiv,.asga-sortmenu,.asga-refmenu,.asga-drawer-panel,.sidenav:has(#sidenavContent)) {
+      --asga-fg: var(--crimson-core-text);
+      --asga-muted: var(--crimson-core-muted);
+      --asga-line: var(--crimson-core-line);
+      --asga-control: var(--crimson-core-raised);
+      --asga-accent: var(--crimson-core-soft);
+      background: var(--cc-store-fill);
+      border-color: var(--cc-store-border);
+      color: var(--crimson-core-text);
+      backdrop-filter: var(--cc-store-blur);
+      box-shadow: 0 12px 36px #0008;
+    }
+    & :is(.awesomplete li:hover,.awesomplete [aria-selected=true],.asga-refitem:hover) {
+      background: var(--crimson-core-hover);
+      color: var(--crimson-core-text);
+    }
+    & .awesomplete mark { color: var(--crimson-core-soft); background: var(--crimson-core-panel); }
+    & :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection,.asga-drawer-body) {
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-line);
+    }
+    & :is(.caButton,.ca_bottomLine :is(.infoButton,.infoButton_docker,.supportButton,.actionsButton),
+      .actionsPopup,.asga-btn,.asga-modal-btn,.searchSubmit,.multi_installButton) {
+      background: var(--crimson-core-raised) !important;
+      color: var(--crimson-core-soft) !important;
+      border-radius: var(--crimson-core-radius);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+      font-family: var(--crimson-core-font);
+    }
+    & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup,.asga-btn) :is(a,span:not([class*="fa-"])) {
+      color: inherit !important;
+    }
+    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.asga-btn.asga-install,.multi_installButton,.searchSubmit):not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
+      background: var(--crimson-core-action) !important;
+      color: var(--crimson-core-bg) !important;
+    }
+    & :is(.caButton,.ca_bottomLine > div,.asga-btn,.searchSubmit):is(:hover,:focus-visible) {
+      box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow, none);
+    }
+    & :is(.spinner,.asga-boot,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
+    & .spinnerBackground { background: color-mix(in srgb, var(--crimson-core-bg) 55%, transparent); }
+    & :is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
+      color: var(--crimson-core-success) !important;
+      background: var(--crimson-core-panel) !important;
+      border-color: currentColor;
+    }
+    & .asga-btn.asga-appupd { color: var(--crimson-core-warning) !important; background: var(--crimson-core-panel) !important; }
+    & :is(.asga-empty-spin,.asga-boot-spin,.ca_spinner) {
+      border-color: var(--crimson-core-border);
+      border-top-color: var(--crimson-core-soft);
+    }
+  }
+
+  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body {
+    --cc-store-radius: max(10px, var(--crimson-core-radius));
+    --cc-store-fill: linear-gradient(125deg, var(--crimson-core-light), transparent 55%), var(--crimson-core-surface);
+    & :is(.ca_displayIcon,.asga-tile-head img) { filter: drop-shadow(0 2px 6px var(--crimson-core-light)); }
+    & :is(.ca_categories,.asga-drawer-pill) {
+      background-color: var(--crimson-core-raised);
+      border-radius: 6px;
+      font-style: normal;
+    }
+
+    /* Stock flags are siblings of the card. Keep their anchor and the
+       localized label so the native click area and warning text survive. */
+    & .ca_holder ~ :is(.installedCardBackground,.officialCardBackground,.LTOfficialCardBackground,
+      .betaCardBackground,.warningCardBackground,.spotlightCardBackground,.greenCardBackground) {
+      --badge: var(--crimson-core-success);
+      clip-path: none;
+      background: transparent;
+      pointer-events: none;
+      &.officialCardBackground { --badge: var(--crimson-core-info); }
+      &.LTOfficialCardBackground { --badge: #caa5ff; }
+      &:is(.betaCardBackground,.spotlightCardBackground) { --badge: var(--crimson-core-warning); }
+      &.warningCardBackground { --badge: var(--crimson-core-danger); }
+      & .installedCardText {
+        pointer-events: auto;
+        position: absolute;
+        transform: none;
+        inset: .5rem .5rem auto auto;
+        width: max-content;
+        height: auto;
+        max-width: 11rem;
+        padding: .2rem .65rem;
+        border-radius: 99px;
+        border: 1px solid color-mix(in srgb, var(--badge) 45%, var(--crimson-core-panel));
+        background: color-mix(in srgb, var(--badge) 9%, var(--crimson-core-panel));
+        color: var(--badge);
+        font: 600 1.05rem/1.4 var(--crimson-core-font);
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+  html[data-crimson-core][data-crimson-core-apps="glass"] body {
+    --cc-store-fill: linear-gradient(140deg, var(--crimson-core-light), transparent 70%), var(--crimson-core-glass);
+    --cc-store-blur: blur(14px) saturate(125%);
+  }
+  html[data-crimson-core][data-crimson-core-apps] body.asga-active :is(#asga-view,.asga-bar,.asga-drawer-panel) {
+    --asga-ui-t: var(--crimson-core-soft);
+    --asga-ui-e: var(--crimson-core-accent);
+    --asga-accent: var(--crimson-core-soft);
+    --asga-fg: var(--crimson-core-text);
+    --asga-muted: var(--crimson-core-muted);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    :is(.ca_holder,.dockerHubHolder,#asga-view .asga-tile) {
+    transition: translate .18s, box-shadow .18s, border-color .18s;
+    &:hover { translate: 0 -2px; }
+  }
+}
+
 /* The control panel stays legible even when the global theme is bypassed. */
 #crimson-core-settings {
   container: crimson-core-panel / inline-size;
@@ -1078,7 +1485,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   background: var(--crimson-core-raised);
   box-shadow: inset 0 0 0 1px var(--crimson-core-accent);
 }
-#crimson-core-settings .crimson-core-choice input { margin: 0; accent-color: var(--crimson-core-accent); width: 14px; height: 14px; }
+#crimson-core-settings .crimson-core-choice input[type=radio] { margin: 0; accent-color: var(--crimson-core-accent); width: 14px; height: 14px; }
 #crimson-core-settings .crimson-core-swatches {
   order: -1;
   flex-basis: 100%;
@@ -1208,6 +1615,51 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 @media (prefers-reduced-motion: no-preference) {
   #crimson-core-settings .crimson-core-reduced { display: none; }
 }
+
+#crimson-core-settings .crimson-core-picker {
+  grid-column: span 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+#crimson-core-settings .crimson-core-picker input {
+  height: 40px;
+  min-width: 0;
+  width: 100%;
+  background: var(--crimson-core-bg);
+  color: var(--crimson-core-text);
+  border: 1px solid var(--crimson-core-control-border);
+  border-radius: 4px;
+  font: 14px var(--crimson-core-mono);
+  padding: 4px;
+}
+#crimson-core-settings .crimson-core-picker [type=color] { cursor: pointer; width: 36%; }
+#crimson-core-settings details { border-top: 1px solid var(--crimson-core-line); }
+#crimson-core-settings summary {
+  cursor: pointer;
+  padding: 15px 24px;
+  color: var(--crimson-core-soft);
+  font: 600 14px var(--crimson-core-ui);
+}
+#crimson-core-settings summary:is(:hover,:focus-visible) { background: var(--crimson-core-raised); }
+#crimson-core-settings details:last-of-type { margin-bottom: 12px; }
+#crimson-core-settings .crimson-core-slider { display: flex; align-items: center; gap: 10px; width: min(52%, 230px); }
+#crimson-core-settings .crimson-core-slider input { min-width: 0; width: 100%; accent-color: var(--crimson-core-accent); }
+#crimson-core-settings output { color: var(--crimson-core-soft); font: 13px var(--crimson-core-mono); }
+#crimson-core-settings button[value="save"] { background-image: var(--crimson-core-action); }
+#crimson-core-settings, #crimson-core-sample { border-radius: var(--crimson-core-radius); }
+#crimson-core-sample {
+  background: var(--crimson-core-surface);
+  backdrop-filter: var(--crimson-core-blur);
+  font-size: calc(13px * var(--crimson-core-scale, 1));
+  font-weight: var(--crimson-core-weight, 400);
+}
+#crimson-core-sample .crimson-core-sample-row:nth-child(2) { font-family: var(--crimson-core-heading); }
+#crimson-core-sample .crimson-core-sample-row:nth-child(n+3) { font-family: var(--crimson-core-numbers); }
+#crimson-core-sample .crimson-core-track, #crimson-core-sample .crimson-core-track span {
+  border-radius: var(--crimson-core-radius);
+}
+#crimson-core-sample .crimson-core-track span { background-image: var(--crimson-core-action); }
 </style>
 </head>
 <body>
@@ -1224,6 +1676,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     <div class="nav-item"><a href="#main">Main</a></div>
     <div class="nav-item"><a href="#docker">Docker</a></div>
     <div class="nav-item"><a href="#vms">VMs</a></div>
+    <div class="nav-item"><a href="#apps">Apps</a></div>
     <div class="nav-item"><a href="#settings">Crimson Core settings</a></div>
   </div>
   <div class="nav-tile right">
@@ -1236,6 +1689,19 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   <section id="main" hidden aria-label="Main"></section>
   <section id="docker" hidden aria-label="Docker"></section>
   <section id="vms" hidden aria-label="Virtual machines"></section>
+  <section id="apps" hidden aria-label="Community Applications">
+    <div class="demo-store-top">
+      <h2>Community Applications</h2>
+      <label class="searchArea">Search <input type="search" id="searchBox" placeholder="Filter sample apps"></label>
+    </div>
+    <div class="demo-store">
+      <aside class="caMenu" aria-label="Sample categories"></aside>
+      <div class="ca_templatesDisplay"></div>
+    </div>
+    <dialog id="demo-detail" class="asga-drawer-panel"><h2 class="popupName"></h2><p class="popupDescription"></p>
+      <form method="dialog"><button class="caButton">Close</button></form>
+    </dialog>
+  </section>
   <section id="settings" hidden aria-label="Theme settings"><form id="crimson-core-settings" action="#settings" method="post" autocomplete="off"
           data-crimson-core="crimson">
       <div class="crimson-core-top">
@@ -1286,8 +1752,16 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
                           <label data-crimson-core="frost">
                 <input type="radio" name="palette" value="frost" >
                 <span class="crimson-core-swatches" aria-hidden="true"></span>Frost              </label>
-                      </fieldset>
-          <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
+                          <label data-crimson-core="custom">
+                <input type="radio" name="palette" value="custom" >
+                <span class="crimson-core-swatches" aria-hidden="true"></span>Custom              </label>
+                        <div class="crimson-core-picker">
+              <input type="color" name="custom" aria-label="Custom accent" value="#29b3fa">
+              <input type="text" aria-label="Custom hex color" id="crimson-core-hex" maxlength="7"
+                     spellcheck="false" value="#29b3fa" pattern="#?[0-9a-fA-F]{6}">
+            </div>
+          </fieldset>
+          <small>Pick a swatch or enter a six-digit hex color. Very dark accents lighten automatically for readability.</small>
               <label class="crimson-core-option">
       <span><strong>Holidays</strong><small>Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.</small></span>
       <input type="checkbox" name="holidays" role="switch"
@@ -1296,7 +1770,34 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
               <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
         <div>
-              <label class="crimson-core-option"><strong>Header artwork</strong>
+              <label class="crimson-core-option"><strong>Surface style</strong>
+      <select name="surface">
+                  <option value="classic" selected>Classic</option>
+                  <option value="modern" >Modern</option>
+                  <option value="glass" >Glass</option>
+                  <option value="terminal" >Terminal</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>Background</strong>
+      <select name="ambient">
+                  <option value="off" selected>Plain</option>
+                  <option value="aurora" >Radial light</option>
+                  <option value="grid" >Technical grid</option>
+                  <option value="grain" >Film grain</option>
+                  <option value="dust" >Floating particles</option>
+                  <option value="lines" >Scanlines</option>
+                  <option value="shade" >Vignette</option>
+                  <option value="oled" >OLED black</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>App Store cards</strong>
+      <select name="apps">
+                  <option value="classic" >Classic</option>
+                  <option value="enhanced" selected>Enhanced</option>
+                  <option value="glass" >Glass</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>Header artwork</strong>
       <select name="art">
                   <option value="tower" selected>Signal tower</option>
                   <option value="dial" >Socket 318</option>
@@ -1350,6 +1851,124 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     </label>
             </div>
       </div>
+      <details>
+        <summary>Advanced typography</summary>
+        <div class="crimson-core-columns">
+          <div>
+                <label class="crimson-core-option"><strong>Headings</strong>
+      <select name="heading">
+                  <option value="inherit" selected>Match body</option>
+                  <option value="mono" >Monospace</option>
+                  <option value="native" >Unraid default</option>
+                  <option value="oxanium" >Oxanium</option>
+                  <option value="space-grotesk" >Space Grotesk</option>
+                  <option value="jetbrains-mono" >JetBrains Mono</option>
+                  <option value="system" >System UI</option>
+                  <option value="serif" >Serif</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>Numbers and meters</strong>
+      <select name="numbers">
+                  <option value="inherit" selected>Match body</option>
+                  <option value="mono" >Monospace</option>
+                  <option value="native" >Unraid default</option>
+                  <option value="oxanium" >Oxanium</option>
+                  <option value="space-grotesk" >Space Grotesk</option>
+                  <option value="jetbrains-mono" >JetBrains Mono</option>
+                  <option value="system" >System UI</option>
+                  <option value="serif" >Serif</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>Code and logs</strong>
+      <select name="code">
+                  <option value="inherit" >Match body</option>
+                  <option value="mono" selected>Monospace</option>
+                  <option value="native" >Unraid default</option>
+                  <option value="oxanium" >Oxanium</option>
+                  <option value="space-grotesk" >Space Grotesk</option>
+                  <option value="jetbrains-mono" >JetBrains Mono</option>
+                  <option value="system" >System UI</option>
+                  <option value="serif" >Serif</option>
+              </select>
+    </label>
+              </div>
+          <div>
+                <label class="crimson-core-option"><strong>Text scale</strong>
+      <select name="size">
+                  <option value="small" >90%</option>
+                  <option value="regular" selected>100%</option>
+                  <option value="large" >110%</option>
+                  <option value="larger" >120%</option>
+              </select>
+    </label>
+        <label class="crimson-core-option"><strong>Body weight</strong>
+      <select name="weight">
+                  <option value="regular" selected>Regular</option>
+                  <option value="medium" >Medium</option>
+                  <option value="bold" >Bold</option>
+              </select>
+    </label>
+                <small>Typography sets the body font. Match body follows that selection.</small>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>Artwork and effects</summary>
+        <div class="crimson-core-columns">
+          <div>
+                <label class="crimson-core-option">
+      <strong>Brightness</strong>
+      <span class="crimson-core-slider">
+        <input type="range" name="brightness" min="50" max="150" value="100">
+        <output>100%</output>
+      </span>
+    </label>
+        <label class="crimson-core-option">
+      <strong>Saturation</strong>
+      <span class="crimson-core-slider">
+        <input type="range" name="saturation" min="0" max="200" value="100">
+        <output>100%</output>
+      </span>
+    </label>
+        <label class="crimson-core-option">
+      <strong>Artwork opacity</strong>
+      <span class="crimson-core-slider">
+        <input type="range" name="opacity" min="0" max="100" value="100">
+        <output>100%</output>
+      </span>
+    </label>
+        <label class="crimson-core-option">
+      <strong>Glow intensity</strong>
+      <span class="crimson-core-slider">
+        <input type="range" name="strength" min="0" max="200" value="100">
+        <output>100%</output>
+      </span>
+    </label>
+              </div>
+          <div>
+                <label class="crimson-core-option">
+      <span><strong>Header vignette</strong><small>Shade the edges of the artwork.</small></span>
+      <input type="checkbox" name="vignette" role="switch"
+         >
+    </label>
+        <label class="crimson-core-option">
+      <span><strong>Header glow</strong><small>Extend soft light beneath the header.</small></span>
+      <input type="checkbox" name="halo" role="switch"
+         >
+    </label>
+        <label class="crimson-core-option">
+      <span><strong>Interactive effects</strong><small>Smooth button, card and meter transitions.</small></span>
+      <input type="checkbox" name="effects" role="switch"
+        checked >
+    </label>
+        <label class="crimson-core-option">
+      <span><strong>Reduce motion</strong><small>Pause artwork, flicker, ambient particles and transitions.</small></span>
+      <input type="checkbox" name="reduce" role="switch"
+         >
+    </label>
+              </div>
+        </div>
+      </details>
       <fieldset class="crimson-core-animation">
         <legend>Artwork motion</legend>
         <div class="crimson-core-columns">
@@ -1498,7 +2117,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 
   function navigate() {
     const hash = location.hash.slice(1);
-    const target = ['dashboard','main','docker','vms','settings'].includes(hash) ? hash : 'dashboard';
+    const target = ['dashboard','main','docker','vms','apps','settings'].includes(hash) ? hash : 'dashboard';
     document.querySelectorAll('#displaybox > section').forEach(section => section.hidden = section.id !== target);
     document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.firstChild.hash === '#' + target));
     window.scrollTo(0, 0);
@@ -1528,6 +2147,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   panel.addEventListener('change', () => {
     $('demo-palette').value = panel.elements.palette.value;
   });
+  document.addEventListener('crimson-core:appearance', () => {
+    $('demo-palette').value = panel.elements.palette.value;
+  });
   $('demo-palette').addEventListener('change', event => {
     panel.elements.palette.value = event.target.value;
     panel.elements.enabled.checked = true;
@@ -1553,6 +2175,59 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 })();
 
 (() => {
+  const catalog = [
+    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', 'installed', 'Installed', 'M4 4h16v16H4zm5 3v10l8-5z'],
+    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', 'official', 'Official', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
+    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', 'beta', 'Beta', 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
+    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', 'spotlight', 'Spotlight', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
+    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', 'green', 'Installed', 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
+    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', 'warning', 'Incompatible', 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
+  ];
+  const grid = document.querySelector('#apps .ca_templatesDisplay');
+  const menu = document.querySelector('#apps .caMenu');
+  const field = document.getElementById('searchBox');
+  const detail = document.getElementById('demo-detail');
+  let category = 'All apps';
+  function filter() {
+    for (const [index, item] of catalog.entries()) {
+      grid.children[index].hidden = (category !== 'All apps' && category !== item[1]) ||
+        !item.slice(0,3).join(' ').toLowerCase().includes(field.value.trim().toLowerCase());
+    }
+    grid.lastElementChild.hidden = !!grid.querySelector('article:not([hidden])');
+  }
+  for (const label of new Set(['All apps', ...catalog.map(item => item[1])])) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.className = 'caMenuItem' + (category === label ? ' ca_selectedMenu' : '');
+    button.onclick = () => {
+      menu.querySelector('.ca_selectedMenu').classList.remove('ca_selectedMenu');
+      button.classList.add('ca_selectedMenu');
+      category = label;
+      filter();
+    };
+    menu.append(button);
+  }
+  // Only fixed demo data is rendered. No install handlers or network requests.
+  for (const [name, type, description, color, badge, label, path] of catalog) {
+    const item = document.createElement('article');
+    item.innerHTML = '<div class="ca_holder"><svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg>' +
+      '<h3 class="ca_applicationName">' + name + '</h3><span class="ca_categories">' + type + '</span>' +
+      '<p class="cardDesc">' + description + '</p><div class="ca_bottomLine"><button class="infoButton">Info</button>' +
+      '<button class="actionsButton">Details</button></div></div><div class="' + badge +
+      'CardBackground"><span class="installedCardText">' + label + '</span></div>';
+    for (const button of item.querySelectorAll('button')) button.onclick = () => {
+      detail.querySelector('h2').textContent = name;
+      detail.querySelector('p').textContent = description + ' Sample only. Installation is unavailable in this preview.';
+      detail.showModal();
+    };
+    grid.append(item);
+  }
+  grid.insertAdjacentHTML('beforeend', '<p class="ca_NoAppsFound" hidden>No matching apps.</p>');
+  field.oninput = filter;
+})();
+
+(() => {
   'use strict';
   const form = document.getElementById('crimson-core-settings');
   if (!form || form.dataset.bound) return;
@@ -1567,37 +2242,43 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 
   function read() {
     const values = {};
-    for (const name of ['palette', 'font', 'art', 'intensity', 'speed']) values[name] = form.elements[name].value;
-    for (const name of ['enabled', ...flagNames, 'integration', 'holidays']) values[name] = form.elements[name].checked;
+    for (const el of form.elements) {
+      if (!el.name || el.type === 'hidden' || (el.type === 'radio' && !el.checked)) continue;
+      values[el.name] = el.type === 'checkbox' ? el.checked : el.type === 'range' ? el.valueAsNumber : el.value;
+    }
     return values;
   }
+  const hex = form.querySelector('#crimson-core-hex');
+  const picker = form.elements.custom;
   const initial = JSON.stringify(read());
 
   function update() {
     const cfg = read();
+    for (const range of form.querySelectorAll('input[type=range]')) {
+      range.nextElementSibling.value = range.value + '%';
+    }
+    form.elements.apps.disabled = !cfg.integration;
+    form.elements.strength.disabled = !cfg.glow;
     form.dataset.crimsonCore = cfg.palette;
     // Preview the active page without enabling a disabled or bypassed theme.
     const root = document.documentElement;
     if (root.hasAttribute('data-crimson-core')) root.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCore = cfg.palette;
-    sample.dataset.crimsonCoreFont = cfg.font;
-    sample.dataset.crimsonCoreArt = cfg.art;
-    sample.dataset.crimsonCoreSpeed = cfg.speed;
-    sample.dataset.crimsonCoreIntensity = cfg.intensity;
     form.elements.wordmark.disabled = cfg.art === 'none';
     form.elements.animated.disabled = form.elements.motion.disabled = cfg.art === 'none';
     for (const key of ['intensity', 'speed', 'particles']) {
       form.elements[key].disabled = !cfg.animated || cfg.art === 'none';
     }
-    for (const flag of flagNames) sample.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
-    if (root.hasAttribute('data-crimson-core')) {
-      root.dataset.crimsonCoreArt = cfg.art;
-      root.dataset.crimsonCoreSpeed = cfg.speed;
-      root.dataset.crimsonCoreIntensity = cfg.intensity;
-      for (const flag of ['animated', 'particles', 'wordmark', 'scan', 'motion']) {
-        root.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
+    const targets = [form, sample];
+    if (root.hasAttribute('data-crimson-core')) targets.push(root);
+    for (const target of targets) {
+      for (const [name, value] of Object.entries(cfg)) {
+        if (['palette', 'enabled', 'integration', 'holidays', ...flagNames].includes(name)) continue;
+        target.dataset['crimsonCore' + name[0].toUpperCase() + name.slice(1)] = value;
       }
+      for (const flag of flagNames) target.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
     }
+    if (!cfg.integration) delete root.dataset.crimsonCoreApps;
     document.dispatchEvent(new Event('crimson-core:appearance'));
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;
@@ -1605,6 +2286,18 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     feedback.removeAttribute('data-error');
     feedback.textContent = busy ? 'Saving…' : changed ? 'Unsaved changes' : 'No changes';
   }
+  form.addEventListener('input', ({target}) => {
+    if (target.type === 'range') return update();
+    if (target === hex) {
+      if (!/^#?[a-f0-9]{6}$/i.test(hex.value)) return;
+      picker.value = '#' + hex.value.replace('#', '');
+    } else if (target === picker) {
+      hex.value = picker.value;
+    } else return;
+    form.elements.palette.value = 'custom';
+    update();
+  });
+  hex.addEventListener('blur', () => { hex.value = picker.value; });
   form.addEventListener('change', update);
   form.addEventListener('reset', () => setTimeout(update, 0));
   update();
@@ -1653,7 +2346,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       const art = source.dataset.crimsonCoreArt;
       const active = source.hasAttribute('data-crimson-core') &&
         source.hasAttribute('data-crimson-core-animated') && Object.hasOwn(scenes, art) &&
-        !reduced.matches && (source !== root || desktop.matches);
+        source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
         layer.remove();
         container.removeAttribute('data-crimson-core-live');
@@ -1667,7 +2360,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated',
-      'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
+      'data-crimson-core-reduce', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);
     if (source === root) desktop.addEventListener('change', update);
@@ -1681,7 +2374,105 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   visibility();
   const header = document.getElementById('header');
   const sample = document.getElementById('crimson-core-sample');
-  // Bundled inside scenes.js. No URL, storage key or manual date selector.
+  // Shared by installed pages and the standalone preview. Color math uses sRGB.
+function rgb(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+}
+function mixHex(a, b, fraction) {
+  const end = rgb(b);
+  return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * fraction)
+    .toString(16).padStart(2, '0')).join('');
+}
+function luminance(hex) {
+  return rgb(hex).reduce((sum, channel, i) => {
+    const c = channel / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  }, 0);
+}
+function readable(color, surface) {
+  const target = (luminance(surface) + .05) * 4.55 - .05;
+  for (let i = 0; i < 100; i++) {
+    const shade = mixHex(color, '#ffffff', i / 100);
+    if (luminance(shade) >= target) return shade;
+  }
+  return '#ffffff';
+}
+function customColors(seed) {
+  const bg = mixHex('#030407', seed, .035);
+  const accent = readable(seed, bg);
+  const tint = strength => mixHex(bg, accent, strength);
+  return {bg, accent, panel: tint(.07), raised: tint(.11), hover: tint(.16),
+    line: tint(.19), border: tint(.36), soft: mixHex(accent, '#ffffff', .34),
+    muted: mixHex('#babec9', accent, .19), text: mixHex('#fcfcff', accent, .09)};
+}
+// Unraid web components consume space-separated HSL channels, including in hsl(... / alpha).
+function hsl(hex) {
+  const [r, g, b] = rgb(hex).map(n => n / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [(h * 60 + 360) % 360, s * 100, l * 100].map((n, i) => n.toFixed(2) + (i ? '%' : '')).join(' ');
+}
+function correctColors(colors) {
+  const surface = ['bg', 'panel', 'raised', 'hover'].map(k => colors[k])
+    .reduce((a,b) => luminance(a) > luminance(b) ? a : b);
+  for (const name of ['text','muted','soft','success','warning','danger','info']) {
+    colors[name] = readable(colors[name], surface);
+  }
+  colors.accent = readable(colors.accent, colors.bg);
+  return colors;
+}
+function setupDesign(root, sample) {
+  const form = document.getElementById('crimson-core-settings');
+  const style = document.createElement('style');
+  document.head.append(style);
+  const rule = (selector, vars) => selector + '{' + Object.entries(vars).map(([key, value]) =>
+    '--crimson-core-' + key + ':' + value + ';').join('') + '}';
+  const scope = ':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core]';
+  const prefix = '--crimson-core-';
+  function applyDesign() {
+    const source = sample?.dataset.crimsonCore ? sample : root;
+    const d = source.dataset;
+    const seed = d.crimsonCoreCustom || '#29b3fa';
+    const swatch = rule('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]', customColors(seed));
+    // Remove previous derived values before reading the new preset or calendar palette.
+    style.textContent = '';
+    const base = getComputedStyle(source);
+    const colors = {};
+    for (const key of ['bg','panel','raised','hover','line','border','accent','soft','text','muted','success','warning','danger','info']) {
+      colors[key] = base.getPropertyValue(prefix + key).trim();
+    }
+    if (d.crimsonCore === 'custom') Object.assign(colors, customColors(seed));
+    if (d.crimsonCoreAmbient === 'oled') colors.bg = '#000000';
+    if (!Object.values(colors).every(v => /^#[a-f\d]{6}$/i.test(v))) return;
+    correctColors(colors);
+    const vars = {};
+    for (const [name, value] of Object.entries(colors)) {
+      vars[name] = value;
+      vars['hsl-' + name] = hsl(value);
+    }
+    for (const role of ['Heading','Numbers','Code']) {
+      const font = d['crimsonCore' + role];
+      vars[role.toLowerCase()] = font && font !== 'inherit' ? 'var(--crimson-core-face-' + font + ')' : 'var(--crimson-core-font)';
+    }
+    for (const key of ['Brightness','Saturation','Opacity','Strength']) {
+      vars[key.toLowerCase()] = Number(d['crimsonCore' + key] ?? 100) / 100;
+    }
+    vars.scale = {small: .9, large: 1.1, larger: 1.2}[d.crimsonCoreSize] || 1;
+    vars.weight = {medium: 500, bold: 700}[d.crimsonCoreWeight] || 400;
+    style.textContent = swatch + rule(scope + '[data-crimson-core="' + CSS.escape(d.crimsonCore) + '"]', vars);
+    if (form) {
+      for (const key of ['opacity','saturation','brightness','vignette','halo']) {
+        form.elements[key].disabled = d.crimsonCoreArt === 'none';
+      }
+    }
+  }
+  document.addEventListener('crimson-core:appearance', applyDesign);
+  document.addEventListener('crimson-core:calendar', applyDesign);
+  applyDesign();
+}
+
+// Bundled inside scenes.js. No URL, storage key or manual date selector.
 function holidayOn(year, month, day) {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const week = Math.ceil(day / 7);
@@ -1799,6 +2590,7 @@ function setupHolidays(scenes, root, sample) {
         controls[name].disabled = art === 'none' || !controls.animated.checked;
       }
     }
+    document.dispatchEvent(new Event('crimson-core:calendar'));
   }
   if (panel) document.addEventListener('crimson-core:appearance', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });
@@ -1831,11 +2623,11 @@ function holidayArt(id) {
     christmas: ['Christmas Day', '#55e195', '#ff475d', '#041f1c', 'snow'],
     countdown: ['New Year’s Eve', '#ffcd55', '#da87ff', '#1c0c33', 'city']
   }[id];
-  const mix = (x, y, pct) => `color-mix(in srgb, ${x} ${pct}%, ${y})`;
+  const mix = (x, y, pct) => mixHex(y, x, pct / 100);
   const colors = {
-    bg: mix(ink,'black',52), panel: ink, raised: mix(a,ink,12),
+    bg: mix(ink,'#000000',52), panel: ink, raised: mix(a,ink,12),
     line: mix(a,ink,21), border: mix(a,ink,38), hover: mix(a,ink,19),
-    accent: a, soft: mix(a,'white',65), text: mix(a,'white',11), muted: mix(a,'#c7c9d2',23)
+    accent: a, soft: mix(a,'#ffffff',65), text: mix(a,'#ffffff',11), muted: mix(a,'#c7c9d2',23)
   };
   const repeat = (n, fn) => Array.from({length:n}, (_, i) => fn(i)).join('');
   const at = (x,y,s,body) => `<g transform="translate(${x} ${y}) scale(${s})">${body}</g>`;
@@ -1989,6 +2781,7 @@ function holidayArt(id) {
 }
 
   setupHolidays(scenes, root, sample);
+  setupDesign(root, sample);
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

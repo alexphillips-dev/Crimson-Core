@@ -36,7 +36,7 @@ def render():
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
     panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
-    files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'settings.css')]
+    files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'apps.css', 'settings.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')

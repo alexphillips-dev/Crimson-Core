@@ -21,6 +21,7 @@
     <div class="nav-item"><a href="#main">Main</a></div>
     <div class="nav-item"><a href="#docker">Docker</a></div>
     <div class="nav-item"><a href="#vms">VMs</a></div>
+    <div class="nav-item"><a href="#apps">Apps</a></div>
     <div class="nav-item"><a href="#settings">Crimson Core settings</a></div>
   </div>
   <div class="nav-tile right">
@@ -33,6 +34,19 @@
   <section id="main" hidden aria-label="Main"></section>
   <section id="docker" hidden aria-label="Docker"></section>
   <section id="vms" hidden aria-label="Virtual machines"></section>
+  <section id="apps" hidden aria-label="Community Applications">
+    <div class="demo-store-top">
+      <h2>Community Applications</h2>
+      <label class="searchArea">Search <input type="search" id="searchBox" placeholder="Filter sample apps"></label>
+    </div>
+    <div class="demo-store">
+      <aside class="caMenu" aria-label="Sample categories"></aside>
+      <div class="ca_templatesDisplay"></div>
+    </div>
+    <dialog id="demo-detail" class="asga-drawer-panel"><h2 class="popupName"></h2><p class="popupDescription"></p>
+      <form method="dialog"><button class="caButton">Close</button></form>
+    </dialog>
+  </section>
   <section id="settings" hidden aria-label="Theme settings"><!--PANEL--></section>
 </main>
 <footer id="footer">

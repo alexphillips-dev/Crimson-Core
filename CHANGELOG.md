@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.14
+
+- Build a custom palette from a color or hex value and keep text readable across standard, custom and holiday themes.
+- Choose Classic, Modern, Glass or Terminal surfaces, independent fonts, ambient backgrounds and artwork controls.
+- Match Unraid web components, buttons, meters, Community Applications and Modern App Store to the current theme. Try the Apps view in the offline preview.
+
 ## 2026.12.24.13
 
 - Add an optional Holidays switch with 19 date-specific palettes and panoramic banners. Holiday designs appear only on the matching server date.

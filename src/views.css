@@ -287,3 +287,141 @@
     background-color: var(--crimson-core-panel);
   }
 }
+
+/* Keep the component variables local to Unraid's UI. In particular do not
+   replace third-party .dark themes or their primary/destructive colors. */
+@media (forced-colors: none) {
+  html[data-crimson-core] :is(.unapi, .unapi.dark, .unapi [data-theme]) {
+    --background: var(--crimson-core-hsl-bg);
+    --foreground: var(--crimson-core-hsl-text);
+    --card: var(--crimson-core-hsl-panel);
+    --card-foreground: var(--crimson-core-hsl-text);
+    --popover: var(--crimson-core-hsl-raised);
+    --popover-foreground: var(--crimson-core-hsl-text);
+    --muted: var(--crimson-core-hsl-raised);
+    --muted-foreground: var(--crimson-core-hsl-muted);
+    --primary: var(--crimson-core-hsl-accent);
+    --primary-foreground: var(--crimson-core-hsl-bg);
+    --secondary: var(--crimson-core-hsl-raised);
+    --secondary-foreground: var(--crimson-core-hsl-text);
+    --accent: var(--crimson-core-hsl-hover);
+    --accent-foreground: var(--crimson-core-hsl-soft);
+    --border: var(--crimson-core-hsl-border);
+    --input: var(--crimson-core-hsl-muted);
+    --ring: var(--crimson-core-hsl-soft);
+    --destructive: var(--crimson-core-hsl-danger);
+    --destructive-foreground: var(--crimson-core-hsl-bg);
+    --ui-bg: var(--crimson-core-bg);
+    --ui-bg-muted: var(--crimson-core-panel);
+    --ui-bg-elevated: var(--crimson-core-raised);
+    --ui-bg-accented: var(--crimson-core-hover);
+    --ui-bg-inverted: var(--crimson-core-text);
+    --ui-text: var(--crimson-core-text);
+    --ui-text-highlighted: var(--crimson-core-text);
+    --ui-text-toned: var(--crimson-core-text);
+    --ui-text-muted: var(--crimson-core-muted);
+    --ui-text-dimmed: var(--crimson-core-muted);
+    --ui-text-inverted: var(--crimson-core-bg);
+    --ui-border: var(--crimson-core-border);
+    --ui-border-muted: var(--crimson-core-line);
+    --ui-border-accented: var(--crimson-core-muted);
+    --ui-primary: var(--crimson-core-soft);
+    --ui-error: var(--crimson-core-danger);
+    --radius: var(--crimson-core-radius);
+    --ui-radius: var(--crimson-core-radius);
+  }
+
+  html[data-crimson-core] :is(div.title, .sweet-alert h2, .ui-dialog-title, table.dashboard .tile-header-main,
+    #displaybox h1, #displaybox h2, #displaybox h3, table.tablesorter thead th) {
+    font-family: var(--crimson-core-heading, var(--crimson-core-font));
+  }
+  html[data-crimson-core] :is(.usage-disk, .usage-bar, .usage-disk span, .usage-bar span,
+    table.dashboard .w18, .demo-values, #statusbar, td.numeric, td[data-sort-value], .disk_status td.text-right) {
+    font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] :is(pre, code, kbd, #logBody, .logLine, fieldset.CMD) {
+    font-family: var(--crimson-core-code, var(--crimson-core-mono));
+  }
+  html[data-crimson-core][data-crimson-core-surface="terminal"] :is(div.title, .tile-header-main) {
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
+  html[data-crimson-core]:not([data-crimson-core-size="regular"]) :is(#displaybox, table.dashboard td, table.tablesorter td, .PanelText) {
+    font-size: calc(1.4rem * var(--crimson-core-scale, 1));
+  }
+  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > .Panel, table.dashboard > tbody,
+    .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    background: var(--crimson-core-surface);
+    border-radius: var(--crimson-core-radius);
+    box-shadow: var(--crimson-core-depth);
+    backdrop-filter: var(--crimson-core-blur);
+  }
+  html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
+  html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
+  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-overlay,.swal2-backdrop-show) {
+    backdrop-filter: blur(5px);
+  }
+  html[data-crimson-core] :is(.Panels > .Panel, table.dashboard > tbody):is(:hover,:focus-within) {
+    box-shadow: var(--crimson-core-glow);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(input[type=submit], input[type=button], button:not([role]), a.button, select, input[type=text]) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] :is(input[type=submit], button[type=submit], button.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *) {
+    background-image: var(--crimson-core-action);
+    color: var(--crimson-core-bg);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar, .usage-disk > span:first-child, .usage-bar > span:first-child) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] body {
+    background-image: var(--cc-atmosphere, none);
+    background-size: var(--cc-texture-size, cover);
+    background-attachment: fixed;
+    min-height: 100vh;
+  }
+  html[data-crimson-core][data-crimson-core-ambient="aurora"] {
+    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
+      radial-gradient(ellipse at 95% 90%, var(--crimson-core-light), transparent 50%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grid"] {
+    --cc-texture-size: 32px 32px;
+    --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
+      linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="lines"] {
+    --cc-atmosphere: repeating-linear-gradient(transparent 0 3px, #0006 3px 4px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="shade"] {
+    --cc-atmosphere: radial-gradient(ellipse at center, var(--crimson-core-light), #000a 100%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grain"] {
+    --cc-texture-size: 160px 160px;
+    --cc-atmosphere: url("assets/grain.svg");
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] {
+    --cc-texture-size: 231px 257px, 157px 197px, 293px 153px;
+    --cc-atmosphere: radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px),
+      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px),
+      radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body {
+    animation: crimson-core-drift 70s linear infinite;
+    animation-play-state: var(--crimson-core-play, running);
+  }
+  @keyframes crimson-core-drift { to { background-position: 0 -257px, 0 -394px, 0 -153px; } }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role]),.Panels > .Panel, table.dashboard > tbody, input[type=text]) {
+    transition: border-color .16s, box-shadow .16s, background-color .16s;
+  }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role])):enabled:hover { box-shadow: var(--crimson-core-glow); }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(.usage-disk,.usage-bar) > span:first-child { transition: width .35s ease-out, background-color .2s; }
+}

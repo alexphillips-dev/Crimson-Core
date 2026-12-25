@@ -116,6 +116,7 @@ function setupHolidays(scenes, root, sample) {
         controls[name].disabled = art === 'none' || !controls.animated.checked;
       }
     }
+    document.dispatchEvent(new Event('crimson-core:calendar'));
   }
   if (panel) document.addEventListener('crimson-core:appearance', sync);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) sync(); });

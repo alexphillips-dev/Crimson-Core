@@ -361,8 +361,8 @@ def check_panel_colors(p, palette):
 def check_palettes(p, shots):
     choices = p.locator('.crimson-core-choice')
     menu = p.locator('#demo-palette')
-    assert choices.locator('input').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTES)
-    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == list(PALETTES)
+    assert choices.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
+    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == [*PALETTES, 'custom']
     accents = set()
     swatches = choices.locator('.crimson-core-swatches')
     strips = 'els=>els.map(el=>getComputedStyle(el).backgroundImage)'
@@ -505,12 +505,20 @@ def check_demo(browser, shots):
     expect(p.locator('#crimson-core-settings')).to_have_attribute('action', '#settings')
     expect(p.locator('.crimson-core-brand')).to_have_attribute('aria-hidden', 'true')
     expect(p.locator('#footer')).to_contain_text('CRIMSON CORE')
-    for name in ['dashboard', 'main', 'docker', 'vms', 'settings']:
+    for name in ['dashboard', 'main', 'docker', 'vms', 'apps', 'settings']:
         p.locator(f'.nav-item a[href="#{name}"]').click()
         expect(p.locator('#' + name)).to_be_visible()
         no_overflow(p)
-        if shots and name in ['dashboard', 'main']:
+        if shots and name in ['dashboard', 'main', 'apps']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
+    p.locator('a[href="#apps"]').click()
+    p.locator('#searchBox').fill('Harbor')
+    expect(p.locator('#apps .ca_holder:visible')).to_have_count(1)
+    p.locator('#apps .actionsButton:visible').click()
+    expect(p.locator('#demo-detail')).to_be_visible()
+    p.keyboard.press('Escape')
+    p.locator('#searchBox').fill('')
+    p.locator('a[href="#settings"]').click()
     check_first_install(p)
     check_tower(p, shots)
     check_header_fit(p)
@@ -528,7 +536,7 @@ def check_demo(browser, shots):
     p.locator('#demo-palette').select_option('obsidian')
     expect(p.locator('html')).to_have_attribute('data-crimson-core', 'obsidian')
     p.set_viewport_size({'width': 375, 'height': 812})
-    for name in ['dashboard', 'settings', 'main', 'docker', 'vms']:
+    for name in ['dashboard', 'settings', 'main', 'docker', 'vms', 'apps']:
         p.locator(f'.nav-item a[href="#{name}"]').click()
         expect(p.locator('#' + name)).to_be_visible()
         no_overflow(p)
@@ -719,6 +727,88 @@ def check_plugin(browser, origin, tmp):
     print('PASS  Mobile controls, restore, persistent and per-page bypass, Safe Mode and malformed data')
 
 
+def check_design(browser, origin, tmp):
+    """Exercise both Apps renderers, component colors and persisted controls."""
+    file = tmp / 'config' / 'settings.json'
+    original = file.read_bytes()
+    cfg = json.loads(original) | dict(enabled=True, integration=True, animated=True, art='tower', holidays=False)
+    file.write_text(json.dumps(cfg))
+    p = browser.new_page(viewport={'width': 1366, 'height': 850}, reduced_motion='no-preference')
+    p.set_default_timeout(5000)
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    p.goto(origin + SETTINGS)
+    p.locator('#crimson-core-hex').fill('00ccaa')
+    p.locator('input[name=integration]').uncheck()
+    expect(p.locator('[name=apps]')).to_be_disabled()
+    p.locator('[type=reset]').click()
+    expect(p.locator('#crimson-core-hex')).to_have_value(cfg['custom'])
+    expect(p.locator('[name=apps]')).to_be_enabled()
+    p.locator('#crimson-core-hex').fill('00ccaa')
+    expect(p.locator('[name=custom]')).to_have_value('#00ccaa')
+    expect(p.locator('[value=custom]')).to_be_checked()
+    expect(p.locator('[value=custom] + span')).to_have_css('display', 'block')
+    assert '0, 204, 170' in p.locator('[value=custom] + span').evaluate('e=>getComputedStyle(e).backgroundImage')
+    for summary in p.locator('#crimson-core-settings summary').all():
+        summary.click()
+    for surface, radius in [('terminal', '0px'), ('modern', '12px'), ('glass', '14px')]:
+        p.locator('[name=surface]').select_option(surface)
+        expect(p.locator('#crimson-core-sample')).to_have_css('border-top-left-radius', radius)
+    for choice in ['aurora', 'grid', 'grain', 'lines', 'shade', 'oled', 'dust']:
+        p.locator('[name=ambient]').select_option(choice)
+        if choice == 'oled':
+            expect(p.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
+        else:
+            expect(p.locator('body')).not_to_have_css('background-image', 'none')
+    for name, value in dict(heading='oxanium', numbers='jetbrains-mono', code='serif', size='large',
+                            weight='medium', apps='glass').items():
+        p.locator('[name=' + name + ']').select_option(value)
+    for key, value in dict(brightness=80, saturation=70, opacity=65, strength=120).items():
+        p.locator('[name=' + key + ']').fill(str(value))
+    for key in ['vignette', 'halo', 'reduce']:
+        p.locator('[name=' + key + ']').check()
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    submit(p, 'save')
+    persisted = json.loads(file.read_bytes())
+    assert persisted['custom'] == '#00ccaa' and persisted['opacity'] == 65 and persisted['reduce']
+    assert persisted['heading'] == 'oxanium' and persisted['apps'] == 'glass'
+    p.goto(origin + '/Dashboard')
+    expect(p.locator('body')).to_have_css('animation-name', 'none')
+    art = p.locator('#header').evaluate("""e=>{
+      const s=getComputedStyle(e,'::before'); return [s.filter,s.opacity,s.animationName];
+    }""")
+    assert art == ['brightness(0.8) saturate(0.7)', '0.65', 'none'], art
+    p.evaluate("""() => {
+      document.body.insertAdjacentHTML('beforeend', `
+        <div class="unapi dark"><b id="token" style="background:hsl(var(--primary));color:var(--ui-text)"></b></div>
+        <pre id="code"></pre><div class="ca_templatesDisplay"><div class="ca_holder">
+        <div class="ca_applicationName">App</div><div class="ca_bottomLine"><button class="actionsButton">Install</button></div>
+        </div><div class="officialCardBackground"><span class="installedCardText">Official</span></div></div>
+        <div id="asga-view"><div class="asga-grid"><div class="asga-tile"><div class="asga-tile-name">App</div>
+        <button class="asga-btn asga-install">Install</button></div></div></div>
+        <div class="sidenav"><div id="sidenavContent"></div></div>`);
+      window.testClicks=0;
+      document.querySelectorAll('.actionsButton,.asga-install').forEach(e=>e.onclick=()=>window.testClicks++);
+    }""")
+    expect(p.locator('#token')).to_have_css('background-color', 'rgb(0, 204, 170)')
+    expect(p.locator('.installedCardText')).to_have_css('transform', 'none')
+    assert 'Georgia' in p.locator('#code').evaluate('e=>getComputedStyle(e).fontFamily')
+    assert 'JetBrains' in p.locator('.usage-disk').first.evaluate('e=>getComputedStyle(e).fontFamily')
+    for card, title, button in [('.ca_holder', '.ca_applicationName', '.actionsButton'),
+                                ('.asga-tile', '.asga-tile-name', '.asga-install')]:
+        if card == '.asga-tile':
+            p.evaluate("document.body.classList.add('asga-active')")
+        expect(p.locator(card)).not_to_have_css('backdrop-filter', 'none')
+        assert 'Oxanium' in p.locator(title).evaluate('e=>getComputedStyle(e).fontFamily')
+        assert '0, 204, 170' in p.locator(button).evaluate('e=>getComputedStyle(e).backgroundImage')
+        p.locator(button).click()
+    assert p.evaluate('window.testClicks') == 2
+    assert not errors, errors
+    file.write_bytes(original)
+    p.close()
+    print('PASS  Custom colors, surfaces, typography, art, motion, Unraid components and both Apps views')
+
+
 def check_holidays(browser, origin, tmp):
     """Drive the clock at the fixture boundary. No date override exists in the plugin."""
     import datetime
@@ -753,7 +843,7 @@ def check_holidays(browser, origin, tmp):
     p.goto(origin + SETTINGS + '?holiday=halloween')
     appearance('violet', 'none')
     assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART)
-    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTES)
+    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
     switch.check()
     appearance('violet', 'none')
     submit(p, 'save')
@@ -762,6 +852,8 @@ def check_holidays(browser, origin, tmp):
     p.clock.fast_forward(6100)
     appearance('holiday-eve', 'holiday-eve')
     expect(art).to_be_disabled()
+    expect(p.locator('[name=custom]')).to_be_disabled()
+    expect(p.locator('#crimson-core-hex')).to_be_disabled()
     expect(art).to_have_value('none')
     expect(p.locator('[value=violet]')).to_be_checked()
     expect(p.locator('#crimson-core-holiday-status')).to_contain_text('Christmas Eve')
@@ -826,6 +918,7 @@ def main():
             check_demo(browser, args.screenshots)
             with host() as (origin, tmp):
                 check_plugin(browser, origin, tmp)
+                check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
         finally:
             browser.close()

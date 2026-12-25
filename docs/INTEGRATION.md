@@ -1,9 +1,11 @@
 # Companion plugins
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core** and reload open tabs. This loads two local files, `integration.css` and `integration.js`. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core** and reload open tabs. This loads `integration.css`, `apps.css` and `integration.js`. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |
+| [Community Applications][ca] | Styles cards, existing status flags, search, category links, suggestions, details, pagination and multi-install controls. | Check long names, status text, Docker Hub results, pinned apps, filters and the narrow layout. |
+| [Modern App Store][mas] | Matches the alternate card grid, sort controls and drawers to the active palette. | Switch both ways and check the detail drawer, badge visibility, zoom and keyboard focus. |
 | [FolderView Plus][fv] | Declares Crimson Core and supplies host colors. | In **Settings → FolderView Plus → Advanced → Themes**, check host identity and adaptation. |
 | [Appdata Cleanup Plus][acp] | Adapts the app and its confirmation dialogs, including category colors on a light base theme. | Read a review notice and cancel a dialog. Check safe, review and blocked states. |
 | [ImpactGuard][ig] | Maps the embedded app's panel, graph, text, control and severity colors. | Inspect the legend and selected nodes without changing any services. |
@@ -11,6 +13,13 @@ Crimson Core works without companion plugins. With the theme enabled, turn on pl
 | [Data Volume Monitor][dvm] | Styles threshold inputs and the scroll region's keyboard focus. | Check horizontal scrolling and the existing traffic indicators. Leave alarm settings unchanged. |
 
 Links point to the upstream revisions used for development. Plugin-specific selectors and private CSS properties can change between releases. Disable the integration and reload to isolate a conflict. Use **Restore native theme** to remove all Crimson Core colors.
+
+## Apps
+
+The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass adds a frosted background. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
+
+[ca]: https://github.com/Squidly271/community.applications/tree/d00098855a29264b04b8c8f583a29cd016128c2b/source/community.applications/usr/local/emhttp/plugins/community.applications
+[mas]: https://github.com/ghzgod/unraid-modern-appstore/blob/e0aac8b2b92291890321091f761f58dd799db62e/src/usr/local/emhttp/plugins/modern.appstore/inject.css
 
 ## FolderView Plus
 
@@ -35,7 +44,7 @@ Use the theme's custom properties with native fallbacks. Avoid relying on its pr
 }
 ```
 
-See [tokens.css](../src/tokens.css) for the nine palettes. Preserve text and icon labels alongside success, warning and error colors.
+See [tokens.css](../src/tokens.css) for the nine presets and [design.js](../scripts/design.js) for custom colors and contrast correction. Preserve text and icon labels alongside success, warning and error colors.
 
 [fv]: https://github.com/alexphillips-dev/FolderView-Plus/blob/bac9f9adfb0564d93f162608576bdc4c9374d5d1/docs/THEME_API_CONTRACT.md
 [acp]: https://github.com/alexphillips-dev/Appdata-Cleanup-Plus/blob/554fd9a67663a7328ec2aa7ababc800e94bf8e6f/source/appdata.cleanup.plus/usr/local/emhttp/plugins/appdata.cleanup.plus/styles/appdata.cleanup.plus.css

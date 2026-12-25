@@ -34,7 +34,7 @@
       const art = source.dataset.crimsonCoreArt;
       const active = source.hasAttribute('data-crimson-core') &&
         source.hasAttribute('data-crimson-core-animated') && Object.hasOwn(scenes, art) &&
-        !reduced.matches && (source !== root || desktop.matches);
+        source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
         layer.remove();
         container.removeAttribute('data-crimson-core-live');
@@ -48,7 +48,7 @@
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated',
-      'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
+      'data-crimson-core-reduce', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);
     if (source === root) desktop.addEventListener('change', update);
@@ -64,6 +64,7 @@
   const sample = document.getElementById('crimson-core-sample');
   /*HOLIDAYS*/
   setupHolidays(scenes, root, sample);
+  setupDesign(root, sample);
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

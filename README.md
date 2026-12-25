@@ -16,7 +16,7 @@ Crimson Core brings six animated panoramic headers and seven typography choices 
 
 ## Try the theme
 
-Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs and Crimson Core settings. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
+Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs, Apps and Crimson Core settings. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
 
 For the development build, paste this URL into **Plugins → Install Plugin** on a test server.
 
@@ -34,7 +34,12 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 
 | Option | Effect |
 | --- | --- |
-| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
+| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
+| Surface style | Classic keeps familiar edges. Modern adds rounded panels and shadows. Glass adds translucent surfaces and background blur. Terminal uses sharp corners and outlined panels. |
+| Background | Plain by default. Choose radial lighting, a grid, film grain, floating particles, scanlines, a vignette or OLED black. |
+| App Store cards | With plugin integration on, choose Classic, Enhanced (default) or Glass. Community Applications and Modern App Store use the same palette and font choices. |
+| Advanced typography | Choose separate heading, number and code fonts. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
+| Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
 | Holidays | Off by default. Automatically use a special palette and panoramic banner on the holiday itself. Your everyday selections stay saved. |
 | Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
@@ -46,6 +51,10 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
 | Glow, scanlines and signal flicker | All three effects start on. The operating system's reduced-motion setting takes priority. |
 | Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
+
+The Apps preview includes a searchable sample catalog and local details dialog. On Unraid, Community Applications and the optional Modern App Store provide their own content and actions. See [plugin integration](docs/INTEGRATION.md) for coverage and limitations.
+
+![Enhanced App Store cards with the Crimson palette and sample data](screenshots/apps.png)
 
 ![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)
 

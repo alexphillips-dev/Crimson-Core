@@ -8,6 +8,14 @@ const URL = '/plugins/crimson-core/';
 const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
+const DESIGN_DEFAULTS = [
+    'custom' => '#29b3fa', 'surface' => 'classic', 'apps' => 'enhanced',
+    'heading' => 'inherit', 'numbers' => 'inherit', 'code' => 'mono',
+    'size' => 'regular', 'weight' => 'regular', 'ambient' => 'off',
+    'brightness' => 100, 'saturation' => 100, 'opacity' => 100, 'strength' => 100,
+    'vignette' => false, 'halo' => false, 'effects' => true, 'reduce' => false,
+];
+const RANGES = ['brightness' => [50, 150], 'saturation' => [0, 200], 'opacity' => [0, 100], 'strength' => [0, 200]];
 const DEFAULTS = [
     'enabled' => true,
     'palette' => 'crimson',
@@ -21,30 +29,41 @@ const DEFAULTS = [
     'integration' => true,
     'holidays' => false,
     ...ANIMATION_DEFAULTS,
+    ...DESIGN_DEFAULTS,
 ];
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
     ...DEFAULTS,
     'enabled' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
+const FONTS = [
+    'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
+    'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
+    'system' => 'System UI', 'serif' => 'Serif',
+];
+const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
+    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal'],
+    'apps' => ['classic' => 'Classic', 'enhanced' => 'Enhanced', 'glass' => 'Glass'],
+    'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
+    'weight' => ['regular' => 'Regular', 'medium' => 'Medium', 'bold' => 'Bold'],
+    'ambient' => ['off' => 'Plain', 'aurora' => 'Radial light', 'grid' => 'Technical grid',
+        'grain' => 'Film grain', 'dust' => 'Floating particles', 'lines' => 'Scanlines',
+        'shade' => 'Vignette', 'oled' => 'OLED black'],
     'intensity' => ['subtle' => 'Subtle', 'cinematic' => 'Cinematic', 'dynamic' => 'Dynamic'],
     'speed' => ['slow' => 'Slow', 'normal' => 'Normal', 'fast' => 'Fast'],
     'palette' => [
         'crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber',
         'emerald' => 'Emerald', 'teal' => 'Teal', 'cobalt' => 'Cobalt',
-        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost',
+        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost', 'custom' => 'Custom',
     ],
     'art' => [
         'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
         'reactor' => 'Core reactor', 'orbit' => 'Deep orbit', 'horizon' => 'Red horizon',
         'none' => 'No artwork',
     ],
-    'font' => [
-        'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
-        'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
-        'system' => 'System UI', 'serif' => 'Serif',
-    ],
+    'font' => FONTS,
+    'heading' => ROLE_FONTS, 'numbers' => ROLE_FONTS, 'code' => ROLE_FONTS,
 ];
 
 /** Only accept complete typed documents. Fail closed on unknown keys or future schemas. */
@@ -56,9 +75,12 @@ function validate(mixed $candidate): ?array
     $out = [];
     foreach (DEFAULTS as $key => $default) {
         $value = $candidate[$key] ?? null;
-        $valid = isset(CHOICES[$key])
-            ? is_string($value) && isset(CHOICES[$key][$value])
-            : is_bool($value);
+        $valid = match (true) {
+            $key === 'custom' => is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/D', $value),
+            isset(RANGES[$key]) => is_int($value) && $value >= RANGES[$key][0] && $value <= RANGES[$key][1],
+            isset(CHOICES[$key]) => is_string($value) && isset(CHOICES[$key][$value]),
+            default => is_bool($value),
+        };
         if (!$valid) {
             return null;
         }
@@ -81,6 +103,10 @@ function readConfig(string $dir = DIRECTORY): array
             $saved += ['wordmark' => true, 'animated' => $saved['motion'] ?? false] + ANIMATION_DEFAULTS;
         }
         $saved['holidays'] = false;
+    }
+    // Only a complete prior schema can inherit the new design controls.
+    if (is_array($saved) && !array_intersect_key($saved, DESIGN_DEFAULTS) && ($saved['palette'] ?? '') !== 'custom') {
+        $saved += DESIGN_DEFAULTS;
     }
     $data = validate($saved);
     return [$data ?? NATIVE_DEFAULTS, $data === null];
@@ -171,6 +197,7 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
     $css = ['tokens.css', 'theme.css', 'views.css'];
     if ($config['integration']) {
         $css[] = 'integration.css';
+        $css[] = 'apps.css';
     }
     foreach ($css as $file) {
         if (!is_readable(dirname(__DIR__) . '/' . $file)) {
@@ -180,6 +207,9 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
     $attributes['crimsonCoreIntensity'] = $config['intensity'];
     $attributes['crimsonCoreSpeed'] = $config['speed'];
+    foreach (DESIGN_DEFAULTS as $name => $_) {
+        $attributes['crimsonCore' . ucfirst($name)] = $config[$name];
+    }
     foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles', 'holidays'] as $flag) {
         if ($config[$flag]) {
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';

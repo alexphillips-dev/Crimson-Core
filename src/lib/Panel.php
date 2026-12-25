@@ -32,6 +32,20 @@ function dropdown(array $config, string $name, string $title): void
     <?php
 }
 
+function slider(array $config, string $name, string $title): void
+{
+    [$min, $max] = RANGES[$name];
+    ?>
+    <label class="crimson-core-option">
+      <strong><?= esc($title) ?></strong>
+      <span class="crimson-core-slider">
+        <input type="range" name="<?= esc($name) ?>" min="<?= $min ?>" max="<?= $max ?>" value="<?= $config[$name] ?>">
+        <output><?= $config[$name] ?>%</output>
+      </span>
+    </label>
+    <?php
+}
+
 function panel(array $state, array $query, string $dir = DIRECTORY): void
 {
     [$config, $invalid] = readConfig($dir);
@@ -73,13 +87,21 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                 <span class="crimson-core-swatches" aria-hidden="true"></span><?= $label ?>
               </label>
             <?php endforeach; ?>
+            <div class="crimson-core-picker">
+              <input type="color" name="custom" aria-label="Custom accent" value="<?= esc($config['custom']) ?>">
+              <input type="text" aria-label="Custom hex color" id="crimson-core-hex" maxlength="7"
+                     spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?[0-9a-fA-F]{6}">
+            </div>
           </fieldset>
-          <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
+          <small>Pick a swatch or enter a six-digit hex color. Very dark accents lighten automatically for readability.</small>
           <?php toggle($config, 'holidays', 'Holidays', 'Use a special palette and banner on U.S. holidays only. Your usual theme returns at midnight.'); ?>
           <small id="crimson-core-holiday-status" role="status" hidden></small>
         </div>
         <div>
           <?php
+          dropdown($config, 'surface', 'Surface style');
+          dropdown($config, 'ambient', 'Background');
+          dropdown($config, 'apps', 'App Store cards');
           dropdown($config, 'art', 'Header artwork');
           toggle($config, 'wordmark', 'Show Crimson Core title', 'Display the name alongside the artwork on wide screens.');
           dropdown($config, 'font', 'Typography');
@@ -91,6 +113,46 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           ?>
         </div>
       </div>
+      <details>
+        <summary>Advanced typography</summary>
+        <div class="crimson-core-columns">
+          <div>
+            <?php
+            dropdown($config, 'heading', 'Headings');
+            dropdown($config, 'numbers', 'Numbers and meters');
+            dropdown($config, 'code', 'Code and logs');
+            ?>
+          </div>
+          <div>
+            <?php
+            dropdown($config, 'size', 'Text scale');
+            dropdown($config, 'weight', 'Body weight');
+            ?>
+            <small>Typography sets the body font. Match body follows that selection.</small>
+          </div>
+        </div>
+      </details>
+      <details>
+        <summary>Artwork and effects</summary>
+        <div class="crimson-core-columns">
+          <div>
+            <?php
+            slider($config, 'brightness', 'Brightness');
+            slider($config, 'saturation', 'Saturation');
+            slider($config, 'opacity', 'Artwork opacity');
+            slider($config, 'strength', 'Glow intensity');
+            ?>
+          </div>
+          <div>
+            <?php
+            toggle($config, 'vignette', 'Header vignette', 'Shade the edges of the artwork.');
+            toggle($config, 'halo', 'Header glow', 'Extend soft light beneath the header.');
+            toggle($config, 'effects', 'Interactive effects', 'Smooth button, card and meter transitions.');
+            toggle($config, 'reduce', 'Reduce motion', 'Pause artwork, flicker, ambient particles and transitions.');
+            ?>
+          </div>
+        </div>
+      </details>
       <fieldset class="crimson-core-animation">
         <legend>Artwork motion</legend>
         <div class="crimson-core-columns">

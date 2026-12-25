@@ -83,7 +83,11 @@ class PackageTests(unittest.TestCase):
     def test_first_install_only(self):
         expected = dict(enabled=True, palette='crimson', art='tower', wordmark=False, font='mono',
                         compact=False, glow=True, scan=True, motion=True, integration=True,
-                        animated=True, intensity='subtle', speed='normal', particles=True, holidays=False)
+                        animated=True, intensity='subtle', speed='normal', particles=True, holidays=False,
+                        custom='#29b3fa', surface='classic', apps='enhanced',
+                        heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
+                        ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
+                        vignette=False, halo=False, effects=True, reduce=False)
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)
@@ -118,8 +122,8 @@ class PackageTests(unittest.TestCase):
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with six panoramic headers, "
-                                          b"nine color palettes and seven fonts.</div>\n")
+                self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with animated headers, "
+                                          b"custom colors, seven fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)

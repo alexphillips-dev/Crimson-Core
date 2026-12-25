@@ -99,7 +99,7 @@
 
   function navigate() {
     const hash = location.hash.slice(1);
-    const target = ['dashboard','main','docker','vms','settings'].includes(hash) ? hash : 'dashboard';
+    const target = ['dashboard','main','docker','vms','apps','settings'].includes(hash) ? hash : 'dashboard';
     document.querySelectorAll('#displaybox > section').forEach(section => section.hidden = section.id !== target);
     document.querySelectorAll('.nav-item').forEach(item => item.classList.toggle('active', item.firstChild.hash === '#' + target));
     window.scrollTo(0, 0);
@@ -129,6 +129,9 @@
   panel.addEventListener('change', () => {
     $('demo-palette').value = panel.elements.palette.value;
   });
+  document.addEventListener('crimson-core:appearance', () => {
+    $('demo-palette').value = panel.elements.palette.value;
+  });
   $('demo-palette').addEventListener('change', event => {
     panel.elements.palette.value = event.target.value;
     panel.elements.enabled.checked = true;
@@ -151,4 +154,57 @@
   panel.querySelector('[type="reset"]').textContent = 'Reset preview';
   panel.querySelector('[value="restore"]').textContent = 'Preview native layout';
   apply();
+})();
+
+(() => {
+  const catalog = [
+    ['Harbor', 'Media', 'Film and series library with local streaming and watch history.', '#fead54', 'installed', 'Installed', 'M4 4h16v16H4zm5 3v10l8-5z'],
+    ['Relay', 'Network', 'Monitor local DNS requests and filter unwanted domains.', '#66e0ba', 'official', 'Official', 'M12 2 22 8v8l-10 6-10-6V8zm0 4-6 4v4l6 4 6-4v-4z'],
+    ['Nightwatch', 'Tools', 'Track array temperatures and explore historical disk activity.', '#a89aff', 'beta', 'Beta', 'M2 15 7 9l3 4 4-10 8 14-4 1-4-8-3 10-4-6-3 4z'],
+    ['Frame', 'Media', 'Organize photos into shared albums and browse your timeline.', '#ff739e', 'spotlight', 'Spotlight', 'M2 3h20v18H2zm2 15h16l-5-9-4 6-3-4z'],
+    ['Cascade', 'Storage', 'Schedule snapshots and browse incremental backup history.', '#79c7ff', 'green', 'Installed', 'M2 7l10-5 10 5-10 5zm0 5 3-1 7 4 7-4 3 1-10 6zm0 5 3-1 7 4 7-4 3 1-10 6z'],
+    ['Gatehouse', 'Network', 'Manage private network routes and local service addresses.', '#f1c873', 'warning', 'Incompatible', 'M12 2 21 5v6q0 7-9 11-9-4-9-11V5zm0 4v12q5-4 5-8V8z']
+  ];
+  const grid = document.querySelector('#apps .ca_templatesDisplay');
+  const menu = document.querySelector('#apps .caMenu');
+  const field = document.getElementById('searchBox');
+  const detail = document.getElementById('demo-detail');
+  let category = 'All apps';
+  function filter() {
+    for (const [index, item] of catalog.entries()) {
+      grid.children[index].hidden = (category !== 'All apps' && category !== item[1]) ||
+        !item.slice(0,3).join(' ').toLowerCase().includes(field.value.trim().toLowerCase());
+    }
+    grid.lastElementChild.hidden = !!grid.querySelector('article:not([hidden])');
+  }
+  for (const label of new Set(['All apps', ...catalog.map(item => item[1])])) {
+    const button = document.createElement('button');
+    button.textContent = label;
+    button.className = 'caMenuItem' + (category === label ? ' ca_selectedMenu' : '');
+    button.onclick = () => {
+      menu.querySelector('.ca_selectedMenu').classList.remove('ca_selectedMenu');
+      button.classList.add('ca_selectedMenu');
+      category = label;
+      filter();
+    };
+    menu.append(button);
+  }
+  // Only fixed demo data is rendered. No install handlers or network requests.
+  for (const [name, type, description, color, badge, label, path] of catalog) {
+    const item = document.createElement('article');
+    item.innerHTML = '<div class="ca_holder"><svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
+      '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg>' +
+      '<h3 class="ca_applicationName">' + name + '</h3><span class="ca_categories">' + type + '</span>' +
+      '<p class="cardDesc">' + description + '</p><div class="ca_bottomLine"><button class="infoButton">Info</button>' +
+      '<button class="actionsButton">Details</button></div></div><div class="' + badge +
+      'CardBackground"><span class="installedCardText">' + label + '</span></div>';
+    for (const button of item.querySelectorAll('button')) button.onclick = () => {
+      detail.querySelector('h2').textContent = name;
+      detail.querySelector('p').textContent = description + ' Sample only. Installation is unavailable in this preview.';
+      detail.showModal();
+    };
+    grid.append(item);
+  }
+  grid.insertAdjacentHTML('beforeend', '<p class="ca_NoAppsFound" hidden>No matching apps.</p>');
+  field.oninput = filter;
 })();
