@@ -1,6 +1,6 @@
 # Companion plugins
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps**. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps**. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |

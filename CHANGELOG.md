@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.25
+
+- Rename the User Utilities tile and settings page to Crimson Core (Theme).
+
 ## 2026.12.24.24
 
 - Vertically center App Store badge labels and Spotlight dates with their icons on cards and in the details drawer.

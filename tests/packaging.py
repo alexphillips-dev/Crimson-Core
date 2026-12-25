@@ -119,6 +119,7 @@ class PackageTests(unittest.TestCase):
         self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
         page = (self.live / "CrimsonCore.page").read_text()
         self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
+        self.assertEqual(re.findall(r'^Title=(.*)$', page, re.MULTILINE), ['"Crimson Core (Theme)"'])
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):

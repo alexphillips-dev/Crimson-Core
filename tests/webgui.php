@@ -43,7 +43,7 @@ $myPage = ['name' => basename($path)];
 $button = fixture_page('CrimsonCoreHook');
 $page = fixture_page('CrimsonCore');
 if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||
-    $button['Title'] !== 'Crimson Core' || $page['Title'] !== 'Crimson Core' ||
+    $button['Title'] !== 'Crimson Core' || $page['Title'] !== 'Crimson Core (Theme)' ||
     $page['Icon'] !== 'crimson-core.png' || !is_file($plugin . '/' . $page['Icon']) ||
     $page['Menu'] !== 'Utilities' || $page['Markdown'] !== 'false') {
     throw new LogicException('Unexpected Unraid page metadata');
@@ -99,22 +99,22 @@ unset($button);
 <div id="displaybox">
 <div class="content">
 <?php if ($path === '/Settings/CrimsonCore'): ?>
-<div class="title">Crimson Core</div>
+<div class="title"><?= htmlspecialchars($page['Title']) ?></div>
 <?php eval('?>' . $page['text']); ?>
 <?php elseif ($menuPage): ?>
 <div class="Panels">
-  <?php foreach (['NFS', 'Automatic Application Updates', 'Crimson Core', 'Disk Settings', 'VPN Manager'] as $label): ?>
+  <?php foreach (['NFS', 'Automatic Application Updates', $page['Title'], 'Disk Settings', 'VPN Manager'] as $label): ?>
     <div class="Panel">
       <a href="/Settings/CrimsonCore">
         <span>
-          <?php if ($label === 'Crimson Core'): ?>
+          <?php if ($label === $page['Title']): ?>
             <img class="PanelImg" src="/plugins/crimson-core/crimson-core.png" alt="">
           <?php else: ?>
             <i class="PanelIcon">◇</i>
           <?php endif; ?>
           <i class="favo">♥</i>
         </span>
-        <div class="PanelText"><?= $label ?></div>
+        <div class="PanelText"><?= htmlspecialchars($label) ?></div>
       </a>
     </div>
   <?php endforeach; ?>

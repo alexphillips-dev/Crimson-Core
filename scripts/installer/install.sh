@@ -38,4 +38,4 @@ if [[ -d "$live" ]]; then
     mv -T -- "$live" "$stage/old"
 fi
 mv -T -- "$stage/new" "$live"
-echo "Crimson Core installed. Open Settings > User Utilities > Crimson Core."
+echo "Crimson Core installed. Open Settings > User Utilities > Crimson Core (Theme)."

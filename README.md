@@ -16,7 +16,7 @@ Crimson Core brings six animated panoramic headers and seven typography choices 
 
 ## Try the theme
 
-Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs, Apps and Crimson Core settings. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
+Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs, Apps and **Crimson Core (Theme)**. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
 
 For the development build, paste this URL into **Plugins → Install Plugin** on a test server.
 
@@ -26,7 +26,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 **Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
 
-Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, new installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core**. Updates and reinstalls keep your preferences, including a disabled theme.
+Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, new installs open with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
 
@@ -64,13 +64,13 @@ The Apps preview includes a searchable sample catalog and local details dialog. 
 
 For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs.
 
-Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
+Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 
 ## Holidays
 
-Open **Settings → User Utilities → Crimson Core**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
+Open **Settings → User Utilities → Crimson Core (Theme)**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
 
 On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open pages switch at midnight without a reload. The [calendar](docs/ARTWORK.md#holiday-calendar) covers 19 U.S. holidays.
 

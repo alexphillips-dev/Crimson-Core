@@ -39,7 +39,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. On first install without a conflict, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title and compact spacing start off.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core (Theme)**. On first install without a conflict, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title and compact spacing start off.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
 The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
@@ -48,7 +48,7 @@ The ZIP installer follows the same update channel as its source branch. Installa
 
 ![Crimson Core paused with two conflicting themes and a locked enable switch](../screenshots/theme-conflict.png)
 
-On each WebGUI page load, Crimson Core checks Unraid’s installed plugin registry before loading global styles, animation, holiday artwork or companion integrations. Reload tabs after installing or removing a theme. In **Settings → User Utilities → Crimson Core**, a **Paused** banner names the conflicting themes and the enable switch stays gray and locked. Turning off the other plugin’s effects leaves it installed.
+On each WebGUI page load, Crimson Core checks Unraid’s installed plugin registry before loading global styles, animation, holiday artwork or companion integrations. Reload tabs after installing or removing a theme. In **Settings → User Utilities → Crimson Core (Theme)**, a **Paused** banner names the conflicting themes and the enable switch stays gray and locked. Turning off the other plugin’s effects leaves it installed.
 
 - To use Crimson Core, uninstall all listed themes from **Plugins** and reload the page. Your saved on/off choice takes effect again, subject to Safe Mode and the DISABLE file.
 - To keep Crimson Core off afterward, choose **Restore native theme** while paused. You can still preview and save appearance changes without changing the saved on/off choice.

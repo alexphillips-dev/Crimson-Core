@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.24 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.25 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -62,7 +62,7 @@ The .23 tests cover Plugin Manager registrations, channel and version aliases, s
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 
-- [ ] Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
+- [ ] Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working **Crimson Core (Theme)** entry under Settings → User Utilities. Check that System Settings has no duplicate.
 - [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
 - [ ] On a lab host with a conflicting theme installed, confirm the banner names it, the switch stays off and disabled, and other pages load without Crimson Core styling. Remove the theme and reload to verify the saved choice.
