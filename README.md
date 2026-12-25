@@ -1,25 +1,138 @@
 <p align="center">
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki"><img alt="Crimson Core — Unraid WebGUI theme" src="https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/cad10ae758bcc1fff4612f21a35de905f2e6673c/banner.png" width="100%"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki"><img alt="Crimson Core — Unraid WebGUI theme" src="banner.png" width="100%"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki"><img alt="Crimson Core wiki" src="https://img.shields.io/badge/wiki-guides-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation"><img alt="Unraid 7.2.0 or later" src="https://img.shields.io/badge/Unraid-7.2.0%2B-ba162c?style=flat-square&amp;logo=unraid&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/releases/latest"><img alt="Latest stable release" src="https://img.shields.io/github/v/release/alexphillips-dev/Crimson-Core?label=stable&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/releases"><img alt="Release asset downloads" src="https://img.shields.io/github/downloads/alexphillips-dev/Crimson-Core/total?label=downloads&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Amain"><img alt="Main build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=main&amp;label=main%20checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits#credits-and-reuse"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ba162c?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <br>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki"><img alt="Crimson Core wiki" src="https://img.shields.io/badge/wiki-guides-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases"><img alt="Development channel" src="https://img.shields.io/badge/channel-dev-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Adev"><img alt="Dev build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=dev&amp;label=dev%20checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/issues"><img alt="Open issues" src="https://img.shields.io/github/issues-raw/alexphillips-dev/Crimson-Core?label=issues&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits#credits-and-reuse"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ba162c?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
 </p>
 
-Crimson Core brings panoramic headers, animated login scenes and custom colors to the Unraid WebGUI. Choose from nine palettes and seven typefaces, keep your own banner, or let the theme change for the holidays.
+Crimson Core is a dark theme for the Unraid WebGUI and login screen. Pair six animated panoramas with nine palettes or your own accent color, then choose fonts, panel styles and motion settings. The theme extends to the Dashboard, disk tables, Docker and VM lists, Apps, menus and notifications. Unraid keeps your base theme, layout mode, thresholds and workload settings.
 
-<p align="center">
-  <strong><a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation">Install</a> · <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery">Try the offline preview</a> · <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki">Browse the wiki</a> · <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting">Get help</a></strong>
-</p>
+[Install](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) · [Screenshots and offline preview](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery) · [Browse the wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) · [Troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) · [Report an issue](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues)
 
-[![Dashboard preview with sample data](https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/cad10ae758bcc1fff4612f21a35de905f2e6673c/screenshots/dashboard.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+[![Crimson dashboard with sample disks, containers, system and resource data](screenshots/dashboard.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 
-Open **Settings → User Utilities → Crimson Core (Theme)** to [customize the interface](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance). If you need to turn the theme off, follow the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery).
+*Screenshots show the offline preview with sample data. The maintainer has also [tested the theme on a live Unraid server](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist).*
 
-[Updates and removal](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal) · [Plugin compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) · [Report an issue](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues) · [Contribute](https://github.com/alexphillips-dev/Crimson-Core/wiki/Contributing)
+## Install on Unraid 7.2.0 or later
+
+### Stable (Main) · Recommended
+
+For everyday use, open **Plugins → Install Plugin** and paste the Main URL below. Select **Install** to get the [latest stable release](https://github.com/alexphillips-dev/Crimson-Core/releases/latest).
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
+```
+
+### Development (Dev)
+
+To test changes ahead of stable releases, use this URL in **Plugins → Install Plugin**.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
+```
+
+The Plugins row shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files. Use **Plugins → Check for Updates** to follow the installed channel. Install one channel at a time. Both use the same settings. See [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels.
+
+Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing, Enhanced Apps cards and the Signal lake login screen. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
+
+**Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before removing the file.
+
+## Try the theme offline
+
+Download **Crimson-Core-Preview.html** from the [gallery](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery) and open it locally in a browser. Try Dashboard, [Main](screenshots/main.png), Docker, VMs, Apps and **Crimson Core (Theme)**. The preview makes no requests to your server. Reload to reset it.
+
+## Appearance and behavior
+
+[Colors, fonts and layout](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) · [Header artwork](https://github.com/alexphillips-dev/Crimson-Core/wiki/Header-Artwork) · [Apps and badges](https://github.com/alexphillips-dev/Crimson-Core/wiki/Apps)
+
+All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference#navigation-icons) have SVG icons in the top bar and sidebar. Each icon follows its label's color as you change palettes, hover or move keyboard focus. Third-party tabs keep their own icons.
+
+| Option | Effect |
+| --- | --- |
+| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
+| Surface style | Classic keeps familiar edges. Modern adds rounded panels and shadows. Glass uses translucent surfaces and limits live blur to overlays, menus and dialogs. Terminal uses sharp corners and outlined panels. |
+| Background | Plain by default. Choose radial lighting, a grid, film grain, floating particles, scanlines, a vignette or OLED black. |
+| App Store cards | With plugin integration on, choose Classic, Enhanced (default) or Glass. Community Applications (stable and beta) and Modern App Store automatically use the same palette and fonts. |
+| Advanced typography | Choose separate heading, number and code fonts. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
+| Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. Unraid controls meter movement even with Interactive effects on. |
+| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or **Use Custom banner**. The six scenes hide at 850 px and below. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. |
+| Holidays | Off by default. Automatically use a special palette, panorama and themed login background on the holiday itself. Your everyday selections stay saved. |
+| Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
+| Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |
+| Animation speed | Slow, Normal (default) or Fast. |
+| Atmospheric particles | Show drifting dust, sparks or shooting stars. Enabled by default. |
+| Show Crimson Core title | The title starts off. Turn it on to show the lettering alongside the artwork above 1120 px. |
+| Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
+| Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
+| Glow, scanlines and signal flicker | All three effects start on. The operating system's reduced-motion setting takes priority. |
+| Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
+
+You can keep **Interactive effects** enabled while using the native Dashboard meter animations. See the [performance comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) for the measured changes and test conditions.
+
+The Apps preview includes a searchable sample catalog and local details dialog. Community Applications cards use compact SVG badges for status, publisher and warnings. The gold Spotlight badge shows the original month and year. Classic keeps the badges compact, Enhanced adds rounded edges and Glass adds translucent highlights. On Unraid, Community Applications and the optional Modern App Store provide their own content and actions. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for coverage and limitations.
+
+[![Enhanced App Store cards with the Crimson palette and sample data](screenshots/apps.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+
+[![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+
+For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs. Setting artwork opacity to zero stops the animation and flicker and hides the header glow. Raising opacity brings back your selected effects.
+
+Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
+
+Pressing Enter in the custom hex field saves your changes. Controls lock briefly while the server responds. If another tab saved newer preferences, reload and reapply your edits. The **Restore native theme** button keeps the latest compatible appearance settings. If the saved format is unreadable or newer than this version, Crimson Core [backs up the original file](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before replacing it.
+
+[![Appearance controls in the offline preview](screenshots/settings.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+
+## Login screen
+
+New installations start with **Theme the login screen** checked and **Signal lake** selected. Updates keep your saved preference. To return to Unraid’s standard sign-in page, open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, clear **Theme the login screen** and save.
+
+[![Signal lake login design with the smoked glass panel](screenshots/login.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+
+Use **Expand preview** to watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. You can also choose Core reactor, Neon horizon or Socket 318. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
+
+Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) to darken the scene by up to 75%. Turn off **Animate background** to keep a still illustration without changing header motion. Your palette and reduced motion preference carry over. The preview uses a sample form. Unraid supplies the actual controls.
+
+## Holidays
+
+Open **Settings → User Utilities → Crimson Core (Theme)**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
+
+On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open WebGUI pages switch at midnight. The themed login screen follows the same [calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) with 19 holidays and one shared-date design. Allow up to a minute for the scheduled check and refresh an already open login screen to see the change.
+
+## Compatibility and privacy
+
+- The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There is no telemetry.
+- [Login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
+- Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow).
+- Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
+
+## Project guide
+
+| Path | Contents |
+| --- | --- |
+| [src](src) | Installable WebGUI pages, PHP, CSS, JavaScript and local artwork |
+| [scripts](scripts) | Reproducible plugin build, preview generator and validation runner |
+| [preview](preview) | Offline demo source and sample content |
+| [tests](tests) | Isolated lifecycle, PHP, browser and FolderView Plus checks |
+| [First stable release notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases#first-stable-release-highlights) | Features, defaults, installation and recovery for the first stable release. |
+| [Testing](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing) | Live testing and automated coverage |
+| [Contributing](https://github.com/alexphillips-dev/Crimson-Core/wiki/Contributing) | Local setup and pull request checklist |
+| [Native view notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference) | Selector baseline and checks after an Unraid update |
+| [Distribution](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow) | Development workflow, release tags and Community Applications |
+| [Artwork notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits) | Profile sources, palette and attribution |
+
+For help, see [troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) or [open an issue](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues). Please [report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues#security).
+
+Crimson Core is an independent community project. The plugin code is available under the [MIT License](LICENSE). See [artwork and font credits](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits#credits-and-reuse).

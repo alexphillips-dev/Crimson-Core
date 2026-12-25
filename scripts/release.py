@@ -114,8 +114,9 @@ def verify(tag):
     sha = git("rev-parse", "HEAD")
     check_tag(tag, sha)
     require(gh("api", f"repos/{REPO}/commits/{tag}", "--jq", ".sha") == sha, "Remote tag mismatch")
-    require(gh("api", f"repos/{REPO}/releases/latest", "--jq", ".tag_name") == tag,
-            "Expected the latest stable release.")
+    latest = json.loads(gh("api", f"repos/{REPO}/releases/latest"))
+    require(latest["tag_name"] == tag, "Expected the latest stable release.")
+    require(latest["name"] == tag.removeprefix("v"), "Release title must be the version alone.")
     with TemporaryDirectory() as temp:
         run("gh", "release", "download", tag, "-R", REPO, "-D", temp,
             "-p", build.NAME, "-p", "SHA256SUMS")

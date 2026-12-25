@@ -100,7 +100,7 @@ jobs:
           notes=(--generate-notes)
           if [[ -z "$latest" ]]; then notes=(--notes-file docs/FIRST_RELEASE.md); fi
           gh release create "$GITHUB_REF_NAME" crimson-core.plg SHA256SUMS \
-            --verify-tag --latest "${notes[@]}" --title "Crimson Core ${GITHUB_REF_NAME#v}"
+            --verify-tag --latest "${notes[@]}" --title "${GITHUB_REF_NAME#v}"
       - name: Verify public assets, checksums and provenance
         env:
           GH_TOKEN: ${{ github.token }}

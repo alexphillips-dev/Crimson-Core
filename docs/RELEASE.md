@@ -6,7 +6,7 @@
 
 Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). Pushing a new installer makes it available to Plugin Manager immediately. Branch pushes run validation without creating a GitHub Release or submitting a Community Applications listing.
 
-From the project root on Linux, use Python 3.10+ with the standard library, Bash, GNU coreutils, `flock`, GNU tar and xz. For full UI checks, use PHP CLI 8.1+, Node.js 22+ and Playwright with Chromium. CI uses Ubuntu 24.04, Node.js 22 and Python Playwright 1.62.0.
+From the project root on Linux, use Python 3.10+ with the standard library, Bash, GNU coreutils, `flock`, GNU tar and xz. For full UI checks, use PHP CLI 8.1+, Node.js 22+ and Playwright with Chromium. CI uses Ubuntu 24.04, Node.js 22 and the Playwright version pinned in [requirements-dev.txt](../requirements-dev.txt).
 
 ```sh
 python3 -m venv /tmp/crimson-core-tests
