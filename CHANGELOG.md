@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.25.06
+
+- Resume development after 2026.12.25.05.
+
 ## 2026.12.25.05
 
 - First stable release of Crimson Core for Unraid 7.2.0 and later.

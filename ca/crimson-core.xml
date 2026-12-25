@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Containers>
   <Plugin>True</Plugin>
-  <PluginURL>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg</PluginURL>
+  <PluginURL>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg</PluginURL>
   <PluginAuthor>alexphillips-dev</PluginAuthor>
-  <Beta>False</Beta>
+  <Beta>True</Beta>
   <Category>Tools:System</Category>
   <Name>Crimson Core</Name>
   <CA>AddOn</CA>
@@ -14,9 +14,9 @@
   <ExtraSearchTerms>crimson core theme dark mode webgui login banner wallpaper fonts colors palettes terminal holidays accessibility folderview</ExtraSearchTerms>
   <Support>https://github.com/alexphillips-dev/Crimson-Core/issues</Support>
   <ReadMe>https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation</ReadMe>
-  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/src/crimson-core.png</Icon>
-  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/dashboard.png</Screenshot>
-  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/settings.png</Screenshot>
-  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/login.png</Screenshot>
+  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/src/crimson-core.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/dashboard.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/settings.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/login.png</Screenshot>
   <Project>https://github.com/alexphillips-dev/Crimson-Core</Project>
 </Containers>
