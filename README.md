@@ -42,7 +42,7 @@ All eleven [built-in navigation tabs](docs/SELECTORS.md#navigation-icons) have S
 | App Store cards | With plugin integration on, choose Classic, Enhanced (default) or Glass. Community Applications (stable and beta) and Modern App Store automatically use the same palette and fonts. |
 | Advanced typography | Choose separate heading, number and code fonts. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
 | Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. Unraid controls meter movement even with Interactive effects on. |
-| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
+| Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or **Use Custom banner**. The six scenes hide at 850 px and below. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. |
 | Holidays | Off by default. Automatically use a special palette and panoramic banner on the holiday itself. Your everyday selections stay saved. |
 | Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
 | Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |

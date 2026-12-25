@@ -64,7 +64,7 @@
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
 #crimson-core-settings .crimson-core-option select {
   appearance: auto;
-  width: 172px;
+  width: 196px;
   max-width: 55%;
   border: 1px solid var(--crimson-core-control-border);
   border-radius: 3px;
@@ -158,6 +158,22 @@
   container-type: inline-size;
   height: clamp(50px, 6cqw, 86px);
   background: var(--crimson-core-bg);
+}
+/* Unraid provides the URL even when Show banner is off. Mirror its image class. */
+body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand {
+  background-image: var(--customer-header-background-image, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::after {
+  content: "Enable Show banner in Unraid Display Settings";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding-inline: 10px;
+  text-align: center;
+  font: 13px/1.3 var(--crimson-core-ui);
+  color: var(--crimson-core-muted);
 }
 #crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before,
 #crimson-core-sample .crimson-core-brand > .crimson-core-live {

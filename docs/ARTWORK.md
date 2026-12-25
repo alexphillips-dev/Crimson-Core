@@ -26,7 +26,9 @@ The other five scenes use a proportional foreground over a 1600 × 100 SVG backd
 
 The foreground uses 92% of the live header height up to 100 pixels. From 851 to 1120 pixels it caps at 78 pixels and the title is hidden. At 850 pixels and below the decorative layer is hidden. The settings sample scales the same layers to the panel and previews the desktop title setting.
 
-**Show Crimson Core title** controls only the lettering and its shadow. The title starts hidden on new installs. Preferences saved before the switch was introduced keep the title visible without writing to flash. Choosing **No artwork** hides both the illustration and title and keeps the switch value for the next scene.
+**Show Crimson Core title** controls only the lettering and its shadow. The title starts hidden on new installs. Preferences saved before the switch was introduced keep the title visible without writing to flash. Choosing **Use Custom banner** hides the illustration and title and preserves your scene settings. Existing **No artwork** selections automatically use this mode.
+
+Under **Settings → Display Settings**, set **Show banner** to **Yes** and upload an image under **Custom banner**. Unraid controls the header size and uses its stock banner if you have no upload. The settings preview follows the same image. Setting **Show banner** to **No** hides both images. The offline preview has no access to server uploads.
 
 ## Animated scenes
 
@@ -45,7 +47,7 @@ The static backgrounds remain available with motion disabled. The live scene sit
 
 ## Holiday calendar
 
-The optional **Holidays** switch is off on new installs and upgrades. The holiday designs stay out of the regular palette and banner lists. Even a saved **No artwork** choice yields to the temporary banner while the switch is on. Typography, title visibility, scanlines, animation preferences and plugin integration stay under the user’s control.
+The optional **Holidays** switch is off on new installs and upgrades. The holiday designs stay out of the regular palette and banner lists. A holiday temporarily replaces **Use Custom banner** and the usual image returns when the holiday ends. Typography, title visibility, scanlines, animation preferences and plugin integration stay under the user’s control.
 
 | Month | Dates used by Crimson Core |
 | --- | --- |

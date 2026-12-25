@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.22
+
+- Rename No artwork to Use Custom banner. Show the banner from Unraid Display Settings in the header and preview while preserving existing selections.
+
 ## 2026.12.24.21
 
 - Replace large Spotlight artwork with a compact dated star badge and add status and publisher icons to Community Applications cards and details.

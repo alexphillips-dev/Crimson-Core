@@ -166,6 +166,60 @@ def check_header_fit(p):
     p.set_viewport_size({'width': 1440, 'height': 950})
 
 
+def check_unraid_banner(browser, origin, tmp):
+    """Existing 'none' selections must preserve the WebGUI image and its native geometry."""
+    file = tmp / 'config/settings.json'
+    saved = file.read_bytes()
+    banner = tmp / 'banner.png'
+    p = browser.new_page()
+    header = p.locator('#header')
+    sample = p.locator('.crimson-core-brand')
+    art = p.locator('select[name=art]')
+    scan = p.locator('input[name=scan]')
+    image = f'url("{origin}/banner.png?v=42")'
+    try:
+        shutil.copyfile(ROOT / 'src/crimson-core.png', banner)
+        cfg = json.loads(saved) | dict(enabled=True, art='none', holidays=False, animated=True,
+                                      scan=True, wordmark=True, reduce=False)
+        file.write_text(json.dumps(cfg))
+        for route, width in [('/Dashboard?base=gray', 1600), (SETTINGS, 1440), (SETTINGS, 375)]:
+            p.set_viewport_size({'width': width, 'height': 920})
+            p.goto(origin + route)
+            expect(header).to_have_css('background-image', image)
+            expect(header).to_have_css('background-size', '100% 100%')
+            expect(header).to_have_css('background-repeat', 'no-repeat')
+            assert header.evaluate("h=>getComputedStyle(h,'::before').content") == 'none'
+            expect(p.locator('.crimson-core-live')).to_have_count(0)
+            if route != SETTINGS:
+                continue
+            expect(art.locator('option:checked')).to_have_text('Use Custom banner')
+            expect(sample).to_have_css('background-image', image)
+            expect(scan).to_be_disabled()
+            art.select_option('tower')
+            expect(scan).to_be_enabled()
+            expect(header).not_to_have_css('background-image', image)
+            expect(sample).to_have_css('background-image', 'none')
+            art.select_option('none')
+            expect(header).to_have_css('background-image', image)
+            expect(sample).to_have_css('background-image', image)
+            expect(p.locator('.crimson-core-live')).to_have_count(0)
+            expect(scan).to_be_checked()
+            # Unraid changes the URL when an upload changes or the stock banner returns.
+            p.evaluate("""document.documentElement.style.setProperty(
+                '--customer-header-background-image', 'url(/banner.png?v=43)')""")
+            for el in (header, sample):
+                expect(el).to_have_css('background-image', f'url("{origin}/banner.png?v=43")')
+            # Show banner = No leaves the URL defined but removes the image class.
+            header.evaluate("h=>h.classList.remove('image')")
+            for el in (header, sample):
+                expect(el).to_have_css('background-image', 'none')
+    finally:
+        p.close()
+        banner.unlink(missing_ok=True)
+        file.write_bytes(saved)
+    print('PASS  Custom banner, native sizing, scene switching and Show banner preference')
+
+
 def check_header_controls(p):
     # Model the consolidated header's gradient and right-aligned native controls.
     header = p.locator('#header')
@@ -925,7 +979,10 @@ def check_holidays(browser, origin, tmp):
         expect(root).to_have_attribute('data-crimson-core', palette)
         expect(root).to_have_attribute('data-crimson-core-art', scene)
 
+    shutil.copyfile(ROOT / 'src/crimson-core.png', tmp / 'banner.png')
+    banner = f'url("{origin}/banner.png?v=42")'
     p.goto(origin + SETTINGS + '?holiday=halloween')
+    expect(p.locator('#header')).to_have_css('background-image', banner)
     appearance('violet', 'none')
     assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART)
     assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
@@ -936,6 +993,8 @@ def check_holidays(browser, origin, tmp):
     assert json.loads(file.read_text()) == expected
     p.clock.fast_forward(6100)
     appearance('holiday-eve', 'holiday-eve')
+    for el in (p.locator('#header'), p.locator('.crimson-core-brand')):
+        expect(el).not_to_have_css('background-image', banner)
     expect(art).to_be_disabled()
     expect(p.locator('[name=custom]')).to_be_disabled()
     expect(p.locator('#crimson-core-hex')).to_be_disabled()
@@ -963,6 +1022,10 @@ def check_holidays(browser, origin, tmp):
     expect(art).to_be_enabled()
     expect(p.locator('[name=compact]')).to_be_checked()
     assert json.loads(file.read_text()) == expected
+
+    for el in (p.locator('#header'), p.locator('.crimson-core-brand')):
+        expect(el).to_have_css('background-image', banner)
+    (tmp / 'banner.png').unlink()
 
     # Hold the deferred animation script across a real paint. Check the very
     # first assigned palette and artwork as well as the resulting CSS. A final
@@ -1064,6 +1127,7 @@ def main():
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
                 check_performance(browser, origin, tmp)
+                check_unraid_banner(browser, origin, tmp)
                 check_navigation(browser, origin, tmp)
         finally:
             browser.close()

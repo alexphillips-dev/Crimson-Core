@@ -60,6 +60,15 @@ $nav = in_array($base, ['black', 'white']) ? 'nav-top' : 'sidebar';
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Settings fixture</title>
 <style>html{font-size:62.5%}body{font:14px system-ui;margin:0}#header{height:98px}#menu{display:flex;gap:16px}#displaybox{padding:12px} .nav-item a{display:block;padding:10px}</style>
+<?php $banner = is_file(__DIR__ . '/banner.png'); ?>
+<?php if ($banner): ?>
+<style>
+:root { --customer-header-background-image: url(/banner.png?v=42) }
+<?php if (!is_file(__DIR__ . '/default-base.css')): ?>
+#header.image { background-image:var(--customer-header-background-image); background-size:100% 100%; background-repeat:no-repeat }
+<?php endif; ?>
+</style>
+<?php endif; ?>
 <?php if ($menuPage && !file_exists(__DIR__ . '/default-base.css')): ?>
 <style>
 .Panels { display:grid; grid-template-columns:repeat(auto-fill,120px); gap:10px }
@@ -82,7 +91,7 @@ unset($button);
 ?>
 </head>
 <body>
-<div id="header"></div>
+<div id="header"<?= $banner ? ' class="image unraid-consolidated-header"' : '' ?>></div>
 <div id="menu">
   <div class="nav-tile"><div class="nav-item"><a href="/Dashboard">Dashboard</a></div>
   <div class="nav-item active"><a href="/Settings/CrimsonCore">Settings</a></div></div>

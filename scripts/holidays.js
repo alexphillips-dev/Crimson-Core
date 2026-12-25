@@ -136,7 +136,7 @@ function setupAppearance(start) {
         note.hidden = !id;
         note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
       }
-      for (const name of ['wordmark','animated','motion','opacity','saturation','brightness','vignette','halo']) {
+      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
         setDisabled(controls[name], art === 'none');
       }
       for (const name of ['intensity','speed','particles']) {

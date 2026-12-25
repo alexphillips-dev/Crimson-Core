@@ -60,7 +60,7 @@ const CHOICES = [
     'art' => [
         'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
         'reactor' => 'Core reactor', 'orbit' => 'Deep orbit', 'horizon' => 'Red horizon',
-        'none' => 'No artwork',
+        'none' => 'Use Custom banner',
     ],
     'font' => FONTS,
     'heading' => ROLE_FONTS, 'numbers' => ROLE_FONTS, 'code' => ROLE_FONTS,

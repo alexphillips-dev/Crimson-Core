@@ -613,8 +613,11 @@ html[data-crimson-core] #header {
   position: relative;
   isolation: isolate;
   color: var(--crimson-core-text);
-  background: var(--crimson-core-bg) var(--crimson-core-scan);
   box-shadow: inset 0 -1px var(--crimson-core-border);
+}
+/* In custom mode Unraid owns #header.image, including sizing and the versioned URL. */
+html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
+  background: var(--crimson-core-bg) var(--crimson-core-scan);
 }
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 html[data-crimson-core] #header > .crimson-core-live {
@@ -627,7 +630,10 @@ html[data-crimson-core] #header > .crimson-core-live {
   mask-image: linear-gradient(90deg, #0004 0, #0006 180px, black 310px,
     black calc(100% - 500px), #0005 calc(100% - 365px), #0004);
 }
-html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimson-core-text); background-color: var(--crimson-core-bg); }
+html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimson-core-text); }
+html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
+  background-color: var(--crimson-core-bg);
+}
 html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-border); }
 @media (min-width: 851px) {
   /* Unraid's banner gradient otherwise turns opaque behind the server details. */
@@ -1823,7 +1829,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
 #crimson-core-settings .crimson-core-option select {
   appearance: auto;
-  width: 172px;
+  width: 196px;
   max-width: 55%;
   border: 1px solid var(--crimson-core-control-border);
   border-radius: 3px;
@@ -1917,6 +1923,22 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   container-type: inline-size;
   height: clamp(50px, 6cqw, 86px);
   background: var(--crimson-core-bg);
+}
+/* Unraid provides the URL even when Show banner is off. Mirror its image class. */
+body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand {
+  background-image: var(--customer-header-background-image, none);
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+}
+body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::after {
+  content: "Enable Show banner in Unraid Display Settings";
+  display: grid;
+  place-items: center;
+  height: 100%;
+  padding-inline: 10px;
+  text-align: center;
+  font: 13px/1.3 var(--crimson-core-ui);
+  color: var(--crimson-core-muted);
 }
 #crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before,
 #crimson-core-sample .crimson-core-brand > .crimson-core-live {
@@ -2214,7 +2236,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
                   <option value="reactor" >Core reactor</option>
                   <option value="orbit" >Deep orbit</option>
                   <option value="horizon" >Red horizon</option>
-                  <option value="none" >No artwork</option>
+                  <option value="none" >Use Custom banner</option>
               </select>
     </label>
         <label class="crimson-core-option">
@@ -2986,7 +3008,7 @@ function setupAppearance(start) {
         note.hidden = !id;
         note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
       }
-      for (const name of ['wordmark','animated','motion','opacity','saturation','brightness','vignette','halo']) {
+      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
         setDisabled(controls[name], art === 'none');
       }
       for (const name of ['intensity','speed','particles']) {
