@@ -1,0 +1,20 @@
+Menu="Utilities"
+Title="Crimson Core (Theme)"
+Icon="crimson-core.png"
+Tag="adjust"
+Tabs="false"
+Markdown="false"
+ResponsiveLayout="true"
+---
+<?php
+try {
+    @require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+    @require_once $docroot . '/plugins/crimson-core/lib/Panel.php';
+    \CrimsonCore\panel($var ?? [], $_GET);
+} catch (\Throwable) {
+    // Keep these instructions independent of all runtime helpers.
+    echo '<div role="alert">Crimson Core settings could not load. Reinstall Crimson Core from ',
+        '<a href="/Plugins">Plugins</a>. To disable the theme during repair, create ',
+        '<code>/boot/config/plugins/crimson-core/DISABLE</code> and reload the WebGUI.</div>';
+}
+?>

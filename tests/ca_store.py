@@ -1,0 +1,443 @@
+"""Check the two Community Applications layouts without invoking CA actions."""
+from base64 import b64encode
+import json
+import os
+from pathlib import Path
+
+from playwright.sync_api import expect
+
+
+# Deliberately small markup fixtures. CA 2026.12.24 uses sibling ribbons,
+# while 2026.12.24b nests several flags inside the card and the sidebar.
+CATALOG = """
+<div id="mobileMenu" class="mobileMenu">
+  <div class="menuItems menuAdjust"><ul class="caMenu"><li class="caMenuItem selectedMenu">All</li></ul></div>
+</div>
+<div class="ca_display_area"><div class="mainArea menuAdjust"><div class="ca_templatesDisplay"></div></div></div>
+"""
+SEARCH = """
+<div class="searchAreaHolder menuAdjust"><div class="searchArea"><div class="caSearchRowMain">
+  <div id="searchFilter"><div class="caSearchModalTopRow">
+    <div class="caDesktopSearchInline"><input type="text" id="caInlineSearchBox"></div>
+    <div class="awesomplete"><input type="text" id="searchBox" class="ca_searchBoxHidden">
+      <ul><li class="caButton" aria-selected="true"><mark>Test</mark> app</li></ul>
+    </div>
+  </div></div>
+  <div class="caInlineStripWrap"><ul><li class="caButton" aria-selected="true"><mark>Test</mark> app</li></ul></div>
+</div></div></div>
+"""
+FLAGS = """
+<div class="installedCardBackground"><span class="installedCardText">RUNNING</span></div>
+<div class="greenCardBackground"><span class="installedCardText">Template</span></div>
+<div class="stoppedCardBackground"><span class="installedCardText">Stopped</span></div>
+<div class="warningCardBackground"><span class="installedCardText">Warning</span></div>
+"""
+DRAWER = """
+<div class="sidebar" role="dialog">
+  <div class="popupActionsArea"><div class="popupActionsAreaInner"><div class="popupStickyActions">
+    <div class="caButton actionsPopup actionsInstall"><span>Install</span></div>
+    <div class="caButton actionsPopup actionsInstall caFeedPending"><span>Pending</span></div>
+    <button class="caButton actionsInstall" disabled>Disabled</button>
+    <div class="caButton actionsPopup actionsUninstall"><span>Remove</span></div>
+  </div></div></div>
+  <div class="sidenav sidenavShow"><div id="sidenavContent">
+    <div class="sidebarFlagStack">%s</div>
+    <div class="caButton pinPopup pinned">Pin</div>
+    <svg class="caLiveGaugeSvg"><circle class="caLiveGaugeFace"/><text class="caLiveGaugeTitle">Usage</text></svg>
+    <div class="ca_diffText ca_diffDel"><span class="ca_diffCharDel">old</span></div>
+    <div class="ca_diffText ca_diffAdd"><span class="ca_diffCharAdd">new</span></div>
+  </div></div>
+</div>
+""" % FLAGS
+
+
+def load_css(page, channel, base):
+    directory = os.getenv('CRIMSON_CORE_CA_CSS')
+    if directory:
+        names = ['community.applications.colors', 'community.applications']
+        if channel == 'beta':
+            names.append('community.applications.overrides')
+        names.append('community.applications.responsive')
+        if channel == 'stable':
+            names.append(base)
+        for name in names:
+            page.add_style_tag(content=(Path(directory) / channel / (name + '.css')).read_text())
+    else:
+        page.add_style_tag(content="""
+          .ca_display_area { position: fixed; inset: 180px 0 40px; }
+          .ca_holder { position: relative; width: 340px; height: 240px; }
+          .cardFlagStack { display: flex; position: absolute; right: 8px; top: 8px; pointer-events: none }
+          .sidebarFlagStack { display: flex }
+          .sidenavShow { position: fixed; top: 0; right: 0; z-index: 1000; }
+          .popupActionsArea { position: fixed; bottom: 0; right: 0; z-index: 1001; }
+          .caFeedPending { opacity: .75 }
+        """)
+
+
+def check_pane_focus(page):
+    """CA focuses its scroll containers on mouseenter, including after a key press."""
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content="""
+          .mainArea:focus-visible, .menuItems:focus-visible, .sidenav:focus-visible { outline: none }
+        """)
+    page.keyboard.press('Tab')
+    for name, tag in [('.menuItems', 'a'), ('.mainArea', 'input'), ('.sidenav', 'button')]:
+        pane = page.locator(name)
+        pane.evaluate("""el=>{
+          el.tabIndex=-1;
+          el.focus({preventScroll:true});
+        }""")
+        expect(pane).to_be_focused()
+        assert pane.evaluate("el=>el.matches(':focus-visible')"), name
+        expect(pane).to_have_css('outline-style', 'none')
+        pane.evaluate("""(el,tag)=>{
+          const control=document.createElement(tag);
+          if (tag==='a') control.href='#details';
+          control.textContent='Details';
+          el.prepend(control);
+        }""", tag)
+        page.keyboard.press('Tab')
+        control = pane.locator(tag).first
+        expect(control).to_be_focused()
+        expect(control).to_have_css('outline-style', 'solid')
+        control.evaluate('el=>el.remove()')
+
+
+def check_dismiss(page):
+    """Unraid reuses one SweetAlert sheet for live tasks and confirmation prompts."""
+    if not os.getenv('CRIMSON_CORE_NATIVE_CSS'):
+        page.add_style_tag(content="""
+          .sweet-alert.nchan { width: 90vw }
+          .sweet-alert.nchan :is(.sa-button-container,.sa-confirm-button-container) {
+            display: flex; justify-content: flex-end;
+          }
+          .sweet-alert.nchan[data-has-confirm-button=false] .sa-button-container { display: none }
+          .sweet-alert.nchan button.confirm { color: var(--white, white) !important }
+        """)
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content=".ca_done_override .sweet-alert.nchan button.confirm {display:none !important}")
+    page.evaluate("""()=>document.body.insertAdjacentHTML('beforeend', `
+      <div class="sweet-alert nchan" data-has-confirm-button="false" data-has-cancel-button="false">
+        <h2>Update Plugin</h2><div class="nchan-state nchan-running"></div><p>Task log</p>
+        <div class="sa-button-container"><div class="sa-confirm-button-container">
+          <button class="confirm">Dismiss</button></div><button class="cancel" hidden>Cancel</button>
+        </div>
+      </div>`)""")
+    sheet = page.locator('.sweet-alert.nchan')
+    button = sheet.locator('button.confirm')
+    footer = sheet.locator('.sa-button-container')
+    expect(footer).to_be_hidden()
+    for state in ['done', 'error']:
+        sheet.evaluate("""(el,state)=>{
+          el.dataset.hasConfirmButton='true';
+          el.querySelector('.nchan-state').className='nchan-state nchan-'+state;
+        }""", state)
+        expect(button).to_be_visible()
+        expect(footer).to_have_css('justify-content', 'center')
+        assert button.evaluate("""el=>{
+          const middle = node => {const b=node.getBoundingClientRect();return b.x+b.width/2};
+          return Math.abs(middle(el)-middle(el.closest('.sweet-alert'))) < 0.5 &&
+            getComputedStyle(el).color===getComputedStyle(document.documentElement).backgroundColor;
+        }"""), (page.url, state)
+    if '/Apps' in page.url:
+        page.evaluate("document.body.classList.add('ca_done_override')")
+        expect(button).to_be_hidden()
+        page.evaluate("document.body.classList.remove('ca_done_override')")
+    button.evaluate("el=>el.onclick=()=>el.dataset.clicked='yes'")
+    button.click()
+    expect(button).to_have_attribute('data-clicked', 'yes')
+    sheet.evaluate("el=>{el.dataset.hasCancelButton='true';el.querySelector('.cancel').hidden=false}")
+    expect(footer).to_have_css('justify-content', 'flex-end')
+    sheet.evaluate("el=>{el.dataset.hasCancelButton='false';el.querySelector('.nchan-state').remove()}")
+    expect(footer).to_have_css('justify-content', 'flex-end')
+    sheet.evaluate('el=>el.remove()')
+
+
+def check_badge_alignment(badge):
+    """Compare the painted capitals with the icon. Centered line boxes can still look high."""
+    png = b64encode(badge.screenshot(scale='css')).decode()
+    centers = badge.evaluate("""async (el,png)=>{
+      const img=new Image();
+      img.src='data:image/png;base64,'+png;
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=img.width;
+      canvas.height=img.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+      const pixels=ctx.getImageData(0,0,img.width,img.height).data;
+      const middle=(left,right)=>{
+        let top=img.height,bottom=-1;
+        for(let y=1;y<img.height-1;y++) for(let x=left;x<right;x++) {
+          const i=4*(y*img.width+x);
+          if(Math.max(pixels[i],pixels[i+1],pixels[i+2])<145) continue;
+          top=Math.min(top,y);
+          bottom=Math.max(bottom,y);
+        }
+        if(bottom<top) throw Error('Missing badge content');
+        return (top+bottom)/2;
+      };
+      const cuts=[2,Math.round(el.lastElementChild.getBoundingClientRect().left-el.getBoundingClientRect().left)-2];
+      if(el.querySelector('.spotlightDate')) {
+        const date=document.createRange();
+        date.selectNodeContents(el.querySelector('.spotlightDate'));
+        cuts.push(Math.round(date.getBoundingClientRect().left-el.getBoundingClientRect().left)-2);
+      }
+      cuts.push(img.width-3);
+      return cuts.slice(1).map((end,i)=>middle(cuts[i],end));
+    }""", png)
+    assert max(centers) - min(centers) <= 1, (badge, centers)
+
+
+def check_badges(page, origin):
+    """Exercise dynamically rendered CA labels under all three card styles."""
+    page.add_init_script("window._=key=>key==='RUNNING'?'En marche':key")
+    page.set_viewport_size({'width': 1280, 'height': 820})
+    page.goto(origin + '/Apps')
+    load_css(page, 'beta', 'black')
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content="""
+          .ca_holder { position:relative; width:380px; height:265px }
+          .ca_applicationName { position:absolute; top:102px }
+          .ca_displayIcon { width:80px; height:80px }
+        """)
+    flags = [
+        ('beta', 'Update available', 80), ('installed', 'En marche', 10),
+        ('warning', 'Deprecated', 60), ('green', 'Template', 0),
+        ('warning', 'Incompatible', 60), ('official', 'Docker Official', 30),
+        ('beta', 'Beta', 50), ('spotlight', 'Digitally Signed', 90)
+    ]
+    drawer = [('installed', 'Installed', 0), ('LTOfficial', 'Unraid Official', 40),
+              ('stopped', 'Stopped', 20), ('beta', 'Unknown label', 100)]
+
+    def render(entries):
+        return ''.join(f'<div class="{kind}CardBackground"><div class="installedCardText ca_center">{label}</div></div>'
+                       for kind, label, _ in entries)
+
+    page.evaluate("""([card,drawer])=>document.body.innerHTML=`
+      <div class="ca_templatesDisplay"><div class="ca_holder spotlightHome">
+        <div class="cardFlagStack">${card}</div>
+        <div class="ca_bottomLine ca_bottomLineSpotLight"><button>Details</button></div>
+        <div class="ca_appPopup ca_backgroundClickable">
+          <div class="ca_iconArea"><img class="ca_displayIcon" src="/plugins/crimson-core/crimson-core.png"></div>
+          <div class="ca_applicationName ellipsis">A long application name with a second line</div>
+        </div>
+        <div class="homespotlightIconArea"><div><svg class="spotlightIcon" aria-label="Spotlight"></svg></div>
+          <div class="spotlightDate">Nov 2026</div></div>
+      </div></div>
+      <div class="sidebarFlagStack">${drawer}</div>
+      <div class="spotlightPopup"><div class="spotlightIconArea">
+        <div><img class="spotlightIcon" alt="Spotlight"></div>
+        <div class="spotlightDate spotlightDateSidebar">Oct 2026</div>
+      </div><div class="spotlightInfoArea">Why we picked it</div></div>
+      <div class="dockerCardBackground"><button>Similar</button></div>`""",
+                  [render(flags), render(drawer)])
+    expect(page.locator('[data-cc-status]')).to_have_count(5)
+    expect(page.locator('.dockerCardBackground')).to_have_css('pointer-events', 'auto')
+    expect(page.locator('.dockerCardBackground')).not_to_have_css('position', 'absolute')
+    expect(page.locator('.spotlightDate').first).to_have_text('Nov 2026')
+    expect(page.locator('.installedCardText')).to_have_text([label for _, label, _ in flags + drawer])
+    expect(page.locator('.cardFlagStack')).to_have_css('pointer-events', 'none')
+    rows = page.locator('.cardFlagStack > *, .homespotlightIconArea, .sidebarFlagStack > *, .spotlightIconArea')
+    for mode in ['classic', 'enhanced', 'glass']:
+        page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
+        computed = rows.evaluate_all("""els=>els.map(el=>{
+          const icon=getComputedStyle(el,'::before');
+          return [icon.maskImage.includes('assets/badges.svg'),icon.maskPosition.split(' ').at(-1),
+                  getComputedStyle(el).backdropFilter];
+        })""")
+        positions = [r for _, _, r in flags] + [70] + [r for _, _, r in drawer] + [70]
+        assert computed == [[True, f'{row}%', 'none'] for row in positions], (mode, computed)
+        assert page.locator('.ca_holder').evaluate("""card=>{
+          const rect=s=>card.querySelector(s).getBoundingClientRect();
+          const box=card.getBoundingClientRect(), flag=rect('.cardFlagStack');
+          const spot=rect('.homespotlightIconArea'), name=rect('.ca_applicationName');
+          const padding=parseFloat(getComputedStyle(card.querySelector('.ca_applicationName')).paddingTop);
+          return flag.right<=box.right && flag.left>=rect('.ca_displayIcon').right &&
+                 flag.bottom<=spot.top+1 && spot.bottom<=name.top+padding+1 &&
+                 [...card.querySelectorAll('.installedCardText')].every(e=>e.scrollWidth<=e.clientWidth+1);
+        }"""), mode
+    page.locator('.ca_holder').evaluate("el=>el.onclick=()=>el.dataset.clicked='yes'")
+    page.locator('.homespotlightIconArea').click()
+    expect(page.locator('.ca_holder')).to_have_attribute('data-clicked', 'yes')
+    assert page.evaluate("""()=>performance.getEntriesByType('resource')
+      .filter(r=>r.name.endsWith('/assets/badges.svg')).length""")==1
+    # Simulate CA replacing a virtualized result without any page navigation.
+    page.locator('.cardFlagStack').evaluate("el=>el.innerHTML='<div class=betaCardBackground>' + "
+                                           "'<span class=installedCardText>BETA</span></div>'")
+    expect(page.locator('.cardFlagStack [data-cc-status="beta"]')).to_have_count(1)
+    # Keep both wrappers alive. Exercise text replacement, character-data
+    # edits, a translated status, replacement labels and cloned badges.
+    beta = page.locator('.cardFlagStack .betaCardBackground')
+    installed = page.locator('.sidebarFlagStack .installedCardBackground')
+
+    def status(item, kind, row):
+        expect(item).to_have_attribute('data-cc-status', kind)
+        assert item.evaluate("e=>getComputedStyle(e,'::before').maskPosition.split(' ').at(-1)") == f'{row}%'
+
+    beta.evaluate("e=>e.firstElementChild.textContent='Update available'")
+    installed.evaluate("e=>e.firstElementChild.firstChild.data='En marche'")
+    status(beta, 'update', 80)
+    status(installed, 'running', 10)
+    installed.evaluate("e=>e.innerHTML='<span class=installedCardText>Installed</span>'")
+    status(installed, 'installed', 0)
+    beta.evaluate("""e=>{
+        const copy=e.cloneNode(true);
+        copy.firstElementChild.textContent='Beta';
+        e.replaceWith(copy);
+    }""")
+    status(beta, 'beta', 50)
+    beta.evaluate("e=>e.firstElementChild.textContent='Unknown status'")
+    status(beta, 'unknown', 100)
+    # A single publisher badge above the monthly Spotlight, as on the home page.
+    page.locator('.cardFlagStack').evaluate(
+        '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
+    for mode in ['classic', 'enhanced', 'glass']:
+        page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
+        check_badge_alignment(page.locator('.officialCardBackground'))
+        check_badge_alignment(page.locator('.homespotlightIconArea'))
+        check_badge_alignment(page.locator('.sidebarFlagStack .LTOfficialCardBackground'))
+        check_badge_alignment(page.locator('.spotlightPopup .spotlightIconArea'))
+    # Verify the forced-colors gate independently of reduced motion and the
+    # effects switch, with a positive hover control for each animated style.
+    card = page.locator('.ca_holder')
+    page.evaluate("""()=>Object.assign(document.documentElement.dataset,
+                     {crimsonCoreEffects:'true',crimsonCoreReduce:'false'})""")
+    for mode in ['enhanced', 'glass']:
+        page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
+        page.emulate_media(forced_colors='none', reduced_motion='no-preference')
+        card.hover()
+        expect(card).to_have_css('translate', '0px -2px')
+        page.emulate_media(forced_colors='active', reduced_motion='no-preference')
+        expect(card).to_have_css('translate', 'none')
+        assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
+    page.emulate_media(forced_colors='none', reduced_motion='reduce')
+
+
+def check_ca_store(browser, origin, tmp):
+    file = tmp / 'config' / 'settings.json'
+    saved = file.read_bytes()
+    config = json.loads(saved) | dict(enabled=True, integration=True, holidays=False,
+                                      palette='violet', apps='enhanced', effects=False)
+    p = browser.new_page(reduced_motion='reduce')
+    p.set_default_timeout(3500)
+
+    def color(name):
+        return p.evaluate("""name=>{
+          const el=document.createElement('span');
+          el.style.color='var(--crimson-core-'+name+')';
+          document.body.append(el);
+          const value=getComputedStyle(el).color;
+          el.remove();
+          return value;
+        }""", name)
+
+    try:
+        file.write_text(json.dumps(config))
+        store_css = 'link[href*="/apps.css"]'
+        for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
+            p.goto(origin + path)
+            expect(p.locator(store_css)).to_have_count(0)
+            expect(p.locator('head link[href*="/integration.css"]')).to_have_count(1)
+            if path == '/Plugins':
+                check_dismiss(p)
+        for channel, base, width in [('stable', 'black', 1440), ('beta', 'white', 1440), ('beta', 'azure', 375)]:
+            p.set_viewport_size({'width': width, 'height': 850})
+            p.goto(origin + ('/Apps/' if channel == 'stable' else '/Apps') + '?base=' + base)
+            expect(p.locator('head ' + store_css)).to_have_count(1)
+            load_css(p, channel, base)
+            check_dismiss(p)
+            p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)",
+                       CATALOG + (SEARCH if channel == 'beta' else ''))
+            # The catalog arrives after the shell. No theme-specific render hook.
+            grid = p.locator('.ca_templatesDisplay')
+            if channel == 'stable':
+                grid.evaluate("""el=>el.innerHTML='<div><div class="installedCardBackground">' +
+                  '<span class="installedCardText">Installed</span></div><div class="ca_holder"></div></div>'""")
+                expect(p.locator('.installedCardBackground')).to_have_css('position', 'absolute')
+                expect(p.locator('.installedCardText')).to_have_css('transform', 'none')
+                check_badge_alignment(p.locator('.installedCardBackground'))
+                continue
+            grid.evaluate("""(el,flags)=>el.innerHTML='<div class="ca_holder"><div class="cardFlagStack">'+
+              flags+'</div><div class="ca_bottomLine"><div class="caButton infoButton">Info</div></div></div>'""", FLAGS)
+            assert p.evaluate("""()=>{
+              const sheet=document.querySelector('link[href*="/apps.css"]');
+              // Badge dimensions intentionally change. Keep CA's containing
+              // blocks, card footprint and virtual scroll measurements intact.
+              const layout=()=>['.ca_display_area','.menuItems','.ca_holder'].map(selector=>{
+                const s=getComputedStyle(document.querySelector(selector));
+                return [s.position,s.top,s.left,s.width,s.height,s.zIndex,s.pointerEvents];
+              });
+              sheet.disabled=true;
+              const original=layout();
+              sheet.disabled=false;
+              return JSON.stringify(original)===JSON.stringify(layout());
+            }"""), (base, 'CA layout changed')
+            expect(p.locator('.selectedMenu')).to_have_css('color', color('soft'))
+            if width < 768:
+                p.evaluate("document.body.classList.add('ca_searchModalOpen')")
+                field = p.locator('#searchBox')
+                suggestions = '#searchFilter'
+            else:
+                field = p.locator('#caInlineSearchBox')
+                suggestions = '.caInlineStripWrap'
+            field.fill('Test')
+            expect(field).to_have_value('Test')
+            chip = p.locator(suggestions + ' [aria-selected=true]')
+            expect(chip).to_be_visible()
+            expect(chip).to_have_css('background-color', color('soft'))
+            expect(chip.locator('mark')).to_have_css('color', color('bg'))
+            p.evaluate("document.body.classList.remove('ca_searchModalOpen')")
+            p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)", DRAWER)
+            for kind, token in [('installed', 'success'), ('green', 'success'),
+                                ('warning', 'danger')]:
+                flags = p.locator('.' + kind + 'CardBackground')
+                expect(flags).to_have_count(2)
+                for flag in flags.all():
+                    expect(flag).to_have_css('color', color(token))
+                    expect(flag).not_to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+            for stopped in p.locator('.stoppedCardBackground').all():
+                expect(stopped).to_have_css('color', color('stopped'))
+                expect(stopped).not_to_have_css('color', color('danger'))
+            expect(p.locator('.pinPopup.pinned')).to_have_css('background-color', color('soft'))
+            expect(p.locator('.caLiveGaugeFace')).to_have_css('fill', color('bg'))
+            expect(p.locator('.caLiveGaugeTitle')).to_have_css('fill', color('text'))
+            expect(p.locator('.ca_diffCharDel')).to_have_css('background-color', color('danger'))
+            expect(p.locator('.ca_diffCharAdd')).to_have_css('background-color', color('success'))
+            remove = p.locator('.actionsUninstall')
+            expect(remove).to_have_css('background-color', color('danger'))
+            expect(remove).to_have_css('color', color('bg'))
+            expect(p.locator('.actionsInstall').first).not_to_have_css('background-image', 'none')
+            for inactive in p.locator('.caFeedPending, .actionsInstall:disabled').all():
+                expect(inactive).to_have_css('background-image', 'none')
+                expect(inactive).to_have_css('color', color('muted'))
+            remove.evaluate("el=>el.onclick=()=>el.dataset.clicked='yes'")
+            remove.locator('span').click()
+            expect(remove).to_have_attribute('data-clicked', 'yes')
+            p.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+              '<div class="sweet-alert ca_sweetalert_open"><div class="sa-button-container">' +
+              '<button class="confirm">OK</button></div></div>')""")
+            confirm = p.locator('.ca_sweetalert_open button.confirm:enabled')
+            expect(confirm).to_have_css('color', color('bg'))
+            gradient = confirm.evaluate('el => getComputedStyle(el).backgroundImage')
+            assert 'linear-gradient' in gradient and color('accent') in gradient, gradient
+
+            if width >= 768:
+                check_pane_focus(p)
+
+        check_badges(p, origin)
+        file.write_text(json.dumps(config | {'integration': False}))
+        p.set_viewport_size({'width': 1440, 'height': 850})
+        p.goto(origin + '/Apps')
+        load_css(p, 'beta', 'black')
+        p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)", CATALOG + SEARCH + DRAWER)
+        expect(p.locator(store_css)).to_have_count(0)
+        expect(p.locator('[data-cc-status]')).to_have_count(0)
+        assert p.locator('.sidebarFlagStack > div').first.evaluate(
+            "el=>getComputedStyle(el,'::before').maskImage") == 'none'
+        check_pane_focus(p)
+        expect(p.locator('.actionsUninstall')).not_to_have_css('background-color', color('danger'))
+    finally:
+        p.close()
+        file.write_bytes(saved)
+    print('PASS  Plugins and CA task dismissal, CA pane focus, badge icons, text centering and stacking, stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')

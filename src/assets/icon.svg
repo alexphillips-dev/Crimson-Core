@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <title>Crimson Core</title>
+  <rect x="2" y="2" width="124" height="124" rx="18" fill="#0d0407" stroke="#801322" stroke-width="4"/>
+  <path d="M12 31V12h19m66 0h19v19M12 97v19h19m66 0h19V97" fill="none" stroke="#ff343e" stroke-width="6"/>
+  <circle cx="64" cy="64" r="45" stroke="#a91525" fill="#260409" stroke-dasharray="3 4" stroke-width="3"/>
+  <path d="M102 37a47 47 0 1 0 0 54M94 44a36 36 0 1 0 0 40" fill="none" stroke="#ff343e" stroke-width="5"/>
+  <path d="M64 21 100 86H28Zm0 86L28 42h72Z" fill="none" stroke="#ff343e" stroke-width="4"/>
+  <path d="M23 64Q64 26 105 64Q64 102 23 64Z" fill="#050304" stroke="#ffe2d7" stroke-width="5"/>
+  <circle cx="64" cy="64" r="13" fill="#ff343e"/>
+  <path d="M64 52Q55 64 64 76Q73 64 64 52" fill="#050304"/><circle cx="58" cy="58" r="3" fill="#fff"/>
+</svg>

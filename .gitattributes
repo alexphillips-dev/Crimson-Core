@@ -1,0 +1,11 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.webp binary
+*.woff2 binary
+*.woff binary
+*.ttf binary
+*.plg linguist-generated=true
+Crimson-Core-Preview.html linguist-generated=true
+src/scenes.js linguist-generated=true
+src/appearance.js linguist-generated=true

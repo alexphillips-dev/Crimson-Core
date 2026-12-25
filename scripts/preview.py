@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Build a portable, offline demonstration using the plugin's real CSS and settings panel."""
+import argparse
+import json
+from base64 import b64encode
+from pathlib import Path
+import re
+import subprocess
+
+ROOT = Path(__file__).resolve().parents[1]
+SRC = ROOT / "src"
+PREVIEW = ROOT / "preview"
+
+
+def data(name):
+    raw = (SRC / "assets" / name).read_bytes()
+    mime = {'.svg': 'image/svg+xml', '.woff2': 'font/woff2'}[Path(name).suffix]
+    return f"data:{mime};base64," + b64encode(raw).decode("ascii")
+
+
+def render():
+    panel = subprocess.check_output(
+        ["php", "-r", r"""
+        require 'src/lib/Theme.php';
+        require 'src/lib/Panel.php';
+        $dir = sys_get_temp_dir().'/crimson-core-demo-'.bin2hex(random_bytes(10));
+        if (!mkdir($dir, 0700)) exit(1);
+        try {
+            file_put_contents($dir.'/settings.json', json_encode(\CrimsonCore\DEFAULTS));
+            \CrimsonCore\panel([], [], $dir);
+        } finally {
+            unlink($dir.'/settings.json');
+            rmdir($dir);
+        }
+        """], cwd=ROOT, text=True, encoding="utf-8")
+    panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
+    panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
+    panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
+    panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
+    files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'apps.css', 'settings.css')]
+    css = '\n'.join(item.read_text('utf-8') for item in files)
+    css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
+    license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
+    css = '/*\n' + license_text + '*/\n' + css
+    scripts = (PREVIEW / 'demo.js').read_text('utf-8').replace('@@DIAL@@', data('dial.svg'))
+    # Use the settings preview behavior. Keep the real network handler out of the demo.
+    settings = (SRC / 'settings.js').read_text('utf-8')
+    before, mark, _ = settings.partition("  form.addEventListener('submit',")
+    if not mark:
+        raise RuntimeError("Check the settings preview adapter after editing settings.js")
+    scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
+    assets = [SRC / 'login.css', *(SRC / 'assets').glob('login-*.svg'), *(SRC / 'assets/login-holidays').glob('*.svg')]
+    embedded = {asset.relative_to(SRC).as_posix(): asset.read_text('utf8') for asset in sorted(assets)}
+    adapter = (SRC / 'login-preview.js').read_text('utf8')
+    adapter = adapter.replace('null /*OFFLINE_LOGIN*/', json.dumps(embedded).replace('<', r'\u003c'))
+    scripts += '\n' + adapter
+    html = (PREVIEW / "template.html").read_text('utf-8')
+    return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--check', action='store_true')
+    args = parser.parse_args()
+    path = ROOT / "Crimson-Core-Preview.html"
+    output = render().encode("utf-8")
+    if args.check:
+        if path.read_bytes() != output:
+            raise SystemExit("Stale preview. Run python3 scripts/preview.py")
+    else:
+        path.write_bytes(output)
+    print("Offline preview:", path.name, len(output), "bytes")

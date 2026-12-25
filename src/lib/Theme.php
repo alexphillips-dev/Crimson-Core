@@ -1,0 +1,388 @@
+<?php
+declare(strict_types=1);
+
+namespace CrimsonCore;
+
+require_once __DIR__ . '/Conflicts.php';
+
+const DIRECTORY = '/boot/config/plugins/crimson-core';
+const URL = '/plugins/crimson-core/';
+const ANIMATION_DEFAULTS = [
+    'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
+];
+const LOGIN_DEFAULTS = [
+    'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
+    'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
+];
+const DESIGN_DEFAULTS = [
+    'custom' => '#29b3fa', 'surface' => 'classic', 'apps' => 'enhanced',
+    'heading' => 'inherit', 'numbers' => 'inherit', 'code' => 'mono',
+    'size' => 'regular', 'weight' => 'regular', 'ambient' => 'off',
+    'brightness' => 100, 'saturation' => 100, 'opacity' => 100, 'strength' => 100,
+    'vignette' => false, 'halo' => false, 'effects' => true, 'reduce' => false,
+];
+const RANGES = ['brightness' => [50, 150], 'saturation' => [0, 200], 'opacity' => [0, 100], 'strength' => [0, 200], 'loginDim' => [0, 75]];
+const DEFAULTS = [
+    'enabled' => true,
+    'palette' => 'crimson',
+    'art' => 'tower',
+    'wordmark' => false,
+    'font' => 'mono',
+    'compact' => false,
+    'glow' => true,
+    'scan' => true,
+    'motion' => true,
+    'integration' => true,
+    'holidays' => false,
+    ...ANIMATION_DEFAULTS,
+    ...DESIGN_DEFAULTS,
+    ...LOGIN_DEFAULTS,
+];
+// Only the installer opts a new server in. Older installs can have no saved file.
+const NATIVE_DEFAULTS = [
+    ...DEFAULTS,
+    'enabled' => false, 'login' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
+];
+const FONTS = [
+    'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
+    'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
+    'system' => 'System UI', 'serif' => 'Serif',
+];
+const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
+const CHOICES = [
+    'loginArt' => ['tower' => 'Signal lake', 'relay' => 'Lunar relay', 'orbit' => 'Deep orbit',
+        'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318'],
+    'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
+    'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
+    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal'],
+    'apps' => ['classic' => 'Classic', 'enhanced' => 'Enhanced', 'glass' => 'Glass'],
+    'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
+    'weight' => ['regular' => 'Regular', 'medium' => 'Medium', 'bold' => 'Bold'],
+    'ambient' => ['off' => 'Plain', 'aurora' => 'Radial light', 'grid' => 'Technical grid',
+        'grain' => 'Film grain', 'dust' => 'Floating particles', 'lines' => 'Scanlines',
+        'shade' => 'Vignette', 'oled' => 'OLED black'],
+    'intensity' => ['subtle' => 'Subtle', 'cinematic' => 'Cinematic', 'dynamic' => 'Dynamic'],
+    'speed' => ['slow' => 'Slow', 'normal' => 'Normal', 'fast' => 'Fast'],
+    'palette' => [
+        'crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber',
+        'emerald' => 'Emerald', 'teal' => 'Teal', 'cobalt' => 'Cobalt',
+        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost', 'custom' => 'Custom',
+    ],
+    'art' => [
+        'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
+        'reactor' => 'Core reactor', 'orbit' => 'Deep orbit', 'horizon' => 'Red horizon',
+        'none' => 'Use Custom banner',
+    ],
+    'font' => FONTS,
+    'heading' => ROLE_FONTS, 'numbers' => ROLE_FONTS, 'code' => ROLE_FONTS,
+];
+
+/** Only accept complete typed documents. Fail closed on unknown keys or future schemas. */
+function validate(mixed $candidate): ?array
+{
+    if (!is_array($candidate) || count($candidate) !== count(DEFAULTS)) {
+        return null;
+    }
+    $out = [];
+    foreach (DEFAULTS as $key => $default) {
+        $value = $candidate[$key] ?? null;
+        $valid = match (true) {
+            $key === 'custom' => is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/D', $value),
+            isset(RANGES[$key]) => is_int($value) && $value >= RANGES[$key][0] && $value <= RANGES[$key][1],
+            isset(CHOICES[$key]) => is_string($value) && isset(CHOICES[$key][$value]),
+            default => is_bool($value),
+        };
+        if (!$valid) {
+            return null;
+        }
+        $out[$key] = $value;
+    }
+    return $out;
+}
+
+function readConfig(string $dir = DIRECTORY): array
+{
+    $file = $dir . '/settings.json';
+    if (is_link($dir) || is_link($file)) {
+        return [NATIVE_DEFAULTS, true];
+    }
+    if (!file_exists($file)) {
+        return [NATIVE_DEFAULTS, false];
+    }
+    $raw = is_file($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
+    $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
+    // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
+    if (is_array($saved) && !array_key_exists('holidays', $saved)) {
+        if (!array_intersect_key($saved, ANIMATION_DEFAULTS)) {
+            $saved += ['wordmark' => true, 'animated' => $saved['motion'] ?? false] + ANIMATION_DEFAULTS;
+        }
+        $saved['holidays'] = false;
+    }
+    // Only a complete prior schema can inherit the new design controls.
+    if (is_array($saved) && !array_intersect_key($saved, DESIGN_DEFAULTS) && ($saved['palette'] ?? '') !== 'custom') {
+        $saved += DESIGN_DEFAULTS;
+    }
+    // Upgrades from before login theming keep the native sign-in page.
+    if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)) {
+        $saved += array_intersect_key(NATIVE_DEFAULTS, LOGIN_DEFAULTS);
+    }
+    $data = validate($saved);
+    return [$data ?? NATIVE_DEFAULTS, $data === null];
+}
+
+// Hash the canonical snapshot before the panel masks a blocked enable switch.
+// This avoids relying on timestamp precision or writing a revision to flash.
+function configRevision(array $config, bool $invalid, string $dir = DIRECTORY): string
+{
+    // Different malformed or newer documents all fall back to NATIVE_DEFAULTS.
+    // Include the original bytes to reject a stale repair after a restore.
+    if ($invalid) {
+        $file = $dir . '/settings.json';
+        if (!is_link($dir) && !is_link($file) && is_file($file)) {
+            $config['invalidDocument'] = @hash_file('sha256', $file);
+        }
+    }
+    return hash('sha256', json_encode([$config, $invalid], JSON_THROW_ON_ERROR));
+}
+
+final class StaleConfig extends \RuntimeException {}
+
+function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
+{
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir): array {
+        if ($revision !== null && $revision !== configRevision($previous, $invalid, $dir)) {
+            throw new StaleConfig();
+        }
+        if ($keepEnabled) {
+            $config['enabled'] = $previous['enabled'];
+        }
+        return $config;
+    });
+}
+
+function restoreNative(string $dir = DIRECTORY): bool
+{
+    // Recovery must work from an old tab without undoing newer appearance edits.
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($dir): array {
+        if ($invalid && is_file($dir . '/settings.json')) {
+            // A newer version may have added keys. Preserve the compatible fields
+            // only if the entire known schema still validates, with activation off.
+            $raw = @file_get_contents($dir . '/settings.json', false, null, 0, 4097);
+            $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
+            if (is_array($saved)) {
+                $previous = validate(array_intersect_key($saved, DEFAULTS)) ?? $previous;
+            }
+        }
+        return ['enabled' => false] + $previous;
+    });
+}
+
+// Retain the exact original on flash before replacing unsupported settings.
+// A failed read, copy or verification must leave the only good copy intact.
+function backupInvalidConfig(string $file): bool
+{
+    if (is_link($file) || !is_file($file)) return false;
+    $backup = $file . '.' . bin2hex(random_bytes(10)) . '.bak';
+    $source = @fopen($file, 'rb');
+    if (!$source) return false;
+    $target = @fopen($backup, 'xb');
+    if (!$target) {
+        fclose($source);
+        return false;
+    }
+    $size = @filesize($file);
+    $ok = $size !== false && @stream_copy_to_stream($source, $target) === $size && @fflush($target);
+    fclose($source);
+    $closed = @fclose($target);
+    $digest = $ok && $closed ? @hash_file('sha256', $backup) : false;
+    if ($digest !== false && @hash_file('sha256', $file) === $digest) return true;
+    @unlink($backup);
+    return false;
+}
+
+function updateConfig(string $dir, callable $update): bool
+{
+    if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
+        return false;
+    }
+    $file = $dir . '/settings.json';
+    $lock = $dir . '/.settings.lock';
+    if (is_link($file) || is_link($lock)) {
+        return false;
+    }
+    $handle = @fopen($lock, 'c');
+    if (!$handle) {
+        return false;
+    }
+    $tmp = null;
+    try {
+        if (!flock($handle, LOCK_EX)) {
+            return false;
+        }
+        [$previous, $invalid] = readConfig($dir);
+        $config = validate($update($previous, $invalid));
+        if ($config === null) {
+            return false;
+        }
+        if (!$invalid && $previous === $config) {
+            return true; // Avoid an unnecessary flash write.
+        }
+        $data = json_encode($config, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR) . "\n";
+        $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
+        $stream = @fopen($tmp, 'xb');
+        if (!$stream) {
+            $tmp = null;
+            return false;
+        }
+        $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
+        $closed = @fclose($stream);
+        if (!$ok || !$closed || ($invalid && !backupInvalidConfig($file)) || !@rename($tmp, $file)) {
+            return false;
+        }
+        $tmp = null;
+        return true;
+    } finally {
+        if ($tmp !== null) {
+            @unlink($tmp);
+        }
+        fclose($handle);
+    }
+}
+
+function bypass(array $state, array $query, string $dir = DIRECTORY): string
+{
+    if (in_array(strtolower((string)($state['safeMode'] ?? '')), ['yes', '1', 'true', 'on'], true)) {
+        return 'Unraid Safe Mode is active.';
+    }
+    if (file_exists($dir . '/DISABLE')) {
+        return 'The DISABLE file is present. Remove it to allow activation.';
+    }
+    if (($query['crimson-core'] ?? '') === 'off') {
+        return 'This page is using the native theme for recovery.';
+    }
+    return '';
+}
+
+function asset(string $file): string
+{
+    $path = dirname(__DIR__) . '/' . $file;
+    return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
+}
+
+function calendarClock(): string
+{
+    // Unraid sets the PHP timezone from /etc/localtime in local_prepend.php.
+    $zone = htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8');
+    return ' data-zone="' . $zone . '" data-clock="' . (int)(microtime(true) * 1000) . '"';
+}
+
+function appearanceScript(?array $attributes = null): void
+{
+    $config = '';
+    if ($attributes !== null) {
+        $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
+        $config = ' data-config="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '"';
+    }
+    // Resolve the effective design in the head, before any page content.
+    echo '<script id="crimson-core-start"', calendarClock(), $config,
+        ' src="', asset('appearance.js'), '"></script>', "\n";
+}
+
+function sceneScript(): void
+{
+    echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
+}
+
+// The hook and panel must agree on whether the WebGUI can load this design.
+function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
+{
+    $css = ['tokens.css', 'theme.css', 'views.css'];
+    $required = ['appearance.js'];
+    if ($config['integration']) {
+        $css[] = 'integration.css';
+        $required[] = 'integration.js';
+        if ($appsPage) {
+            $css[] = 'apps.css';
+        } elseif ($settingsPage) {
+            // Diagnose a broken store integration here without loading its CSS.
+            $required[] = 'apps.css';
+        }
+    }
+    // The sample can turn animation on without a navigation.
+    $scenes = $settingsPage || ($config['animated'] && !$config['reduce'] && $config['opacity'] > 0
+        && ($config['art'] !== 'none' || $config['holidays']));
+    if ($scenes) {
+        $required[] = 'scenes.js';
+    }
+    if ($settingsPage) {
+        array_push($required, 'settings.css', 'settings.js', 'save.php');
+    }
+    return [$css, $scenes, missingAssets(array_merge($css, $required))];
+}
+
+function missingAssets(array $files): array
+{
+    $missing = [];
+    foreach ($files as $file) {
+        $path = dirname(__DIR__) . '/' . $file;
+        if (!is_file($path) || !is_readable($path) || !@filesize($path)) {
+            $missing[] = $file;
+        }
+    }
+    return $missing;
+}
+
+// Scope login diagnostics to Settings. A broken preview should never disable
+// the WebGUI theme or prevent the user from turning off login styling.
+function missingLoginAssets(array $config): array
+{
+    $files = ['login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php',
+              'login-palettes.json', 'login-holidays.json', 'assets/login-' . $config['loginArt'] . '.svg'];
+    $missing = missingAssets($files);
+    if ($config['holidays'] && !in_array('lib/Login.php', $missing, true)) {
+        try {
+            require_once __DIR__ . '/Login.php';
+            $day = loginHoliday(new \DateTimeImmutable());
+            if ($day) $missing = array_merge($missing, missingAssets(["assets/login-holidays/$day.svg"]));
+        } catch (\Throwable $e) {
+            $missing[] = 'lib/Login.php';
+        }
+    }
+    return $missing;
+}
+
+function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false, bool $settingsPage = false): void
+{
+    if (bypass($state, $query, $dir) !== '') {
+        return;
+    }
+    [$config] = readConfig($dir);
+    if (!$config['enabled'] || themeConflicts()) {
+        return;
+    }
+    [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage);
+    if ($missing) {
+        return;
+    }
+    $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
+    $attributes['crimsonCoreIntensity'] = $config['intensity'];
+    $attributes['crimsonCoreSpeed'] = $config['speed'];
+    foreach (DESIGN_DEFAULTS as $name => $_) {
+        $attributes['crimsonCore' . ucfirst($name)] = $config[$name];
+    }
+    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles', 'holidays'] as $flag) {
+        if ($config[$flag]) {
+            $attributes['crimsonCore' . ucfirst($flag)] = 'on';
+        }
+    }
+    foreach ($css as $file) {
+        echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
+    }
+    appearanceScript($attributes);
+    if ($config['integration']) {
+        echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
+    }
+    if ($scenes) {
+        sceneScript();
+    }
+}

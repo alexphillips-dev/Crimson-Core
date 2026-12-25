@@ -1,10 +1,10 @@
-name: Validate public documentation
+name: Validate and release Crimson Core
 
 on:
   push:
-    branches: [main, docs/wiki-navigation]
+    branches: ["**"]
+    tags: ["v*"]
   pull_request:
-    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -13,18 +13,100 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
-      - name: Check issue forms and automation
-        run: |
-          python3 -m venv "$RUNNER_TEMP/issue-checks"
-          source "$RUNNER_TEMP/issue-checks/bin/activate"
-          python3 -m pip install PyYAML==6.0.3
-          python3 -B .github/scripts/test_issues.py
+          fetch-depth: 0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "22"
+          package-manager-cache: false
       - name: Check documentation, sidebar and support routes
         run: |
           git clone --depth 1 https://github.com/alexphillips-dev/Crimson-Core.wiki.git "$RUNNER_TEMP/wiki"
           python3 -B .github/scripts/wiki_links.py "$RUNNER_TEMP/wiki"
+      - name: Check runtime and installer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          php --version
+          node --version
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python3 scripts/release.py check-tag
+          elif [[ "$TARGET_BRANCH" == dev || "$TARGET_BRANCH" == main ]]; then
+            python3 scripts/package.py guard --branch "$TARGET_BRANCH" --base "$BASE_SHA"
+          else
+            python3 scripts/build.py --check
+          fi
+          python3 tests/packaging.py
+          python3 tests/channels.py
+          python3 tests/release_checks.py
+      - name: Install issue form and browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/crimson-core-tests"
+          source "$RUNNER_TEMP/crimson-core-tests/bin/activate"
+          python3 -m pip install -r requirements-dev.txt
+          python3 -B .github/scripts/test_issues.py
+          python3 -m playwright install --with-deps --only-shell chromium
+      - name: Check source and run browser tests
+        run: |
+          source "$RUNNER_TEMP/crimson-core-tests/bin/activate"
+          python3 scripts/check.py
+
+  release:
+    needs: validate
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && github.repository == 'alexphillips-dev/Crimson-Core'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency: crimson-core-stable
+    permissions:
+      contents: write
+      actions: read
+      id-token: write
+      attestations: write
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Verify the approved Main commit and channel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 scripts/release.py check-tag --require-ci
+          python3 scripts/package.py verify-remote --branch main
+          sha256sum crimson-core.plg > SHA256SUMS
+          sha256sum --check SHA256SUMS
+      - name: Attest installer and checksum
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            crimson-core.plg
+            SHA256SUMS
+      - name: Publish a newer stable installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LC_ALL: C
+        run: |
+          python3 scripts/release.py check-tag --require-ci
+          latest=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [[ -n "$latest" && ! "$GITHUB_REF_NAME" > "$latest" ]]; then
+            echo "Release tag must be newer than $latest" >&2
+            exit 1
+          fi
+          notes=(--generate-notes)
+          if [[ -z "$latest" ]]; then notes=(--notes-file docs/FIRST_RELEASE.md); fi
+          gh release create "$GITHUB_REF_NAME" crimson-core.plg SHA256SUMS \
+            --verify-tag --latest "${notes[@]}" --title "Crimson Core ${GITHUB_REF_NAME#v}"
+      - name: Verify public assets, checksums and provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in 1 2 3; do
+            if python3 scripts/release.py check-assets; then exit 0; fi
+            sleep 10
+          done
+          exit 1

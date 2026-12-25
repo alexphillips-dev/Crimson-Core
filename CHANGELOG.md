@@ -1,0 +1,165 @@
+# Changelog
+
+## 2026.12.25.05
+
+- First stable release of Crimson Core for Unraid 7.2.0 and later.
+- Customize the WebGUI with animated panoramic headers, login scenes, nine palettes, custom colors, typography and optional holiday artwork.
+- Style Community Applications and FolderView Plus, adjust motion and restore the native interface from Settings.
+
+## 2026.12.25.04
+
+- Keep Unraid usable if a theme helper is missing. Protect settings recovery, update locks and login styling during upgrades.
+- Avoid unnecessary login preview refreshes and repeated Community Applications badge processing.
+
+## 2026.12.25.03
+
+- Register login scheduling after installation, keep automatic recovery through temporary settings loss and prevent removal races.
+- Back up unsupported preferences, honor explicit opt-outs and reload saved settings with a warning if login styling needs repair.
+- Protect queued updates on failure, reconcile channel changes and restrict installer contents to declared runtime files.
+- Correct header timing and seven seasonal rings. Refresh reused App Store badges and respect forced colors.
+
+## 2026.12.25.02
+
+- Enable login styling with Signal lake on fresh installs and preserve existing login preferences.
+- Add moving reflections and ripples to Signal lake, transmitting waves to Lunar relay and orbiting moons to Deep orbit.
+- Animate all 20 seasonal login scenes with flowing water, drifting particles and seasonal effects, with still versions for reduced motion.
+
+## 2026.12.24.27
+
+- Preview and enable six animated login scenes with three panel finishes, placement and dimming controls.
+- Let Holidays temporarily replace the login artwork and palette, then restore your usual design.
+- Preserve native Unraid sign-in and password recovery, with static artwork for reduced motion.
+
+## 2026.12.24.26
+
+- Save custom colors with Enter, protect newer preferences from older tabs and pause editing while saving.
+- Keep your activation choice during recovery, flag damaged installations and improve theme conflict detection.
+- Restore header glow, stop invisible animation and reapply every design setting in the offline preview.
+- Keep first-install defaults intact when retrying a failed preference write.
+
+## 2026.12.24.25
+
+- Rename the User Utilities tile and settings page to Crimson Core (Theme).
+
+## 2026.12.24.24
+
+- Vertically center App Store badge labels and Spotlight dates with their icons on cards and in the details drawer.
+
+## 2026.12.24.23
+
+- Pause Crimson Core when another installed WebGUI theme can conflict. List the themes in Settings and lock activation until they are removed.
+- Keep appearance edits and the saved on/off choice while paused. Restore native theme still opts out.
+
+## 2026.12.24.22
+
+- Rename No artwork to Use Custom banner. Show the banner from Unraid Display Settings in the header and preview while preserving existing selections.
+
+## 2026.12.24.21
+
+- Replace large Spotlight artwork with a compact dated star badge and add status and publisher icons to Community Applications cards and details.
+- Match Classic, Enhanced and Glass to the active Crimson Core palette. Keep CA labels, badge order and card actions intact on stable and beta.
+
+## 2026.12.24.20
+
+- Stop the colored outline from following the mouse between the Community Applications menu, catalog and details drawer. Keep keyboard scrolling and focus indicators on controls.
+
+## 2026.12.24.19
+
+- Center Dismiss in completed and failed task dialogs in Plugins and Community Applications, including the beta store.
+- Improve Dismiss label contrast on light palette colors and preserve automatic dismissal.
+
+## 2026.12.24.18
+
+- Add palette-aware SVG icons to all eleven native Unraid tabs in the top bar and sidebar.
+- Keep translated labels, existing plugin icons and utility controls intact, with offline preview support.
+
+## 2026.12.24.17
+
+- Keep Dashboard readings in sync with Unraid and reduce page startup work, including during holidays.
+- Smooth animated headers, floating particles and Glass cards while preserving native controls and artwork.
+- Batch settings previews, reuse palette colors and load store styles only on Apps.
+
+## 2026.12.24.16
+
+- Theme the Community Applications beta search bar, mobile suggestions, stacked status badges, pinned apps and detail drawers.
+- Improve readability of confirmation dialogs, updates, removal actions, settings, live gauges and change comparisons while preserving native controls.
+
+## 2026.12.24.15
+
+- Start directly in the holiday palette and banner on page loads and reloads. Keep the saved appearance ready for midnight or when Holidays is switched off.
+
+## 2026.12.24.14
+
+- Build a custom palette from a color or hex value and keep text readable across standard, custom and holiday themes.
+- Choose Classic, Modern, Glass or Terminal surfaces, independent fonts, ambient backgrounds and artwork controls.
+- Match Unraid web components, buttons, meters, Community Applications and Modern App Store to the current theme. Try the Apps view in the offline preview.
+
+## 2026.12.24.13
+
+- Add an optional Holidays switch with 19 date-specific palettes and panoramic banners. Holiday designs appear only on the matching server date.
+- Switch automatically at midnight, preserve the usual appearance and respect animation preferences. Holidays starts off on fresh installs and upgrades.
+
+## 2026.12.24.12
+
+- Animate all six full-width panoramas with moving scenery, light and atmospheric particles in your selected palette.
+- Preview motion live and tune its intensity, speed and particles. New installs use Subtle and Normal. Upgrades follow your existing signal flicker preference.
+- Pause motion in hidden tabs and honor reduced motion. Signal flicker remains separately adjustable.
+
+## 2026.12.24.11
+
+- Fresh installs now open with the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. The title and compact spacing start off.
+- Updates and reinstalls preserve existing preferences, including previous installations that never enabled the theme.
+
+## 2026.12.24.10
+
+- Apply the selected palette to the settings panel, preview, and all six header illustrations, including the optional title.
+- Preview colors immediately on the active page. Discard restores the saved palette.
+
+## 2026.12.24.09
+
+- Vertically center each icon and label together in Settings, Tools and Favorites, including rows with wrapped labels.
+
+## 2026.12.24.08
+
+- Add Emerald, Teal, Cobalt, Violet, Rose and Frost to the color palette picker and interactive preview.
+- Give the full-width Signal tower artwork a new filename so upgrades bypass the cached center-only image.
+
+## 2026.12.24.07
+
+- Blend the Signal tower mountains, sky and lake into one continuous panorama and keep the tower centered over its reflection.
+
+## 2026.12.24.06
+
+- Highlight the panoramic headers, color palettes and fonts in the Plugins list.
+
+## 2026.12.24.05
+
+- Extend all six illustrations across the full header and dim the artwork behind Unraid controls.
+- Add Show Crimson Core title to hide the name independently of the artwork. Existing preferences keep the title enabled.
+
+## 2026.12.24.04
+
+- Fit the entire illustration inside the Unraid header and settings preview, including the Signal tower reflection.
+- Add Relay array, Core reactor, Deep orbit and Red horizon to Header artwork.
+- Add Oxanium, Space Grotesk, JetBrains Mono, System UI and Serif to Typography. Fonts and artwork work offline.
+
+## 2026.12.24.03
+
+- Show Crimson Core - Dev on development builds and Crimson Core on stable builds, with the same short description in Plugins.
+
+## 2026.12.24.02
+
+- Register separate dev and main update URLs and show the installed channel in Plugins.
+- Use Plugins > Check for Updates to discover newer builds on your channel. Versions 2026.12.24 and 2026.12.24.01 need one manual upgrade via Install Plugin.
+- Preserve saved preferences and the Settings > User Utilities entry during upgrades.
+
+## 2026.12.24.01
+
+- Moved the Crimson Core icon from System Settings to User Utilities on the Settings page. The settings URL and saved preferences stay the same.
+
+## 2026.12.24
+
+- Initial Crimson Core build for Unraid 7.2 and later. Fresh installs start disabled.
+- Adds native theme overrides, two profile illustrations, three palettes and a live settings preview.
+- Includes a FolderView Plus bridge, optional companion styles, reduced motion and a recovery bypass.
+- Includes an offline installer, test suite and release workflow. Physical server validation is pending.

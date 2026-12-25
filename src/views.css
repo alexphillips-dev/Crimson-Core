@@ -1,0 +1,459 @@
+@media (forced-colors: none) {
+  /* Unraid's native tokens also cover new rows added by nchan and tablesorter. */
+  html[data-crimson-core]:root {
+    --dashboard-background-color: var(--crimson-core-panel);
+    --dashboard-border-color: var(--crimson-core-border);
+    --dashboard-title-action-color: var(--crimson-core-raised);
+    --dashboard-icon-color: var(--crimson-core-muted);
+    --dashstats-pie-after-bg-color: var(--crimson-core-panel);
+    --usage-bar-background-color: var(--crimson-core-line);
+    --usage-bar-used-background-color: var(--crimson-core-soft);
+    --usage-disk-background-color: var(--crimson-core-line);
+    --table-background-color: var(--crimson-core-panel);
+    --table-header-background-color: var(--crimson-core-raised);
+    --table-border-color: var(--crimson-core-border);
+    --table-alt-border-color: var(--crimson-core-line);
+    --hover-table-row-background-color: var(--crimson-core-hover);
+    --dynamix-tablesorter-thead-row-border-color: var(--crimson-core-border);
+    --dynamix-tablesorter-thead-th-text-color: var(--crimson-core-muted);
+    --dynamix-tablesorter-thead-th-bg-color: var(--crimson-core-raised);
+    --dynamix-tablesorter-tbody-row-alt-bg-color: var(--crimson-core-panel);
+    --dynamix-tablesorter-tbody-row-bg-color: var(--crimson-core-bg);
+    --dynamix-tablesorter-tbody-row-border-color: var(--crimson-core-line);
+    --vm-machines-file-tree-background: var(--crimson-core-panel);
+  }
+
+  /* A dashboard tile is a tbody. Keep the sortable groups and stopgap rows intact. */
+  html[data-crimson-core] table.dashboard > tbody {
+    border: 1px solid var(--crimson-core-border);
+    background-color: var(--crimson-core-panel);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    padding-block: var(--crimson-core-pad);
+    background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel));
+    box-shadow: inset 3px 0 var(--crimson-core-accent), inset 0 -1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap) {
+    padding-top: var(--crimson-core-pad);
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-main {
+    font-family: var(--crimson-core-font);
+    letter-spacing: .065em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--crimson-core-text);
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-left > i.f32:not([class*="-text"]) {
+    color: var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] table.dashboard :is(.tile-header-left .section, span.info, tr.header, span.header) {
+    color: var(--crimson-core-muted);
+  }
+
+  html[data-crimson-core] table.dashboard .control {
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard .control:hover,
+  html[data-crimson-core] table.dashboard a:focus-visible .control {
+    color: var(--crimson-core-text);
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-soft);
+    opacity: 1;
+  }
+
+  /* The chart library draws series, grid and labels on a transparent canvas.
+     On light base themes the labels are dark, so retain a pale plotting area. */
+  html[data-crimson-core] table.dashboard :is(#cpuchart, #netchart) {
+    background-color: var(--crimson-core-bg);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--crimson-core-line);
+  }
+
+  html[data-crimson-core]:is(.Theme--white, .Theme--azure) table.dashboard :is(#cpuchart, #netchart) {
+    background-color: var(--crimson-core-text);
+  }
+
+  html[data-crimson-core] table.dashboard div.pie {
+    box-shadow: 0 0 0 1px var(--crimson-core-line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Preserve each app's original icon, context menu target and live state. */
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *) {
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 0 -1px var(--crimson-core-line);
+    padding-block: calc(var(--crimson-core-pad) * .5);
+  }
+
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *):is(:hover, :focus-within) {
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 -1px var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] :is(table.dashboard, #docker_containers, #kvm_table) .inner > .state:not(.folder-state, .folder-storage *, [class*="-text"]) {
+    color: var(--crimson-core-muted);
+  }
+
+  /* Main, Docker and VM tables. Keep column widths, native horizontal scrolling,
+     sort indicators, advanced mode, drag handles and nested expansion rows. */
+  html[data-crimson-core] :is(table.unraid, table#docker_containers, table#kvm_table) {
+    font-variant-numeric: tabular-nums;
+    background-color: var(--crimson-core-bg);
+  }
+
+  html[data-crimson-core] table.unraid > thead > tr:first-child > td,
+  html[data-crimson-core] :is(table#docker_containers, table#kvm_table) > thead > tr > th {
+    color: var(--crimson-core-muted);
+    background-color: var(--crimson-core-raised);
+    border-bottom: 1px solid var(--crimson-core-border);
+    font-family: var(--crimson-core-font);
+    letter-spacing: .065em;
+    text-transform: uppercase;
+    font-weight: 600;
+  }
+
+  html[data-crimson-core] :is(#docker_containers, #kvm_table) th:is(.tablesorter-headerAsc, .tablesorter-headerDesc) {
+    color: var(--crimson-core-soft);
+    box-shadow: inset 0 -2px var(--crimson-core-accent);
+  }
+
+  html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder, .folder-storage *) {
+    border-bottom: 1px solid var(--crimson-core-line);
+  }
+
+  html[data-crimson-core] table.unraid.disk_status > tbody > tr > td {
+    padding-block: calc(var(--crimson-core-pad) * .25);
+  }
+
+  html[data-crimson-core] table.unraid.disk_status > tbody > tr.tr_last {
+    border-top: 1px solid var(--crimson-core-border);
+    background-color: var(--crimson-core-raised);
+    font-weight: 600;
+  }
+
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder, .folder-storage *) > td:not(.folder-name) {
+    text-align: start;
+  }
+
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.warn, .alert, .folder, .folder-storage *):is(:hover, :focus-within) {
+    background-color: var(--crimson-core-hover);
+  }
+
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:is(:hover, :focus-within) > :is(.vm-name, .ct-name):not(.folder-name, .folder-storage *),
+  html[data-crimson-core] table.disk_status > tbody > tr:not(.tr_last):is(:hover, :focus-within) > td:first-child {
+    box-shadow: inset 2px 0 var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] #docker_list .ct-name:not(.folder-name, .folder-storage *) .appname,
+  html[data-crimson-core] #kvm_list .vm-name:not(.folder-name, .folder-storage *) .inner > a {
+    font-weight: 600;
+  }
+
+  html[data-crimson-core] #kvm_list table.domdisk {
+    background-color: var(--crimson-core-panel);
+    border-left: 2px solid var(--crimson-core-border);
+  }
+
+  /* Meter widths, numbers and threshold classes always come from Unraid. */
+  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar) {
+    border-radius: 2px;
+    background-color: var(--crimson-core-line);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) > span:first-child {
+    border-radius: 2px;
+    box-shadow: none;
+  }
+
+  html[data-crimson-core] :is(.usage-disk.sys, .usage-disk.mm):not(.none) > span:first-child:is(:not([class]), [class=""]) {
+    background: linear-gradient(90deg, var(--crimson-core-border), var(--crimson-core-soft));
+  }
+
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .greenbar {
+    --crimson-core-level: var(--crimson-core-success);
+  }
+
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .orangebar {
+    --crimson-core-level: var(--crimson-core-warning);
+  }
+
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .redbar {
+    --crimson-core-level: var(--crimson-core-danger);
+  }
+
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) > :is(.greenbar, .orangebar, .redbar) {
+    background: linear-gradient(90deg, color-mix(in srgb, var(--crimson-core-level) 54%, var(--crimson-core-bg)), var(--crimson-core-level));
+  }
+
+  /* Some bars put the label on top of the fill. Use a darker tint there. */
+  html[data-crimson-core] .usage-disk:not(.sys, .mm) > span:first-child,
+  html[data-crimson-core] .usage-bar > span:first-child {
+    background: color-mix(in srgb, var(--crimson-core-level, var(--crimson-core-muted)) 33%, var(--crimson-core-bg));
+    box-shadow: inset 0 -2px var(--crimson-core-level, var(--crimson-core-muted));
+    color: var(--crimson-core-text);
+  }
+
+  html[data-crimson-core] .usage-disk:not(.sys, .mm) > span:last-child {
+    color: var(--crimson-core-text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Settings, Tools and Favorites share the native panel renderer. */
+  html[data-crimson-core] .Panels > .Panel {
+    border: 1px solid var(--crimson-core-border);
+    border-radius: 4px;
+    background: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 62%);
+  }
+
+  html[data-crimson-core] .Panels > .Panel > a {
+    height: 100%;
+    box-sizing: border-box;
+    /* Center the two natural-height rows together inside the full-tile link. */
+    align-content: center;
+    min-width: 0;
+  }
+
+  html[data-crimson-core] .Panels > .Panel .PanelText {
+    overflow-wrap: anywhere;
+    color: var(--crimson-core-text);
+    line-height: 1.35;
+  }
+
+  html[data-crimson-core] .Panels > .Panel .PanelIcon {
+    color: var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] .Panels > .Panel:is(:hover, :focus-within) {
+    background: var(--crimson-core-hover);
+    border-color: var(--crimson-core-accent);
+    box-shadow: var(--crimson-core-glow);
+  }
+
+  /* Preserve the notification stack's placement, dismissal and rich colors. */
+  html[data-crimson-core] uui-toaster {
+    font-family: var(--crimson-core-font);
+  }
+
+  html[data-crimson-core] p.notice {
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 3px 0 var(--crimson-core-warning);
+    color: var(--crimson-core-warning);
+    height: auto;
+    min-height: 6rem;
+    line-height: 1.5;
+    padding-block: 1.75rem;
+    box-sizing: border-box;
+  }
+
+  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) {
+    --crimson-core-notice: var(--crimson-core-warning);
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-notice);
+    border: 1px solid var(--crimson-core-notice);
+    border-radius: 4px;
+    box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px #0008;
+    font-family: var(--crimson-core-font);
+  }
+
+  html[data-crimson-core] .upgrade_notice.done {
+    --crimson-core-notice: var(--crimson-core-success);
+  }
+
+  html[data-crimson-core] .upgrade_notice.alert {
+    --crimson-core-notice: var(--crimson-core-danger);
+  }
+
+  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) :is(.bannerDismiss, .bannerInfo)::before {
+    color: var(--crimson-core-notice);
+  }
+
+  html[data-crimson-core] table > tbody > tr.warn {
+    color: var(--crimson-core-warning);
+    background-color: var(--crimson-core-panel);
+  }
+
+  html[data-crimson-core] table > tbody > tr.alert {
+    color: var(--crimson-core-danger);
+    background-color: var(--crimson-core-panel);
+  }
+}
+
+/* Keep the component variables local to Unraid's UI. In particular do not
+   replace third-party .dark themes or their primary/destructive colors. */
+@media (forced-colors: none) {
+  html[data-crimson-core] :is(.unapi, .unapi.dark, .unapi [data-theme]) {
+    --background: var(--crimson-core-hsl-bg);
+    --foreground: var(--crimson-core-hsl-text);
+    --card: var(--crimson-core-hsl-panel);
+    --card-foreground: var(--crimson-core-hsl-text);
+    --popover: var(--crimson-core-hsl-raised);
+    --popover-foreground: var(--crimson-core-hsl-text);
+    --muted: var(--crimson-core-hsl-raised);
+    --muted-foreground: var(--crimson-core-hsl-muted);
+    --primary: var(--crimson-core-hsl-accent);
+    --primary-foreground: var(--crimson-core-hsl-bg);
+    --secondary: var(--crimson-core-hsl-raised);
+    --secondary-foreground: var(--crimson-core-hsl-text);
+    --accent: var(--crimson-core-hsl-hover);
+    --accent-foreground: var(--crimson-core-hsl-soft);
+    --border: var(--crimson-core-hsl-border);
+    --input: var(--crimson-core-hsl-muted);
+    --ring: var(--crimson-core-hsl-soft);
+    --destructive: var(--crimson-core-hsl-danger);
+    --destructive-foreground: var(--crimson-core-hsl-bg);
+    --ui-bg: var(--crimson-core-bg);
+    --ui-bg-muted: var(--crimson-core-panel);
+    --ui-bg-elevated: var(--crimson-core-raised);
+    --ui-bg-accented: var(--crimson-core-hover);
+    --ui-bg-inverted: var(--crimson-core-text);
+    --ui-text: var(--crimson-core-text);
+    --ui-text-highlighted: var(--crimson-core-text);
+    --ui-text-toned: var(--crimson-core-text);
+    --ui-text-muted: var(--crimson-core-muted);
+    --ui-text-dimmed: var(--crimson-core-muted);
+    --ui-text-inverted: var(--crimson-core-bg);
+    --ui-border: var(--crimson-core-border);
+    --ui-border-muted: var(--crimson-core-line);
+    --ui-border-accented: var(--crimson-core-muted);
+    --ui-primary: var(--crimson-core-soft);
+    --ui-error: var(--crimson-core-danger);
+    --radius: var(--crimson-core-radius);
+    --ui-radius: var(--crimson-core-radius);
+  }
+
+  html[data-crimson-core] :is(div.title, .sweet-alert h2, .ui-dialog-title, table.dashboard .tile-header-main,
+    #displaybox h1, #displaybox h2, #displaybox h3, table.tablesorter thead th) {
+    font-family: var(--crimson-core-heading, var(--crimson-core-font));
+  }
+  html[data-crimson-core] :is(.usage-disk, .usage-bar, .usage-disk span, .usage-bar span,
+    table.dashboard .w18, .demo-values, #statusbar, td.numeric, td[data-sort-value], .disk_status td.text-right) {
+    font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] :is(pre, code, kbd, #logBody, .logLine, fieldset.CMD) {
+    font-family: var(--crimson-core-code, var(--crimson-core-mono));
+  }
+  html[data-crimson-core][data-crimson-core-surface="terminal"] :is(div.title, .tile-header-main) {
+    letter-spacing: .1em;
+    text-transform: uppercase;
+  }
+  html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
+  html[data-crimson-core]:not([data-crimson-core-size="regular"]) :is(#displaybox, table.dashboard td, table.tablesorter td, .PanelText) {
+    font-size: calc(1.4rem * var(--crimson-core-scale, 1));
+  }
+  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > .Panel, table.dashboard > tbody,
+    .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    background: var(--crimson-core-surface);
+    border-radius: var(--crimson-core-radius);
+    box-shadow: var(--crimson-core-depth);
+  }
+  /* Live blur is reserved for transient panels. Dashboard rows and settings
+     tiles keep the tinted surface without a separate filter per item. */
+  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-alert, .swal2-popup,
+    .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    backdrop-filter: var(--crimson-core-blur);
+  }
+  /* Plugin Manager and CA share Unraid's task dialog. Only align its final
+     action. The host still controls visibility, including CA auto-dismiss. */
+  html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-has-cancel-button="false"]
+    > .nchan-state:is(.nchan-done, .nchan-error) ~ .sa-button-container {
+    justify-content: center;
+    & > .sa-confirm-button-container { justify-content: center; }
+    /* Unraid's task button uses these tokens in its important color rules. */
+    & button.confirm {
+      --white: var(--crimson-core-bg);
+      --orange-800: var(--crimson-core-accent);
+    }
+  }
+  html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
+  html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
+  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-overlay,.swal2-backdrop-show) {
+    backdrop-filter: blur(5px);
+  }
+  html[data-crimson-core] :is(.Panels > .Panel, table.dashboard > tbody):is(:hover,:focus-within) {
+    box-shadow: var(--crimson-core-glow);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(input[type=submit], input[type=button], button:not([role]), a.button, select, input[type=text]) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] :is(input[type=submit], button[type=submit], button.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *) {
+    background-image: var(--crimson-core-action);
+    color: var(--crimson-core-bg);
+    border-color: var(--crimson-core-accent);
+  }
+  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar, .usage-disk > span:first-child, .usage-bar > span:first-child) {
+    border-radius: var(--crimson-core-radius);
+  }
+  html[data-crimson-core] body {
+    background-image: var(--cc-atmosphere, none);
+    background-size: var(--cc-texture-size, cover);
+    min-height: 100vh;
+  }
+  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"],
+    [data-crimson-core-ambient="oled"],[data-crimson-core-ambient="dust"]) body {
+    background-attachment: fixed;
+  }
+  html[data-crimson-core][data-crimson-core-ambient="aurora"] {
+    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
+      radial-gradient(ellipse at 95% 90%, var(--crimson-core-light), transparent 50%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grid"] {
+    --cc-texture-size: 32px 32px;
+    --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
+      linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="lines"] {
+    --cc-atmosphere: repeating-linear-gradient(transparent 0 3px, #0006 3px 4px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="shade"] {
+    --cc-atmosphere: radial-gradient(ellipse at center, var(--crimson-core-light), #000a 100%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grain"] {
+    --cc-texture-size: 160px 160px;
+    --cc-atmosphere: url("assets/grain.svg");
+  }
+  /* A static field and one viewport-sized sheet give the dust depth. Move
+     exactly one tile so the loop stays seamless at every scroll position. */
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
+    isolation: isolate;
+    --cc-texture-size: 293px 153px;
+    --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: 0 0 -257px;
+    z-index: -1;
+    background:
+      radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / 231px 257px,
+      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / 157px 257px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body::before {
+    animation: crimson-core-drift 70s linear infinite;
+    animation-play-state: var(--crimson-core-play, running);
+  }
+  @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role]),.Panels > .Panel, table.dashboard > tbody, input[type=text]) {
+    transition: border-color .16s, box-shadow .16s, background-color .16s;
+  }
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(input[type=submit],button:not([role])):enabled:hover { box-shadow: var(--crimson-core-glow); }
+  /* DashStats already animates width on every update. Only fade colors. */
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(.usage-disk,.usage-bar) > span:first-child { transition: background-color .2s; }
+}

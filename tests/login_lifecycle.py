@@ -1,0 +1,137 @@
+"""Login lifecycle regressions for the disposable installer in packaging.py."""
+import json
+import os
+import shlex
+import subprocess
+
+
+class LoginLifecycle:
+    def test_login_after_registration(self):
+        hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
+        hooks.mkdir(parents=True)
+        hook = hooks / 'crimson-core-login'
+        registry = self.base / 'registry'
+        registry.mkdir()
+        (registry / 'community.applications.plg').touch()
+        active = self.base / 'active'
+        # Like update_cron, only collect entries from registered plugins.
+        collector = self.base / 'collect'
+        collector.write_text('''#!/bin/bash
+cd "$(dirname "$0")"
+for plugin in registry/*.plg; do
+    name=$(basename "$plugin" .plg)
+    cat "boot/config/plugins/$name/"*.cron 2>/dev/null || :
+done >active
+''')
+        collector.chmod(0o755)
+        self.login_host()
+        subprocess.run([collector], check=True)
+        self.assertEqual(active.read_bytes(), b'')
+        self.assertTrue(os.access(hook, os.X_OK))
+        self.assertIn('/usr/local/sbin/update_cron', hook.read_text())
+        hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', shlex.quote(str(collector))))
+        subprocess.run([hook, 'plugin', 'install', 'other.plg', ''], check=True)
+        self.assertTrue(hook.is_file())
+        (registry / 'crimson-core.plg').touch()
+        subprocess.run([hook, 'plugin', 'install', 'crimson-core.plg', ''], check=True)
+        self.assertFalse(hook.exists())
+        self.assertEqual(active.read_bytes(), self.job.read_bytes())
+        # Re-registration repairs the job even if the file is unchanged.
+        original = self.job.stat().st_mtime_ns
+        self.execute()
+        active.write_bytes(b'')
+        hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', shlex.quote(str(collector))))
+        subprocess.run([hook, 'plugin', 'update', 'crimson-core.plg', ''], check=True)
+        self.assertEqual(active.read_bytes(), self.job.read_bytes())
+        self.assertEqual(original, self.job.stat().st_mtime_ns)
+        self.execute()
+        self.execute('remove')
+        self.assertFalse(hook.exists())
+
+    def test_login_repair_without_rewriting_flash(self):
+        self.login_host()
+        marker = self.base / 'refreshed'
+        update = self.base / 'update_cron'
+        update.write_text('#!/bin/bash\ntouch ' + shlex.quote(str(marker)) + '\n')
+        update.chmod(0o755)
+        helper = self.live / 'lib/Login.php'
+        # Substitute the system helper only in this disposable copy.
+        helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
+                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+        stamp = self.job.stat().st_mtime_ns
+        self.refresh_login()
+        self.assertFalse(marker.exists())
+        save = ['php', '-r', r'require $argv[1]; \CrimsonCore\syncLogin($argv[2], [], refreshSchedule: true);',
+                helper, self.config]
+        subprocess.run(save, check=True)
+        self.assertTrue(marker.exists())
+        self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+        update.write_text('#!/bin/bash\nexit 1\n')
+        self.assertNotEqual(subprocess.run(save, capture_output=True).returncode, 0)
+        self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+        self.assertEqual(self.style.read_bytes(), self.native)
+
+    def test_login_recovers_after_flash_interruption(self):
+        self.login_host()
+        saved = self.settings.read_bytes()
+        stamp = self.job.stat().st_mtime_ns
+        for data in (None, b'{"enabled":'):
+            if data is None:
+                self.settings.unlink()
+            else:
+                self.settings.write_bytes(data)
+            self.refresh_login()
+            self.assertEqual(self.style.read_bytes(), self.native)
+            self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+            self.settings.write_bytes(saved)
+            self.refresh_login()
+            self.assertNotEqual(self.style.read_bytes(), self.native)
+            self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+        self.settings.write_text(json.dumps(json.loads(saved) | {'login': False}))
+        self.refresh_login()
+        self.assertFalse(self.job.exists())
+
+    def test_login_removal_fences_scheduled_refresh(self):
+        self.login_host()
+        # A running PHP worker can retain the old code even after removal.
+        # Pause one after require, before it takes the shared lock.
+        worker = r'''require $argv[1]; echo "ready\n"; fgets(STDIN);
+            \CrimsonCore\syncLogin($argv[2], []);'''
+        with subprocess.Popen(['php', '-r', worker, self.live / 'lib/Login.php', self.config],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(), b'ready\n')
+            # Verify that the installer still owns the very same lock when
+            # the final deletion starts, after the cleanup helper has exited.
+            shim = self.base / 'rm'
+            shim.write_text('''#!/bin/bash
+if [[ "$1" == -rf && "$3" == */plugins/crimson-core ]]; then
+    if flock -n "$(dirname "$3")/.crimson-core-login.lock" true; then exit 1; fi
+    touch locked
+fi
+exec /bin/rm "$@"
+''')
+            shim.chmod(0o755)
+            self.execute('remove', env=dict(os.environ, PATH=str(self.base) + ':' + os.environ['PATH']))
+            self.assertTrue((self.base / 'locked').exists())
+            _, err = proc.communicate(b'continue\n', timeout=5)
+            self.assertEqual(proc.returncode, 0, err)
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.style.read_bytes(), self.native)
+
+    def test_login_upgrade_fences_old_worker(self):
+        self.login_host()
+        helper = self.live / 'lib/Login.php'
+        # A worker already loaded the old renderer, with its old CSS variable.
+        helper.write_text(helper.read_text().replace('--cc-accent:', '--old-accent:'))
+        worker = r'''require $argv[1]; echo "ready\n"; fgets(STDIN);
+            \CrimsonCore\syncLogin($argv[2], []);'''
+        with subprocess.Popen(['php', '-r', worker, helper, self.config],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(), b'ready\n')
+            self.execute(package=self.main)
+            current = self.style.read_bytes()
+            self.assertIn(b'--cc-accent:', current)
+            _, err = proc.communicate(b'continue\n', timeout=5)
+            self.assertEqual(proc.returncode, 0, err)
+        self.assertEqual(self.style.read_bytes(), current)

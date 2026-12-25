@@ -1,0 +1,521 @@
+#!/usr/bin/env python3
+"""Exercise the exact installer scripts against stand-in Unraid paths on Linux."""
+import base64
+import fcntl
+import json
+import os
+from pathlib import Path
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(ROOT / "scripts"))
+import build  # noqa: E402
+from login_lifecycle import LoginLifecycle
+
+
+class PackageTests(LoginLifecycle, unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dev = build.build(ROOT, "dev")
+        cls.main = build.build(ROOT, "main")
+
+    def setUp(self):
+        tmp = TemporaryDirectory(prefix="crimson-core-pkg-")
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        self.plugins = self.base / "emhttp/plugins"
+        self.flash = self.base / "boot/config"
+        self.runtime = self.base / "run"
+        for folder in (self.plugins, self.flash / "plugins", self.runtime):
+            folder.mkdir(parents=True)
+        self.live = self.plugins / "crimson-core"
+        self.config = self.flash / "plugins/crimson-core"
+        self.settings = self.config / "settings.json"
+        self.pending = self.flash / "plugins-nextboot/crimson-core.plg"
+
+    def execute(self, method="install", *, package=None, success=True, env=None):
+        xml = ET.fromstring(package or self.dev)
+        entry = xml.find(f"./FILE[@Method='{method}']")
+        self.assertEqual(entry.get("Run"), "/bin/bash")
+        script = entry.findtext("INLINE")
+        # No environment-variable override in the shipped script. Substitute the
+        # three path assignments here before handing any command to the shell.
+        for key, old, new in (("plugins", "/usr/local/emhttp/plugins", self.plugins),
+                              ("flash", "/boot/config", self.flash),
+                              ("runtime", "/var/run", self.runtime)):
+            self.assertEqual(script.count(key + "=" + old + "\n"), 1)
+            script = script.replace(key + "=" + old + "\n", key + "=" + shlex.quote(str(new)) + "\n")
+        self.assertNotRegex(script, r"(/usr/local/emhttp/|/boot/config/|/var/run/)")
+        shell = self.base / "inline.sh"
+        shell.write_text(script, encoding="utf8")
+        proc = subprocess.run(["/bin/bash", str(shell)], cwd=self.base, capture_output=True,
+                              env=env, text=True, timeout=20)
+        self.assertEqual(proc.returncode == 0, success, proc.stdout + proc.stderr)
+        self.assertEqual(list(self.plugins.glob(".crimson-core.*")), [])
+        self.assertEqual(list((self.flash / "plugins").glob(".crimson-core.*")), [])
+        return proc
+
+    def test_metadata_reproducibility_and_channels(self):
+        self.assertEqual(build.build(ROOT, "dev"), self.dev)
+        for branch, data in (("dev", self.dev), ("main", self.main)):
+            build.check(ROOT, data, branch)
+            xml = ET.fromstring(data)
+            self.assertEqual(xml.get("name"), "crimson-core")
+            self.assertEqual(xml.get("launch"), "Settings/CrimsonCore")
+            self.assertEqual(xml.get("icon"), "crimson-core.png")
+            self.assertEqual(xml.get("min"), "7.2.0")
+            self.assertEqual(xml.get("version"), (ROOT / "VERSION").read_text().strip())
+            self.assertEqual(xml.get("pluginURL"),
+                             f"https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/{branch}/crimson-core.plg")
+            title = "Crimson Core - Dev" if branch == "dev" else "Crimson Core"
+            self.assertEqual(xml.findtext("CHANGES").strip().splitlines()[0], f"### {xml.get('version')} · {title}")
+            with self.assertRaises(ValueError):
+                build.check(ROOT, data, "dev" if branch == "main" else "main")
+            self.assertEqual(xml.findall(".//URL"), [])
+        with self.assertRaises(ValueError):
+            build.check(ROOT, self.dev.replace(b"min=", b"minimum="), "dev")
+
+    def test_first_install_only(self):
+        expected = dict(enabled=True, palette='crimson', art='tower', wordmark=False, font='mono',
+                        compact=False, glow=True, scan=True, motion=True, integration=True,
+                        animated=True, intensity='subtle', speed='normal', particles=True, holidays=False,
+                        custom='#29b3fa', surface='classic', apps='enhanced',
+                        heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
+                        ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
+                        vignette=False, halo=False, effects=True, reduce=False, login=True,
+                        loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10)
+        for package in (self.dev, self.main):
+            self.execute(package=package)
+            self.assertEqual(json.loads(self.settings.read_text()), expected)
+            disabled = json.dumps(dict(expected, enabled=False, palette='violet', scan=False, motion=False))
+            self.settings.write_text(disabled)
+            self.execute(package=package)
+            self.execute('remove', package=package)
+            self.execute(package=package)
+            self.assertEqual(self.settings.read_text(), disabled)
+            self.execute('remove', package=package)
+            shutil.rmtree(self.config)
+
+    def test_legacy_empty_config_stays_native(self):
+        self.config.mkdir()
+        self.execute()
+        self.assertFalse(self.settings.exists())
+        (self.config / 'DISABLE').touch()
+        self.execute()
+        self.assertFalse(self.settings.exists())
+        self.assertTrue((self.config / 'DISABLE').is_file())
+
+    def test_partial_runtime_does_not_block_native_pages(self):
+        self.execute()
+        # Run the installed page bodies in the same order as the WebGUI.
+        # A damaged install must leave even the dashboard and recovery URL usable.
+        render = r'''
+            $docroot = $argv[1];
+            $button = ['name' => 'CrimsonCoreHook'];
+            $myPage = ['name' => 'CrimsonCore'];
+            if ($argv[2] === 'off') $_GET['crimson-core'] = 'off';
+            foreach (['CrimsonCoreHook', 'CrimsonCore'] as $name) {
+                [, $body] = explode("\n---\n", file_get_contents("$docroot/plugins/crimson-core/$name.page"), 2);
+                eval('?>' . $body);
+                echo "native-page-continues\n";
+            }'''
+        for name in ('Theme.php', 'Conflicts.php', 'Panel.php'):
+            helper = self.live / 'lib' / name
+            source = helper.read_bytes()
+            helper.unlink()
+            for mode in ('normal', 'off'):
+                with self.subTest(helper=name, mode=mode):
+                    result = subprocess.run(['php', '-d', 'display_errors=1', '-r', render,
+                                             self.plugins.parent, mode], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual(result.stderr, '')
+                    self.assertNotIn('Warning:', result.stdout)
+                    self.assertEqual(result.stdout.count('native-page-continues'), 2)
+                    self.assertIn('DISABLE', result.stdout)
+                    self.assertIn('Reinstall', result.stdout)
+            helper.write_bytes(source)
+
+    def login_host(self):
+        dynamix = self.plugins / "dynamix"
+        self.template = dynamix / "include/.login.php"
+        self.style = dynamix / "styles/default-cases.css"
+        self.job = self.config / "login.cron"
+        self.template.parent.mkdir(parents=True)
+        self.style.parent.mkdir(parents=True)
+        self.template.write_text(
+            '<link rel="stylesheet" href="/webGui/styles/default-cases.css">'
+            '<section id="login"><div class="content"><div class="form">'
+            '<form method="post" action="/login"></form></div></div></section>')
+        self.native = b"/* original */\r\n.case { color: gray }"
+        self.style.write_bytes(self.native)
+        self.style.chmod(0o640)
+        self.assertNotIn('Login styling is unavailable', self.execute().stdout)
+        self.assertTrue(self.style.read_bytes().startswith(self.native))
+        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.assertTrue(self.job.is_file())
+        settings = json.loads(self.settings.read_text())
+        self.assertTrue(settings["login"])
+        settings.update(loginArt="dial", loginLayout="right")
+        self.settings.write_text(json.dumps(settings))
+
+    def refresh_login(self, success=True):
+        sync = subprocess.run(["php", self.live / "login-sync.php", self.config],
+                              capture_output=True, text=True, timeout=10)
+        self.assertEqual(sync.returncode == 0, success, sync.stderr)
+        self.assertEqual(list(self.style.parent.glob("default-cases.css.cc-*")), [])
+
+    def test_login_lifecycle(self):
+        self.login_host()
+        settings = self.settings.read_bytes()
+        template = self.template.read_bytes()
+        other = self.config / "other.cron"
+        other.write_bytes(b"# Unrelated schedule\n")
+        self.refresh_login()
+        themed = self.style.read_bytes()
+        self.assertTrue(themed.startswith(self.native))
+        self.assertEqual(themed.count(b"/* crimson-core:login:start */"), 1)
+        self.assertEqual(themed.count(b"/* crimson-core:login:end */"), 1)
+        self.assertIn(b'form[action="/login"]', themed)
+        image = re.search(rb'data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)', themed)
+        self.assertIsNotNone(image)
+        svg = ET.fromstring(base64.b64decode(image[1], validate=True))
+        self.assertEqual(svg.get("class"), "mirrored")
+        self.assertIn("Socket 318", svg.findtext("{http://www.w3.org/2000/svg}title"))
+        self.assertEqual(self.style.stat().st_mode & 0o777, 0o640)
+        self.assertIn("/usr/local/emhttp/plugins/crimson-core/login-sync.php", self.job.read_text())
+        version = self.style.stat().st_mtime
+        job_time = self.job.stat().st_mtime_ns
+        self.refresh_login()
+        self.assertEqual(self.style.stat().st_mtime, version)
+        self.assertEqual(self.job.stat().st_mtime_ns, job_time)
+
+        disable = self.config / "DISABLE"
+        disable.touch()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertGreater(self.style.stat().st_mtime, version)
+        self.assertTrue(self.job.exists())  # Must be able to notice recovery ending.
+        disable.unlink()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), themed)
+
+        self.assertNotIn('Login styling is unavailable', self.execute(package=self.main).stdout)
+        self.assertEqual(self.style.read_bytes(), themed)
+        shutil.rmtree(self.live)
+        self.style.write_bytes(self.native)  # Reboot recreates RAM files.
+        self.assertNotIn('Login styling is unavailable', self.execute(package=self.main).stdout)
+        self.assertEqual(self.style.read_bytes(), themed)
+        added = b"\n.other { border: none }\n"
+        self.style.write_bytes(themed + added)
+        self.execute("remove", package=self.main)
+        self.assertEqual(self.style.read_bytes(), self.native + added)
+        self.assertEqual(self.template.read_bytes(), template)
+        self.assertFalse(self.job.exists())
+        self.assertEqual(other.read_bytes(), b"# Unrelated schedule\n")
+        self.assertEqual(self.settings.read_bytes(), settings)
+
+    def test_login_incompatible_host_and_opt_out(self):
+        self.login_host()
+        self.refresh_login()
+        template = self.template.read_bytes()
+        self.template.write_text('<section id="other"></section>')
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.template.write_bytes(template)
+        self.refresh_login()
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        self.settings.write_text(json.dumps(dict(json.loads(self.settings.read_text()), login=False)))
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+        disabled = self.settings.read_bytes()
+        timestamp = self.style.stat().st_mtime_ns
+        self.execute("remove")
+        self.execute(package=self.main)
+        self.assertEqual(self.settings.read_bytes(), disabled)
+        self.assertEqual(self.style.stat().st_mtime_ns, timestamp)
+        self.assertFalse(self.job.exists())
+
+    def test_upgrade_without_login_preferences(self):
+        self.login_host()
+        settings = json.loads(self.settings.read_text())
+        legacy = json.dumps({k: v for k, v in settings.items() if not k.startswith("login")})
+        self.settings.write_text(legacy)
+        self.execute()
+        self.assertEqual(self.settings.read_text(), legacy)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+
+    def test_login_refuses_damaged_or_redirected_styles(self):
+        self.login_host()
+        other = self.base / "unrelated.css"
+        other.write_bytes(self.native)
+        self.style.unlink()
+        self.style.symlink_to(other)
+        self.refresh_login(success=False)
+        self.assertTrue(self.style.is_symlink())
+        self.assertEqual(other.read_bytes(), self.native)
+        self.style.unlink()
+        damaged = self.native + b"\n/* crimson-core:login:start */\n.keep { color: red }"
+        self.style.write_bytes(damaged)
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), damaged)
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        self.execute("remove", success=False)
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+        self.assertEqual(self.style.read_bytes(), damaged)
+        self.assertTrue(self.live.exists())
+
+    def test_login_sync_failure_restores_native_styles(self):
+        self.login_host()
+        # A different owner of login.cron must never lose its job.
+        self.job.write_bytes(b"# existing schedule\n")
+        self.refresh_login(success=False)
+        self.assertEqual(self.job.read_bytes(), b"# existing schedule\n")
+        self.assertEqual(self.style.read_bytes(), self.native)
+
+        self.job.unlink()
+        self.refresh_login()
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        (self.live / "assets/login-dial.svg").unlink()
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        # Reinstallation repairs missing artwork using the retained settings.
+        self.assertNotIn('Login styling is unavailable', self.execute().stdout)
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.is_file())
+
+        (self.live / "login-sync.php").unlink()
+        failure = self.execute("remove", success=False)
+        self.assertIn("Missing login cleanup helper", failure.stderr)
+        self.assertTrue(self.live.is_dir())
+        self.assertTrue(self.job.is_file())
+        self.execute()
+        self.job.write_bytes(b"# replacement schedule\n")
+        self.execute("remove")
+        self.assertEqual(self.job.read_bytes(), b"# replacement schedule\n")
+        self.assertEqual(self.style.read_bytes(), self.native)
+
+    def test_first_install_write_failure_is_retryable(self):
+        # Allow PHP to create directories and the lock, then fail its first write.
+        php = self.base / "php"
+        php.write_text('#!/bin/bash\nulimit -c 0\nulimit -f 0\nexec ' +
+                       shlex.quote(shutil.which("php")) + ' "$@"\n')
+        php.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        failure = self.execute(success=False, env=env)
+        self.assertIn("Could not save first-install preferences", failure.stderr)
+        self.assertFalse(self.config.exists())
+        self.assertFalse(self.live.exists())
+        self.execute()
+        self.assertTrue(json.loads(self.settings.read_text())["enabled"])
+
+    def test_first_install_preserves_preferences_created_during_setup(self):
+        # Simulate recovery files restored from backup before preferences are published.
+        shim = self.base / "mv"
+        shim.write_text('''#!/bin/bash
+set -e
+if [[ "${!#}" == "$CONFIG_PATH" ]]; then
+    mkdir "$CONFIG_PATH"
+    echo '{"enabled":false}' > "$CONFIG_PATH/settings.json"
+    touch "$CONFIG_PATH/DISABLE"
+fi
+exec /bin/mv "$@"
+''')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"], CONFIG_PATH=str(self.config))
+        self.execute(success=False, env=env)
+        self.assertFalse(self.live.exists())
+        self.execute()
+        self.assertEqual(self.settings.read_text(), '{"enabled":false}\n')
+        self.assertTrue((self.config / "DISABLE").is_file())
+
+    def test_install_upgrade_reboot_and_remove(self):
+        self.execute()
+        self.assertTrue(self.settings.is_file())
+        source = ROOT / "src"
+        expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
+        actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
+        self.assertEqual(actual, expected | {Path(".crimson-core")})
+        self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
+        page = (self.live / "CrimsonCore.page").read_text()
+        self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
+        self.assertEqual(re.findall(r'^Title=(.*)$', page, re.MULTILINE), ['"Crimson Core (Theme)"'])
+        for rel in expected:
+            content = (source / rel).read_bytes()
+            if rel == Path("README.md"):
+                self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with animated headers, "
+                                          b"custom colors, seven fonts and matching App Store cards.</div>\n")
+                content = b"#### Crimson Core - Dev\n\n" + content
+            self.assertEqual((self.live / rel).read_bytes(), content)
+            self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
+        saved = b'{"enabled":true}'
+        self.settings.write_bytes(saved)
+        (self.config / "DISABLE").touch()
+        other = self.plugins / "other-plugin"
+        other.mkdir()
+        (self.live / "holiday-start.js").touch()
+        self.execute(package=self.main)
+        self.assertFalse((self.live / "holiday-start.js").exists())
+        self.assertTrue((self.live / "appearance.js").is_file())
+        description = (self.live / "README.md").read_text()
+        self.assertEqual(description, "#### Crimson Core\n\n" + (source / "README.md").read_text())
+        self.assertEqual(self.settings.read_bytes(), saved)
+        shutil.rmtree(self.live)  # RAM filesystem is empty after reboot.
+        self.execute(package=self.main)
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.main)
+        self.execute("remove", package=self.main)
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.pending.exists())
+        self.assertTrue(other.is_dir())
+        self.assertTrue((self.config / "DISABLE").is_file())
+        self.assertEqual(self.settings.read_bytes(), saved)
+        self.execute("remove")  # idempotent when runtime has disappeared
+
+    def test_damaged_upgrade_preserves_old_runtime(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        wrong_hash = re.sub(rb"'[0-9a-f]{64}'", b"'" + b"0" * 64 + b"'", self.main, count=1)
+        failure = self.execute(package=wrong_hash, success=False)
+        self.assertIn("Damaged payload", failure.stderr)
+        self.assertTrue(marker.exists())
+
+    def test_next_boot_update_follows_channel_and_version(self):
+        self.pending.parent.mkdir()
+        other = self.pending.with_name("unrelated.plg")
+        other.write_bytes(b"another plugin")
+        for branch, current, opposite in (("dev", self.dev, self.main), ("main", self.main, self.dev)):
+            self.execute(package=current)
+            version = ET.fromstring(current).get("version").encode()
+            for candidate, queued_version, keep in (
+                    (current, b"2020.01.01.01", False), (current, version, False),
+                    (current, b"2099.01.01.01", True), (opposite, b"2099.01.01.01", False)):
+                with self.subTest(branch=branch, version=queued_version, keep=keep):
+                    queued = candidate.replace(version, queued_version)
+                    self.pending.write_bytes(queued)
+                    self.execute(package=current)
+                    self.assertEqual(self.pending.exists(), keep)
+                    if keep:
+                        self.assertEqual(self.pending.read_bytes(), queued)
+                    self.assertEqual(other.read_bytes(), b"another plugin")
+
+    def test_invalid_or_redirected_queue_preserves_installed_copy(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(b"unrecognized data")
+        self.execute(package=self.main, success=False)
+        self.assertEqual(self.pending.read_bytes(), b"unrecognized data")
+        self.pending.unlink()
+        target = self.base / "unrelated.plg"
+        target.write_bytes(self.dev)
+        self.pending.symlink_to(target)
+        self.execute(package=self.main, success=False)
+        self.execute("remove", success=False)
+        self.assertTrue(marker.exists())
+        self.assertTrue(self.pending.is_symlink())
+        self.assertEqual(target.read_bytes(), self.dev)
+
+    def test_failed_promotion_rolls_back(self):
+        self.execute()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        marker = self.live / "still-installed"
+        marker.touch()
+        # Fail only the final rename, allowing the cleanup trap to restore old/.
+        shim = self.base / "mv"
+        shim.write_text('#!/bin/bash\n[[ "$3" == */new ]] && exit 1\nexec /bin/mv "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        self.execute(package=self.main, success=False, env=env)
+        self.assertTrue(marker.exists())
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+
+    def test_concurrent_queue_replacement_rolls_back(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        marker.touch()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        # Simulate a new download between checking the queue and committing the install.
+        shim = self.base / "cmp"
+        shim.write_text('#!/bin/bash\nprintf replacement > "$4"\nexec /usr/bin/cmp "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        self.execute(package=self.main, success=False, env=env)
+        self.assertEqual(self.pending.read_bytes(), b"replacement")
+        self.assertTrue(marker.exists())
+
+    def test_refuse_busy_and_unknown_destinations(self):
+        with (self.runtime / "crimson-core.lock").open("w") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            self.execute(success=False)
+        elsewhere = self.base / "other"
+        elsewhere.mkdir()
+        self.live.symlink_to(elsewhere)
+        self.execute(success=False)
+        self.execute("remove", success=False)
+        self.live.unlink()
+        self.live.mkdir()
+        self.execute(success=False)
+        self.execute("remove", success=False)
+        self.assertTrue(self.live.is_dir())
+        self.live.rmdir()
+        self.config.symlink_to(elsewhere)
+        self.execute(success=False)
+        self.assertFalse(self.live.exists())
+
+    def test_locks_preserve_existing_contents_and_refuse_redirection(self):
+        for lock in (self.runtime / 'crimson-core.lock', self.plugins / '.crimson-core-login.lock'):
+            with self.subTest(lock=lock.name):
+                lock.write_bytes(b'existing lock')
+                self.execute()
+                self.assertEqual(lock.read_bytes(), b'existing lock')
+                lock.unlink()
+                lock.symlink_to(self.settings)
+                before = self.settings.read_bytes()
+                self.execute(success=False)
+                self.execute('remove', success=False)
+                self.assertEqual(self.settings.read_bytes(), before)
+                self.assertTrue(self.live.is_dir())
+                lock.unlink()
+
+    def test_source_symlinks_are_rejected(self):
+        src = self.base / "src"
+        src.mkdir()
+        for name in build.REQUIRED:
+            (src / name).parent.mkdir(exist_ok=True, parents=True)
+            (src / name).write_bytes(b"fixture")
+        (src / "linked.css").symlink_to(src / "README.md")
+        with self.assertRaises(ValueError):
+            build.source_tar(self.base)
+
+    def test_only_declared_runtime_paths_can_ship(self):
+        # Source archives lack a Git index. The same manifest applies there.
+        src = self.base / "src"
+        shutil.copytree(ROOT / "src", src)
+        self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
+        for extra in ("lib/local.php", "assets/private.json", "node_modules/acme/package.json"):
+            with self.subTest(path=extra):
+                path = src / extra
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("local development data")
+                with self.assertRaisesRegex(ValueError, "outside the runtime manifest"):
+                    build.source_tar(self.base)
+                path.unlink()
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

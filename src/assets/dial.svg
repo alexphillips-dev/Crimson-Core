@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="330" height="330" viewBox="-165 -165 330 330"><title>Crimson Core / Socket 318 • Alex Phillips</title>
+<defs>
+    <radialGradient id="aura"><stop stop-color="#76000e" stop-opacity=".54"/><stop offset="1" stop-color="#350109" stop-opacity="0"/></radialGradient></defs>
+<g fill="none" stroke="#c20f23">
+
+    <circle r="185" fill="url(#aura)" stroke="none"/>
+    <path d="M-155 0H155M0-155V155M-110-110L110 110M110-110L-110 110" stroke="#571019" stroke-dasharray="2 6"/>
+    <circle r="130" stroke="#59101a"/>
+    <circle r="115" stroke="#8c1120" stroke-dasharray="2 5"/>
+    <g class="dial spin" style="--time:62s">
+      <path transform="rotate(0)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(6)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(12)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(18)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(24)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(30)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(36)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(42)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(48)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(54)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(60)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(66)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(72)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(78)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(84)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(90)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(96)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(102)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(108)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(114)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(120)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(126)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(132)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(138)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(144)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(150)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(156)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(162)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(168)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(174)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(180)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(186)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(192)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(198)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(204)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(210)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(216)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(222)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(228)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(234)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(240)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(246)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(252)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(258)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(264)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(270)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(276)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(282)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(288)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(294)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(300)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(306)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(312)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(318)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(324)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(330)" stroke-width="2" d="M0-125v11"/>
+<path transform="rotate(336)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(342)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(348)" stroke-width="1" d="M0-125v4"/>
+<path transform="rotate(354)" stroke-width="1" d="M0-125v4"/>
+      <circle r="138" stroke-dasharray="156 31 26 8 69 70" stroke-width="2"/>
+      <path d="M-7-144L0-135L7-144ZM137-4h8v8h-8z" fill="#ff343e"/>
+    </g>
+    <g class="fx spin" display="none" style="--time:12s">
+      <circle r="113" stroke="none" fill="transparent"/>
+      <path fill="#ff4554" fill-opacity=".25" stroke="none" d="M0 0V-111A111 111 0 0 1 75-82Z"/>
+      <path stroke="#ff9862" stroke-width="3" d="M0 0 75-82"/>
+    </g>
+    <g class="seal" stroke-width="2">
+      <circle class="spin" style="--time:38s;animation-direction:reverse" r="102" stroke="#ff2737" stroke-dasharray="130 17 42 8"/>
+      <path d="M0-110 95 55H-95ZM0 110-95-55H95Z" stroke="#801321"/>
+      <path d="M0-106 66-22 0 100-66-22ZM0-87 44-15 0 63-44-15Z" stroke="#ff343e"/>
+      <path d="M-66-22 0 10 66-22M-82 33 0-10 82 33M0-105V102" stroke="#fa182b"/>
+      <circle r="78" stroke-dasharray="1 5" stroke-width="5"/>
+      <g transform="rotate(0)"><circle cy="-102" r="6" fill="#080203"/><circle cy="-102" r="2" fill="#ff4050"/></g>
+<g transform="rotate(120)"><circle cy="-102" r="6" fill="#080203"/><circle cy="-102" r="2" fill="#ff4050"/></g>
+<g transform="rotate(240)"><circle cy="-102" r="6" fill="#080203"/><circle cy="-102" r="2" fill="#ff4050"/></g>
+    </g>
+    <path d="M-58 0Q0-48 58 0Q0 48-58 0Z" fill="#090204" stroke="#ff2537" stroke-width="2.4"/>
+    <circle r="20" stroke="#a81021" stroke-width="3"/>
+    <circle class="pulse" style="--time:3.7s" r="12" fill="#de0b21"/>
+    <path d="M0-14Q-7 0 0 14Q7 0 0-14" fill="#140003" stroke="none"/>
+    <circle cx="-5" cy="-6" r="3" fill="#fff1e1" stroke="none"/>
+  </g>
+    </svg>

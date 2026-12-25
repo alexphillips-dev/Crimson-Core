@@ -1,0 +1,18 @@
+Menu="Buttons:917"
+Title="Crimson Core"
+Link="crimson-core-head"
+Markdown="false"
+---
+<?php
+if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '') !== 'off') {
+    try {
+        // The runtime can disappear between page discovery and an update or removal.
+        @require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+        \CrimsonCore\head($var ?? [], $_GET,
+            appsPage: ($myPage['name'] ?? '') === 'Apps',
+            settingsPage: ($myPage['name'] ?? '') === 'CrimsonCore');
+    } catch (\Throwable) {
+        // Do not interrupt the host page. Settings provides the recovery instructions.
+    }
+}
+?>

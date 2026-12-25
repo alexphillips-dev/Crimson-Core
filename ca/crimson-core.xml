@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Containers>
+  <Plugin>True</Plugin>
+  <PluginURL>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg</PluginURL>
+  <PluginAuthor>alexphillips-dev</PluginAuthor>
+  <Beta>False</Beta>
+  <Category>Tools:System</Category>
+  <Name>Crimson Core</Name>
+  <CA>AddOn</CA>
+  <Overview>Give Unraid a dark, customizable WebGUI with panoramic headers, animated login scenes, nine palettes, custom colors and matching Apps and FolderView Plus views.</Overview>
+  <Description>Choose fonts, spacing and surfaces, keep your uploaded banner or enable seasonal artwork. Preview changes under Settings → User Utilities → Crimson Core (Theme). Fresh installs style the WebGUI and login screen automatically. You can turn off motion, disable login styling separately or restore the native theme. Crimson Core pauses when it detects a conflicting theme.</Description>
+  <Date>2026-12-25</Date>
+  <MinVer>7.2.0</MinVer>
+  <ExtraSearchTerms>crimson core theme dark mode webgui login banner wallpaper fonts colors palettes terminal holidays accessibility folderview</ExtraSearchTerms>
+  <Support>https://github.com/alexphillips-dev/Crimson-Core/issues</Support>
+  <ReadMe>https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation</ReadMe>
+  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/src/crimson-core.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/dashboard.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/settings.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/screenshots/login.png</Screenshot>
+  <Project>https://github.com/alexphillips-dev/Crimson-Core</Project>
+</Containers>

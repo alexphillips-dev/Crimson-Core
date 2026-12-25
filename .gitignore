@@ -1,0 +1,55 @@
+# Local development notes and editor settings
+/CODEX_HANDOFF.md
+/.codex/
+/.vscode/
+/.idea/
+/.vs/
+*.code-workspace
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+/.npmrc
+/.pypirc
+*.key
+*.pfx
+*.p12
+
+# Local exports and release checksums. Keep the installer and offline preview tracked.
+/Archives/
+/dist/
+/preview/build/
+/SHA256SUMS
+*.zip
+*.zip.sha256
+
+# Dependencies, caches and test output
+node_modules/
+__pycache__/
+*.py[cod]
+.venv/
+/venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+/coverage/
+/htmlcov/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.auth/
+
+# Temporary files, logs and operating system metadata
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.log
+*.tmp
+*.bak
+*.swp
+*.swo
+*~

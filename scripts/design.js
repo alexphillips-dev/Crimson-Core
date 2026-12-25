@@ -1,0 +1,107 @@
+// Shared by installed pages and the standalone preview. Color math uses sRGB.
+function rgb(hex) {
+  return [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+}
+function mixHex(a, b, fraction) {
+  const end = rgb(b);
+  return '#' + rgb(a).map((v, i) => Math.round(v + (end[i] - v) * fraction)
+    .toString(16).padStart(2, '0')).join('');
+}
+function luminance(hex) {
+  return rgb(hex).reduce((sum, channel, i) => {
+    const c = channel / 255;
+    return sum + [0.2126, 0.7152, 0.0722][i] * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  }, 0);
+}
+function readable(color, surface) {
+  const target = (luminance(surface) + .05) * 4.55 - .05;
+  for (let i = 0; i < 100; i++) {
+    const shade = mixHex(color, '#ffffff', i / 100);
+    if (luminance(shade) >= target) return shade;
+  }
+  return '#ffffff';
+}
+function customColors(seed) {
+  const bg = mixHex('#030407', seed, .035);
+  const accent = readable(seed, bg);
+  const tint = strength => mixHex(bg, accent, strength);
+  return {bg, accent, panel: tint(.07), raised: tint(.11), hover: tint(.16),
+    line: tint(.19), border: tint(.36), soft: mixHex(accent, '#ffffff', .34),
+    muted: mixHex('#babec9', accent, .19), text: mixHex('#fcfcff', accent, .09)};
+}
+// Unraid web components consume space-separated HSL channels, including in hsl(... / alpha).
+function hsl(hex) {
+  const [r, g, b] = rgb(hex).map(n => n / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max + min) / 2;
+  const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
+  return [(h * 60 + 360) % 360, s * 100, l * 100].map((n, i) => n.toFixed(2) + (i ? '%' : '')).join(' ');
+}
+function correctColors(colors) {
+  const surface = ['bg', 'panel', 'raised', 'hover'].map(k => colors[k])
+    .reduce((a,b) => luminance(a) > luminance(b) ? a : b);
+  for (const name of ['text','muted','soft','success','warning','danger','info']) {
+    colors[name] = readable(colors[name], surface);
+  }
+  colors.accent = readable(colors.accent, colors.bg);
+  return colors;
+}
+// Extracted from tokens.css at build time. Reading computed styles here would
+// force layout and require a second pass over the entire WebGUI.
+const presets = {} /*PRESETS*/;
+
+function setupDesign() {
+  const style = document.createElement('style');
+  style.id = 'crimson-core-design';
+  document.head.append(style);
+  function declaration(selector) {
+    const sheet = style.sheet;
+    return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
+  }
+  const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
+    'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
+  const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
+  const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
+  const palettes = new Map();
+  let lastPalette, lastSeed;
+
+  function set(rule, name, value) {
+    const key = '--crimson-core-' + name;
+    if (rule.getPropertyValue(key) !== String(value)) rule.setProperty(key, value);
+  }
+  return function applyDesign(d, holiday, panel) {
+    const seed = d.crimsonCoreCustom || '#29b3fa';
+    if (panel && seed !== lastSeed) {
+      lastSeed = seed;
+      for (const [name, value] of Object.entries(customColors(seed))) set(swatch, name, value);
+    }
+    const custom = d.crimsonCore === 'custom';
+    const oled = d.crimsonCoreAmbient === 'oled';
+    const key = [d.crimsonCore, custom ? seed : '', oled].join('/');
+    if (key !== lastPalette) {
+      let vars = palettes.get(key);
+      if (!vars) {
+        const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+        if (oled) colors.bg = '#000000';
+        vars = correctColors(colors);
+        for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
+        // A continuous color picker can produce thousands of unique seeds.
+        if (palettes.size >= 16) palettes.delete(palettes.keys().next().value);
+        palettes.set(key, vars);
+      }
+      for (const [name, value] of Object.entries(vars)) set(shared, name, value);
+      lastPalette = key;
+    }
+    for (const role of ['Heading','Numbers','Code']) {
+      const font = d['crimsonCore' + role];
+      set(shared, role.toLowerCase(), font && font !== 'inherit' ? 'var(--crimson-core-face-' + font + ')' : 'var(--crimson-core-font)');
+    }
+    set(shared, 'scale', {small: .9, large: 1.1, larger: 1.2}[d.crimsonCoreSize] || 1);
+    set(shared, 'weight', {medium: 500, bold: 700}[d.crimsonCoreWeight] || 400);
+    set(shared, 'strength', Number(d.crimsonCoreStrength ?? 100) / 100);
+    const light = Number(d.crimsonCoreBrightness ?? 100) / 100;
+    const color = Number(d.crimsonCoreSaturation ?? 100) / 100;
+    set(art, 'art-filter', light === 1 && color === 1 ? 'none' : 'brightness(' + light + ') saturate(' + color + ')');
+    set(art, 'opacity', Number(d.crimsonCoreOpacity ?? 100) / 100);
+  };
+}

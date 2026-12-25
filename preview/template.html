@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" class="Theme--black Theme--nav-top" data-crimson-core="crimson" data-crimson-core-font="mono" data-crimson-core-art="tower" data-crimson-core-glow data-crimson-core-scan data-crimson-core-motion>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; font-src data:; form-action 'none'; base-uri 'none'">
+<title>Crimson Core • Offline WebGUI preview</title>
+<style>/*STYLES*/</style>
+</head>
+<body>
+<div id="header">
+  <div class="demo-logo">
+    <svg width="34" height="32" viewBox="0 0 34 32" aria-hidden="true" stroke="currentColor" stroke-width="3.5"><path d="M3 5v22m7-25v18m7-11v14m7-12v19m7-25v22"/></svg>
+    <span>unraid</span><small>7.2.0</small>
+  </div>
+  <div class="demo-host"><strong>CROWNED</strong><span>Local preview</span></div>
+</div>
+<nav id="menu" aria-label="WebGUI preview">
+  <div class="nav-tile">
+    <div class="nav-item active"><a href="#dashboard">Dashboard</a></div>
+    <div class="nav-item"><a href="#main">Main</a></div>
+    <div class="nav-item"><a href="#docker">Docker</a></div>
+    <div class="nav-item"><a href="#vms">VMs</a></div>
+    <div class="nav-item"><a href="#apps">Apps</a></div>
+    <div class="nav-item"><a href="#settings">Crimson Core (Theme)</a></div>
+  </div>
+  <div class="nav-tile right">
+    <label>Palette <select id="demo-palette"></select></label>
+  </div>
+</nav>
+<main id="displaybox">
+  <div id="demo-notice">Offline preview with sample data. Changes affect this tab only.</div>
+  <section id="dashboard" aria-label="Dashboard"><div class="grid" id="demo-grid"></div></section>
+  <section id="main" hidden aria-label="Main"></section>
+  <section id="docker" hidden aria-label="Docker"></section>
+  <section id="vms" hidden aria-label="Virtual machines"></section>
+  <section id="apps" hidden aria-label="Community Applications">
+    <div class="demo-store-top">
+      <h2>Community Applications</h2>
+      <label class="searchArea">Search <input type="search" id="searchBox" placeholder="Filter sample apps"></label>
+    </div>
+    <div class="demo-store">
+      <aside class="caMenu" aria-label="Sample categories"></aside>
+      <div class="ca_templatesDisplay"></div>
+    </div>
+    <dialog id="demo-detail" class="asga-drawer-panel"><div class="sidebarFlagStack"></div><h2 class="popupName"></h2><p class="popupDescription"></p>
+      <form method="dialog"><button class="caButton">Close</button></form>
+    </dialog>
+  </section>
+  <section id="settings" hidden aria-label="Theme settings"><!--PANEL--></section>
+</main>
+<footer id="footer">
+  <span id="statusbar"><span class="green">▶ Array Started</span></span>
+  <span>CRIMSON CORE &nbsp; / &nbsp; SAMPLE DATA</span>
+</footer>
+<script>/*DEMO*/</script>
+</body></html>

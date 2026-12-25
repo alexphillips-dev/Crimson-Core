@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 100" preserveAspectRatio="none">
+  <title>Crimson Core / Core reactor · power bus</title>
+  <defs>
+    <pattern id="pads" width="24" height="16" patternUnits="userSpaceOnUse">
+      <path d="M2 2h2" stroke="#650923" stroke-width="2"/>
+    </pattern>
+    <radialGradient id="bus-light">
+      <stop stop-color="#ee0b2f" stop-opacity=".7"/><stop offset="1" stop-color="#670019" stop-opacity="0"/>
+    </radialGradient>
+    <g id="bus" fill="none">
+      <path fill="#360616" d="M0 0h365l25 25h100l-14-14H800V0zm0 100V70h270l18 18h183l12 12Z"/>
+      <path stroke="#a6112a" d="M0 6h311l26 26h118l-14-14h-72L351 0M0 12h294l27 27h160l-19-19h-8M0 94h159l31-31h167l-19 19h-42M0 58h414l-38 38h-97M176 100l48-48h191l43 43h131l33-33h116M424 0l25 25h94l18 18h173M503 0l37 37h-5l-13-13"/>
+      <path stroke="#ea1234" stroke-width="1.5" d="M0 46h491l33 33h78l21-21h127M318 100h60l33-33h65l17 17h111l-16 16M480 0l30 30h84l17 17h133M690 0l-35 35h-46L577 3H469"/>
+      <path stroke="#ff6545" stroke-width="2" d="M347 46h68m87 11 22 22h34m19-49h17l17 17h26M16 58h81m364 9h15l6 6"/>
+      <path stroke="#c5122b" stroke-width="5" stroke-dasharray="3 4" d="M2 26h270M15 73h129m308-34h28M523 11h46m66 60h61"/>
+      <path stroke="#550819" stroke-width="2" d="M0 85h145l18-18h72M535 92h46M629 93l15-15h63l10 10h77M725 0l-27 27h84"/>
+      <g stroke="#ff3341" fill="#260312" stroke-width="1.5">
+        <circle cx="294" cy="12" r="3"/><circle cx="296" cy="82" r="3"/><circle cx="378" cy="95" r="3"/>
+        <circle cx="476" cy="67" r="4"/><circle cx="524" cy="79" r="3"/><circle cx="594" cy="30" r="4"/>
+        <circle cx="655" cy="35" r="2"/><circle cx="623" cy="58" r="3"/>
+      </g>
+    </g>
+    <mask id="feed" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="100">
+      <path fill="none" stroke="white" stroke-width="2.2" d="M0 46h491l33 33h78l21-21h127"/>
+    </mask>
+    <mask id="return" maskUnits="userSpaceOnUse" x="0" y="0" width="800" height="100">
+      <path fill="none" stroke="white" stroke-width="2.2" d="M176 100l48-48h191l43 43h131l33-33h116"/>
+    </mask>
+  </defs>
+  <path fill="#0c020a" d="M0 0h1600v100H0z"/>
+  <path fill="url(#pads)" d="M0 0h1600v100H0z"/>
+  <ellipse cx="800" cy="50" rx="520" ry="56" fill="url(#bus-light)"/>
+  <use href="#bus"/><use href="#bus" transform="translate(1600 100) rotate(180)"/>
+  <g class="fx" display="none" stroke="#ffcc8a" stroke-width="2.2" fill="none" stroke-linecap="round">
+    <g id="current" stroke-linecap="butt" stroke-width="100">
+      <g mask="url(#feed)">
+        <path class="charge" d="M-360 50H800" stroke-dasharray="20 340" style="--time:4.5s;--travel:360px"/>
+      </g>
+      <g mask="url(#return)">
+        <path class="charge" d="M0 50H1419" stroke-dasharray="52 567" style="--time:7.1s;--travel:-619px"/>
+      </g>
+    </g>
+    <use href="#current" data-instance="0" transform="translate(1600 100) rotate(180)"/>
+    <path class="blink" d="M529 11h30M1041 89h30M213 26h33M1354 74h33"/>
+  </g>
+  <g class="fx particles" display="none" stroke="#ffd8a2" stroke-linecap="round" stroke-width="1.4">
+    <path class="float" d="M110 39h.4m167 29h.5m78-27h.7m170 25h.3m74-15h1m303-25h.5m232 41h.4m66-29h.5m165 36h1"/>
+    <path class="float" style="--time:17s;--offset:-6s" d="M230 40h.5m82 18h.7m104 12h.6m210-32h1m110 17h.5m280-18h.6m74 29h1m179-17h.5m212 7h.3"/>
+  </g>
+</svg>
