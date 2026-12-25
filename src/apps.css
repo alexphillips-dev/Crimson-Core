@@ -465,7 +465,16 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        &::before { content: "Spotlight"; padding-right: .55rem; margin-right: .55rem; border-right: 1px solid #ffd06a60; color: var(--cc-kind); }
+        &::before {
+          content: "Spotlight";
+          display: inline-block;
+          text-box: trim-both cap alphabetic;
+          padding-block: .13em;
+          padding-right: .55rem;
+          margin-right: .55rem;
+          border-right: 1px solid #ffd06a60;
+          color: var(--cc-kind);
+        }
       }
     }
 
@@ -488,9 +497,18 @@
         color-mix(in srgb, var(--cc-kind) var(--cc-chip-tint), var(--cc-chip-face));
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-kind) 44%, var(--crimson-core-panel));
       color: var(--cc-kind);
-      font: 650 var(--cc-chip-font)/1.15 var(--crimson-core-heading, var(--crimson-core-font));
+      font: 650 var(--cc-chip-font)/1.1 var(--crimson-core-heading, var(--crimson-core-font));
       letter-spacing: .035em;
       text-transform: uppercase;
+      /* Center the visible capitals with the icon. Leave room for accents
+         and descenders inside CA's overflow-clipped label and date. */
+      & > :is(.installedCardText, .spotlightDate) {
+        text-box: trim-both cap alphabetic;
+        padding-block: .35em;
+        @supports not (text-box: trim-both cap alphabetic) {
+          padding-block: .16em 0;
+        }
+      }
       &::before {
         content: "";
         flex: none;

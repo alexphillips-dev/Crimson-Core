@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.23 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.24 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -19,6 +19,8 @@ Crimson Core 2026.12.24.23 targets the Unraid 7.2.0 WebGUI interface. Local veri
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
 
 Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
+
+The .24 badge tests compare the vertical centers of rendered icons, uppercase labels and dates within one CSS pixel. The fixtures include the stable ribbon, a beta Docker Official card with Spotlight and the beta details drawer. The beta checks run with Classic, Enhanced and Glass.
 
 The .21 badge tests cover the stable ribbon order, all three card styles, beta stacks, icon selection, translations, card replacements, the Spotlight date, forced colors, integration opt-out, offline details and one shared SVG request. Local checks used badge HTML from CA 2026.12.24 and 2026.12.24b with sample card content and the shipped stylesheets at 375 and 1300 pixels in Chromium, Firefox and WebKit. A Chromium fixture replaced 180 cards and scrolled through the virtualized content. These checks do not access a live catalog.
 

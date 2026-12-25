@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.24
+
+- Vertically center App Store badge labels and Spotlight dates with their icons on cards and in the details drawer.
+
 ## 2026.12.24.23
 
 - Pause Crimson Core when another installed WebGUI theme can conflict. List the themes in Settings and lock activation until they are removed.

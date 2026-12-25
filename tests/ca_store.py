@@ -1,4 +1,5 @@
 """Check the two Community Applications layouts without invoking CA actions."""
+from base64 import b64encode
 import json
 import os
 from pathlib import Path
@@ -152,6 +153,42 @@ def check_dismiss(page):
     sheet.evaluate('el=>el.remove()')
 
 
+def check_badge_alignment(badge):
+    """Compare the painted capitals with the icon. Centered line boxes can still look high."""
+    png = b64encode(badge.screenshot(scale='css')).decode()
+    centers = badge.evaluate("""async (el,png)=>{
+      const img=new Image();
+      img.src='data:image/png;base64,'+png;
+      await img.decode();
+      const canvas=document.createElement('canvas');
+      canvas.width=img.width;
+      canvas.height=img.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(img,0,0);
+      const pixels=ctx.getImageData(0,0,img.width,img.height).data;
+      const middle=(left,right)=>{
+        let top=img.height,bottom=-1;
+        for(let y=1;y<img.height-1;y++) for(let x=left;x<right;x++) {
+          const i=4*(y*img.width+x);
+          if(Math.max(pixels[i],pixels[i+1],pixels[i+2])<145) continue;
+          top=Math.min(top,y);
+          bottom=Math.max(bottom,y);
+        }
+        if(bottom<top) throw Error('Missing badge content');
+        return (top+bottom)/2;
+      };
+      const cuts=[2,Math.round(el.lastElementChild.getBoundingClientRect().left-el.getBoundingClientRect().left)-2];
+      if(el.querySelector('.spotlightDate')) {
+        const date=document.createRange();
+        date.selectNodeContents(el.querySelector('.spotlightDate'));
+        cuts.push(Math.round(date.getBoundingClientRect().left-el.getBoundingClientRect().left)-2);
+      }
+      cuts.push(img.width-3);
+      return cuts.slice(1).map((end,i)=>middle(cuts[i],end));
+    }""", png)
+    assert max(centers) - min(centers) <= 1, (badge, centers)
+
+
 def check_badges(page, origin):
     """Exercise dynamically rendered CA labels under all three card styles."""
     page.add_init_script("window._=key=>key==='RUNNING'?'En marche':key")
@@ -174,7 +211,7 @@ def check_badges(page, origin):
               ('stopped', 'Stopped', 20), ('beta', 'Unknown label', 100)]
 
     def render(entries):
-        return ''.join(f'<div class="{kind}CardBackground"><div class="installedCardText">{label}</div></div>'
+        return ''.join(f'<div class="{kind}CardBackground"><div class="installedCardText ca_center">{label}</div></div>'
                        for kind, label, _ in entries)
 
     page.evaluate("""([card,drawer])=>document.body.innerHTML=`
@@ -229,6 +266,15 @@ def check_badges(page, origin):
     page.locator('.cardFlagStack').evaluate("el=>el.innerHTML='<div class=betaCardBackground>' + "
                                            "'<span class=installedCardText>BETA</span></div>'")
     expect(page.locator('.cardFlagStack [data-cc-status="beta"]')).to_have_count(1)
+    # A single publisher badge above the monthly Spotlight, as on the home page.
+    page.locator('.cardFlagStack').evaluate(
+        '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
+    for mode in ['classic', 'enhanced', 'glass']:
+        page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
+        check_badge_alignment(page.locator('.officialCardBackground'))
+        check_badge_alignment(page.locator('.homespotlightIconArea'))
+        check_badge_alignment(page.locator('.sidebarFlagStack .LTOfficialCardBackground'))
+        check_badge_alignment(page.locator('.spotlightPopup .spotlightIconArea'))
     page.emulate_media(forced_colors='active')
     assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
     page.emulate_media(forced_colors='none')
@@ -276,6 +322,7 @@ def check_ca_store(browser, origin, tmp):
                   '<span class="installedCardText">Installed</span></div><div class="ca_holder"></div></div>'""")
                 expect(p.locator('.installedCardBackground')).to_have_css('position', 'absolute')
                 expect(p.locator('.installedCardText')).to_have_css('transform', 'none')
+                check_badge_alignment(p.locator('.installedCardBackground'))
                 continue
             grid.evaluate("""(el,flags)=>el.innerHTML='<div class="ca_holder"><div class="cardFlagStack">'+
               flags+'</div><div class="ca_bottomLine"><div class="caButton infoButton">Info</div></div></div>'""", FLAGS)
@@ -359,4 +406,4 @@ def check_ca_store(browser, origin, tmp):
     finally:
         p.close()
         file.write_bytes(saved)
-    print('PASS  Plugins and CA task dismissal, CA pane focus, badge icons and stacking, stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
+    print('PASS  Plugins and CA task dismissal, CA pane focus, badge icons, text centering and stacking, stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
