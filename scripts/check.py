@@ -15,14 +15,14 @@ def run(*args, **kwargs):
 
 def main():
     src = ROOT / 'src'
-    from build import CHANNEL, release_notes
+    from build import detect_branch, sync_template, release_notes
+    sync_template(ROOT, detect_branch(ROOT), release_notes(ROOT)[0], True)
     ca = ElementTree.parse(ROOT / "ca/crimson-core.xml").getroot()
     project = 'https://github.com/alexphillips-dev/Crimson-Core'
     assert ca.findtext('Name') == 'Crimson Core'
     assert ca.findtext('Date') == release_notes(ROOT)[0][:10].replace('.', '-')
-    assert ca.findtext("PluginURL") == CHANNEL and ca.findtext("MinVer") == "7.2.0"
+    assert ca.findtext("MinVer") == "7.2.0"
     assert ca.findtext('Project') == project and ca.findtext('Support') == project + '/issues'
-    assert ca.findtext('Icon') == 'https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/src/crimson-core.png'
     icon = (src / 'crimson-core.png').read_bytes()
     assert icon.startswith(b'\x89PNG\r\n\x1a\n') and icon[16:24] == (128).to_bytes(4, 'big') * 2
     assert (src / 'LICENSE.txt').read_bytes() == (ROOT / "LICENSE").read_bytes()

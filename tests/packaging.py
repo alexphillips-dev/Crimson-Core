@@ -21,8 +21,8 @@ import build  # noqa: E402
 class PackageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.offline = build.build(ROOT)
-        cls.release = build.build(ROOT, release=True)
+        cls.dev = build.build(ROOT, "dev")
+        cls.main = build.build(ROOT, "main")
 
     def setUp(self):
         tmp = TemporaryDirectory(prefix="crimson-core-pkg-")
@@ -39,7 +39,7 @@ class PackageTests(unittest.TestCase):
         self.pending = self.flash / "plugins-nextboot/crimson-core.plg"
 
     def execute(self, method="install", *, package=None, success=True, env=None):
-        xml = ET.fromstring(package or self.offline)
+        xml = ET.fromstring(package or self.dev)
         entry = xml.find(f"./FILE[@Method='{method}']")
         self.assertEqual(entry.get("Run"), "/bin/bash")
         script = entry.findtext("INLINE")
@@ -60,19 +60,23 @@ class PackageTests(unittest.TestCase):
         return proc
 
     def test_metadata_reproducibility_and_channels(self):
-        self.assertEqual(build.build(ROOT), self.offline)
-        for release, data in ((False, self.offline), (True, self.release)):
-            build.check(ROOT, data, release)
+        self.assertEqual(build.build(ROOT, "dev"), self.dev)
+        for branch, data in (("dev", self.dev), ("main", self.main)):
+            build.check(ROOT, data, branch)
             xml = ET.fromstring(data)
             self.assertEqual(xml.get("name"), "crimson-core")
             self.assertEqual(xml.get("launch"), "Settings/CrimsonCore")
             self.assertEqual(xml.get("icon"), "crimson-core.png")
             self.assertEqual(xml.get("min"), "7.2.0")
             self.assertEqual(xml.get("version"), (ROOT / "VERSION").read_text().strip())
-            self.assertEqual(xml.get("pluginURL"), build.CHANNEL if release else None)
+            self.assertEqual(xml.get("pluginURL"),
+                             f"https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/{branch}/crimson-core.plg")
+            self.assertIn(f"({branch})", xml.findtext("CHANGES"))
+            with self.assertRaises(ValueError):
+                build.check(ROOT, data, "dev" if branch == "main" else "main")
             self.assertEqual(xml.findall(".//URL"), [])
         with self.assertRaises(ValueError):
-            build.check(ROOT, self.offline.replace(b"min=", b"minimum="))
+            build.check(ROOT, self.dev.replace(b"min=", b"minimum="), "dev")
 
     def test_install_upgrade_reboot_and_remove(self):
         self.execute()
@@ -85,7 +89,10 @@ class PackageTests(unittest.TestCase):
         page = (self.live / "CrimsonCore.page").read_text()
         self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
         for rel in expected:
-            self.assertEqual((self.live / rel).read_bytes(), (source / rel).read_bytes())
+            content = (source / rel).read_bytes()
+            if rel == Path("README.md"):
+                content = "**Update channel — Development (dev)**\n\n".encode() + content
+            self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
         saved = b'{"enabled":true}'
         self.settings.write_bytes(saved)
@@ -93,14 +100,17 @@ class PackageTests(unittest.TestCase):
         other = self.plugins / "other-plugin"
         other.mkdir()
         (self.live / "obsolete").touch()
-        self.execute(package=self.release)
+        self.execute(package=self.main)
         self.assertFalse((self.live / "obsolete").exists())
+        description = (self.live / "README.md").read_text()
+        self.assertIn("Stable (main)", description)
+        self.assertNotIn("Development (dev)", description)
         self.assertEqual(self.settings.read_bytes(), saved)
         shutil.rmtree(self.live)  # RAM filesystem is empty after reboot.
-        self.execute(package=self.release)
+        self.execute(package=self.main)
         self.pending.parent.mkdir()
-        self.pending.write_bytes(self.release)
-        self.execute("remove", package=self.release)
+        self.pending.write_bytes(self.main)
+        self.execute("remove", package=self.main)
         self.assertFalse(self.live.exists())
         self.assertFalse(self.pending.exists())
         self.assertTrue(other.is_dir())
@@ -112,7 +122,7 @@ class PackageTests(unittest.TestCase):
         self.execute()
         marker = self.live / "still-installed"
         marker.touch()
-        wrong_hash = re.sub(rb"'[0-9a-f]{64}'", b"'" + b"0" * 64 + b"'", self.release, count=1)
+        wrong_hash = re.sub(rb"'[0-9a-f]{64}'", b"'" + b"0" * 64 + b"'", self.main, count=1)
         failure = self.execute(package=wrong_hash, success=False)
         self.assertIn("Damaged payload", failure.stderr)
         self.assertTrue(marker.exists())
@@ -126,7 +136,7 @@ class PackageTests(unittest.TestCase):
         shim.write_text('#!/bin/bash\n[[ "$3" == */new ]] && exit 1\nexec /bin/mv "$@"\n')
         shim.chmod(0o755)
         env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
-        self.execute(package=self.release, success=False, env=env)
+        self.execute(package=self.main, success=False, env=env)
         self.assertTrue(marker.exists())
 
     def test_refuse_busy_and_unknown_destinations(self):

@@ -18,16 +18,27 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with:
           node-version: "22"
           package-manager-cache: false
       - name: Check runtime and installer
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          TARGET_BRANCH: ${{ github.base_ref || github.ref_name }}
         run: |
           php --version
           node --version
-          python3 scripts/build.py --check
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            python3 scripts/package.py guard --branch main
+          elif [[ "$TARGET_BRANCH" == dev || "$TARGET_BRANCH" == main ]]; then
+            python3 scripts/package.py guard --branch "$TARGET_BRANCH" --base "$BASE_SHA"
+          else
+            python3 scripts/build.py --check
+          fi
           python3 tests/packaging.py
+          python3 tests/channels.py
       - name: Install browser test dependencies
         run: |
           python3 -m venv "$RUNNER_TEMP/crimson-core-tests"
@@ -54,9 +65,9 @@ jobs:
       - name: Verify tag and build release assets
         run: |
           test "$GITHUB_REF_NAME" = "v$(cat VERSION)"
-          python3 scripts/build.py --release
-          python3 scripts/build.py --release --check
-          (cd dist && sha256sum --check SHA256SUMS)
+          python3 scripts/build.py --branch main --check
+          sha256sum crimson-core.plg > SHA256SUMS
+          sha256sum --check SHA256SUMS
       - name: Publish the stable installer only for a newer version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -67,5 +78,5 @@ jobs:
             echo "Release tag must be newer than $latest" >&2
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" dist/crimson-core.plg dist/SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" crimson-core.plg SHA256SUMS \
             --verify-tag --latest --generate-notes --title "Crimson Core ${GITHUB_REF_NAME#v}"

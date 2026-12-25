@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.02
+
+- Register separate dev and main update URLs and show the installed channel in Plugins.
+- Use Plugins > Check for Updates to discover newer builds on your channel. Versions 2026.12.24 and 2026.12.24.01 need one manual upgrade via Install Plugin.
+- Preserve saved preferences and the Settings > User Utilities entry during upgrades.
+
 ## 2026.12.24.01
 
 - Moved the Crimson Core icon from System Settings to User Utilities on the Settings page. The settings URL and saved preferences stay the same.

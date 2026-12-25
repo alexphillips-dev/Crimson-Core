@@ -1,13 +1,14 @@
 # Validation record
 
-Crimson Core 2026.12.24.01 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.02 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
-| `python3 scripts/build.py --check` | The checked-in offline installer matches the complete source tree and manifest instructions. |
+| `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
 | `python3 tests/packaging.py` | Six tests for reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
+| `python3 tests/channels.py` | Revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
 | `php tests/runtime.php` | Preferences, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
 | `python3 tests/browser.py` | Click-through offline preview, PHP save endpoint, token and session rejection, discard, activation, reload, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and twelve base-theme/palette combinations. |
@@ -21,7 +22,7 @@ The packaging suite runs the embedded Bash scripts with temporary filesystem pat
 
 Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
 
-- [ ] Install the offline build on a lab server. Confirm no visual change on first load and one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
+- [ ] Install the dev build on a lab server. Confirm no visual change on first load and one working Crimson Core entry under Settings → User Utilities. Check that System Settings has no duplicate.
 - [ ] Preview each palette and artwork. Discard a change. Enable and save. Refresh another tab and verify the result.
 - [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
 - [ ] Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.
@@ -29,6 +30,7 @@ Record the OS version, base theme, browser, navigation mode, display scaling and
 - [ ] Confirm that sign-in, logout and the base theme preference still behave normally. Check the system log for new PHP or plugin errors.
 - [ ] Exercise the URL bypass, native restore and DISABLE file. Confirm the preference file persists during a reboot and a newer local install.
 - [ ] Remove the plugin and refresh. Confirm that its runtime disappears and the original WebGUI returns. Reinstall with disabled preferences and verify retention.
+- [ ] Verify the Plugins row shows Development (dev). Run Check for Updates with a current build, then with a newer dev build available. Update and check settings, channel and version after reboot.
 - [ ] After an authorized public release, verify Plugin Manager download, update discovery and rollback on a lab host. Confirm the Community Applications manifest, icon and issue tracker resolve.
 
 ## Source references

@@ -2,7 +2,7 @@
 
 ## Development on dev
 
-Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). Track the hidden `.github` directory, `.gitattributes`, the root installer, the portable preview and all three screenshots. A branch push runs validation only. No server, public release or Community Applications listing is created by a branch push.
+Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). Pushing a new installer makes it available to Plugin Manager immediately. Branch pushes run validation without creating a GitHub Release or submitting a Community Applications listing.
 
 From the project root on Linux, use Python 3.10+ with the standard library, Bash, GNU coreutils, `flock`, GNU tar and xz. For full UI checks, use PHP CLI 8.1+, Node.js 22+ and Playwright with Chromium. CI uses Ubuntu 24.04, Node.js 22 and Python Playwright 1.62.0.
 
@@ -15,14 +15,37 @@ python3 scripts/preview.py
 python3 scripts/build.py
 python3 scripts/build.py --check
 python3 tests/packaging.py
+python3 tests/channels.py
 python3 scripts/check.py
 ```
 
-Regenerate and commit `crimson-core.plg` with any change to `src/`, installer templates, version or release notes. Avoid hand-editing the generated XML. The package builder normalizes file order, timestamps, permissions and ownership. The freshness check compares all instructions and the exact uncompressed tar stream so differences in local xz encoders do not cause false failures.
+## Prepare and push dev
+
+The workflow follows [FolderView Plus](https://github.com/alexphillips-dev/FolderView-Plus/blob/dev/scripts/dev_finalize.sh). The branch determines the raw GitHub `pluginURL` and CA template URLs. The filename, plugin identity and preferences stay the same across channels. Each update is a complete snapshot with an embedded SHA-256 check.
+
+Start with a synchronized dev checkout. Stage only the intended source changes. To review the generated package before committing, fetch both branches and tags, then prepare the next revision. Use one `--note` per user-facing change.
+
+```sh
+git fetch origin --tags dev main
+python3 scripts/package.py prepare --branch dev --note "Describe the change here."
+git add VERSION CHANGELOG.md crimson-core.plg ca/crimson-core.xml
+python3 scripts/package.py guard --branch dev --base "$(git rev-parse origin/dev)"
+python3 tests/packaging.py
+python3 tests/channels.py
+python3 scripts/check.py
+git diff --cached --check
+bash scripts/dev_finalize.sh --message "Describe the change here." --push
+```
+
+The finalizer accepts a staged, tested package. It can also prepare the package itself when given `--note` with staged package inputs. Omit `--push` to create a local commit only. Documentation-only changes outside the installer keep the existing version. Use `PYTHON` to select the Python executable.
+
+The builder picks the next UTC `YYYY.MM.DD.NN` across the working version, local and fetched dev/main manifests and matching tags. Revisions start at `.01` and stop at `.99` because Plugin Manager compares strings. The guard rejects unchanged or lower versions when package inputs change. Running `scripts/build.py` alone rebuilds the current version. For a detached checkout or source ZIP the builder reads the existing channel, or accepts an explicit `--branch dev` or `--branch main`.
+
+After a push, the finalizer compares the fetched dev commit with HEAD and verifies the raw URL byte for byte. If GitHub still serves a cached build, wait for the branch URL to refresh and rerun `python3 scripts/package.py verify-remote --branch dev`.
 
 After changing `src/assets/icon.svg`, run `python3 tests/browser.py --icon-only` before rebuilding the installer. Regenerate the portable HTML with `python3 scripts/preview.py` after editing the preview, styles, artwork or settings panel. To refresh the sample screenshots run `python3 tests/browser.py --screenshots`. Verify the images before committing them.
 
-The offline installer contains a checksummed, base64-encoded tar.xz payload in an inline Bash script. The release build uses the same source and adds the stable update URL. Both work without a second package download. The packaging tests execute installer and removal scripts against temporary directories, including a simulated failure during directory replacement.
+The installer contains a checksummed, base64-encoded tar.xz payload in an inline Bash script. Both channels work without a second package download. The packaging tests execute installer and removal scripts against temporary directories, including a simulated failure during directory replacement.
 
 ## Export a development ZIP
 
@@ -45,8 +68,8 @@ After validation, commit and push `dev`. Check that the worktree is clean and th
 ## Before tagging
 
 1. Review the changes and run the checks above. Complete a real Unraid smoke test, including activation, menus, warning states, bypass, disable, upgrade, reboot and removal. Record the Unraid build, base theme and browser you actually tested.
-2. Set `VERSION` to a newer zero-padded date such as `2026.12.24`. For same-day follow-ups, add a two-digit revision such as `2026.12.24.01`. Set the date in `ca/crimson-core.xml` to the same day in YYYY-MM-DD format. Unraid compares plugin versions as strings.
-3. Use `## 2026.12.24` with the matching version for the first heading at level two in `CHANGELOG.md`. Its body appears in Plugin Manager. Rebuild, rerun validation and commit the changes.
+2. For an authorized main promotion, start from the reviewed source and fetch both branches and tags. Run `python3 scripts/package.py prepare --branch main --note "Summarize the stable release."`. This creates a higher version with a main update URL and main CA links. Review and commit the generated files with the promotion.
+3. Check the candidate with `python3 scripts/package.py guard --branch main --base "$(git rev-parse origin/main)"` and run the full suite before pushing main. Once pushed, verify with `python3 scripts/package.py verify-remote --branch main`. When syncing back to dev, prepare a newer dev package before publishing.
 4. To inspect the release locally, run these commands. Keep `dist/` out of Git.
 
    ```sh
@@ -67,15 +90,15 @@ git tag -a "$tag" -m "Crimson Core ${tag#v}"
 git push origin "refs/tags/$tag"
 ```
 
-The [workflow](../.github/workflows/ci.yml) validates the tagged tree, checks that the tag matches `VERSION`, builds the release and verifies its checksum. Only the release job gets write access to repository contents. It uses GitHub CLI to publish `crimson-core.plg` and `SHA256SUMS` together. Branch builds, pull requests and manual validation runs never publish.
+The [workflow](../.github/workflows/ci.yml) validates the tagged tree, checks that the tag matches `VERSION` and verifies the main channel. Only the release job gets write access to repository contents. It uses GitHub CLI to publish the exact checked-in main `crimson-core.plg` and `SHA256SUMS` together.
 
-Download both assets from the published release into a clean directory and run `sha256sum --check SHA256SUMS`. Confirm the [stable asset URL](https://github.com/alexphillips-dev/Crimson-Core/releases/latest/download/crimson-core.plg) resolves to the same installer, then test Plugin Manager on a disposable Unraid system. The ZIP or source snapshot of a release still contains the offline installer. Use the attached release asset for online update checks.
+Download both assets from the published release into a clean directory and run `sha256sum --check SHA256SUMS`. Confirm the stable installer checks the raw main branch for future updates, then test Plugin Manager on a disposable Unraid system.
 
 If a published build needs correction, issue a newer version with the fix or revert. Avoid moving an existing tag or replacing an installer in place. An individual server can use the [local rollback instructions](INSTALL.md#update-and-roll-back).
 
-The update path follows [GitHub's latest release asset convention](https://docs.github.com/en/repositories/releasing-projects-on-github/linking-to-releases). See also [GitHub CLI release creation](https://cli.github.com/manual/gh_release_create).
-
 ## Community Applications
+
+Only submit the template from a validated **main** checkout. The dev template deliberately follows dev for testing.
 
 The [prepared XML](../ca/crimson-core.xml) follows the same layout as the [existing ImpactGuard entry](https://github.com/alexphillips-dev/unraid-ca-templates/blob/main/impactguard.xml). It is a draft for a later public release. The dev push does not submit it.
 

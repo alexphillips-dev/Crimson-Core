@@ -8,7 +8,7 @@ The repository root contains the plugin, build scripts, browser preview and test
 2. Edit runtime files in `src/`, sample content in `preview/` and the installer templates in `scripts/installer/`. The WebGUI entry is `CrimsonCore.page` and the Buttons hook is `CrimsonCoreHook.page`.
 3. Follow [the build instructions](docs/RELEASE.md) to refresh `crimson-core.plg`, `Crimson-Core-Preview.html`, the icon and screenshots. Review all generated assets.
 4. Run the Linux [validation suite](docs/VALIDATION.md). Check staged files for personal paths, credentials, local dependencies and temporary files.
-5. For a dev push, verify the remote commit and the validation job. The release job runs only for a matching version tag. Keep any development ZIP and checksum outside the repository.
+5. Use `scripts/dev_finalize.sh` for a dev push. Verify the remote commit, raw installer and validation job. The release job runs only for a matching version tag. Keep any development ZIP and checksum outside the repository.
 
 ## Before public release
 
@@ -16,4 +16,4 @@ The repository root contains the plugin, build scripts, browser preview and test
 - [ ] Confirm the license and profile illustration terms in [ARTWORK.md](docs/ARTWORK.md).
 - [ ] Check repository visibility, support destination and stable asset links.
 - [ ] Review and merge through your normal process. A separate matching tag starts the [release workflow](docs/RELEASE.md).
-- [ ] Test a public release installer, then review the [CA entry](ca/crimson-core.xml) for the existing templates repository.
+- [ ] Test a public main installer, then review the [CA entry](ca/crimson-core.xml) from main for the existing templates repository.

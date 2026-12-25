@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Containers>
   <Plugin>True</Plugin>
-  <PluginURL>https://github.com/alexphillips-dev/Crimson-Core/releases/latest/download/crimson-core.plg</PluginURL>
+  <PluginURL>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg</PluginURL>
   <PluginAuthor>alexphillips-dev</PluginAuthor>
   <Beta>True</Beta>
   <Category>Tools:System</Category>
@@ -13,6 +13,6 @@
   <MinVer>7.2.0</MinVer>
   <ExtraSearchTerms>dark theme customization webgui css terminal crimson core folderview</ExtraSearchTerms>
   <Support>https://github.com/alexphillips-dev/Crimson-Core/issues</Support>
-  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/src/crimson-core.png</Icon>
+  <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/src/crimson-core.png</Icon>
   <Project>https://github.com/alexphillips-dev/Crimson-Core</Project>
 </Containers>

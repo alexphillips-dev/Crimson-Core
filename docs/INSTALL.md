@@ -2,6 +2,18 @@
 
 The target is Unraid 7.2.0 or later. Start on a test server and keep a terminal or SSH session open for the first activation. Disable any other whole-WebGUI theme first. Keep your usual Unraid display settings.
 
+## Install or update from GitHub
+
+For a development install, paste this address in **Plugins → Install Plugin**.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
+```
+
+Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the URL once over the old version. Leave your settings in place. Open **Plugins → Check for Updates** and confirm the row says **Development (dev)** and shows the current status.
+
+For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
+
 ## Install the ZIP build
 
 Extract `Crimson-Core-dev-<VERSION>.zip` and open the `Crimson-Core` directory. If a different theme is already installed, disable it first. Crimson Core reads only its own settings directory.
@@ -26,7 +38,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. A fresh installation starts disabled. Enable the theme and save. If you installed it before, the saved preferences will apply.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
-The ZIP build has no online update URL. Plugin Manager may show an unknown update status. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
+The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
 
 ## Disable or recover
 
@@ -52,13 +64,13 @@ For new offline builds, repeat the local installation with a newer version. If y
 plugin install /tmp/crimson-core.plg forced
 ```
 
-After the project publishes a stable GitHub Release, **Plugins → Install Plugin** can use the following address. It only works for a public release containing the named asset.
+Once the first stable installer is published on `main`, **Plugins → Install Plugin** can use the stable address below. The Plugins row will show **Stable (main)**.
 
 ```text
-https://github.com/alexphillips-dev/Crimson-Core/releases/latest/download/crimson-core.plg
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
 ```
 
-Use **Force Install** only when deliberately switching from an offline installer with the same version. The release installer registers that address for subsequent Plugin Manager checks. A branch push alone will leave the channel unpublished.
+Both channels use the same plugin name and settings. Switch deliberately by installing the destination URL over the existing plugin. Prefer a newer version. Installing an equal or older version requires a forced install and a settings backup. Future checks use the destination channel.
 
 ## Remove
 
