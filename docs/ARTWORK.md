@@ -27,6 +27,21 @@ The foreground uses 92% of the live header height up to 100 pixels. From 851 to 
 
 **Show Crimson Core title** controls only the lettering and its shadow. The title starts hidden on new installs. Preferences saved before the switch was introduced keep the title visible without writing to flash. Choosing **No artwork** hides both the illustration and title and keeps the switch value for the next scene.
 
+## Animated scenes
+
+| Scene | Moving elements |
+| --- | --- |
+| Signal tower | Ripples across the lake, shifting mist, a breathing corona, drifting clouds, staggered beacons and traveling pulses on the cables. The shoreline and towers stay fixed. |
+| Socket 318 | Counter-rotating rings, a radar sweep, illuminated telemetry traces and blinking indicators. |
+| Relay array | Independently phased antennas turn at the mounting joints. Beacons pulse and radio arcs expand above the receivers. |
+| Core reactor | The segmented shield and outer ring turn in opposite directions. Light travels along the circuit paths and sparks float above the board. |
+| Deep orbit | Two moons pass behind and in front of the planet. The cloud bands shift beneath the shadow, asteroids drift and occasional meteors cross the star field. |
+| Red horizon | Grid lines advance from the vanishing point beneath a shimmering sunset with clouds, haze and shooting stars. |
+
+Run `python3 scripts/scenes.py` after editing the SVGs, `scripts/scenes.css` or `scripts/scenes.js`. The generated `src/scenes.js` contains the same local SVG layers for both the plugin and the standalone preview. Each banner uses its own shadow root so gradients, masks and keyframes stay local. The browser runs the CSS animations with different periods. The script watches artwork preferences, viewport width, page visibility and reduced motion. It uses no polling, canvas or per-frame JavaScript.
+
+The static backgrounds remain available with motion disabled. The live scene sits behind the native controls and ignores pointer events. Switching off **Atmospheric particles** leaves the main scene moving. **Signal flicker** separately controls the brief brightness pulse. The operating system's reduced-motion preference suppresses both scene motion and flicker.
+
 ## Typography
 
 Monospace, Unraid default, System UI and Serif use local font stacks. The three variable fonts below are unmodified Latin WOFF2 files from Fontsource variable packages version 5.3.1. The [copyright notices and SIL Open Font License](../src/assets/fonts/OFL.txt) ship with the plugin and are embedded in the portable HTML alongside the font data.

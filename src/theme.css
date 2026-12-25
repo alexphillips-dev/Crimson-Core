@@ -100,7 +100,8 @@ html[data-crimson-core] #header {
   background: var(--crimson-core-bg) var(--crimson-core-scan);
   box-shadow: inset 0 -1px var(--crimson-core-border);
 }
-html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
+html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
+html[data-crimson-core] #header > .crimson-core-live {
   content: "";
   z-index: -1;
   --crimson-core-subject-height: min(92%, 100px);
@@ -122,7 +123,8 @@ html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-bo
   }
 }
 @media (max-width: 1120px) {
-  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before {
+  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
+  html[data-crimson-core] #header > .crimson-core-live {
     --crimson-core-title: none;
     --crimson-core-shade: none;
     --crimson-core-subject-height: min(92%, 78px);
@@ -130,7 +132,8 @@ html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-bo
   }
 }
 @media (max-width: 850px) {
-  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before { content: none; }
+  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
+  html[data-crimson-core] #header > .crimson-core-live { content: none; display: none; }
 }
 html[data-crimson-core] #menu .crimson-core-head { display: none; }
 html[data-crimson-core] :is(#menu, .nav-tile) { background-color: var(--crimson-core-bg); }

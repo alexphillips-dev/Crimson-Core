@@ -59,9 +59,13 @@
   <!-- The eclipse lights the same sky across the valley. -->
   <path fill="url(#sky)" d="M-16000-12H16630V235H-16000Z"/>
   <ellipse cx="315" cy="157" rx="1480" ry="234" fill="url(#haze)"/>
-  <g fill="#ff7c63" opacity=".24">
+  <g class="drift" style="--travel:195px" fill="#ff7c63" opacity=".24">
     <path d="M-3700 80l1040-8 667 5-466 7zM-2110 106l706-6 352 3-506 8zM-1660 63l696-6 561 5-627 3zM-850 90l378-7 559 4-343 7z"/>
     <path d="M477 75l428-5 690 5-655 4zM954 113l1024-9 595 7-823 6zM1650 53l891-5 805 3-1256 6zM2786 103l660-8 1352 7-1412 6z"/>
+  </g>
+  <g class="fx particles" display="none" stroke="#ffa486" stroke-width="4" stroke-linecap="round">
+    <path class="float" style="--time:18s" d="M-2250 71h1m418-33h1m311 43h2m336-24h1m345 7h2m554 46h1m134-68h1m783 38h2m601 16h1m480-31h2m593 8h1"/>
+    <path class="float" style="--time:12s;--offset:-7s" d="M-1921 44h1m682 61h2m425-15h1m600-35h2m306 16h1m112 52h2m420-68h1m360 34h1m622-26h1m873 22h2"/>
   </g>
   <circle class="corona" cx="315" cy="140" r="160" fill="url(#corona)"/>
   <circle cx="315" cy="140" r="104" fill="url(#umbra)" stroke="#ff4a47" stroke-width="2"/>
@@ -85,8 +89,12 @@
 
   <!-- The cables end on the crossarms and dip between the pylons. -->
   <g fill="none" stroke="#0b0207" stroke-width="3">
-    <path d="M-4128 92Q-2750 229-1556 64M-1444 64Q-918 181-441 141M-399 141Q-121 224 315 82Q761 224 1029 141M1071 141Q1561 181 2074 64M2186 64Q3427 229 4758 92"/>
+    <path id="wire" d="M-4128 92Q-2750 229-1556 64M-1444 64Q-918 181-441 141M-399 141Q-121 224 315 82Q761 224 1029 141M1071 141Q1561 181 2074 64M2186 64Q3427 229 4758 92"/>
     <path d="M-4113 131Q-2690 246-1576 116M-1424 116Q-908 209-448 162M-392 162Q-105 258 315 111Q735 258 1022 162M1078 162Q1538 209 2054 116M2206 116Q3320 246 4743 131"/>
+  </g>
+  <g class="fx" display="none" fill="none" stroke-linecap="round">
+    <use href="#wire" class="charge" stroke="#ff4b36" stroke-width="9" stroke-dasharray="78 2742" style="--length:-2820;--time:12.3s;--offset:-1s"/>
+    <use href="#wire" class="charge" stroke="#ffe0b4" stroke-width="4" stroke-dasharray="35 2785" stroke-dashoffset="-42" style="--length:-2862;--time:12.3s;--offset:-1s"/>
   </g>
   <use href="#pylon" transform="translate(-4170 227) scale(3)"/>
   <use href="#pylon" transform="translate(4800 227) scale(3)"/>
@@ -94,6 +102,12 @@
   <use href="#pylon" transform="translate(-420 208) scale(1.5)"/>
   <use href="#pylon" transform="translate(1050 208) scale(1.5)"/>
   <use href="#pylon" transform="translate(2130 244) scale(4)"/>
+  <g class="fx" display="none" fill="url(#haze)">
+    <circle class="blink" cx="-1500" cy="8" r="47"/>
+    <circle class="blink" cx="2130" cy="8" r="47" style="--time:5.4s"/>
+    <circle class="blink" cx="-420" cy="119.5" r="24" style="--offset:-2s"/>
+    <circle class="blink" cx="1050" cy="119.5" r="24" style="--time:3.8s"/>
+  </g>
   <g fill="#090205">
     <path d="M202 216v-11l10-8 9 6 7-5 12 8v10M340 215v-9l18-10v-8h5v11l10 7v8M387 211v-22h8v-8l5-27 4 27v6h8v8l10 6v9"/>
     <path d="M388 210h34M400 158v-11m-4 4h8" stroke="#090205" stroke-width="1.5"/>
@@ -111,17 +125,21 @@
 
   <!-- One waterline and central reflection, with the ripples tapering to both banks. -->
   <path fill="url(#lake)" d="M-16000 233H16630V342H-16000Z"/>
-  <path fill="url(#reflection)" opacity=".54" d="M0 233H630V328H0Z"/>
+  <path class="pulse" style="--time:6.2s" fill="url(#reflection)" opacity=".54" d="M0 233H630V328H0Z"/>
   <g fill="none" stroke="url(#waterlight)" stroke-width="2">
     <path d="M-1230 235H1894M-1101 242H-319M-275 241H110M482 243H833M958 240H1457M-735 251H-589M-457 250H-113M-66 253H203M427 251H734M775 249H1117M1180 252H1650"/>
-    <path opacity=".7" d="M-950 263H-615M-592 261H-504M-223 264H53M100 261H223M457 265H596M728 263H998M1140 261H1472M-617 278H-334M-43 276H148M198 273H249M430 278H578M644 274H917M1030 278H1231"/>
+    <path class="ripples" style="--time:8.1s;--offset:-2s" opacity=".7" d="M-950 263H-615M-592 261H-504M-223 264H53M100 261H223M457 265H596M728 263H998M1140 261H1472M-617 278H-334M-43 276H148M198 273H249M430 278H578M644 274H917M1030 278H1231"/>
     <path opacity=".46" d="M-504 298H-302M-125 291H150M419 296H526M630 292H907M-285 312H-68M32 320H207M427 313H699M-146 337H55M515 336H601"/>
   </g>
   <path d="M239 234H396M204 238H371M251 245H403M271 255H392" stroke="#e9262a"/>
   <path class="ripples" d="M246 235h79M289 237h41M308 239h32M263 241h46M272 243h124M322 245h31M314 247h16M288 249h21M254 251h68M331 253h6M333 255h30M331 257h41M269 259h65M314 261h45M334 263h12M276 265h30M263 267h121M264 269h45M330 271h11M256 273h37M238 275h87M271 277h46M334 279h27M304 281h44M279 283h118M331 285h9M269 287h42M347 289h19M269 291h81M340 293h42M349 295h16M332 297h5M317 299h80M299 301h32M331 303h22M265 305h32M265 307h40M289 309h26M293 311h23M293 313h22M274 315h90M339 317h17M352 319h29M268 321h15M308 323h94M349 325h11" fill="none" stroke="#e91b28" stroke-width="1.5"/>
   <path d="M300 235h32l-8 8 6 5-15 65-9-38 3-4z" opacity=".74" fill="#140004"/>
-  <path stroke="#f52728" stroke-width="2" d="M287 242h26m6 5h22m-48 5h25m2 5h8m-28 7h11m7 4h19m-33 12h15m-3 9h14m-24 7h10m-6 8h18"/>
+  <path class="ripples" style="--time:3.4s;--offset:-1.8s" stroke="#f52728" stroke-width="2" d="M287 242h26m6 5h22m-48 5h25m2 5h8m-28 7h11m7 4h19m-33 12h15m-3 9h14m-24 7h10m-6 8h18"/>
   <path d="M264 246h91M268 249h53M309 259h59M292 275h35M302 288h24" stroke="#c80717"/>
+  <g display="none" class="fx mist" fill="url(#haze)" opacity=".29">
+    <ellipse cx="-601" cy="229" rx="800" ry="20"/>
+    <ellipse cx="1030" cy="231" rx="570" ry="22"/>
+  </g>
   <g fill="#0a0208">
     <path d="M-1600 230H-522L-313 233-478 236-428 239-806 244-734 248-1075 258-1435 248Z"/>
     <path d="M2260 230H1250L945 236 1218 240 1167 244 1516 249 1466 254 1850 259Z"/>

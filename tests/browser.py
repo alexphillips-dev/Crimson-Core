@@ -382,24 +382,117 @@ def check_palettes(p, shots):
         if shots and palette == 'violet':
             choices.screenshot(path=ROOT / 'screenshots/palettes.png')
             p.evaluate("window.scrollTo(0,0)")
+            p.emulate_media(reduced_motion='no-preference')
+            expect(p.locator('#header .crimson-core-live')).to_have_count(1)
+            p.evaluate("""()=>document.querySelectorAll('.crimson-core-live').forEach(el=>{
+                for(const a of [...el.getAnimations(), ...el.shadowRoot.getAnimations()]) {
+                    a.pause(); a.currentTime = 2500;
+                }
+            })""")
             p.screenshot(path=ROOT / 'screenshots/settings.png', full_page=True)
+            p.emulate_media(reduced_motion='reduce')
         expect(radio).to_be_checked()
     menu.select_option('crimson')
 
 
 def check_first_install(p):
-    for key in ['enabled', 'glow', 'scan', 'motion', 'integration']:
+    for key in ['enabled', 'glow', 'scan', 'motion', 'integration', 'animated', 'particles']:
         expect(p.locator(f'[name={key}]')).to_be_checked()
     for key in ['wordmark', 'compact']:
         expect(p.locator(f'[name={key}]')).not_to_be_checked()
     expect(p.locator('[name=palette]:checked')).to_have_value('crimson')
     expect(p.locator('[name=art]')).to_have_value('tower')
     expect(p.locator('[name=font]')).to_have_value('mono')
+    expect(p.locator('[name=intensity]')).to_have_value('subtle')
+    expect(p.locator('[name=speed]')).to_have_value('normal')
     root = p.locator('html')
     for suffix, value in [('', 'crimson'), ('-art', 'tower'), ('-font', 'mono')]:
         expect(root).to_have_attribute('data-crimson-core' + suffix, value)
     for flag in ['glow', 'motion', 'scan', 'compact', 'wordmark']:
         assert (root.get_attribute('data-crimson-core-' + flag) is not None) == (flag in ['glow', 'motion', 'scan'])
+
+
+def check_motion(p):
+    """Compare frames with the independent brightness flicker disabled."""
+    h = p.locator('#header')
+    stage = h.locator('.crimson-core-live')
+    sample = p.locator('.crimson-core-brand .crimson-core-live')
+    art = p.locator('[name=art]')
+    p.emulate_media(reduced_motion='no-preference')
+    p.locator('[name=motion]').uncheck()
+    p.locator('[name=palette][value=violet]').check()
+    for scene, effect in zip(ART[:-1], ['shimmer', 'spin', 'aim', 'flow', 'orbit', 'approach']):
+        art.select_option(scene)
+        for layer in [stage, sample]:
+            expect(layer).to_have_attribute('data-scene', scene)
+            expect(layer).to_have_css('pointer-events', 'none')
+            assert layer.evaluate('el=>el.shadowRoot.getAnimations().map(a=>a.animationName)').count(effect)
+        check_banner_tint(p, h, 'violet')
+        check_banner_tint(p, p.locator('.crimson-core-brand'), 'violet')
+        frames = []
+        for t in [0, 3500]:
+            stage.evaluate("""(el,t)=>el.shadowRoot.getAnimations().forEach(a=>{
+                a.pause(); a.currentTime=t;
+            })""", t)
+            frames.append(b64encode(h.screenshot()).decode())
+        changed = p.evaluate("""async frames=>{
+            const pixels = await Promise.all(frames.map(async f=>{
+                const image=new Image();
+                image.src='data:image/png;base64,'+f;
+                await image.decode();
+                const c=document.createElement('canvas');
+                c.width=image.width; c.height=image.height;
+                const ctx=c.getContext('2d');
+                ctx.drawImage(image,0,0);
+                return ctx.getImageData(0,0,c.width,c.height).data;
+            }));
+            return [0,1,2].map(i=>{
+                const start=4*Math.floor(innerWidth*i/3), end=4*Math.floor(innerWidth*(i+1)/3);
+                let n=0;
+                for(let k=start;k<pixels[0].length;k+=innerWidth*4)
+                    for(let j=k;j<k+end-start;j+=4) if(Math.abs(pixels[1][j+2]-pixels[0][j+2])>6) n++;
+                return n;
+            });
+        }""", frames)
+        assert min(changed) > 8, (scene, changed)
+    art.select_option('tower')
+    expect(stage).to_have_attribute('data-scene', 'tower')
+    for s, intensity, pace in [('slow', 'subtle', 1.75), ('normal', 'cinematic', 1), ('fast', 'dynamic', .62)]:
+        p.locator('[name=speed]').select_option(s)
+        p.locator('[name=intensity]').select_option(intensity)
+        expect(stage).to_have_attribute('data-intensity', intensity)
+        duration = stage.evaluate("""e=>e.shadowRoot.querySelector('.corona').getAnimations()[0].effect.getTiming().duration""")
+        assert abs(duration - 9700*pace) < 1
+    p.locator('[name=particles]').uncheck()
+    expect(stage.locator('.particles')).to_have_css('display', 'none')
+    p.locator('[name=particles]').check()
+    expect(stage.locator('.particles')).not_to_have_css('display', 'none')
+    for hidden in [True, False]:
+        p.evaluate("""hidden=>{
+            if(hidden) Object.defineProperty(document,'hidden',{configurable:true,value:true});
+            else delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""", hidden)
+        for layer in [stage, sample]:
+            expect(layer.locator('.corona')).to_have_css('animation-play-state', 'paused' if hidden else 'running')
+    p.locator('[name=animated]').uncheck()
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    expect(p.locator('[name=speed]')).to_be_disabled()
+    assert 'none' == h.evaluate("h=>getComputedStyle(h,'::before').animationName")
+    p.locator('[name=animated]').check()
+    art.select_option('none')
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    expect(p.locator('[name=animated]')).to_be_disabled()
+    p.locator('[type=reset]').click()
+    expect(stage).to_have_attribute('data-scene', 'tower')
+    p.set_viewport_size({'width': 850, 'height': 820})
+    expect(stage).to_have_count(0)
+    expect(sample).to_have_count(1)
+    p.set_viewport_size({'width': 1440, 'height': 950})
+    expect(stage).to_have_count(1)
+    p.emulate_media(reduced_motion='reduce')
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    print('PASS  Six moving panoramas, sample, speed, intensity, particles, pause and static fallback')
 
 
 def check_demo(browser, shots):
@@ -423,6 +516,7 @@ def check_demo(browser, shots):
     check_header_fit(p)
     check_panoramas(p, shots)
     check_palettes(p, shots)
+    check_motion(p)
     check_choices(p)
     p.locator('[name=art]').select_option('dial')
     p.locator('[value=amber][name=palette]').check()
@@ -526,20 +620,38 @@ def check_plugin(browser, origin, tmp):
     p.locator('[name=palette][value=amber]').check()
     p.locator('[name=art]').select_option('dial')
     p.locator('[name=font]').select_option('native')
+    p.locator('[name=speed]').select_option('slow')
+    p.locator('[name=intensity]').select_option('cinematic')
+    p.locator('[name=particles]').uncheck()
     expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core', 'amber')
     assert get('') == 'amber' and file.read_bytes() == initial
     submit(p, 'save')
     active = json.loads(file.read_text())
     assert active['enabled'] and active['compact'] and active['art'] == 'dial'
+    assert active['animated'] and not active['particles'] and active['speed'] == 'slow' and active['intensity'] == 'cinematic'
+    expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-speed', 'slow')
+    expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-intensity', 'cinematic')
+    assert get('-particles') is None
+    p.locator('[name=animated]').uncheck()
+    submit(p, 'save')
+    assert json.loads(file.read_text()) == active | {'animated': False}
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    expect(p.locator('[name=speed]')).to_be_disabled()
+    expect(p.locator('[name=speed]')).to_have_value('slow')
+    assert p.locator('#header').evaluate("h=>getComputedStyle(h,'::before').animationName") == 'crimson-core-carrier'
+    p.locator('[name=animated]').check()
+    submit(p, 'save')
+    assert json.loads(file.read_text()) == active
     assert get('') == 'amber' and get('-art') == 'dial' and get('-font') == 'native'
     p.goto(origin + '/Dashboard')
     expect(p.locator('html')).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
     animation = "() => getComputedStyle(document.querySelector('#header'), '::before').animationName"
     p.emulate_media(reduced_motion='no-preference')
-    assert p.evaluate(animation) == 'crimson-core-carrier'
-    p.emulate_media(reduced_motion='reduce')
-    assert p.evaluate(animation) == 'none'
+    expect(p.locator('#header .crimson-core-live')).to_have_css('animation-name', 'crimson-core-carrier')
     check_header_controls(p)
+    p.emulate_media(reduced_motion='reduce')
+    expect(p.locator('.crimson-core-live')).to_have_count(0)
+    assert p.evaluate(animation) == 'none'
     print('PASS  Save, page reload, FolderView Plus identity and reduced motion')
     check_menu_tiles(p, origin)
     p.goto(origin + SETTINGS)

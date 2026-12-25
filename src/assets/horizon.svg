@@ -21,12 +21,13 @@
     <path fill="url(#dusk)" d="M0 0h480v128H0z"/>
     <path stroke="#ff987d" stroke-width="2" d="M45 73h2m32-36h3m18 19h2m40-30h2m24 31h2m-50 12h2M315 36h3m37 25h2m31-33h2m14 22h2m-67-30h2m96 43h3"/>
     <path fill="#ffb3a1" d="m119 34 2 8 8 2-8 1-2 8-1-8-8-1 8-2zm221 3 1 5 5 1-5 1-1 5-1-5-5-1 5-1z"/>
-    <circle cx="240" cy="81" r="67" fill="url(#sun)" clip-path="url(#bars)"/>
+    <circle class="pulse" style="--time:8.7s" cx="240" cy="81" r="67" fill="url(#sun)" clip-path="url(#bars)"/>
+    <path class="fx drift" style="--travel:71px;--time:18s" display="none" fill="#ffac79" opacity=".42" d="M-33 37l112-4 106 3-79 3zm261 39 95-4 136 3-83 4z"/>
     <path fill="#58061c" d="M0 128V85l58 11 56-31 61 36 22-6 43 25 46-17 24 2 40-26 36 15 45-31 49 40v25Z"/>
     <path fill="#210414" stroke="#ec2441" stroke-width="2" d="M-4 128V83l47 15 36-30 39 29 25-13 37 25 15-3 42 20 36-16 22 4 57-38 22 14 35-34 24 24 51 21v27Z"/>
     <path fill="#ac0e30" d="m79 68 39 29-21-7 13 15-23-13zm64 16 37 25-18-6-7 4zm209-8-28 28 5-11-34 21zm57-20-15 40-6-9-21 15z"/>
     <path fill="#08040c" d="M0 128V89l39 24 49-16 25 14 18-4 36 13 39-2 34 9 46-8 39-8 13-9 22 7 45-17 19 6 56-24v54Z"/>
-    <path fill="url(#dusk)" opacity=".32" d="M0 127h480v58H0z"/>
+    <path class="pulse" style="--time:11s" fill="url(#dusk)" opacity=".32" d="M0 127h480v58H0z"/>
     <path stroke="#ff8670" stroke-width="2" d="M144 127h192"/>
   </g>
 </svg>

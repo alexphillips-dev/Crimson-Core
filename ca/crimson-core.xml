@@ -7,7 +7,7 @@
   <Category>Tools:System</Category>
   <Name>Crimson Core</Name>
   <CA>AddOn</CA>
-  <Overview>Customize Unraid with a dark terminal theme, original signal artwork, nine color palettes, adjustable spacing and optional FolderView Plus integration. Preview appearance in Settings and restore the native theme with one click.</Overview>
+  <Overview>Customize Unraid with a dark terminal theme, six animated panoramas, nine color palettes, adjustable spacing and optional FolderView Plus integration. Preview appearance in Settings and restore the native theme with one click.</Overview>
   <Description>Style the Unraid WebGUI with the Crimson Core theme. New installations start with the Crimson palette and panoramic Signal tower artwork active. Open Settings → User Utilities → Crimson Core to customize it or restore the native theme. No WebGUI core files are replaced.</Description>
   <Date>2026-12-24</Date>
   <MinVer>7.2.0</MinVer>

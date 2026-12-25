@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use function CrimsonCore\{bypass, head, panel, readConfig, storeConfig, validate};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
@@ -65,7 +65,15 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
-    $legacy = $active;
+    $legacy = array_diff_key($active, ANIMATION_DEFAULTS);
+    file_put_contents($file, json_encode(['motion' => false] + $legacy));
+    expect(readConfig($dir) === [array_replace($active, ['motion' => false, 'animated' => false]), false],
+        'An old motion opt-out also disables animated artwork');
+    file_put_contents($file, json_encode(['wordmark' => false] + $legacy));
+    expect(readConfig($dir) === [array_replace($active, ['wordmark' => false]), false],
+        'Enable subtle animation without changing existing preferences');
+    file_put_contents($file, json_encode($legacy + ['speed' => 'fast']));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Do not migrate incomplete animation preferences');
     unset($legacy['wordmark']);
     file_put_contents($file, json_encode($legacy));
     expect(readConfig($dir) === [$active, false], 'Preserve all preferences from before the title switch');
@@ -124,11 +132,12 @@ function testHead(string $dir, array $active): void
         'Boot script must set the theme dataset');
     $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
-                 'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on'];
+                 'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
+                 'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
     expect(json_decode($m[1], true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
-    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'integration.js'];
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'integration.js', 'scenes.js'];
     expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
     foreach ($urls[1] as $url) {
         expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),

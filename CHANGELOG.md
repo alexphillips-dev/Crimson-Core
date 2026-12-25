@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.24.12
+
+- Animate all six full-width panoramas with moving scenery, light and atmospheric particles in your selected palette.
+- Preview motion live and tune its intensity, speed and particles. New installs use Subtle and Normal. Upgrades follow your existing signal flicker preference.
+- Pause motion in hidden tabs and honor reduced motion. Signal flicker remains separately adjustable.
+
 ## 2026.12.24.11
 
 - Fresh installs now open with the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. The title and compact spacing start off.

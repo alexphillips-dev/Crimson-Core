@@ -4,7 +4,7 @@
     <pattern id="pads" width="24" height="16" patternUnits="userSpaceOnUse">
       <path d="M2 2h2" stroke="#650923" stroke-width="2"/>
     </pattern>
-    <radialGradient id="aura">
+    <radialGradient id="bus-light">
       <stop stop-color="#ee0b2f" stop-opacity=".7"/><stop offset="1" stop-color="#670019" stop-opacity="0"/>
     </radialGradient>
     <g id="bus" fill="none">
@@ -23,6 +23,15 @@
   </defs>
   <path fill="#0c020a" d="M0 0h1600v100H0z"/>
   <path fill="url(#pads)" d="M0 0h1600v100H0z"/>
-  <ellipse cx="800" cy="50" rx="520" ry="56" fill="url(#aura)"/>
+  <ellipse cx="800" cy="50" rx="520" ry="56" fill="url(#bus-light)"/>
   <use href="#bus"/><use href="#bus" transform="translate(1600 100) rotate(180)"/>
+  <g class="fx" display="none" stroke="#ffcc8a" stroke-width="2.2" fill="none" stroke-linecap="round">
+    <path class="charge" d="M0 46h491l33 33h78l21-21h127M1600 54h-491l-33-33h-78l-21 21H850" stroke-dasharray="20 340" style="--time:4.5s;--length:-360"/>
+    <path class="charge" d="M176 100l48-48h191l43 43h131l33-33h116M1424 0l-48 48h-191l-43-43h-131l-33 33H862" stroke-dasharray="52 567" style="--time:7.1s;--length:619"/>
+    <path class="blink" d="M529 11h30M1041 89h30M213 26h33M1354 74h33"/>
+  </g>
+  <g class="fx particles" display="none" stroke="#ffd8a2" stroke-linecap="round" stroke-width="1.4">
+    <path class="float" d="M110 39h.4m167 29h.5m78-27h.7m170 25h.3m74-15h1m303-25h.5m232 41h.4m66-29h.5m165 36h1"/>
+    <path class="float" style="--time:17s;--offset:-6s" d="M230 40h.5m82 18h.7m104 12h.6m210-32h1m110 17h.5m280-18h.6m74 29h1m179-17h.5m212 7h.3"/>
+  </g>
 </svg>

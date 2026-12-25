@@ -38,7 +38,7 @@ def render():
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in ('tokens.css', 'theme.css', 'views.css', 'settings.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
-    css = re.sub(r'url\("assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
+    css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
     css = '/*\n' + license_text + '*/\n' + css
     scripts = (PREVIEW / 'demo.js').read_text('utf-8').replace('@@DIAL@@', data('dial.svg'))
@@ -47,7 +47,7 @@ def render():
     before, mark, _ = settings.partition("  form.addEventListener('submit',")
     if not mark:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
-    scripts += '\n' + before + '  update();\n})();'
+    scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'scenes.js').read_text('utf-8')
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
 

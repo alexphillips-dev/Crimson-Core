@@ -12,6 +12,8 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the URL once over the old version. Leave your settings in place. Open **Plugins → Check for Updates** and confirm the row says **Crimson Core - Dev** and shows the current status.
 
+On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
+
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
 ## Install the ZIP build
@@ -35,7 +37,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. On first install, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. The title and compact spacing start off.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core**. On first install, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title and compact spacing start off.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
 The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.

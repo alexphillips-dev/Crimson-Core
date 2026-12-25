@@ -19,6 +19,19 @@ function toggle(array $config, string $name, string $title, string $help, bool $
     <?php
 }
 
+function dropdown(array $config, string $name, string $title): void
+{
+    ?>
+    <label class="crimson-core-option"><strong><?= esc($title) ?></strong>
+      <select name="<?= esc($name) ?>">
+        <?php foreach (CHOICES[$name] as $id => $label): ?>
+          <option value="<?= esc($id) ?>" <?= $config[$name] === $id ? 'selected' : '' ?>><?= esc($label) ?></option>
+        <?php endforeach; ?>
+      </select>
+    </label>
+    <?php
+}
+
 function panel(array $state, array $query, string $dir = DIRECTORY): void
 {
     [$config, $invalid] = readConfig($dir);
@@ -64,27 +77,36 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           <small>Choose a palette to preview the controls and header artwork. The preview uses sample data.</small>
         </div>
         <div>
-          <?php foreach (['art' => 'Header artwork', 'font' => 'Typography'] as $key => $title): ?>
-          <label class="crimson-core-option"><strong><?= $title ?></strong>
-            <select name="<?= $key ?>">
-              <?php foreach (CHOICES[$key] as $id => $label): ?>
-                <option value="<?= $id ?>" <?= $config[$key] === $id ? 'selected' : '' ?>><?= $label ?></option>
-              <?php endforeach; ?>
-            </select>
-          </label>
-          <?php if ($key === 'art') {
-              toggle($config, 'wordmark', 'Show Crimson Core title', 'Display the name alongside the artwork on wide screens.');
-          } ?>
-          <?php endforeach; ?>
           <?php
+          dropdown($config, 'art', 'Header artwork');
+          toggle($config, 'wordmark', 'Show Crimson Core title', 'Display the name alongside the artwork on wide screens.');
+          dropdown($config, 'font', 'Typography');
           toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
           toggle($config, 'glow', 'Accent glow', 'Highlight the active tab and focused settings cards.');
           toggle($config, 'scan', 'CRT scanlines', 'Add fine horizontal lines to the header only.');
-          toggle($config, 'motion', 'Signal flicker', 'Briefly pulse the artwork. Respects reduced motion.');
+          toggle($config, 'motion', 'Signal flicker', 'Briefly pulse the header brightness independently of artwork motion.');
           toggle($config, 'integration', 'Plugin integration', 'Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.');
           ?>
         </div>
       </div>
+      <fieldset class="crimson-core-animation">
+        <legend>Artwork motion</legend>
+        <div class="crimson-core-columns">
+          <div>
+            <?php
+            toggle($config, 'animated', 'Animated artwork', 'Bring the landscape and foreground to life.');
+            toggle($config, 'particles', 'Atmospheric particles', 'Add drifting dust, sparks or shooting stars.');
+            ?>
+          </div>
+          <div>
+            <?php
+            dropdown($config, 'intensity', 'Animation intensity');
+            dropdown($config, 'speed', 'Animation speed');
+            ?>
+          </div>
+        </div>
+        <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
+      </fieldset>
       <div class="crimson-core-actions">
         <button type="submit" value="restore">Restore native theme</button>
         <span id="crimson-core-feedback" role="status" aria-live="polite">No changes</span>
@@ -93,6 +115,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
       </div>
       <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
     </form>
+    <?php if (!$active): ?><script defer src="<?= asset('scenes.js') ?>"></script><?php endif; ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php
 }

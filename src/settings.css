@@ -156,7 +156,8 @@
   height: clamp(50px, 6cqw, 86px);
   background: var(--crimson-core-bg);
 }
-#crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+#crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before,
+#crimson-core-sample .crimson-core-brand > .crimson-core-live {
   content: "";
   --crimson-core-subject-height: min(92%, 15cqw);
   --crimson-core-title-width: 22%;
@@ -235,4 +236,29 @@
   #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
   #crimson-core-settings .crimson-core-actions button { padding-inline: 10px; }
   #crimson-core-sample .crimson-core-sample-row { padding-inline: 9px; font-size: 12px; }
+}
+
+#crimson-core-settings .crimson-core-animation {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--crimson-core-line);
+}
+#crimson-core-settings .crimson-core-animation .crimson-core-columns {
+  padding-block: 3px 12px;
+  align-items: center;
+}
+#crimson-core-settings .crimson-core-animation legend {
+  margin-left: 16px;
+  padding: 0 8px;
+  color: var(--crimson-core-soft);
+  font: 600 13px var(--crimson-core-mono);
+  text-transform: uppercase;
+  letter-spacing: .06em;
+}
+#crimson-core-settings .crimson-core-option:has(:disabled) { opacity: .65; cursor: default; }
+#crimson-core-settings .crimson-core-reduced { padding: 0 24px 14px; }
+@media (prefers-reduced-motion: no-preference) {
+  #crimson-core-settings .crimson-core-reduced { display: none; }
 }

@@ -8,12 +8,12 @@
   const save = form.querySelector('[value="save"]');
   const discard = form.querySelector('[type="reset"]');
   const restore = form.querySelector('[value="restore"]');
-  const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion'];
+  const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   let busy = false;
 
   function read() {
     const values = {};
-    for (const name of ['palette', 'font', 'art']) values[name] = form.elements[name].value;
+    for (const name of ['palette', 'font', 'art', 'intensity', 'speed']) values[name] = form.elements[name].value;
     for (const name of ['enabled', ...flagNames, 'integration']) values[name] = form.elements[name].checked;
     return values;
   }
@@ -28,8 +28,22 @@
     sample.dataset.crimsonCore = cfg.palette;
     sample.dataset.crimsonCoreFont = cfg.font;
     sample.dataset.crimsonCoreArt = cfg.art;
+    sample.dataset.crimsonCoreSpeed = cfg.speed;
+    sample.dataset.crimsonCoreIntensity = cfg.intensity;
     form.elements.wordmark.disabled = cfg.art === 'none';
+    form.elements.animated.disabled = form.elements.motion.disabled = cfg.art === 'none';
+    for (const key of ['intensity', 'speed', 'particles']) {
+      form.elements[key].disabled = !cfg.animated || cfg.art === 'none';
+    }
     for (const flag of flagNames) sample.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
+    if (root.hasAttribute('data-crimson-core')) {
+      root.dataset.crimsonCoreArt = cfg.art;
+      root.dataset.crimsonCoreSpeed = cfg.speed;
+      root.dataset.crimsonCoreIntensity = cfg.intensity;
+      for (const flag of ['animated', 'particles', 'wordmark', 'scan', 'motion']) {
+        root.toggleAttribute('data-crimson-core-' + flag, cfg[flag]);
+      }
+    }
     const changed = initial !== JSON.stringify(cfg);
     save.disabled = discard.disabled = busy || !changed;
     restore.disabled = busy;

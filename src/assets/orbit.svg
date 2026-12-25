@@ -23,17 +23,28 @@
   </defs>
   <ellipse cx="229" cy="94" rx="199" ry="94" fill="url(#nebula)"/>
   <path stroke="#fa6064" stroke-width="2" d="M49 119h2m17-43h2m29 24h2m13-72h2m24 46h3m29-37h3m24 147h3m119-18h2m43-14h2m30-20h2m-6-31h2m55-31h2m-126-47h3m-4 101h3m-194 31h3m292-38h2"/>
-  <use href="#star" x="130" y="55"/><use href="#star" x="354" y="129"/>
+  <use class="pulse" style="--time:4.6s" href="#star" x="130" y="55"/><use class="pulse" style="--time:3.3s;--offset:-2s" href="#star" x="354" y="129"/>
+  <g class="fx" display="none" transform="translate(238 100) rotate(-12)" stroke="url(#rim)" stroke-width="1.5">
+    <g class="moon" style="--radius:146px;--offset:-62s">
+      <g class="far"><circle r="16" fill="#08050a"/><circle r="16" fill="url(#shadow)"/></g>
+    </g>
+    <g class="moon" style="--radius:115px;--offset:-19s;--time:46s">
+      <circle class="far" r="9" fill="#190511"/>
+    </g>
+  </g>
   <g transform="translate(238 100) rotate(-17)">
     <g fill="none" stroke="#de2539">
-      <ellipse rx="213" ry="44" stroke-dasharray="2 8" opacity=".7"/>
+      <ellipse class="charge" style="--time:2.5s;--length:-10" rx="213" ry="44" stroke-dasharray="2 8" opacity=".7"/>
       <ellipse rx="183" ry="32" stroke-width="3"/>
       <ellipse rx="167" ry="28" stroke-width="7" stroke="#7c041e"/>
     </g>
     <g clip-path="url(#planet)">
       <circle r="74" fill="#ff3e2c"/>
+      <g class="drift" style="--travel:4px;--time:16s">
       <path d="M-85-50Q-10-24 80-55M-80-16Q0 8 80-22M-80 30Q0 57 80 31" stroke="#ba0d27" stroke-width="14" fill="none"/>
       <path d="M-80-58Q-20-32 80-61M-87-38Q10-13 82-47M-84-27Q10 1 85-33M-83 4Q0 24 85 0" stroke="#ff9d6f" stroke-width="3" fill="none"/>
+      <path class="fx" display="none" d="M-43-19q16-6 28 1t-28-1M20 30q12-7 23-1t-23 1" fill="#fc6138"/>
+      </g>
       <circle r="74" fill="url(#shadow)"/>
     </g>
     <circle r="74" fill="none" stroke="url(#rim)" stroke-width="2.5"/>
@@ -43,7 +54,15 @@
       <path d="M-154 0a154 21 0 0 0 308 0M-199 0a199 38 0 0 0 398 0" stroke-width="1.8"/>
     </g>
   </g>
-  <g stroke="url(#rim)" stroke-width="1.5">
+  <g class="fx" display="none" transform="translate(238 100) rotate(-12)" stroke="url(#rim)" stroke-width="1.5">
+    <g class="moon" style="--radius:146px;--offset:-62s">
+      <g class="near"><circle r="16" fill="#08050a"/><circle r="16" fill="url(#shadow)"/></g>
+    </g>
+    <g class="moon" style="--radius:115px;--offset:-19s;--time:46s">
+      <circle class="near" r="9" fill="#190511"/>
+    </g>
+  </g>
+  <g class="still-moons" stroke="url(#rim)" stroke-width="1.5">
     <circle cx="339" cy="36" r="16" fill="#08050a"/><circle cx="339" cy="36" r="16" fill="url(#shadow)"/>
     <circle cx="161" cy="149" r="9" fill="#190511"/>
   </g>

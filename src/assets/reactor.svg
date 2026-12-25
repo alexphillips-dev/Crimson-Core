@@ -32,18 +32,20 @@
   <ellipse cx="240" cy="100" rx="218" ry="80" fill="url(#aura)" opacity=".48"/>
   <use href="#board"/><use href="#board" transform="translate(480) scale(-1 1)"/>
   <g transform="translate(240 100)">
-    <circle r="96" fill="#0e0207" stroke="#a00c29" stroke-dasharray="2 8" stroke-width="3"/>
-    <use href="#shield"/><use href="#shield" transform="rotate(60)"/>
-    <use href="#shield" transform="rotate(120)"/><use href="#shield" transform="rotate(180)"/>
-    <use href="#shield" transform="rotate(240)"/><use href="#shield" transform="rotate(300)"/>
-    <circle r="70" fill="url(#aura)"/>
+    <circle class="spin" style="--time:26s;animation-direction:reverse" r="96" fill="#0e0207" stroke="#a00c29" stroke-dasharray="2 8" stroke-width="3"/>
+    <g class="spin" style="--time:51s">
+      <use href="#shield"/><use href="#shield" transform="rotate(60)"/>
+      <use href="#shield" transform="rotate(120)"/><use href="#shield" transform="rotate(180)"/>
+      <use href="#shield" transform="rotate(240)"/><use href="#shield" transform="rotate(300)"/>
+    </g>
+    <circle class="pulse" style="--time:5.1s" r="70" fill="url(#aura)"/>
     <path d="M0-57 49-28V28L0 57-49 28V-28Z" fill="#120408" stroke="#ffb99c" stroke-width="2"/>
     <path d="M0-46 40-23 0 0-40-23Z" fill="#ff4e38"/>
     <path d="M-40-23 0 0V46L-40 23Z" fill="#9e071e"/>
     <path d="M40-23 0 0V46L40 23Z" fill="#4b0614"/>
     <path d="M0-46 40-23V23L0 46-40 23V-23ZM-40-23 0 0 40-23M0 0V46" fill="none" stroke="url(#prism)" stroke-width="4"/>
-    <circle r="40" fill="url(#aura)" opacity=".86"/>
+    <circle class="pulse" style="--time:3.7s" r="40" fill="url(#aura)" opacity=".86"/>
     <path d="M0-15 13-7V7L0 15-13 7V-7Z" fill="#ffebcf"/>
-    <path d="M-132 0H132M0-39V39" stroke="#ffd7ae" stroke-width="1.5" opacity=".6"/>
+    <path class="pulse" style="--time:4.4s" d="M-132 0H132M0-39V39" stroke="#ffd7ae" stroke-width="1.5" opacity=".6"/>
   </g>
 </svg>

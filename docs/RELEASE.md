@@ -11,6 +11,7 @@ python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
 python3 -m pip install playwright==1.62.0
 PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
+python3 scripts/scenes.py
 python3 scripts/preview.py
 python3 scripts/build.py
 python3 scripts/build.py --check

@@ -6,7 +6,7 @@
 
 **Development build · Unraid 7.2.0+ target · Active on first install**
 
-Crimson Core brings six header illustrations and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
+Crimson Core brings six animated panoramic headers and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
 [Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md) · [Codex handoff](CODEX_HANDOFF.md)
 
@@ -36,6 +36,10 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 | --- | --- |
 | Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose or Frost. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Header artwork | Choose Signal tower, Socket 318, Relay array, Core reactor, Deep orbit, Red horizon or No artwork. Each panorama fills the header and fades behind the controls. Artwork hides at 850 px and below. |
+| Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
+| Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |
+| Animation speed | Slow, Normal (default) or Fast. |
+| Atmospheric particles | Show drifting dust, sparks or shooting stars. Enabled by default. |
 | Show Crimson Core title | The title starts off. Turn it on to show the lettering alongside the artwork above 1120 px. |
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI or Serif. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
@@ -43,6 +47,8 @@ Refresh the WebGUI after installation. New installs open with the Crimson palett
 | Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
 
 ![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)
+
+For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs.
 
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 

@@ -5,6 +5,9 @@ namespace CrimsonCore;
 
 const DIRECTORY = '/boot/config/plugins/crimson-core';
 const URL = '/plugins/crimson-core/';
+const ANIMATION_DEFAULTS = [
+    'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
+];
 const DEFAULTS = [
     'enabled' => true,
     'palette' => 'crimson',
@@ -16,13 +19,16 @@ const DEFAULTS = [
     'scan' => true,
     'motion' => true,
     'integration' => true,
+    ...ANIMATION_DEFAULTS,
 ];
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
     ...DEFAULTS,
-    'enabled' => false, 'wordmark' => true, 'scan' => false, 'motion' => false,
+    'enabled' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
 const CHOICES = [
+    'intensity' => ['subtle' => 'Subtle', 'cinematic' => 'Cinematic', 'dynamic' => 'Dynamic'],
+    'speed' => ['slow' => 'Slow', 'normal' => 'Normal', 'fast' => 'Fast'],
     'palette' => [
         'crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber',
         'emerald' => 'Emerald', 'teal' => 'Teal', 'cobalt' => 'Cobalt',
@@ -68,9 +74,9 @@ function readConfig(string $dir = DIRECTORY): array
     }
     $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
     $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
-    // Older installations always displayed the title. Upgrade in memory only.
-    if (is_array($saved) && !array_key_exists('wordmark', $saved)) {
-        $saved['wordmark'] = true;
+    // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
+    if (is_array($saved) && !array_intersect_key($saved, ANIMATION_DEFAULTS)) {
+        $saved += ['wordmark' => true, 'animated' => $saved['motion'] ?? false] + ANIMATION_DEFAULTS;
     }
     $data = validate($saved);
     return [$data ?? NATIVE_DEFAULTS, $data === null];
@@ -160,7 +166,9 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
         }
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
-    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion'] as $flag) {
+    $attributes['crimsonCoreIntensity'] = $config['intensity'];
+    $attributes['crimsonCoreSpeed'] = $config['speed'];
+    foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'] as $flag) {
         if ($config[$flag]) {
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }
@@ -173,4 +181,5 @@ function head(array $state, array $query, string $dir = DIRECTORY): void
     if ($config['integration']) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
+    echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
 }

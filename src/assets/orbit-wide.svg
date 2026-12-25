@@ -20,10 +20,14 @@
   <path fill="#090310" d="M0 0h1600v100H0Z"/>
   <ellipse cx="770" cy="52" rx="974" ry="55" transform="rotate(-5 770 52)" fill="url(#gas)"/>
   <ellipse cx="514" cy="59" rx="559" ry="35" transform="rotate(7 514 59)" fill="url(#gas)" opacity=".42"/>
-  <path fill="url(#stars)" d="M0 0h1600v100H0Z"/>
+  <path class="pulse" style="--time:5.6s" fill="url(#stars)" d="M0 0h1600v100H0Z"/>
   <g fill="none" stroke="#ee566b" stroke-width=".7">
     <path d="M-50 92Q395-18 788 49T1690 15M-70 86Q369-24 780 41T1670 13" opacity=".68"/>
     <path d="M0 39Q419 145 795 47T1600 60" stroke-dasharray="4 6"/>
+  </g>
+  <g class="fx particles" display="none" fill="#ffcfaf">
+    <path class="meteor" style="--offset:-10s" d="M525 2l-46 10 3-2z"/>
+    <path class="meteor" style="--time:23s;--offset:-19s" d="M1275 0l-45 10 4-2z"/>
   </g>
   <g fill="url(#moon)">
     <circle cx="427" cy="45" r="32"/><circle cx="357" cy="65" r="9"/>
@@ -31,8 +35,8 @@
     <circle cx="1204" cy="104" r="77" transform="rotate(-32 1204 104)"/>
     <circle cx="1333" cy="14" r="7"/><circle cx="1524" cy="45" r="24"/>
   </g>
-  <use href="#rocks" transform="translate(140 45) rotate(-8)"/>
-  <use href="#rocks" transform="translate(492 75) rotate(-10) scale(.72)"/>
-  <use href="#rocks" transform="translate(948 20) rotate(-6) scale(.85)"/>
-  <use href="#rocks" transform="translate(1285 59) rotate(-8)"/>
+  <g class="drift" style="--time:27s;--travel:24px;--offset:-0s"><use href="#rocks" transform="translate(140 45) rotate(-8)"/></g>
+  <g class="drift" style="--time:18s;--travel:-16px;--offset:-5s"><use href="#rocks" transform="translate(492 75) rotate(-10) scale(.72)"/></g>
+  <g class="drift" style="--time:23s;--travel:22px;--offset:-10s"><use href="#rocks" transform="translate(948 20) rotate(-6) scale(.85)"/></g>
+  <g class="drift" style="--time:29s;--travel:-27px;--offset:-15s"><use href="#rocks" transform="translate(1285 59) rotate(-8)"/></g>
 </svg>

@@ -48,9 +48,11 @@ def main():
         css = sheet.read_text(encoding="utf-8")
         assert css.count('{') == css.count('}') and '@import' not in css, sheet
         for url in re.findall(r'url\([\'"]?([^\'")]+)', css):
+            url = url.removeprefix('/plugins/crimson-core/')
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
     run('node', '--test', 'tests/integration.test.cjs')
+    run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/browser.py')
 

@@ -82,7 +82,8 @@ class PackageTests(unittest.TestCase):
 
     def test_first_install_only(self):
         expected = dict(enabled=True, palette='crimson', art='tower', wordmark=False, font='mono',
-                        compact=False, glow=True, scan=True, motion=True, integration=True)
+                        compact=False, glow=True, scan=True, motion=True, integration=True,
+                        animated=True, intensity='subtle', speed='normal', particles=True)
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)
