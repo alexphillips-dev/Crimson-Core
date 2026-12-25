@@ -82,8 +82,51 @@ def render_icon(browser):
     page.close()
 
 
+def check_tower(p, shots):
+    """Check both former joins for a dark sky seam or a step in the lake."""
+    header = p.locator('#header')
+    p.evaluate("document.documentElement.removeAttribute('data-crimson-core-wordmark')")
+    for width, height in [(1914, 86), (1280, 112), (980, 64), (3440, 86)]:
+        p.set_viewport_size({'width': width, 'height': 920})
+        header.evaluate("(h,n)=>{h.style.minHeight='0'; h.style.height=n+'px'}", height)
+        png = b64encode(header.screenshot()).decode()
+        sky, shores = p.evaluate("""async png=>{
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + png;
+            await img.decode();
+            const canvas = document.createElement('canvas');
+            const h = canvas.height = img.height;
+            canvas.width = img.width;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img,0,0);
+            const pixels = ctx.getImageData(0,0,img.width,h).data;
+            const red = (x,y) => pixels[4*(y*img.width+x)];
+            let sky = 255;
+            const shores = [];
+            for (const side of [-1,1]) {
+                for (let dx=Math.round(h*.48); dx<=h*1.2; dx++) {
+                    const x = img.width/2 + side*dx;
+                    sky = Math.min(sky,red(x,Math.round(h*.26)));
+                    let y = Math.round(h*.62);
+                    // Ignore the small lights on the far bank.
+                    while (y<h-2 && Math.min(red(x,y),red(x,y+1),red(x,y+2))<60) y++;
+                    shores.push(y/h);
+                }
+            }
+            return [sky,shores];
+        }""", png)
+        assert sky > 100, (width, sky)
+        assert .65 < min(shores) <= max(shores) < .75, (width, min(shores), max(shores))
+        if shots and width == 1914:
+            p.evaluate("document.documentElement.setAttribute('data-crimson-core-scan','')")
+            header.screenshot(path=ROOT / 'screenshots/signal-tower.png')
+            p.evaluate("document.documentElement.removeAttribute('data-crimson-core-scan')")
+    header.evaluate("h=>h.removeAttribute('style')")
+    p.evaluate("document.documentElement.setAttribute('data-crimson-core-wordmark','')")
+
+
 def check_header_fit(p):
-    # Paint the tower's full bounding box so even a clipped dark edge is measurable.
+    # Paint the separate foreground layer to make even a clipped dark edge measurable.
     header = p.locator('#header')
     box = '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="330"><rect width="560" height="330" fill="lime"/></svg>'
     marker = 'url("data:image/svg+xml;base64,' + b64encode(box.encode()).decode() + '")'
@@ -171,7 +214,9 @@ def check_choices(p, installed=False):
                 if installed:
                     return f'/assets/{name}.svg'
                 return b64encode((ROOT / 'src/assets' / (name+'.svg')).read_bytes()).decode()
-            assert asset(scene) in image and asset(scene+'-wide') in image
+            assert asset(scene) in image
+            if scene != 'tower':
+                assert asset(scene+'-wide') in image
             assert (asset('wordmark') in image) == show_title
         family = sample.evaluate("el=>getComputedStyle(el).fontFamily")
         if face in ('oxanium', 'space-grotesk', 'jetbrains-mono'):
@@ -189,7 +234,9 @@ def check_choices(p, installed=False):
             assert p.locator('html').get_attribute('data-crimson-core-art') == scene
             applied = p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
             if scene != 'none':
-                assert f'/assets/{scene}.svg' in applied and f'/assets/{scene}-wide.svg' in applied
+                assert f'/assets/{scene}.svg' in applied
+                if scene != 'tower':
+                    assert f'/assets/{scene}-wide.svg' in applied
                 assert ('/assets/wordmark.svg' in applied) == show_title == title.is_checked()
             else:
                 assert applied == 'none'
@@ -270,6 +317,7 @@ def check_demo(browser, shots):
         no_overflow(p)
         if shots and name in ['dashboard', 'main', 'settings']:
             p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
+    check_tower(p, shots)
     check_header_fit(p)
     check_panoramas(p, shots)
     check_choices(p)

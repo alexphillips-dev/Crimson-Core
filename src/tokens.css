@@ -38,8 +38,9 @@
   --crimson-core-pad: 10px;
   --crimson-core-glow: none;
   --crimson-core-scan: none;
-  --crimson-core-art: url("assets/tower.svg");
-  --crimson-core-panorama: url("assets/tower-wide.svg");
+  /* The tower, valley and lake share a single horizon at every aspect ratio. */
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/tower.svg");
   --crimson-core-title: none;
   --crimson-core-shade: none;
 }

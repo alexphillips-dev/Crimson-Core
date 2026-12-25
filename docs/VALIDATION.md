@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.06 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.07 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -11,7 +11,7 @@ Crimson Core 2026.12.24.06 targets the Unraid 7.2.0 WebGUI interface. Local veri
 | `python3 tests/channels.py` | Eastern midnight in winter and summer, the retired revision, revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
 | `php tests/runtime.php` | Older preferences with no title field, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
-| `python3 tests/browser.py` | Offline preview, rendered artwork at both edges, short and tall headers, title visibility, clickable header controls, local font loading, save and reload for every artwork and typography option, PHP save endpoint, token and session rejection, discard, activation, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and twelve base-theme/palette combinations. |
+| `python3 tests/browser.py` | Offline preview, rendered artwork at both edges, Signal tower sky and shoreline continuity at four widths from 980 to 3440 pixels, short and tall headers, title visibility, clickable header controls, local font loading, save and reload for every artwork and typography option, PHP save endpoint, token and session rejection, discard, activation, plug-in identity, restoration, Safe Mode, reduced motion, mobile widths and twelve base-theme/palette combinations. |
 | `python3 scripts/check.py` | Syntax checks, Community Applications metadata and version checks, SVG titles, PNG dimensions and local asset paths, runtime and integration tests, portable preview freshness and browser tests. |
 
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).

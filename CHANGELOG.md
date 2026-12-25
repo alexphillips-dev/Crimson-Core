@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.07
+
+- Blend the Signal tower mountains, sky and lake into one continuous panorama and keep the tower centered over its reflection.
+
 ## 2026.12.24.06
 
 - Highlight the panoramic headers, color palettes and fonts in the Plugins list.

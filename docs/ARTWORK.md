@@ -4,7 +4,7 @@ The tower and dial are adapted from [Alex Phillips's GitHub profile](https://git
 
 | File | Source and treatment |
 | --- | --- |
-| [tower.svg](../src/assets/tower.svg) | Tower, eclipse and reflection extracted from [terminal.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/terminal.svg). Faded the edges to blend into the landscape. Source Git blob `35930708e892fd4b478afbe9f259f7ab7f0ec9ae`. |
+| [tower.svg](../src/assets/tower.svg) | Tower, eclipse and reflection adapted from [terminal.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/terminal.svg). The mountains, transmission lines and lake extend to both sides of the tower. Source Git blob `35930708e892fd4b478afbe9f259f7ab7f0ec9ae`. |
 | [dial.svg](../src/assets/dial.svg) | Standalone crop of the signal dial from [about.svg](https://github.com/alexphillips-dev/alexphillips-dev/blob/main/assets/about.svg). Source Git blob `a076496d932accdf918f7682fd92f3b0b916eb24`. |
 | [relay.svg](../src/assets/relay.svg) | Relay array. Three radio dishes against a red sky. |
 | [reactor.svg](../src/assets/reactor.svg) | Core reactor. A luminous cube surrounded by a segmented shield and circuit traces. |
@@ -17,7 +17,11 @@ The software uses the same MIT license text as Alex's ImpactGuard project. The t
 
 ## Header sizing
 
-Each scene uses a proportional foreground over a 1600 × 100 SVG backdrop. The backdrops extend [transmission lines](../src/assets/tower-wide.svg), [signal traces](../src/assets/dial-wide.svg), [listening stations](../src/assets/relay-wide.svg), [circuits](../src/assets/reactor-wide.svg), [an asteroid belt](../src/assets/orbit-wide.svg) and [a sunset grid](../src/assets/horizon-wide.svg) to the edges. A mask dims the artwork behind Unraid controls. The signal flicker pulses brightness and opacity within the header bounds.
+Signal tower uses a single SVG. The header height sets the scale, and wider screens reveal more of the valley. Keep the tower, sun and reflection centered at x=315 and the waterline at y=233. The landscape intentionally extends past the sides of the view box.
+
+![Signal tower with scanlines and the title switched off](../screenshots/signal-tower.png)
+
+The other five scenes use a proportional foreground over a 1600 × 100 SVG backdrop. The backdrops extend [signal traces](../src/assets/dial-wide.svg), [listening stations](../src/assets/relay-wide.svg), [circuits](../src/assets/reactor-wide.svg), [an asteroid belt](../src/assets/orbit-wide.svg) and [a sunset grid](../src/assets/horizon-wide.svg) to the edges. A mask dims the artwork behind Unraid controls. The signal flicker pulses brightness and opacity within the header bounds.
 
 The foreground uses 92% of the live header height up to 100 pixels. From 851 to 1120 pixels it caps at 78 pixels and the title is hidden. At 850 pixels and below the decorative layer is hidden. The settings sample scales the same layers to the panel and previews the desktop title setting.
 
