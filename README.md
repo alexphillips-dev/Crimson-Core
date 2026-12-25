@@ -16,7 +16,7 @@
 
 Crimson Core brings six animated panoramic headers and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
-[Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md) · [Codex handoff](CODEX_HANDOFF.md)
+[Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md)
 
 ![Crimson dashboard with sample disks, containers, system and resource data](screenshots/dashboard.png)
 
