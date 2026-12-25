@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.25.06
+
+- Resume development after 2026.12.25.05.
+
+## 2026.12.25.05
+
+- First stable release of Crimson Core for Unraid 7.2.0 and later.
+- Customize the WebGUI with animated panoramic headers, login scenes, nine palettes, custom colors, typography and optional holiday artwork.
+- Style Community Applications and FolderView Plus, adjust motion and restore the native interface from Settings.
+
 ## 2026.12.25.04
 
 - Keep Unraid usable if a theme helper is missing. Protect settings recovery, update locks and login styling during upgrades.
