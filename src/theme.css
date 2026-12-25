@@ -82,7 +82,13 @@ html[data-crimson-core] ::selection { background-color: var(--crimson-core-soft)
 html[data-crimson-core] a:where(:not(.none, .button, [class*="-text"], .warning, .failed, .passed, .red, .green, .orange, .blue)) {
   color: var(--crimson-core-soft);
 }
-html[data-crimson-core] :focus-visible {
+/* CA focuses these scroll panes on hover. Leave their outlines to CA even
+   when plugin integration is off. Controls inside still get the focus ring. */
+html[data-crimson-core] :focus-visible:not(:where(
+  #mobileMenu > .menuItems[tabindex="-1"],
+  .ca_display_area > .mainArea[tabindex="-1"],
+  .sidebar[role="dialog"] > .sidenav[tabindex="-1"]
+)) {
   outline: 2px solid var(--crimson-core-soft);
   outline-offset: 2px;
 }

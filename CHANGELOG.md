@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.24.20
+
+- Stop the colored outline from following the mouse between the Community Applications menu, catalog and details drawer. Keep keyboard scrolling and focus indicators on controls.
+
 ## 2026.12.24.19
 
 - Center Dismiss in completed and failed task dialogs in Plugins and Community Applications, including the beta store.

@@ -9,7 +9,9 @@ from playwright.sync_api import expect
 # Deliberately small markup fixtures. CA 2026.12.24 uses sibling ribbons,
 # while 2026.12.24b nests several flags inside the card and the sidebar.
 CATALOG = """
-<div class="menuItems menuAdjust"><ul class="caMenu"><li class="caMenuItem selectedMenu">All</li></ul></div>
+<div id="mobileMenu" class="mobileMenu">
+  <div class="menuItems menuAdjust"><ul class="caMenu"><li class="caMenuItem selectedMenu">All</li></ul></div>
+</div>
 <div class="ca_display_area"><div class="mainArea menuAdjust"><div class="ca_templatesDisplay"></div></div></div>
 """
 SEARCH = """
@@ -69,6 +71,35 @@ def load_css(page, channel, base):
           .popupActionsArea { position: fixed; bottom: 0; right: 0; z-index: 1001; }
           .caFeedPending { opacity: .75 }
         """)
+
+
+def check_pane_focus(page):
+    """CA focuses its scroll containers on mouseenter, including after a key press."""
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content="""
+          .mainArea:focus-visible, .menuItems:focus-visible, .sidenav:focus-visible { outline: none }
+        """)
+    page.keyboard.press('Tab')
+    for name, tag in [('.menuItems', 'a'), ('.mainArea', 'input'), ('.sidenav', 'button')]:
+        pane = page.locator(name)
+        pane.evaluate("""el=>{
+          el.tabIndex=-1;
+          el.focus({preventScroll:true});
+        }""")
+        expect(pane).to_be_focused()
+        assert pane.evaluate("el=>el.matches(':focus-visible')"), name
+        expect(pane).to_have_css('outline-style', 'none')
+        pane.evaluate("""(el,tag)=>{
+          const control=document.createElement(tag);
+          if (tag==='a') control.href='#details';
+          control.textContent='Details';
+          el.prepend(control);
+        }""", tag)
+        page.keyboard.press('Tab')
+        control = pane.locator(tag).first
+        expect(control).to_be_focused()
+        expect(control).to_have_css('outline-style', 'solid')
+        control.evaluate('el=>el.remove()')
 
 
 def check_dismiss(page):
@@ -222,12 +253,18 @@ def check_ca_store(browser, origin, tmp):
             gradient = confirm.evaluate('el => getComputedStyle(el).backgroundImage')
             assert 'linear-gradient' in gradient and color('accent') in gradient, gradient
 
+            if width >= 768:
+                check_pane_focus(p)
+
         file.write_text(json.dumps(config | {'integration': False}))
+        p.set_viewport_size({'width': 1440, 'height': 850})
         p.goto(origin + '/Apps')
+        load_css(p, 'beta', 'black')
         p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)", CATALOG + SEARCH + DRAWER)
         expect(p.locator(store_css)).to_have_count(0)
+        check_pane_focus(p)
         expect(p.locator('.actionsUninstall')).not_to_have_css('background-color', color('danger'))
     finally:
         p.close()
         file.write_bytes(saved)
-    print('PASS  Plugins and CA task dismissal, CA stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
+    print('PASS  Plugins and CA task dismissal, CA pane focus, stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
