@@ -17,11 +17,13 @@ Links point to the upstream revisions used for development. Plugin-specific sele
 
 ## Apps
 
+Plugin Manager and Community Applications share Unraid's task dialog. Crimson Core centers **Dismiss** below the log when a task finishes or fails. The native dialog styling also applies when plugin integration is off. Tasks that Community Applications closes automatically still close on their own.
+
 The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass uses translucent gradients on scrolling cards and reserves live blur for menus and drawers. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
 
 When you switch to **Try Beta** in Community Applications, reload **Apps**. With **Plugin integration** enabled, Crimson Core recognizes the new search row automatically. Your card style, font choices and active palette carry over, including holiday colors. Community Applications still handles search, badge placement, drawer sizing and all install and update actions.
 
-[beta]: https://github.com/unraid/community.applications/tree/5f8f8544321e37f91e886b047309cfdb86418962/source/community.applications/usr/local/emhttp/plugins/community.applications/skins/Narrow
+[beta]: https://github.com/unraid/community.applications/blob/76cc52b0fe058e9e90829904691db80e38b5a0cf/plugins/community.applications.plg
 [ca]: https://github.com/unraid/community.applications/tree/8e8e110f1615b69a85f39d2de1b420444af8c7ec/source/community.applications/usr/local/emhttp/plugins/community.applications
 [mas]: https://github.com/ghzgod/unraid-modern-appstore/blob/e0aac8b2b92291890321091f761f58dd799db62e/src/usr/local/emhttp/plugins/modern.appstore/inject.css
 

@@ -363,6 +363,18 @@
     .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
     backdrop-filter: var(--crimson-core-blur);
   }
+  /* Plugin Manager and CA share Unraid's task dialog. Only align its final
+     action. The host still controls visibility, including CA auto-dismiss. */
+  html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-has-cancel-button="false"]
+    > .nchan-state:is(.nchan-done, .nchan-error) ~ .sa-button-container {
+    justify-content: center;
+    & > .sa-confirm-button-container { justify-content: center; }
+    /* Unraid's task button uses these tokens in its important color rules. */
+    & button.confirm {
+      --white: var(--crimson-core-bg);
+      --orange-800: var(--crimson-core-accent);
+    }
+  }
   html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
   html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
   html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-overlay,.swal2-backdrop-show) {

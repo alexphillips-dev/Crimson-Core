@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.24.19
+
+- Center Dismiss in completed and failed task dialogs in Plugins and Community Applications, including the beta store.
+- Improve Dismiss label contrast on light palette colors and preserve automatic dismissal.
+
 ## 2026.12.24.18
 
 - Add palette-aware SVG icons to all eleven native Unraid tabs in the top bar and sidebar.

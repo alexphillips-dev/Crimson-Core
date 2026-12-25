@@ -1,6 +1,6 @@
 # Validation record
 
-Crimson Core 2026.12.24.18 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.19 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
@@ -19,6 +19,8 @@ Crimson Core 2026.12.24.18 targets the Unraid 7.2.0 WebGUI interface. Local veri
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
 
 Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
+
+The .19 browser tests check the Dismiss button against the dialog midpoint in Plugins and Community Applications stable and beta. Running tasks keep their footer hidden. Two-button prompts and changelogs keep native alignment. A separate local check ran Unraid 7.4.1's SweetAlert and foreground task handlers with simulated task events and the shipped CA 2026.12.24 and 2026.12.24b styles in Chromium, Firefox and WebKit. The checks covered success, error, CA auto-dismiss visibility and click handling. No live plugin update was performed.
 
 The .18 browser tests cover eleven native task icons with reordered tabs and a translated label, one shared SVG request, sidebar glyph replacement, utility and plugin isolation, narrow scrolling, keyboard activation, forced colors, bypass and the standalone preview. A separate local check rendered Unraid 7.4.1's navigation PHP template with sample task data in Chromium, Firefox and WebKit across Black, White, Gray and Azure. The [navigation strip](SELECTORS.md#navigation-icons) comes from that template check. Live server testing remains pending.
 

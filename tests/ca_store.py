@@ -71,6 +71,56 @@ def load_css(page, channel, base):
         """)
 
 
+def check_dismiss(page):
+    """Unraid reuses one SweetAlert sheet for live tasks and confirmation prompts."""
+    if not os.getenv('CRIMSON_CORE_NATIVE_CSS'):
+        page.add_style_tag(content="""
+          .sweet-alert.nchan { width: 90vw }
+          .sweet-alert.nchan :is(.sa-button-container,.sa-confirm-button-container) {
+            display: flex; justify-content: flex-end;
+          }
+          .sweet-alert.nchan[data-has-confirm-button=false] .sa-button-container { display: none }
+          .sweet-alert.nchan button.confirm { color: var(--white, white) !important }
+        """)
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content=".ca_done_override .sweet-alert.nchan button.confirm {display:none !important}")
+    page.evaluate("""()=>document.body.insertAdjacentHTML('beforeend', `
+      <div class="sweet-alert nchan" data-has-confirm-button="false" data-has-cancel-button="false">
+        <h2>Update Plugin</h2><div class="nchan-state nchan-running"></div><p>Task log</p>
+        <div class="sa-button-container"><div class="sa-confirm-button-container">
+          <button class="confirm">Dismiss</button></div><button class="cancel" hidden>Cancel</button>
+        </div>
+      </div>`)""")
+    sheet = page.locator('.sweet-alert.nchan')
+    button = sheet.locator('button.confirm')
+    footer = sheet.locator('.sa-button-container')
+    expect(footer).to_be_hidden()
+    for state in ['done', 'error']:
+        sheet.evaluate("""(el,state)=>{
+          el.dataset.hasConfirmButton='true';
+          el.querySelector('.nchan-state').className='nchan-state nchan-'+state;
+        }""", state)
+        expect(button).to_be_visible()
+        expect(footer).to_have_css('justify-content', 'center')
+        assert button.evaluate("""el=>{
+          const middle = node => {const b=node.getBoundingClientRect();return b.x+b.width/2};
+          return Math.abs(middle(el)-middle(el.closest('.sweet-alert'))) < 0.5 &&
+            getComputedStyle(el).color===getComputedStyle(document.documentElement).backgroundColor;
+        }"""), (page.url, state)
+    if '/Apps' in page.url:
+        page.evaluate("document.body.classList.add('ca_done_override')")
+        expect(button).to_be_hidden()
+        page.evaluate("document.body.classList.remove('ca_done_override')")
+    button.evaluate("el=>el.onclick=()=>el.dataset.clicked='yes'")
+    button.click()
+    expect(button).to_have_attribute('data-clicked', 'yes')
+    sheet.evaluate("el=>{el.dataset.hasCancelButton='true';el.querySelector('.cancel').hidden=false}")
+    expect(footer).to_have_css('justify-content', 'flex-end')
+    sheet.evaluate("el=>{el.dataset.hasCancelButton='false';el.querySelector('.nchan-state').remove()}")
+    expect(footer).to_have_css('justify-content', 'flex-end')
+    sheet.evaluate('el=>el.remove()')
+
+
 def check_ca_store(browser, origin, tmp):
     file = tmp / 'config' / 'settings.json'
     saved = file.read_bytes()
@@ -92,15 +142,18 @@ def check_ca_store(browser, origin, tmp):
     try:
         file.write_text(json.dumps(config))
         store_css = 'link[href*="/apps.css"]'
-        for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore']:
+        for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
             p.goto(origin + path)
             expect(p.locator(store_css)).to_have_count(0)
             expect(p.locator('head link[href*="/integration.css"]')).to_have_count(1)
+            if path == '/Plugins':
+                check_dismiss(p)
         for channel, base, width in [('stable', 'black', 1440), ('beta', 'white', 1440), ('beta', 'azure', 375)]:
             p.set_viewport_size({'width': width, 'height': 850})
             p.goto(origin + ('/Apps/' if channel == 'stable' else '/Apps') + '?base=' + base)
             expect(p.locator('head ' + store_css)).to_have_count(1)
             load_css(p, channel, base)
+            check_dismiss(p)
             p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)",
                        CATALOG + (SEARCH if channel == 'beta' else ''))
             # The catalog arrives after the shell. No theme-specific render hook.
@@ -177,4 +230,4 @@ def check_ca_store(browser, origin, tmp):
     finally:
         p.close()
         file.write_bytes(saved)
-    print('PASS  CA stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
+    print('PASS  Plugins and CA task dismissal, CA stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')

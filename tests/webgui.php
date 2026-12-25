@@ -24,7 +24,7 @@ if ($path === '/plugins/crimson-core/save.php') {
     exit;
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
-if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Apps', '/Apps/'], true)) {
+if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;
 }
 session_start();
