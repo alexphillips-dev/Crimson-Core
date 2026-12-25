@@ -1,13 +1,14 @@
 # Validation record
 
-Crimson Core 2026.12.24.25 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.18.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+Crimson Core 2026.12.24.26 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
-| `python3 tests/packaging.py` | Eight tests for first-install defaults on both channels, retained disabled and empty configurations, reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
+| `python3 tests/packaging.py` | Ten tests for first-install defaults on both channels, retry after a failed write, concurrent preference restoration, retained disabled and empty configurations, reproducibility, metadata, install, simulated boot and update, removal, failed upgrade rollback, damage, busy paths and symlinks. |
+| `php tests/conflicts.php` | Known theme identifiers and 25 README examples covering global themes, widgets, compatibility statements, scoped styles and login pages. |
 | `python3 tests/channels.py` | Eastern midnight in winter and summer, the retired revision, revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
 | `php tests/runtime.php` | Older preferences with no title, animation or holiday fields, migration of a motion opt-out, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
@@ -17,6 +18,8 @@ Crimson Core 2026.12.24.25 targets the Unraid 7.2.0 WebGUI interface. Local veri
 | `python3 scripts/check.py` | Syntax checks, Community Applications metadata and version checks, SVG titles, PNG dimensions and local asset paths, runtime and integration tests, scene bundle and portable preview freshness and browser tests. |
 
 The browser suite passed with the lightweight fixture and with local copies of the Unraid 7.4.1 base, Dynamix, palette and four theme stylesheets. Set `CRIMSON_CORE_NATIVE_CSS` to a local folder containing `default-base.css`, `default-dynamix.css`, `default-color-palette.css`, `black.css`, `gray.css`, `white.css` and `azure.css` to repeat that pass. These upstream files are not distributed here. Without them the suite uses lightweight markup and theme classes. Use `CRIMSON_CORE_CHROMIUM` for a local Chromium executable, or install the Playwright browser as in [RELEASE.md](RELEASE.md).
+
+The .26 checks passed in Chromium, Firefox and WebKit with Unraid styles. They cover keyboard saves, two-tab edits and Restore, locked controls during pending requests, simulated errors, bypass preference retention, nine missing runtime files, native recovery without the settings script and post-repair activation. The visual checks compare the sample and WebGUI header glow, remove hidden animation layers at zero opacity, restore holiday motion and reapply design choices after native preview. Both Community Applications styles passed the targeted browser checks.
 
 Chromium 151, Firefox 155 and WebKit 26.5 also passed a desktop and 375 px preview check with a custom accent, Glass cards, search, the details dialog and expanded settings.
 

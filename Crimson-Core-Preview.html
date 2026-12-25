@@ -436,8 +436,8 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 @media (prefers-reduced-motion: no-preference) {
   html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header > .crimson-core-live,
   #crimson-core-sample[data-crimson-core-motion] .crimson-core-brand > .crimson-core-live,
-  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header::before,
-  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header::before,
+  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand::before {
     animation: crimson-core-carrier 10s linear infinite;
     animation-play-state: var(--crimson-core-play, running);
   }
@@ -496,7 +496,9 @@ html[data-crimson-core] #header::before,
 :is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
   box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"]) {
+/* Resolve the halo on the same elements that receive the artwork opacity. */
+html[data-crimson-core][data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header,
+#crimson-core-sample[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand {
   --crimson-core-halo: 0 8px 34px color-mix(in srgb, var(--crimson-core-accent) calc(20% * var(--crimson-core-opacity)), transparent);
 }
 html[data-crimson-core][data-crimson-core-vignette="true"]:not([data-crimson-core-art="none"]) #header::before,
@@ -613,7 +615,6 @@ html[data-crimson-core] #header {
   position: relative;
   isolation: isolate;
   color: var(--crimson-core-text);
-  box-shadow: inset 0 -1px var(--crimson-core-border);
 }
 /* In custom mode Unraid owns #header.image, including sizing and the versioned URL. */
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
@@ -1800,6 +1801,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   overflow-wrap: anywhere;
 }
 #crimson-core-settings, #crimson-core-settings * { box-sizing: border-box; }
+#crimson-core-settings #crimson-core-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 #crimson-core-settings small { display: block; font: 13px/1.45 var(--crimson-core-ui); color: var(--crimson-core-muted); }
 #crimson-core-settings strong { font-weight: 600; }
 #crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions {
@@ -2167,7 +2169,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     </dialog>
   </section>
   <section id="settings" hidden aria-label="Theme settings"><form id="crimson-core-settings" action="#settings" method="post" autocomplete="off"
-          data-crimson-core="crimson">
+          data-crimson-core="crimson" data-revision="fea5fa036051a8e3871400bc2333bc662a7518f6434a8f2c7fea3585b4f38aaf">
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
         <span id="crimson-core-state">Active</span>
@@ -2178,7 +2180,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         <b></b>
         <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
       </div>
-                  <div class="crimson-core-columns">
+                  <fieldset id="crimson-core-controls">
+      <div class="crimson-core-columns">
         <div>
               <label class="crimson-core-option">
       <span><strong>Enable Crimson Core</strong><small>Apply to the WebGUI for everyone using this server.</small></span>
@@ -2473,8 +2476,9 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         </div>
         <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
       </fieldset>
+      </fieldset>
       <div class="crimson-core-actions">
-        <button type="submit" value="restore">Restore native theme</button>
+        <button type="button" value="restore">Restore native theme</button>
         <span id="crimson-core-feedback" role="status" aria-live="polite">No changes</span>
         <button type="reset">Discard</button>
         <button type="submit" value="save">Save changes</button>
@@ -2601,17 +2605,16 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     $('demo-palette').add(new Option(radio.labels[0].textContent.trim(), radio.value));
   }
   function apply() {
-    const value = key => panel.elements[key].value;
-    const checked = key => panel.elements[key].checked;
-    if (checked('enabled')) root.dataset.crimsonCore = value('palette');
-    else delete root.dataset.crimsonCore;
-    root.dataset.crimsonCoreArt = value('art');
-    root.dataset.crimsonCoreFont = value('font');
-    root.dataset.crimsonCoreIntensity = value('intensity');
-    root.dataset.crimsonCoreSpeed = value('speed');
-    for (const name of ['wordmark', 'compact', 'scan', 'glow', 'motion', 'animated', 'particles']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
-    $('demo-palette').value = value('palette');
-    $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
+    const enabled = panel.elements.enabled.checked;
+    if (!enabled) delete root.dataset.crimsonCore;
+    else if (!root.hasAttribute('data-crimson-core')) {
+      // The shared settings handler skips the root during native preview.
+      // Reapply every control now, including changes made while it was off.
+      root.dataset.crimsonCore = panel.dataset.crimsonCore;
+      panel.dispatchEvent(new Event('change'));
+    }
+    $('demo-palette').value = panel.elements.palette.value;
+    $('crimson-core-state').textContent = enabled ? 'Preview active' : 'Native preview';
     document.dispatchEvent(new Event('crimson-core:appearance'));
   }
   panel.addEventListener('change', () => {
@@ -2627,15 +2630,17 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     apply();
   });
   // Intercept the demo in the capture phase. CSP also forbids connections and submissions.
-  panel.addEventListener('submit', event => {
+  function applyPreview(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.submitter?.value === 'restore') panel.elements.enabled.checked = false;
+    if (event.currentTarget.value === 'restore') panel.elements.enabled.checked = false;
     panel.dispatchEvent(new Event('change'));
     apply();
     $('crimson-core-feedback').textContent = 'Applied to this preview';
     location.hash = '#dashboard';
-  }, true);
+  }
+  panel.addEventListener('submit', applyPreview, true);
+  panel.querySelector('[value="restore"]').addEventListener('click', applyPreview);
   panel.addEventListener('reset', () => setTimeout(apply, 0));
   panel.querySelector('.crimson-core-help').textContent = 'This offline example resets when you reload. Integration with other plugins requires Unraid.';
   panel.querySelector('[value="save"]').textContent = 'Apply to preview';
@@ -2715,6 +2720,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   const save = form.querySelector('[value="save"]');
   const discard = form.querySelector('[type="reset"]');
   const restore = form.querySelector('[value="restore"]');
+  const offline = form.getAttribute('action') === '#settings';
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   let busy = false;
 
@@ -2764,7 +2770,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
       previous = cfg;
       document.dispatchEvent(new Event('crimson-core:appearance'));
     }
-    const changed = initial !== serialized;
+    // Reapplying defaults after Preview native layout is also an edit.
+    const changed = initial !== serialized || (offline && cfg.enabled !== root.hasAttribute('data-crimson-core'));
     const disabled = busy || !changed;
     if (save.disabled !== disabled) save.disabled = disabled;
     if (discard.disabled !== disabled) discard.disabled = disabled;
@@ -3300,6 +3307,7 @@ setupAppearance(document.getElementById('crimson-core-start'));
       const svg = season && season.dataset.key === art ? season.scene : scenes[art];
       const active = source.hasAttribute('data-crimson-core') &&
         source.hasAttribute('data-crimson-core-animated') && typeof svg === 'string' &&
+        source.dataset.crimsonCoreOpacity !== '0' &&
         source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
         layer.remove();
@@ -3313,7 +3321,7 @@ setupAppearance(document.getElementById('crimson-core-start'));
       layer.toggleAttribute('data-particles', source.hasAttribute('data-crimson-core-particles'));
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
-      'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated',
+      'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);

@@ -114,10 +114,37 @@ function readConfig(string $dir = DIRECTORY): array
     return [$data ?? NATIVE_DEFAULTS, $data === null];
 }
 
-function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false): bool
+// Hash the canonical snapshot before the panel masks a blocked enable switch.
+// This avoids relying on timestamp precision or writing a revision to flash.
+function configRevision(array $config, bool $invalid): string
 {
-    $config = validate($config);
-    if ($config === null || is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
+    return hash('sha256', json_encode([$config, $invalid], JSON_THROW_ON_ERROR));
+}
+
+final class StaleConfig extends \RuntimeException {}
+
+function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
+{
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision): array {
+        if ($revision !== null && $revision !== configRevision($previous, $invalid)) {
+            throw new StaleConfig();
+        }
+        if ($keepEnabled) {
+            $config['enabled'] = $previous['enabled'];
+        }
+        return $config;
+    });
+}
+
+function restoreNative(string $dir = DIRECTORY): bool
+{
+    // Recovery must work from an old tab without undoing newer appearance edits.
+    return updateConfig($dir, static fn(array $previous): array => ['enabled' => false] + $previous);
+}
+
+function updateConfig(string $dir, callable $update): bool
+{
+    if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
         return false;
     }
     $file = $dir . '/settings.json';
@@ -135,9 +162,9 @@ function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled =
             return false;
         }
         [$previous, $invalid] = readConfig($dir);
-        if ($keepEnabled) {
-            // A paused appearance edit cannot undo a concurrent Restore.
-            $config['enabled'] = $previous['enabled'];
+        $config = validate($update($previous, $invalid));
+        if ($config === null) {
+            return false;
         }
         if (!$invalid && $previous === $config) {
             return true; // Avoid an unnecessary flash write.
@@ -208,26 +235,52 @@ function sceneScript(): void
     echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
 }
 
+// The hook and panel must agree on whether the WebGUI can load this design.
+function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
+{
+    $css = ['tokens.css', 'theme.css', 'views.css'];
+    $required = ['appearance.js'];
+    if ($config['integration']) {
+        $css[] = 'integration.css';
+        $required[] = 'integration.js';
+        if ($appsPage) {
+            $css[] = 'apps.css';
+        } elseif ($settingsPage) {
+            // Diagnose a broken store integration here without loading its CSS.
+            $required[] = 'apps.css';
+        }
+    }
+    // The sample can turn animation on without a navigation.
+    $scenes = $settingsPage || ($config['animated'] && !$config['reduce'] && $config['opacity'] > 0
+        && ($config['art'] !== 'none' || $config['holidays']));
+    if ($scenes) {
+        $required[] = 'scenes.js';
+    }
+    if ($settingsPage) {
+        array_push($required, 'settings.css', 'settings.js', 'save.php');
+    }
+    $missing = [];
+    foreach (array_merge($css, $required) as $file) {
+        $path = dirname(__DIR__) . '/' . $file;
+        if (!is_file($path) || !is_readable($path) || !@filesize($path)) {
+            $missing[] = $file;
+        }
+    }
+    return [$css, $scenes, $missing];
+}
+
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false, bool $settingsPage = false): void
 {
     if (bypass($state, $query, $dir) !== '') {
         return;
     }
     [$config] = readConfig($dir);
-    if (!$config['enabled'] || themeConflicts() || !is_readable(dirname(__DIR__) . '/appearance.js')) {
+    if (!$config['enabled'] || themeConflicts()) {
         return;
     }
-    $css = ['tokens.css', 'theme.css', 'views.css'];
-    if ($config['integration']) {
-        $css[] = 'integration.css';
-        if ($appsPage) {
-            $css[] = 'apps.css';
-        }
-    }
-    foreach ($css as $file) {
-        if (!is_readable(dirname(__DIR__) . '/' . $file)) {
-            return;
-        }
+    [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage);
+    if ($missing) {
+        return;
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
     $attributes['crimsonCoreIntensity'] = $config['intensity'];
@@ -247,8 +300,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($config['integration']) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    // The settings preview can turn animation on without a navigation.
-    if ($settingsPage || ($config['animated'] && !$config['reduce'] && ($config['art'] !== 'none' || $config['holidays']))) {
+    if ($scenes) {
         sceneScript();
     }
 }

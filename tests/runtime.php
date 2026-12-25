@@ -6,7 +6,8 @@ declare(strict_types=1);
 namespace CrimsonCore\Tests;
 
 use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
-use function CrimsonCore\{bypass, head, panel, readConfig, scanThemePlugins, storeConfig, validate};
+use CrimsonCore\StaleConfig;
+use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
 require_once __DIR__ . '/../src/lib/Panel.php';
@@ -252,7 +253,19 @@ function testRecoveryAndPanel(string $dir, array $active): void
     }
     unlink("$dir/DISABLE");
     expect(readConfig($dir) === [$active, false], 'Recovery paths preserve preferences');
-    expect(storeConfig(['enabled' => false] + $active, $dir), 'Restore without resetting appearance');
+    $revision = configRevision(...readConfig($dir));
+    expect(str_contains($blocked, 'data-revision="' . $revision . '"'), 'Bypass retains the stored revision');
+    $updated = array_replace($active, ['palette' => 'violet']);
+    expect(storeConfig(['enabled' => false] + $updated, $dir, true, $revision), 'Edit paused appearance');
+    expect(readConfig($dir) === [$updated, false], 'Paused edits preserve activation');
+    expect(restoreNative($dir), 'Restore without resetting appearance');
+    try {
+        storeConfig($active, $dir, revision: $revision);
+        throw new \RuntimeException('Stale save was accepted');
+    } catch (StaleConfig $e) {
+        expect(readConfig($dir) === [['enabled' => false] + $updated, false], 'Stale edits cannot undo Restore');
+    }
+    expect(restoreNative($dir), 'Stale rejection releases the lock');
     expect(render($dir) === '' && str_contains(render($dir, true), '>Native theme<'), 'Native state after restore');
 }
 

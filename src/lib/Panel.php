@@ -50,23 +50,53 @@ function slider(array $config, string $name, string $title): void
 function panel(array $state, array $query, string $dir = DIRECTORY): void
 {
     [$config, $invalid] = readConfig($dir);
+    $revision = configRevision($config, $invalid);
     $reason = bypass($state, $query, $dir);
     $conflicts = themeConflicts();
-    $blocked = $conflicts || bypass($state, [], $dir) !== '';
+    [, , $missing] = runtimeAssets($config, false, true);
+    $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
     $active = $config['enabled'] && !$reason && !$blocked;
+    $status = match (true) {
+        (bool)$missing => 'Repair needed',
+        (bool)$conflicts => 'Paused',
+        $reason !== '' => 'Bypassed',
+        $active => 'Active',
+        default => 'Native theme',
+    };
     if ($blocked) {
         $config['enabled'] = false;
     }
     ?>
-    <?php if (!$active): ?>
+    <?php if ($missing): ?>
+    <div id="crimson-core-repair" role="alert">
+      <strong>Crimson Core could not load.</strong>
+      Missing or unreadable files include <?= esc(implode(', ', $missing)) ?>.
+      Reinstall Crimson Core from <a href="/Plugins">Plugins</a> to repair the installation.
+      Your preferences are preserved.
+    </div>
+    <?php if (array_intersect($missing, ['settings.js', 'save.php'])): ?>
+    <?php if (!in_array('save.php', $missing, true) && !empty($state['csrf_token'])): ?>
+    <form action="<?= URL ?>save.php" method="post">
+      <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="crimson_core_csrf" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="recovery" value="1">
+      <button type="submit" name="action" value="restore">Restore native theme</button>
+    </form>
+    <?php endif; ?>
+    <p>Settings are unavailable. To keep the native theme during repair, create
+      <code>/boot/config/plugins/crimson-core/DISABLE</code> and reload the WebGUI.</p>
+    <?php return; endif; endif; ?>
+    <?php if (!$active && !in_array('tokens.css', $missing, true)): ?>
     <link rel="stylesheet" href="<?= asset('tokens.css') ?>">
     <?php endif; ?>
+    <?php if (!in_array('settings.css', $missing, true)): ?>
     <link rel="stylesheet" href="<?= asset('settings.css') ?>">
+    <?php endif; ?>
     <form id="crimson-core-settings" action="<?= URL ?>save.php" method="post" autocomplete="off"
-          data-crimson-core="<?= esc($config['palette']) ?>">
+          data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
-        <span id="crimson-core-state"><?= $conflicts ? 'Paused' : ($reason ? 'Bypassed' : ($active ? 'Active' : 'Native theme')) ?></span>
+        <span id="crimson-core-state"><?= $status ?></span>
       </div>
       <div id="crimson-core-conflict" role="alert" <?= $conflicts ? '' : 'hidden' ?>>
         <strong>Crimson Core is paused</strong>
@@ -78,6 +108,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
       <?php if ($invalid): ?>
         <div class="crimson-core-warning" role="alert">Preferences could not be read. Saving replaces them with your selections.</div>
       <?php endif; ?>
+      <fieldset id="crimson-core-controls">
       <div class="crimson-core-columns">
         <div>
           <?php toggle($config, 'enabled', 'Enable Crimson Core', 'Apply to the WebGUI for everyone using this server.', $blocked); ?>
@@ -181,15 +212,23 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         </div>
         <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
       </fieldset>
+      </fieldset>
       <div class="crimson-core-actions">
-        <button type="submit" value="restore">Restore native theme</button>
+        <button type="button" value="restore">Restore native theme</button>
         <span id="crimson-core-feedback" role="status" aria-live="polite">No changes</span>
         <button type="reset">Discard</button>
         <button type="submit" value="save">Save changes</button>
       </div>
       <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
     </form>
-    <?php if (!$active) { appearanceScript(); sceneScript(); } ?>
+    <?php
+    if (!$active && !in_array('appearance.js', $missing, true)) {
+        appearanceScript();
+        if (!in_array('scenes.js', $missing, true)) {
+            sceneScript();
+        }
+    }
+    ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php
 }

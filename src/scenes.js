@@ -44,6 +44,7 @@
       const svg = season && season.dataset.key === art ? season.scene : scenes[art];
       const active = source.hasAttribute('data-crimson-core') &&
         source.hasAttribute('data-crimson-core-animated') && typeof svg === 'string' &&
+        source.dataset.crimsonCoreOpacity !== '0' &&
         source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
         layer.remove();
@@ -57,7 +58,7 @@
       layer.toggleAttribute('data-particles', source.hasAttribute('data-crimson-core-particles'));
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
-      'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated',
+      'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);

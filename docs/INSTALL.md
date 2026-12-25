@@ -57,6 +57,7 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
 ## Disable or recover
 
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs.
+- **If files are missing** — The settings page lists the affected files. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
 - **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state.
 - **From a terminal** — Create the persistent bypass file and reload the WebGUI.
 
@@ -64,7 +65,7 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
   touch /boot/config/plugins/crimson-core/DISABLE
   ```
 
-  To end the bypass, first save the desired settings. Then run the command below and refresh. Previously enabled settings can become active again.
+  Saving appearance changes during Safe Mode or while the file exists preserves the previous activation choice. To stay on the native theme, select **Restore native theme** before ending the bypass. To end the file bypass, run the command below and refresh.
 
   ```sh
   rm -f /boot/config/plugins/crimson-core/DISABLE
@@ -99,6 +100,8 @@ Reload open tabs. Removal clears the plugin runtime and any pending next-boot in
 ## What runs
 
 The installer verifies a SHA-256 digest of the embedded archive before unpacking, stages a new WebGUI directory and restores the previous one if the final rename fails. It only replaces a runtime directory bearing the Crimson Core ownership marker. The embedded digest checks for damage. Its value comes from the same installer, so confirm the source of the installer separately.
+
+First-install preferences are written in a temporary directory on flash. The installer publishes the complete directory only if the destination is still absent. A failed preference write can be retried after correcting the storage problem. Preferences restored from backup during setup take priority over defaults.
 
 | Location | Purpose |
 | --- | --- |

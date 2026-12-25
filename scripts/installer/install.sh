@@ -1,6 +1,10 @@
 # Stage on the same filesystem. Dot directories stay out of WebGUI page discovery.
 stage=$(mktemp -d "$plugins/.crimson-core.XXXXXXXX")
+prefs_stage=
 cleanup() {
+    if [[ -n "$prefs_stage" ]]; then
+        rm -rf -- "$prefs_stage"
+    fi
     if [[ -d "$stage/old" && ! -e "$live" ]]; then
         mv -T -- "$stage/old" "$live" || fail "Restore the previous plugin from $stage/old."
     fi
@@ -27,10 +31,17 @@ mv -T -- "$stage/description" "$stage/new/README.md"
 printf '%s\n' 'Crimson Core' > "$stage/new/.crimson-core"
 # Older versions created this directory even when the user never enabled the theme.
 if [[ ! -e "$config" && ! -e "$live" ]]; then
+    # Publish only complete preferences. A failed write must not leave a
+    # directory that a retry mistakes for an older installation.
+    prefs_stage=$(mktemp -d "$flash/plugins/.crimson-core.XXXXXXXX")
     php -r '
         require $argv[1];
         exit(\CrimsonCore\storeConfig(\CrimsonCore\DEFAULTS, $argv[2]) ? 0 : 1);
-    ' "$stage/new/lib/Theme.php" "$config" || fail "Could not save first-install preferences."
+    ' "$stage/new/lib/Theme.php" "$prefs_stage/new" || fail "Could not save first-install preferences."
+    # mv -n can report success after skipping an existing destination.
+    [[ -s "$prefs_stage/new/settings.json" ]] &&
+        mv -nT -- "$prefs_stage/new" "$config" && [[ ! -e "$prefs_stage/new" ]] ||
+        fail "Could not publish first-install preferences. Check the flash device and retry."
 else
     mkdir -p -- "$config"
 fi

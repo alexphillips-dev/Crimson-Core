@@ -16,6 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from ca_store import check_ca_store
 from performance import check_performance, await_preview_batch
+from visual_regressions import check_visual_regressions
 
 ROOT = Path(__file__).resolve().parents[1]
 SETTINGS = '/Settings/CrimsonCore'
@@ -615,6 +616,140 @@ def submit(p, action):
     assert response.value.status == 200
 
 
+def check_settings_safety(browser, origin, tmp):
+    file = tmp / 'config/settings.json'
+    original = file.read_bytes()
+    active = json.loads(original) | dict(enabled=True, compact=False, holidays=False,
+                                         integration=True, palette='crimson', art='tower')
+    file.write_text(json.dumps(active))
+    state = tmp / 'var.ini'
+    ini = state.read_bytes()
+    disable = tmp / 'config/DISABLE'
+    p, old = browser.new_page(), browser.new_page()
+    try:
+        old.goto(origin + SETTINGS)
+        p.goto(origin + SETTINGS)
+        field = p.locator('#crimson-core-hex')
+        field.fill('#19b6ce')
+        with p.expect_navigation(wait_until='load'):
+            field.press('Enter')
+        saved = active | dict(palette='custom', custom='#19b6ce')
+        assert json.loads(file.read_text()) == saved
+
+        # Stale appearance saves cannot revert a palette or undo an explicit Restore.
+        for restore in (False, True):
+            if restore:
+                old.reload()
+                submit(p, 'restore')
+                saved['enabled'] = False
+            old.locator('[name=compact]').check()
+            with old.expect_response(lambda r: r.url.endswith(SAVE)) as response:
+                old.locator('button[value=save]').click()
+            assert response.value.status == 409
+            expect(old.locator('#crimson-core-feedback')).to_contain_text('Reload')
+            expect(old.locator('[name=compact]')).to_be_checked()
+            expect(old.locator('[name=compact]')).to_be_enabled()
+            assert json.loads(file.read_text()) == saved
+        # An intentional Restore from an old tab only touches the latest enable flag.
+        p.locator('[name=enabled]').check()
+        p.locator('[name=palette][value=teal]').check()
+        submit(p, 'save')
+        submit(old, 'restore')
+        assert json.loads(file.read_text()) == saved | dict(palette='teal')
+
+        # Hold each request open, then simulate failure. Dependent controls must stay disabled.
+        pending = []
+        p.route('**/save.php', lambda route: pending.append(route))
+        p.reload()
+        p.locator('[name=integration]').uncheck()
+        for action in ['save', 'restore']:
+            with p.expect_request(lambda r: r.url.endswith(SAVE)):
+                p.locator(f'button[value={action}]').click()
+            expect(p.locator('#crimson-core-settings')).to_have_attribute('aria-busy', 'true')
+            for selector in ['[name=compact]', '[name=art]', '#crimson-core-hex', '[name=opacity]',
+                             '[name=palette][value=violet]', 'button[value=restore]', 'button[type=reset]']:
+                expect(p.locator(selector)).to_be_disabled()
+            pending.pop().fulfill(status=500, json={'ok': False, 'message': 'Save failed'})
+            expect(p.locator('#crimson-core-feedback')).to_have_text('Save failed')
+            expect(p.locator('[name=compact]')).to_be_enabled()
+            expect(p.locator('[name=apps]')).to_be_disabled()
+        p.unroute('**/save.php')
+
+        for mode in ['DISABLE', 'safeMode']:
+            file.write_text(json.dumps(active))
+            if mode == 'DISABLE':
+                disable.touch()
+            else:
+                state.write_bytes(ini.replace(b'safeMode="no"', b'safeMode="yes"'))
+            p.reload()
+            expect(p.locator('[name=enabled]')).to_be_disabled()
+            p.locator('[name=compact]').check()
+            submit(p, 'save')
+            assert json.loads(file.read_text()) == active | dict(compact=True)
+            disable.unlink(missing_ok=True)
+            state.write_bytes(ini)
+            p.reload()
+            expect(p.locator('[name=enabled]')).to_be_checked()
+
+        p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
+        field.fill('#19b6ce')
+        field.press('Enter')
+        expect(p.locator('html')).to_have_attribute('data-crimson-core', 'custom')
+        expect(p.locator('#dashboard')).to_be_visible()
+    finally:
+        p.close()
+        old.close()
+        disable.unlink(missing_ok=True)
+        state.write_bytes(ini)
+        file.write_bytes(original)
+    print('PASS  Enter, stale saves, locked restore, pending edits, failed requests and bypass retention')
+
+
+def check_runtime_recovery(browser, origin, tmp):
+    file = tmp / 'config/settings.json'
+    original = file.read_bytes()
+    active = json.loads(original) | dict(enabled=True, integration=True)
+    p = browser.new_page()
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        for name in ('theme.css', 'appearance.js', 'tokens.css', 'scenes.js', 'integration.js', 'apps.css',
+                     'settings.css', 'settings.js', 'save.php'):
+            file.write_text(json.dumps(active))
+            asset = tmp / 'plugins/crimson-core' / name
+            backup = asset.read_bytes()
+            asset.unlink()
+            try:
+                p.goto(origin + SETTINGS)
+                assert p.locator('html').get_attribute('data-crimson-core') is None
+                expect(p.locator('#crimson-core-repair')).to_contain_text(name)
+                assert json.loads(file.read_text()) == active
+                if name in ('settings.js', 'save.php'):
+                    expect(p.locator('#crimson-core-settings')).to_have_count(0)
+                    if name == 'settings.js':
+                        with p.expect_navigation(wait_until='load'):
+                            p.locator('button[value=restore]').click()
+                        assert p.url == origin + SETTINGS
+                        assert json.loads(file.read_text()) == active | dict(enabled=False)
+                    continue
+                expect(p.locator('#crimson-core-state')).to_have_text('Repair needed')
+                expect(p.locator('[name=enabled]')).to_be_disabled()
+                if name == 'theme.css':
+                    expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core-art', active['art'])
+                submit(p, 'restore')
+                assert json.loads(file.read_text()) == active | dict(enabled=False)
+            finally:
+                asset.write_bytes(backup)
+        p.reload()
+        expect(p.locator('#crimson-core-state')).to_have_text('Active')
+        expect(p.locator('#crimson-core-repair')).to_have_count(0)
+        assert not errors, errors
+    finally:
+        p.close()
+        file.write_bytes(original)
+    print('PASS  Missing runtime files, recovery, preserved appearance and repaired status')
+
+
 def check_theme_conflicts(browser, origin, tmp, shots=False):
     """The server enforces the lock even on stale forms or direct save requests."""
     file = tmp / 'config/settings.json'
@@ -689,7 +824,8 @@ def check_theme_conflicts(browser, origin, tmp, shots=False):
         assert not p.locator('[href*="theme.css"], [href*="integration.css"], [src*="integration.js"]').count()
         p.set_viewport_size({'width': 375, 'height': 812})
         no_overflow(p)
-        denied = p.request.post(origin + SAVE, form=BASIC | {'settings': json.dumps(cfg), 'paused': '1'})
+        revision = p.locator('#crimson-core-settings').get_attribute('data-revision')
+        denied = p.request.post(origin + SAVE, form=BASIC | {'settings': json.dumps(cfg), 'paused': '1', 'revision': revision})
         assert denied.status == 409 and denied.json()['conflicts'] == ['Aurora Theme', 'Unraid Themer']
         assert file.read_bytes() == saved
         p.locator('[name=palette][value=amber]').check()
@@ -927,9 +1063,11 @@ def check_plugin(browser, origin, tmp):
     expect(p.locator('[value=save]')).to_be_disabled()
     check_choices(p, installed=True)
     print('PASS  Header bounds, offline artwork, font loading and saved appearance choices')
+    assert p.request.post(target, form=BASIC | {'settings': json.dumps(active)}).status == 409
     for palette in (*PALETTES[1:], 'crimson'):
         cfg = active | {'palette': palette, 'integration': False}
-        result = p.request.post(target, form=BASIC | {'settings': json.dumps(cfg)})
+        revision = p.locator('#crimson-core-settings').get_attribute('data-revision')
+        result = p.request.post(target, form=BASIC | {'settings': json.dumps(cfg), 'revision': revision})
         assert result.status == 200 and result.json()['ok']
         for base in ['black', 'gray', 'white', 'azure']:
             p.goto(origin + '/Dashboard?base=' + base)
@@ -963,12 +1101,13 @@ def check_plugin(browser, origin, tmp):
     p.reload()
     assert get('') is None
     expect(p.locator('[name=enabled]')).to_be_disabled()
-    assert p.request.post(target, form=BASIC | {'settings': json.dumps(active)}).status == 409
+    revision = p.locator('#crimson-core-settings').get_attribute('data-revision')
+    assert p.request.post(target, form=BASIC | {'settings': json.dumps(active), 'revision': revision}).status == 409
     disable.unlink()
     (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="yes"\n')
     p.reload()
     assert get('') is None
-    assert p.request.post(target, form=BASIC | {'settings': json.dumps(active)}).status == 409
+    assert p.request.post(target, form=BASIC | {'settings': json.dumps(active), 'revision': revision}).status == 409
     (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="no"\n')
     file.write_text('malformed')
     p.reload()
@@ -1239,6 +1378,9 @@ def main():
             check_demo(browser, args.screenshots)
             with host() as (origin, tmp):
                 check_plugin(browser, origin, tmp)
+                check_settings_safety(browser, origin, tmp)
+                check_runtime_recovery(browser, origin, tmp)
+                check_visual_regressions(browser, origin, tmp)
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)

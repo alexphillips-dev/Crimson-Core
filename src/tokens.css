@@ -216,8 +216,8 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 @media (prefers-reduced-motion: no-preference) {
   html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header > .crimson-core-live,
   #crimson-core-sample[data-crimson-core-motion] .crimson-core-brand > .crimson-core-live,
-  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header::before,
-  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header::before,
+  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand::before {
     animation: crimson-core-carrier 10s linear infinite;
     animation-play-state: var(--crimson-core-play, running);
   }
@@ -276,7 +276,9 @@ html[data-crimson-core] #header::before,
 :is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
   box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"]) {
+/* Resolve the halo on the same elements that receive the artwork opacity. */
+html[data-crimson-core][data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header,
+#crimson-core-sample[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand {
   --crimson-core-halo: 0 8px 34px color-mix(in srgb, var(--crimson-core-accent) calc(20% * var(--crimson-core-opacity)), transparent);
 }
 html[data-crimson-core][data-crimson-core-vignette="true"]:not([data-crimson-core-art="none"]) #header::before,

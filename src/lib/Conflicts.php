@@ -46,10 +46,25 @@ function describesWebGuiTheme(string $directory): bool
         return false;
     }
     $text = trim(str_replace(['#', '*', '_'], '', strip_tags($text)));
-    return (bool)preg_match('~(?:^|\n|[.:] +|\bis +)\h*(?:an? +(?:[\w-]+,? +){0,4})?'
-        . '(?:(?:unraid(?: +web\h*(?:gui|ui))?|web\h*(?:gui|ui)) +theme|'
-        . 'theme(?: +plugin)? +for +(?:the +)?unraid)\b'
-        . '(?! +(support|compatibility|integration|detector|switcher)\b)~i', $text);
+    // A match locks activation for the whole server. Accept visual modifiers
+    // before the declaration, and require the target to end at Unraid or its
+    // WebGUI. "A widget matching the Unraid theme" and "a theme for the
+    // Unraid login page" describe narrower integrations.
+    return (bool)preg_match(<<<'REGEX'
+        ~
+        (?:^|\n|[.:]\h+|\bis\h+)\h*
+        (?:an?\h+)?
+        (?:(?:dark|light|modern|neon|glass|custom|customizable|fully|global|system-wide|
+              standalone|responsive|minimal|minimalist|sleek|clean|colorful|high-contrast),?\h+){0,4}
+        (?:
+            (?:unraid(?:\h+web\h*(?:gui|ui))?|web\h*(?:gui|ui))\h+theme(?:\h+plugin)?
+                (?:\h+for\h+(?:the\h+)?unraid)?
+          | theme(?:\h+plugin)?\h+for\h+(?:the\h+)?unraid(?:(?:'s|’s)?\h+web\h*(?:gui|ui|interface))?
+        )
+        (?:\h+v?\d+(?:\.\d+)*\+?)?
+        (?=\h*(?:$|\r?\n|\.(?!\d)|[,:;!]|\b(?:with|that|which|by)\b))
+        ~ix
+        REGEX, $text);
 }
 
 function scanThemePlugins(string $registry, string $plugins): array

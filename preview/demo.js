@@ -113,17 +113,16 @@
     $('demo-palette').add(new Option(radio.labels[0].textContent.trim(), radio.value));
   }
   function apply() {
-    const value = key => panel.elements[key].value;
-    const checked = key => panel.elements[key].checked;
-    if (checked('enabled')) root.dataset.crimsonCore = value('palette');
-    else delete root.dataset.crimsonCore;
-    root.dataset.crimsonCoreArt = value('art');
-    root.dataset.crimsonCoreFont = value('font');
-    root.dataset.crimsonCoreIntensity = value('intensity');
-    root.dataset.crimsonCoreSpeed = value('speed');
-    for (const name of ['wordmark', 'compact', 'scan', 'glow', 'motion', 'animated', 'particles']) root.toggleAttribute('data-crimson-core-' + name, checked(name));
-    $('demo-palette').value = value('palette');
-    $('crimson-core-state').textContent = checked('enabled') ? 'Preview active' : 'Native preview';
+    const enabled = panel.elements.enabled.checked;
+    if (!enabled) delete root.dataset.crimsonCore;
+    else if (!root.hasAttribute('data-crimson-core')) {
+      // The shared settings handler skips the root during native preview.
+      // Reapply every control now, including changes made while it was off.
+      root.dataset.crimsonCore = panel.dataset.crimsonCore;
+      panel.dispatchEvent(new Event('change'));
+    }
+    $('demo-palette').value = panel.elements.palette.value;
+    $('crimson-core-state').textContent = enabled ? 'Preview active' : 'Native preview';
     document.dispatchEvent(new Event('crimson-core:appearance'));
   }
   panel.addEventListener('change', () => {
@@ -139,15 +138,17 @@
     apply();
   });
   // Intercept the demo in the capture phase. CSP also forbids connections and submissions.
-  panel.addEventListener('submit', event => {
+  function applyPreview(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    if (event.submitter?.value === 'restore') panel.elements.enabled.checked = false;
+    if (event.currentTarget.value === 'restore') panel.elements.enabled.checked = false;
     panel.dispatchEvent(new Event('change'));
     apply();
     $('crimson-core-feedback').textContent = 'Applied to this preview';
     location.hash = '#dashboard';
-  }, true);
+  }
+  panel.addEventListener('submit', applyPreview, true);
+  panel.querySelector('[value="restore"]').addEventListener('click', applyPreview);
   panel.addEventListener('reset', () => setTimeout(apply, 0));
   panel.querySelector('.crimson-core-help').textContent = 'This offline example resets when you reload. Integration with other plugins requires Unraid.';
   panel.querySelector('[value="save"]').textContent = 'Apply to preview';

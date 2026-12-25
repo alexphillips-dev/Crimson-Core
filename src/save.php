@@ -32,11 +32,7 @@ if (!is_string($token) || $token === '' || !is_string($posted) || !hash_equals($
     reply(403, 'Your session changed. Refresh this page and try again.');
 }
 $action = $_POST['action'] ?? null;
-$keepEnabled = false;
-if ($action === 'restore') {
-    [$config] = readConfig();
-    $config['enabled'] = false;
-} elseif ($action === 'save') {
+if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
     $config = is_string($json) && strlen($json) <= 4096 ? validate(json_decode($json, true, 8)) : null;
     if ($config === null) {
@@ -46,19 +42,32 @@ if ($action === 'restore') {
     if ($config['enabled'] && $conflicts) {
         reply(409, 'Uninstall conflicting themes before enabling Crimson Core.', $conflicts);
     }
-    if ($config['enabled'] && ($reason = bypass($state, [])) !== '') {
+    $reason = bypass($state, []);
+    if ($config['enabled'] && $reason !== '') {
         reply(409, $reason);
     }
+    $revision = $_POST['revision'] ?? null;
+    if (!is_string($revision) || !preg_match('/^[0-9a-f]{64}$/D', $revision)) {
+        reply(409, 'Reload the settings page before saving.');
+    }
     // A disabled switch does not express a new activation preference.
-    $keepEnabled = !$config['enabled'] && ($_POST['paused'] ?? '') === '1';
-} else {
+    $keepEnabled = !$config['enabled'] && ($conflicts || $reason !== '' || ($_POST['paused'] ?? '') === '1');
+} elseif ($action !== 'restore') {
     reply(400, 'Unknown action.');
 }
 try {
-    if (!storeConfig($config, keepEnabled: $keepEnabled)) {
-        reply(500, 'Could not write settings. Check the boot device and free space.');
-    }
+    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
+} catch (StaleConfig $e) {
+    reply(409, 'Preferences changed in another tab. Reload before saving.');
 } catch (\Throwable $e) {
+    $ok = false;
+}
+if (!$ok) {
     reply(500, 'Could not write settings. Check the boot device and free space.');
+}
+if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
+    // The native recovery form still works if settings.js is missing.
+    header('Location: /Settings/CrimsonCore', true, 303);
+    exit;
 }
 reply(200, 'Preferences saved.');

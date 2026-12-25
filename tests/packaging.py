@@ -58,6 +58,7 @@ class PackageTests(unittest.TestCase):
                               env=env, text=True, timeout=20)
         self.assertEqual(proc.returncode == 0, success, proc.stdout + proc.stderr)
         self.assertEqual(list(self.plugins.glob(".crimson-core.*")), [])
+        self.assertEqual(list((self.flash / "plugins").glob(".crimson-core.*")), [])
         return proc
 
     def test_metadata_reproducibility_and_channels(self):
@@ -108,6 +109,40 @@ class PackageTests(unittest.TestCase):
         self.execute()
         self.assertFalse(self.settings.exists())
         self.assertTrue((self.config / 'DISABLE').is_file())
+
+    def test_first_install_write_failure_is_retryable(self):
+        # Allow PHP to create directories and the lock, then fail its first write.
+        php = self.base / "php"
+        php.write_text('#!/bin/bash\nulimit -c 0\nulimit -f 0\nexec ' +
+                       shlex.quote(shutil.which("php")) + ' "$@"\n')
+        php.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        failure = self.execute(success=False, env=env)
+        self.assertIn("Could not save first-install preferences", failure.stderr)
+        self.assertFalse(self.config.exists())
+        self.assertFalse(self.live.exists())
+        self.execute()
+        self.assertTrue(json.loads(self.settings.read_text())["enabled"])
+
+    def test_first_install_preserves_preferences_created_during_setup(self):
+        # Simulate recovery files restored from backup before preferences are published.
+        shim = self.base / "mv"
+        shim.write_text('''#!/bin/bash
+set -e
+if [[ "${!#}" == "$CONFIG_PATH" ]]; then
+    mkdir "$CONFIG_PATH"
+    echo '{"enabled":false}' > "$CONFIG_PATH/settings.json"
+    touch "$CONFIG_PATH/DISABLE"
+fi
+exec /bin/mv "$@"
+''')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"], CONFIG_PATH=str(self.config))
+        self.execute(success=False, env=env)
+        self.assertFalse(self.live.exists())
+        self.execute()
+        self.assertEqual(self.settings.read_text(), '{"enabled":false}\n')
+        self.assertTrue((self.config / "DISABLE").is_file())
 
     def test_install_upgrade_reboot_and_remove(self):
         self.execute()

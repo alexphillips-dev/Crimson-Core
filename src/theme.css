@@ -103,7 +103,6 @@ html[data-crimson-core] #header {
   position: relative;
   isolation: isolate;
   color: var(--crimson-core-text);
-  box-shadow: inset 0 -1px var(--crimson-core-border);
 }
 /* In custom mode Unraid owns #header.image, including sizing and the versioned URL. */
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {

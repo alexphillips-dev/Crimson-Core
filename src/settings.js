@@ -8,6 +8,7 @@
   const save = form.querySelector('[value="save"]');
   const discard = form.querySelector('[type="reset"]');
   const restore = form.querySelector('[value="restore"]');
+  const offline = form.getAttribute('action') === '#settings';
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   let busy = false;
 
@@ -57,7 +58,8 @@
       previous = cfg;
       document.dispatchEvent(new Event('crimson-core:appearance'));
     }
-    const changed = initial !== serialized;
+    // Reapplying defaults after Preview native layout is also an edit.
+    const changed = initial !== serialized || (offline && cfg.enabled !== root.hasAttribute('data-crimson-core'));
     const disabled = busy || !changed;
     if (save.disabled !== disabled) save.disabled = disabled;
     if (discard.disabled !== disabled) discard.disabled = disabled;
@@ -89,19 +91,26 @@
     pending = 0;
     setTimeout(update, 0);
   });
-  form.addEventListener('submit', async event => {
+  form.addEventListener('submit', event => {
     event.preventDefault();
+    persist('save');
+  });
+  restore.addEventListener('click', () => persist('restore'));
+  async function persist(action) {
     if (busy) return;
-    const action = event.submitter === restore ? 'restore' : 'save';
+    const controls = form.querySelector('#crimson-core-controls');
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.
     const fields = new URLSearchParams({action, csrf_token: token, crimson_core_csrf: token});
     const banner = document.getElementById('crimson-core-conflict');
     if (action === 'save') {
+      fields.set('revision', form.dataset.revision);
       fields.set('settings', JSON.stringify(read()));
-      if (!banner.hidden) fields.set('paused', '1');
+      if (form.elements.enabled.disabled) fields.set('paused', '1');
     }
     busy = true;
+    // A fieldset freezes editing without changing individual disabled states.
+    controls.disabled = true;
     update();
     form.setAttribute('aria-busy', 'true');
     const controller = new AbortController();
@@ -135,6 +144,7 @@
       location.replace(next.href);
     } catch (error) {
       busy = false;
+      controls.disabled = false;
       form.removeAttribute('aria-busy');
       update();
       feedback.dataset.error = 'true';
@@ -142,6 +152,6 @@
     } finally {
       clearTimeout(timeout);
     }
-  });
+  }
   update();
 })();

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.24.26
+
+- Save custom colors with Enter, protect newer preferences from older tabs and pause editing while saving.
+- Keep your activation choice during recovery, flag damaged installations and improve theme conflict detection.
+- Restore header glow, stop invisible animation and reapply every design setting in the offline preview.
+- Keep first-install defaults intact when retrying a failed preference write.
+
 ## 2026.12.24.25
 
 - Rename the User Utilities tile and settings page to Crimson Core (Theme).

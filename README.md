@@ -62,9 +62,11 @@ The Apps preview includes a searchable sample catalog and local details dialog. 
 
 ![All six panoramic headers with the Crimson Core title alternately shown and hidden](screenshots/artwork.png)
 
-For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs.
+For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs. Setting artwork opacity to zero stops the animation and flicker and hides the header glow. Raising opacity brings back your selected effects.
 
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
+
+Pressing Enter in the custom hex field saves your changes. Controls lock briefly while the server responds. If another tab saved newer preferences, reload and reapply your edits. **Restore native theme** always keeps the latest saved appearance.
 
 ![Appearance controls in the offline preview](screenshots/settings.png)
 

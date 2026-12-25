@@ -17,6 +17,7 @@
   overflow-wrap: anywhere;
 }
 #crimson-core-settings, #crimson-core-settings * { box-sizing: border-box; }
+#crimson-core-settings #crimson-core-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 #crimson-core-settings small { display: block; font: 13px/1.45 var(--crimson-core-ui); color: var(--crimson-core-muted); }
 #crimson-core-settings strong { font-weight: 600; }
 #crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions {
