@@ -9,7 +9,8 @@ From the project root on Linux, use Python 3.10+ with the standard library, Bash
 ```sh
 python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
-python3 -m pip install playwright==1.62.0
+python3 -m pip install playwright==1.62.0 PyYAML==6.0.3
+python3 -B .github/scripts/test_issues.py
 PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
 node scripts/login-holidays.cjs
 python3 scripts/scenes.py

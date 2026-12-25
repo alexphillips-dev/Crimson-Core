@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new
+    about: Send sensitive details directly to the maintainers.
+  - name: Recover the native Unraid interface
+    url: https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover
+    about: Restore access if the WebGUI or login screen is difficult to use.
+  - name: Crimson Core documentation
+    url: https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md
+    about: Find settings, artwork, plugin compatibility and troubleshooting guides.
