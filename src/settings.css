@@ -3,8 +3,9 @@
   container: crimson-core-panel / inline-size;
   --crimson-core-control-border: color-mix(in srgb, var(--crimson-core-muted) 60%, var(--crimson-core-panel));
   --crimson-core-ui: clear-sans, system-ui, sans-serif;
-  width: min(1120px, 100%);
-  margin: 16px auto 42px;
+  width: 100%;
+  max-width: none;
+  margin: 16px 0 42px;
   border: 1px solid var(--crimson-core-border);
   border-radius: 5px;
   color-scheme: dark;
@@ -364,7 +365,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-sample .crimson-core-track span { background-image: var(--crimson-core-action); }
 
 /* Keep the preview and actions within reach as the editor scrolls. */
-#crimson-core-settings { width: min(1380px, 100%); }
 #crimson-core-settings [hidden] { display: none !important; }
 #crimson-core-settings .cc-workspace {
   --cc-height: clamp(500px, calc(100dvh - 326px), 720px);
@@ -431,13 +431,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   color: var(--crimson-core-muted);
   margin: 1px 0;
 }
-#crimson-core-settings [data-cc-go][aria-current] {
+#crimson-core-settings [data-cc-go][aria-selected="true"] {
   background: var(--crimson-core-raised);
   box-shadow: inset 3px 0 var(--crimson-core-accent);
   color: var(--crimson-core-text);
   font-weight: 650;
 }
-#crimson-core-settings [aria-current] svg { color: var(--crimson-core-soft); }
+#crimson-core-settings [data-cc-go]:focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
+#crimson-core-settings [data-cc-go][aria-selected="true"]:not(:hover) svg { color: var(--crimson-core-soft); }
 #crimson-core-settings .cc-monitor {
   border-right: 1px solid var(--crimson-core-line);
   padding: 12px 20px;
@@ -463,8 +464,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-cc-section] {
   display: block;
   padding: 18px 0 23px;
-  border-bottom: 1px solid var(--crimson-core-line);
-  scroll-margin-top: 80px;
 }
 #crimson-core-settings .cc-heading { margin-bottom: 12px; min-height: 32px; }
 #crimson-core-settings .cc-heading strong { margin-right: auto; color: var(--crimson-core-text); font: 650 17px var(--crimson-core-ui); }
@@ -580,7 +579,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings[data-crimson-core-contrast=true] :is(button, select, input) { border-color: var(--crimson-core-text); }
 #crimson-core-settings :is(.cc-editor,summary):focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
 @media (forced-colors: active) {
-  #crimson-core-settings :is([data-cc-go][aria-current],.cc-gallery-grid button[aria-pressed=true],.cc-row[data-cc-changed]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  #crimson-core-settings :is([data-cc-go][aria-selected="true"],.cc-gallery-grid button[aria-pressed=true],.cc-row[data-cc-changed]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 @container crimson-core-panel (max-width: 1070px) {
@@ -592,7 +591,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { padding-inline: 14px; }
 }
 @container crimson-core-panel (max-width: 780px) {
-  #crimson-core-settings .cc-workspace { display: block; }
+  #crimson-core-settings .cc-workspace { display: flex; flex-direction: column; }
+  #crimson-core-settings .cc-monitor { order: 1; border-top: 1px solid var(--crimson-core-line); }
   #crimson-core-settings .cc-navigation { position: sticky; top: 0; z-index: 2; background: var(--crimson-core-bg); }
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { overflow: visible; border-right: none; }
   #crimson-core-settings .crimson-core-actions { position: sticky; bottom: 0; padding: 8px 8px 30px; gap: 5px; z-index: 2; }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.25.08
+
+- Use all available WebGUI width for Crimson Core settings and show only the selected tab, with the controls above the preview on phones.
+- Keep pending changes across tabs, search by setting name and switch tabs with the keyboard or the mobile category menu.
+- Keep login controls visible after Discard and resume animated previews after rapid visibility changes.
+
 ## 2026.12.25.07
 
 - Explore a searchable settings editor with eight live previews, undo and redo, native layout comparison and controls for resetting one choice or a whole section.

@@ -2,6 +2,14 @@
 
 [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#profiles-and-schedules-on-dev)
 
+## Settings tabs on Dev
+
+The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
+
+Search filters the categories and shows one match at a time. Clear the search or press Escape to return to your previous tab. With a tab focused, use the up and down arrows to switch tabs, or Home and End to reach the first and last tabs.
+
+Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
+
 ## Profiles and schedules on Dev
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**. Pick one of ten starting designs. For example, Midnight Relay pairs a blue palette with glass panels, while Blackout uses the native banner and an OLED black background. Use the preview, undo and redo to compare changes.

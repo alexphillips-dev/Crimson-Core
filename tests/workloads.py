@@ -5,7 +5,7 @@ from statistics import median
 import time
 
 from playwright.sync_api import sync_playwright
-from browser import host, SETTINGS
+from browser import host, open_section, SETTINGS
 from profiles_ui import seed
 
 
@@ -62,9 +62,13 @@ def collect(browser, origin, tmp):
     idle=(after['TaskDuration']-before['TaskDuration'])/(time.monotonic()-start)
     second=context.new_page()
     second.goto(origin+SETTINGS)
+    open_section(second,'typography')
     p.bring_to_front()
     assert second.evaluate("document.querySelector('[name=font]').value")=='mono'
     second.bring_to_front()
+    open_section(second,'effects')
+    second.get_by_text('Artwork and effects',exact=True).click()
+    second.locator('[name=brightness]').wait_for(state='visible')
     edits=second.evaluate("""async()=>{const field=document.querySelector('[name=brightness]'),elapsed=[];
       for(let i=0;i<20;i++){
         const t=performance.now();

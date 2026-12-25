@@ -107,8 +107,8 @@
     setTimeout(() => {
       if (comparing) compare();
       search.value = '';
-      filterSections();
       selectView('Dashboard');
+      filterSections();
       // A native reset also clears the dynamically created number inputs.
       // Repaint every linked value, even when its slider didn't change.
       previous = null;
@@ -138,92 +138,112 @@
   let unsaved = false;
   const lastSection = 'crimson-core:section';
 
-  function currentSection(id) {
-    jump.value = id;
-    for (const item of navigation) {
-      if (item.dataset.ccGo === id) item.setAttribute('aria-current', 'location');
-      else item.removeAttribute('aria-current');
-    }
-  }
-  function goTo(id, restorePosition = false) {
-    const section = sections.get(id);
-    if (!section) return;
-    if (search.value) {
-      search.value = '';
-      filterSections();
-    }
-    if (!restorePosition && id === 'login') login.open = true;
-    if (!restorePosition && view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
-    currentSection(id);
-    if (editor.scrollHeight > editor.clientHeight) {
-      editor.scrollTop += section.getBoundingClientRect().top - editor.getBoundingClientRect().top;
-    } else if (!restorePosition) {
-      section.scrollIntoView({block:'start'});
-    }
-    if (restorePosition) return;
-    section.querySelector('[role=heading]').focus({preventScroll:true});
-    try { sessionStorage.setItem(lastSection, id); } catch { /* Optional on private browsers. */ }
-  }
-  for (const item of all('[data-cc-go],[data-cc-link]')) {
-    item.addEventListener('click', () => goTo(item.dataset.ccGo || item.dataset.ccLink));
-  }
-  jump.addEventListener('change', () => goTo(jump.value));
+  const categories = [...jump.options];
   const keywords = new Map();
+  const labels = new Map();
+  let selected = 'overview';
+  let beforeSearch;
   function indexSections() {
     for (const [id, el] of sections) {
       const text = el.textContent + (id === 'colors' ? ' palette ' + one('.cc-swatches').textContent : '');
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
+      labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
     }
   }
   indexSections();
   window.addEventListener('load', indexSections, {once:true});
-  let previousOpen;
+
+  // Keep all draft inputs mounted. Only the selected panel participates in
+  // layout and keyboard navigation, regardless of how many tabs match a search.
+  function showSection(id) {
+    for (const tab of navigation) {
+      const active = tab.dataset.ccGo === id;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      sections.get(tab.dataset.ccGo).hidden = !active;
+    }
+    jump.value = id;
+    jump.disabled = !id;
+    one('#cc-no-results').hidden = !!id;
+    editor.scrollTop = 0;
+    if (id === 'login') login.open = true;
+    if (view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
+  }
+  function goTo(id) {
+    if (!sections.has(id)) return;
+    selected = id;
+    if (beforeSearch) {
+      // Keep the matching disclosure open when following a search result.
+      for (const detail of sections.get(id).querySelectorAll('details[open]')) beforeSearch.add(detail);
+      search.value = '';
+      filterSections();
+    } else showSection(id);
+    try { sessionStorage.setItem(lastSection, id); } catch { /* Storage may be disabled. */ }
+  }
+  for (const tab of navigation) {
+    tab.addEventListener('click', () => goTo(tab.dataset.ccGo));
+    tab.addEventListener('keydown', event => {
+      const visible = navigation.filter(item => !item.hidden);
+      const i = visible.indexOf(tab);
+      const next = {ArrowDown:(i + 1) % visible.length, ArrowUp:(i + visible.length - 1) % visible.length,
+                    Home:0, End:visible.length - 1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const target = visible[next];
+      if (beforeSearch) showSection(target.dataset.ccGo);
+      else goTo(target.dataset.ccGo);
+      target.focus();
+    });
+  }
+  for (const link of all('[data-cc-link]')) {
+    link.addEventListener('click', () => {
+      goTo(link.dataset.ccLink);
+      sections.get(selected).querySelector('[role=heading]').focus({preventScroll:true});
+    });
+  }
+  jump.addEventListener('change', () => goTo(jump.value));
+
   function filterSections() {
     const q = search.value.trim().toLowerCase();
-    if (q && !previousOpen) previousOpen = new Set(all('details[open]'));
-    let first = '';
-    for (const item of navigation) {
-      const id = item.dataset.ccGo;
-      const section = sections.get(id);
-      const match = !q || keywords.get(id).includes(q);
-      item.hidden = section.hidden = !match;
-      if (!first && match) first = id;
-      for (const detail of section.querySelectorAll('details')) {
-        if (q) detail.open = match && detail.textContent.toLowerCase().includes(q);
-        else if (previousOpen) detail.open = previousOpen.has(detail);
-      }
+    if (q && !beforeSearch) beforeSearch = new Set(all('details[open]'));
+    const matches = categories.filter(option => !q || keywords.get(option.value).includes(q));
+    for (const tab of navigation) tab.hidden = !!q && !keywords.get(tab.dataset.ccGo).includes(q);
+    // Native mobile pickers can still display hidden or disabled options.
+    jump.replaceChildren(...matches);
+    for (const detail of all('.cc-editor details')) {
+      // The login disclosure also controls the independent preview.
+      if (detail === login) continue;
+      if (q) detail.open = detail.textContent.toLowerCase().includes(q);
+      else if (beforeSearch) detail.open = beforeSearch.has(detail);
     }
-    if (!q) previousOpen = null;
-    currentSection(first);
-    editor.scrollTop = 0;
-    one('#cc-no-results').hidden = !!first;
+    if (!q) beforeSearch = null;
+    // Prefer the control itself over incidental matches in another tab's help.
+    const exact = matches.find(option => labels.get(option.value).includes(q));
+    showSection(q ? (exact || matches[0])?.value || '' : selected);
   }
   search.addEventListener('input', filterSections);
   search.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Escape' && search.value) {
       e.preventDefault();
-      const first = one('[data-cc-section]:not([hidden])');
-      if (first) first.querySelector('[role=heading]').focus();
+      search.value = '';
+      filterSections();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      sections.get(jump.value)?.querySelector('[role=heading]').focus({preventScroll:true});
     }
   });
-  let sectionFrame = 0;
-  editor.addEventListener('scroll', () => {
-    if (sectionFrame) return;
-    sectionFrame = requestAnimationFrame(() => {
-      sectionFrame = 0;
-      const top = editor.getBoundingClientRect().top + 8;
-      let active;
-      for (const [id, node] of sections) {
-        if (!node.hidden && node.getBoundingClientRect().top <= top) active = id;
-      }
-      if (active && jump.value !== active) currentSection(active);
-    });
-  }, {passive:true});
-  currentSection('overview');
+  // If a native constraint fails, expose that field before the browser focuses it.
+  form.addEventListener('invalid', e => {
+    const panel = e.target.closest('[data-cc-section]');
+    if (panel) goTo(panel.dataset.ccSection);
+    const details = e.target.closest('details');
+    if (details) details.open = true;
+  }, true);
   try {
     const id = sessionStorage.getItem(lastSection);
-    if (id) requestAnimationFrame(() => goTo(id, true));
+    if (sections.has(id)) selected = id;
   } catch { /* Storage may be disabled. */ }
+  showSection(selected);
 
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.

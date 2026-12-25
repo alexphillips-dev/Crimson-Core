@@ -95,6 +95,19 @@ def no_overflow(page):
     assert widths[0] <= widths[1] + 1, widths
 
 
+def open_section(page, key):
+    """Use the visible category control without reselecting an already active tab."""
+    expect(page.locator('#crimson-core-settings')).to_be_visible()
+    panel = page.locator(f'[data-cc-section="{key}"]')
+    if not panel.is_visible():
+        button = page.locator(f'[data-cc-go="{key}"]')
+        if button.is_visible():
+            button.click()
+        else:
+            page.locator('#cc-jump').select_option(key)
+    expect(panel).to_be_visible()
+
+
 def render_icon(browser):
     page = browser.new_page(viewport={'width': 128, 'height': 128})
     page.goto((ROOT / 'src/assets/icon.svg').as_uri())
@@ -209,6 +222,7 @@ def check_unraid_banner(browser, origin, tmp):
             expect(p.locator('.crimson-core-live')).to_have_count(0)
             if route != SETTINGS:
                 continue
+            open_section(p, 'header')
             expect(art.locator('option:checked')).to_have_text('Use Custom banner')
             expect(sample).to_have_css('background-image', image)
             expect(scan).to_be_disabled()
@@ -270,8 +284,10 @@ def check_choices(p, installed=False):
     title = p.locator('input[name=wordmark]')
     expect(title).not_to_be_checked()
     for index, (scene, face) in enumerate(zip(ART, FONTS)):
-        art.select_option(scene)
+        open_section(p, 'typography')
         font.select_option(face)
+        open_section(p, 'header')
+        art.select_option(scene)
         expect(sample).to_have_attribute('data-crimson-core-art', scene)
         expect(sample).to_have_attribute('data-crimson-core-font', face)
         show_title = index % 2 == 0 and scene != 'none'
@@ -329,6 +345,7 @@ def check_panoramas(p, shots):
     artwork = p.locator('[name=art]')
     title = p.locator('[name=wordmark]')
     menu = p.locator('#demo-palette')
+    open_section(p, 'header')
     artwork.select_option('none')
     blank = b64encode(header.screenshot()).decode()
     gallery = []
@@ -453,8 +470,9 @@ def check_palettes(p, shots):
         accents.add(accent)
         if palette == 'violet':
             compare_screenshot(p, 'palettes', choices.screenshot(), shots)
-            # Previous artwork and typography tests scroll the editor independently.
-            p.locator('[data-cc-go=overview]').click()
+            open_section(p, 'profiles')
+            p.mouse.move(0, 0)
+            expect(p.locator('[data-cc-section]:visible')).to_have_count(1)
             p.locator('.cc-monitor').evaluate('node=>node.scrollTop=0')
             p.evaluate("window.scrollTo(0,0)")
             p.emulate_media(reduced_motion='no-preference')
@@ -466,11 +484,13 @@ def check_palettes(p, shots):
             })""")
             compare_screenshot(p, 'settings', p.screenshot(full_page=True), shots)
             p.emulate_media(reduced_motion='reduce')
+            open_section(p, 'overview')
         expect(radio).to_be_checked()
     menu.select_option('crimson')
 
 
 def check_first_install(p):
+    expect(p.locator('[data-cc-section=overview]')).to_be_visible()
     for key in ['enabled', 'glow', 'scan', 'motion', 'integration', 'animated', 'particles', 'login', 'loginMotion']:
         expect(p.locator(f'[name={key}]')).to_be_checked()
     expect(p.locator('[name=loginArt]')).to_have_value('tower')
@@ -495,6 +515,7 @@ def check_motion(p):
     sample = p.locator('.crimson-core-brand .crimson-core-live')
     art = p.locator('[name=art]')
     p.emulate_media(reduced_motion='no-preference')
+    open_section(p, 'header')
     p.locator('[name=motion]').uncheck()
     p.locator('[name=palette][value=violet]').check()
     for scene, effect in zip(ART[:-1], ['shimmer', 'spin', 'aim', 'flow', 'orbit', 'approach']):
@@ -533,6 +554,7 @@ def check_motion(p):
         assert min(changed) > 8, (scene, changed)
     art.select_option('tower')
     expect(stage).to_have_attribute('data-scene', 'tower')
+    open_section(p, 'effects')
     for s, intensity, pace in [('slow', 'subtle', 1.75), ('normal', 'cinematic', 1), ('fast', 'dynamic', .62)]:
         p.locator('[name=speed]').select_option(s)
         p.locator('[name=intensity]').select_option(intensity)
@@ -543,6 +565,12 @@ def check_motion(p):
     expect(stage.locator('.particles')).to_have_css('display', 'none')
     p.locator('[name=particles]').check()
     expect(stage.locator('.particles')).not_to_have_css('display', 'none')
+    # Keep both illustrations in view. Offscreen motion is paused independently
+    # of document visibility when the palette picker scrolls the preview pane.
+    sample.scroll_into_view_if_needed()
+    h.scroll_into_view_if_needed()
+    expect(sample).to_be_in_viewport()
+    expect(stage).to_be_in_viewport()
     for hidden in [True, False]:
         p.evaluate("""hidden=>{
             if(hidden) Object.defineProperty(document,'hidden',{configurable:true,value:true});
@@ -556,6 +584,7 @@ def check_motion(p):
     expect(p.locator('[name=speed]')).to_be_disabled()
     assert 'none' == h.evaluate("h=>getComputedStyle(h,'::before').animationName")
     p.locator('[name=animated]').check()
+    open_section(p, 'header')
     art.select_option('none')
     expect(p.locator('.crimson-core-live')).to_have_count(0)
     expect(p.locator('[name=animated]')).to_be_disabled()
@@ -608,6 +637,7 @@ def check_demo(browser, shots):
     check_palettes(p, shots)
     check_motion(p)
     check_choices(p)
+    open_section(p, 'header')
     p.locator('[name=art]').select_option('dial')
     p.locator('[value=amber][name=palette]').check()
     p.locator('[value=save]').click()
@@ -621,6 +651,9 @@ def check_demo(browser, shots):
     for name in ['dashboard', 'settings', 'main', 'docker', 'vms', 'apps']:
         p.locator(f'.nav-item a[href="#{name}"]').click()
         expect(p.locator('#' + name)).to_be_visible()
+        if name == 'settings':
+            open_section(p, 'layout')
+            expect(p.locator('[name=compact]')).to_be_visible()
         no_overflow(p)
     assert not errors, errors
     p.close()
@@ -659,6 +692,7 @@ def check_settings_safety(browser, origin, tmp):
                 old.reload()
                 submit(p, 'restore')
                 saved['enabled'] = False
+            open_section(old, 'layout')
             old.locator('[name=compact]').check()
             with old.expect_response(lambda r: r.url.endswith(SAVE)) as response:
                 old.locator('button[value=save]').click()
@@ -668,6 +702,7 @@ def check_settings_safety(browser, origin, tmp):
             expect(old.locator('[name=compact]')).to_be_enabled()
             assert json.loads(file.read_text()) == saved
         # An intentional Restore from an old tab only touches the latest enable flag.
+        open_section(p, 'overview')
         p.locator('[name=enabled]').check()
         p.locator('[name=palette][value=teal]').check()
         submit(p, 'save')
@@ -678,6 +713,7 @@ def check_settings_safety(browser, origin, tmp):
         pending = []
         p.route('**/save.php', lambda route: pending.append(route))
         p.reload()
+        open_section(p, 'integrations')
         p.locator('[name=integration]').uncheck()
         for action in ['save', 'restore']:
             with p.expect_request(lambda r: r.url.endswith(SAVE)):
@@ -700,6 +736,7 @@ def check_settings_safety(browser, origin, tmp):
                 state.write_bytes(ini.replace(b'safeMode="no"', b'safeMode="yes"'))
             p.reload()
             expect(p.locator('[name=enabled]')).to_be_disabled()
+            open_section(p, 'layout')
             p.locator('[name=compact]').check()
             submit(p, 'save')
             assert json.loads(file.read_text()) == active | dict(compact=True)
@@ -709,6 +746,7 @@ def check_settings_safety(browser, origin, tmp):
             expect(p.locator('[name=enabled]')).to_be_checked()
 
             # Applying a block after an explicit opt-out must not resurrect it.
+            open_section(p, 'overview')
             p.locator('[name=enabled]').uncheck()
             if mode == 'DISABLE':
                 disable.touch()
@@ -754,6 +792,7 @@ def check_runtime_recovery(browser, origin, tmp):
             try:
                 p.goto(origin + SETTINGS)
                 if name in optional:
+                    open_section(p, 'overview')
                     expect(p.locator('.crimson-core-warning').filter(has_text=name)).to_be_visible()
                     assert p.locator('html').get_attribute('data-crimson-core')
                     expect(p.locator('#crimson-core-state')).to_have_text('Active')
@@ -779,6 +818,7 @@ def check_runtime_recovery(browser, origin, tmp):
                         assert json.loads(file.read_text()) == active | dict(enabled=False)
                     continue
                 expect(p.locator('#crimson-core-state')).to_have_text('Repair needed')
+                open_section(p, 'overview')
                 expect(p.locator('[name=enabled]')).to_be_disabled()
                 if name == 'theme.css':
                     expect(p.locator('#crimson-core-sample')).to_have_attribute('data-crimson-core-art', active['art'])
@@ -809,9 +849,8 @@ def check_login_recovery(browser, origin, tmp):
     expand = p.locator('#crimson-core-login-expand')
 
     def open_login():
-        p.locator('[data-cc-go=login]').click()
-        if p.locator('#crimson-core-login-options').get_attribute('open') is None:
-            p.locator('#crimson-core-login-options summary').click()
+        open_section(p, 'login')
+        expect(p.locator('[name=login]')).to_be_visible()
 
     try:
         for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'login-palettes.json',
@@ -854,7 +893,7 @@ def check_login_recovery(browser, origin, tmp):
             expect(warning).to_have_count(0)
             form = p.locator('#crimson-core-settings')
             revision = form.get_attribute('data-revision')
-            p.locator('[data-cc-go=layout]').click()
+            open_section(p, 'layout')
             p.locator('[name=compact]').check()
             submit(p, 'save')
             assert 'crimson-core-login=warning' in p.url
@@ -863,6 +902,7 @@ def check_login_recovery(browser, origin, tmp):
             assert json.loads(file.read_text()) == cfg | dict(compact=True)
             p.goto(origin + SETTINGS)  # Scheduled failures must survive a fresh URL.
             expect(warning).to_be_visible()
+            expect(p.locator('[data-cc-section=layout]')).to_be_visible()
             assert json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['login'] == 'failed-layout'
             expect(p.locator('[name=compact]')).to_be_checked()
             expect(p.locator('[value=save]')).to_be_disabled()
@@ -872,7 +912,7 @@ def check_login_recovery(browser, origin, tmp):
             expect(warning).to_have_count(0)
             assert json.loads(file.read_text()) == cfg | dict(compact=True, login=False)
             assert not (file.parent / 'login.cron').exists()
-            p.locator('[data-cc-go=advanced]').click()
+            open_section(p, 'advanced')
             health = p.locator('#crimson-core-health')
             with p.expect_download() as download:
                 health.locator('[data-report-action=download]').click()
@@ -880,9 +920,14 @@ def check_login_recovery(browser, origin, tmp):
             assert json.loads(report)['login'] == 'native'
             assert all(value not in report for value in (TOKEN, str(tmp), '127.0.0.1', '"profiles"'))
             health.get_by_role('button', name='Previous appearance').click()
+            open_login()
             expect(p.locator('[name=login]')).to_be_checked()
             assert not json.loads(file.read_text())['login'], 'Restoring should stage, not save'
             p.locator('button[type=reset]').click()
+            expect(p.locator('button[type=reset]')).to_be_disabled()
+            expect(p.locator('[data-cc-section=login]')).to_be_visible()
+            expect(p.locator('[name=login]')).to_be_visible()
+            expect(p.locator('#cc-login-monitor')).to_be_visible()
             expect(p.locator('[name=login]')).not_to_be_checked()
         finally:
             template.write_bytes(contents)
@@ -913,6 +958,7 @@ def check_theme_conflicts(browser, origin, tmp, shots=False):
     def paused():
         expect(banner).to_be_visible()
         expect(p.locator('#crimson-core-state')).to_have_text('Paused')
+        open_section(p, 'overview')
         expect(toggle).to_be_disabled()
         expect(toggle).not_to_be_checked()
         expect(toggle).to_have_css('filter', 'grayscale(1)')
@@ -950,6 +996,7 @@ def check_theme_conflicts(browser, origin, tmp, shots=False):
 
         # Detect a plugin installed in another tab, without discarding unsaved work.
         install('Aurora-Theme')
+        open_section(p, 'layout')
         p.locator('[name=compact]').set_checked(not cfg['compact'])
         with p.expect_response(lambda r: r.url.endswith(SAVE)) as result:
             p.locator('button[value=save]').click()
@@ -1165,16 +1212,22 @@ def check_plugin(browser, origin, tmp):
     expect(p.locator('.crimson-core-help a')).to_have_attribute('href', SETTINGS + '?crimson-core=off')
     assert p.evaluate("typeof document.getElementById('crimson-core-settings').action") == 'string'
     expect(p.locator('[value=save]')).to_be_disabled()
+    open_section(p, 'header')
     p.locator('[name=wordmark]').check()
+    open_section(p, 'layout')
     p.locator('[name=compact]').check()
     p.locator('[type=reset]').click()
     expect(p.locator('[name=compact]')).not_to_be_checked()
     expect(p.locator('[name=wordmark]')).not_to_be_checked()
     expect(p.locator('[value=save]')).to_be_disabled()
+    open_section(p, 'layout')
     p.locator('[name=compact]').check()
     p.locator('[name=palette][value=amber]').check()
+    open_section(p, 'header')
     p.locator('[name=art]').select_option('dial')
+    open_section(p, 'typography')
     p.locator('[name=font]').select_option('native')
+    open_section(p, 'effects')
     p.locator('[name=speed]').select_option('slow')
     p.locator('[name=intensity]').select_option('cinematic')
     p.locator('[name=particles]').uncheck()
@@ -1186,13 +1239,13 @@ def check_plugin(browser, origin, tmp):
     assert active['animated'] and not active['particles'] and active['speed'] == 'slow' and active['intensity'] == 'cinematic'
     cases = tmp / 'plugins/dynamix/styles/default-cases.css'
     assert active['login'] and 'crimson-core:login:start' in cases.read_text()
-    p.locator('#crimson-core-login-options summary').click()
+    open_section(p, 'login')
     p.locator('[name=login]').uncheck()
     submit(p, 'save')
+    expect(p.locator('[data-cc-section=login]')).to_be_visible()
     expect(p.locator('[name=login]')).not_to_be_checked()
     assert json.loads(file.read_text()) == active | {'login': False}
     assert cases.read_text() == '/* case styles */\n' and not (file.parent / 'login.cron').exists()
-    p.locator('#crimson-core-login-options summary').click()
     p.locator('[name=login]').check()
     submit(p, 'save')
     expect(p.locator('[name=login]')).to_be_checked()
@@ -1200,6 +1253,7 @@ def check_plugin(browser, origin, tmp):
     expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-speed', 'slow')
     expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-intensity', 'cinematic')
     assert get('-particles') is None
+    open_section(p, 'effects')
     p.locator('[name=animated]').uncheck()
     submit(p, 'save')
     assert json.loads(file.read_text()) == active | {'animated': False}
@@ -1207,6 +1261,7 @@ def check_plugin(browser, origin, tmp):
     expect(p.locator('[name=speed]')).to_be_disabled()
     expect(p.locator('[name=speed]')).to_have_value('slow')
     assert p.locator('#header').evaluate("h=>getComputedStyle(h,'::before').animationName") == 'crimson-core-carrier'
+    open_section(p, 'effects')
     p.locator('[name=animated]').check()
     submit(p, 'save')
     assert json.loads(file.read_text()) == active
@@ -1264,6 +1319,7 @@ def check_plugin(browser, origin, tmp):
     submit(p, 'restore')
     assert 'crimson-core=off' not in p.url and get('') is None
     assert json.loads(file.read_text()) == cfg | {'enabled': False}
+    open_section(p, 'overview')
     p.locator('[name=enabled]').check()
     submit(p, 'save')
     assert get('') == 'crimson'
@@ -1302,11 +1358,39 @@ def check_editor(browser, origin, tmp):
         file.write_text(json.dumps(active))
         p.goto(origin + SETTINGS)
         sample = p.locator('#crimson-core-sample')
+        # The settings page follows the host content box even on ultrawide displays.
+        form = p.locator('#crimson-core-settings')
+        for width in (320, 768, 1440, 1906, 3440):
+            p.set_viewport_size(dict(width=width, height=920))
+            assert form.evaluate("""el => {
+                const box=el.parentElement, style=getComputedStyle(box);
+                const available=box.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight);
+                return Math.abs(el.getBoundingClientRect().width-available) <= 1;
+            }"""), width
+        p.set_viewport_size(dict(width=1440, height=920))
+        active_tab = p.locator('[role=tab][aria-selected=true]')
+        visible = p.locator('[role=tabpanel]:visible')
+        expect(visible).to_have_attribute('data-cc-section', 'overview')
+        initial_y = p.evaluate('scrollY')
+        for key, target in [('ArrowDown','profiles'), ('End','advanced'), ('Home','overview'),
+                            ('ArrowUp','advanced'), ('ArrowDown','overview')]:
+            active_tab.press(key)
+            expect(active_tab).to_have_attribute('data-cc-go', target)
+            expect(active_tab).to_be_focused()
+            expect(visible).to_have_attribute('data-cc-section', target)
+            assert p.evaluate('scrollY') == initial_y
+        p.locator('[data-cc-link=profiles]').click()
+        expect(visible).to_have_attribute('data-cc-section','profiles')
+        p.locator('.cc-editor').evaluate("node=>node.scrollTop=node.scrollHeight")
+        expect(active_tab).to_have_attribute('data-cc-go','profiles')
+        open_section(p,'overview')
+        assert p.locator('.cc-editor').evaluate('node=>node.scrollTop') == 0
         for name in ('Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Login', 'Dashboard'):
             p.locator('#cc-view').select_option(name)
             if name == 'Login':
                 expect(sample).to_be_hidden()
                 expect(p.locator('#cc-login-monitor')).to_be_visible()
+                expect(p.locator('#crimson-core-login-preview')).to_have_attribute('data-scene',active['loginArt'])
             else:
                 expect(sample).to_be_visible()
                 expect(sample).to_have_attribute('data-preview', name)
@@ -1330,9 +1414,17 @@ def check_editor(browser, origin, tmp):
         p.keyboard.press('Escape')
         assert p.locator('html').get_attribute('data-crimson-core')
         search = p.locator('.cc-search input')
+        panels = p.locator('[role=tabpanel]:visible')
         search.fill('no-such-control')
         expect(p.locator('#cc-no-results')).to_be_visible()
+        expect(panels).to_have_count(0)
+        search.fill('artwork')
+        assert p.locator('[role=tab]:visible').count() > 1
+        expect(panels).to_have_count(1)
+        search.press('Escape')
+        expect(panels).to_have_attribute('data-cc-section', 'layout')
         search.fill('brightness')
+        expect(panels).to_have_attribute('data-cc-section', 'effects')
         number = p.locator('[aria-label="Brightness percent"]')
         number.fill('78')
         number.press('Enter')
@@ -1349,6 +1441,8 @@ def check_editor(browser, origin, tmp):
         p.locator('[data-cc-go=layout]').click()
         compact = p.locator('[name=compact]')
         compact.check()
+        open_section(p, 'advanced')
+        expect(compact).to_be_hidden()
         p.locator('#cc-factory').click()
         expect(compact).not_to_be_checked()
         p.locator('#cc-undo').click()
@@ -1361,8 +1455,25 @@ def check_editor(browser, origin, tmp):
         p.set_viewport_size(dict(width=375, height=812))
         p.locator('#cc-jump').select_option('login')
         expect(p.locator('[name=login]')).to_be_visible()
+        expect(panels).to_have_attribute('data-cc-section', 'login')
         no_overflow(p)
+        search.fill('brightness')
+        expect(p.locator('#cc-jump option')).to_have_count(2)
+        expect(p.locator('#cc-jump')).to_have_value('effects')
+        expect(panels).to_have_attribute('data-cc-section', 'effects')
+        search.clear()
+        expect(p.locator('#cc-jump option')).to_have_count(13)
+        expect(panels).to_have_attribute('data-cc-section', 'login')
         assert not errors and json.loads(file.read_text()) == active, errors
+        open_section(p, 'layout')
+        compact.check()
+        open_section(p, 'header')
+        p.locator('[name=art]').select_option('neon')
+        open_section(p, 'typography')
+        submit(p, 'save')
+        expect(panels).to_have_attribute('data-cc-section', 'typography')
+        assert json.loads(file.read_text()) == active | dict(compact=True, art='neon')
+        assert not errors, errors
     finally:
         p.close()
         file.write_bytes(original)
@@ -1380,32 +1491,46 @@ def check_design(browser, origin, tmp):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     p.goto(origin + SETTINGS)
+    open_section(p, 'colors')
     p.locator('#crimson-core-hex').fill('00ccaa')
+    open_section(p, 'integrations')
     p.locator('input[name=integration]').uncheck()
     expect(p.locator('[name=apps]')).to_be_disabled()
     p.locator('[type=reset]').click()
     expect(p.locator('#crimson-core-hex')).to_have_value(cfg['custom'])
     expect(p.locator('[name=apps]')).to_be_enabled()
+    open_section(p, 'colors')
     p.locator('#crimson-core-hex').fill('00ccaa')
     expect(p.locator('[name=custom]')).to_have_value('#00ccaa')
     expect(p.locator('[name=palette][value=custom]')).to_be_checked()
     strip = p.locator('[name=palette][value=custom] + span')
     expect(strip).to_have_css('display', 'block')
     assert '0, 204, 170' in strip.evaluate('e=>getComputedStyle(e).backgroundImage')
-    for summary in p.locator('#crimson-core-settings summary').all():
-        summary.click()
+    # Expand the disclosures in their own tabs. Login options open on entry.
+    for section in p.locator('[data-cc-section]:has(summary)').all():
+        open_section(p, section.get_attribute('data-cc-section'))
+        for detail in section.locator('details').all():
+            if detail.get_attribute('open') is None:
+                detail.locator('summary').click()
+            expect(detail).to_have_js_property('open', True)
+    open_section(p, 'layout')
     for surface, radius in [('terminal', '0px'), ('modern', '12px'), ('glass', '14px')]:
         p.locator('[name=surface]').select_option(surface)
         expect(p.locator('#crimson-core-sample')).to_have_css('border-top-left-radius', radius)
+    open_section(p, 'background')
     for choice in ['aurora', 'grid', 'grain', 'lines', 'shade', 'oled', 'dust']:
         p.locator('[name=ambient]').select_option(choice)
         if choice == 'oled':
             expect(p.locator('body')).to_have_css('background-color', 'rgb(0, 0, 0)')
         else:
             expect(p.locator('body')).not_to_have_css('background-image', 'none')
+    open_section(p, 'typography')
     for name, value in dict(heading='oxanium', numbers='jetbrains-mono', code='serif', size='large',
-                            weight='medium', apps='glass').items():
+                            weight='medium').items():
         p.locator('[name=' + name + ']').select_option(value)
+    open_section(p, 'integrations')
+    p.locator('[name=apps]').select_option('glass')
+    open_section(p, 'effects')
     for key, value in dict(brightness=80, saturation=70, opacity=65, strength=120).items():
         p.locator('[name=' + key + ']').fill(str(value))
     for key in ['vignette', 'halo', 'reduce']:
@@ -1491,6 +1616,7 @@ def check_holidays(browser, origin, tmp):
     appearance('violet', 'none')
     assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART[:-1] + MORE_ART + ('none','upload'))
     assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
+    open_section(p, 'holidays')
     switch.check()
     appearance('violet', 'none')
     submit(p, 'save')
@@ -1509,11 +1635,13 @@ def check_holidays(browser, origin, tmp):
     expect(p.locator('#header .crimson-core-live')).to_have_attribute('data-scene', 'holiday-eve')
     expect(p.locator('#crimson-core-sample .crimson-core-live')).to_have_attribute('data-scene', 'holiday-eve')
     expect(p.locator('[value=save]')).to_be_disabled()
+    open_section(p, 'holidays')
     switch.uncheck()
     appearance('violet', 'none')
     expect(art).to_be_enabled()
     p.locator('[type=reset]').click()
     appearance('holiday-eve', 'holiday-eve')
+    open_section(p, 'layout')
     p.locator('[name=compact]').check()
     p.clock.fast_forward(86400000)
     appearance('holiday-christmas', 'holiday-christmas')
@@ -1577,11 +1705,13 @@ def check_holidays(browser, origin, tmp):
         expect(p.locator('#crimson-core-season')).to_have_count(1)
         assert p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').display") == 'none'
         if path == SETTINGS:
+            open_section(p, 'layout')
             p.locator('[name=compact]').check()
             await_preview_batch(p)
         assert set(p.evaluate('window.paints.filter(Boolean)')) == {'holiday-christmas'}
         assert json.loads(file.read_text()) == vivid
     p.unroute('**/scenes.js*')
+    open_section(p, 'holidays')
     switch.uncheck()
     appearance('custom', 'reactor')
     expect(p.locator('#crimson-core-season')).to_have_count(0)
@@ -1599,9 +1729,11 @@ def check_holidays(browser, origin, tmp):
     for field in ['art', 'palette']:
         payload = BASIC | {'settings': json.dumps(expected | {field: 'holiday-halloween'})}
         assert p.request.post(origin + SAVE, form=payload).status == 422
+    open_section(p, 'layout')
     p.locator('[name=compact]').check()
     submit(p, 'save')
     assert json.loads(file.read_text()) == expected | {'compact': True}
+    open_section(p, 'holidays')
     switch.uncheck()
     submit(p, 'save')
     appearance('violet', 'none')

@@ -888,6 +888,7 @@ a:hover { text-decoration: underline; }
 .nav-tile.right { padding-block: 6px; color: var(--crimson-core-muted, silver); font-size: 12px; }
 .nav-tile.right select { margin-left: 5px; border-radius: 3px; padding: 5px; }
 #displaybox { max-width: 1600px; margin: auto; padding: 0 clamp(12px, 3vw, 48px) 35px; }
+#displaybox:has(> #settings:not([hidden])) { max-width: none; padding-inline: 10px; }
 #demo-notice { margin: 16px 0; color: var(--crimson-core-muted, silver); font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 table { text-align: left; border-collapse: collapse; width: 100%; font-size: inherit; }
@@ -3180,8 +3181,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   container: crimson-core-panel / inline-size;
   --crimson-core-control-border: color-mix(in srgb, var(--crimson-core-muted) 60%, var(--crimson-core-panel));
   --crimson-core-ui: clear-sans, system-ui, sans-serif;
-  width: min(1120px, 100%);
-  margin: 16px auto 42px;
+  width: 100%;
+  max-width: none;
+  margin: 16px 0 42px;
   border: 1px solid var(--crimson-core-border);
   border-radius: 5px;
   color-scheme: dark;
@@ -3541,7 +3543,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-sample .crimson-core-track span { background-image: var(--crimson-core-action); }
 
 /* Keep the preview and actions within reach as the editor scrolls. */
-#crimson-core-settings { width: min(1380px, 100%); }
 #crimson-core-settings [hidden] { display: none !important; }
 #crimson-core-settings .cc-workspace {
   --cc-height: clamp(500px, calc(100dvh - 326px), 720px);
@@ -3608,13 +3609,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   color: var(--crimson-core-muted);
   margin: 1px 0;
 }
-#crimson-core-settings [data-cc-go][aria-current] {
+#crimson-core-settings [data-cc-go][aria-selected="true"] {
   background: var(--crimson-core-raised);
   box-shadow: inset 3px 0 var(--crimson-core-accent);
   color: var(--crimson-core-text);
   font-weight: 650;
 }
-#crimson-core-settings [aria-current] svg { color: var(--crimson-core-soft); }
+#crimson-core-settings [data-cc-go]:focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
+#crimson-core-settings [data-cc-go][aria-selected="true"]:not(:hover) svg { color: var(--crimson-core-soft); }
 #crimson-core-settings .cc-monitor {
   border-right: 1px solid var(--crimson-core-line);
   padding: 12px 20px;
@@ -3640,8 +3642,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-cc-section] {
   display: block;
   padding: 18px 0 23px;
-  border-bottom: 1px solid var(--crimson-core-line);
-  scroll-margin-top: 80px;
 }
 #crimson-core-settings .cc-heading { margin-bottom: 12px; min-height: 32px; }
 #crimson-core-settings .cc-heading strong { margin-right: auto; color: var(--crimson-core-text); font: 650 17px var(--crimson-core-ui); }
@@ -3757,7 +3757,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings[data-crimson-core-contrast=true] :is(button, select, input) { border-color: var(--crimson-core-text); }
 #crimson-core-settings :is(.cc-editor,summary):focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
 @media (forced-colors: active) {
-  #crimson-core-settings :is([data-cc-go][aria-current],.cc-gallery-grid button[aria-pressed=true],.cc-row[data-cc-changed]) { outline: 2px solid Highlight; outline-offset: -2px; }
+  #crimson-core-settings :is([data-cc-go][aria-selected="true"],.cc-gallery-grid button[aria-pressed=true],.cc-row[data-cc-changed]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
 @container crimson-core-panel (max-width: 1070px) {
@@ -3769,7 +3769,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { padding-inline: 14px; }
 }
 @container crimson-core-panel (max-width: 780px) {
-  #crimson-core-settings .cc-workspace { display: block; }
+  #crimson-core-settings .cc-workspace { display: flex; flex-direction: column; }
+  #crimson-core-settings .cc-monitor { order: 1; border-top: 1px solid var(--crimson-core-line); }
   #crimson-core-settings .cc-navigation { position: sticky; top: 0; z-index: 2; background: var(--crimson-core-bg); }
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { overflow: visible; border-right: none; }
   #crimson-core-settings .crimson-core-actions { position: sticky; bottom: 0; padding: 8px 8px 30px; gap: 5px; z-index: 2; }
@@ -3855,32 +3856,45 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
               <input type="search" aria-label="Search settings" placeholder="Search">
             </label>
-            <nav aria-label="Appearance settings">
-                              <button type="button" data-cc-go="overview" aria-controls="cc-section-overview">
+            <nav role="tablist" aria-label="Appearance settings" aria-orientation="vertical">
+                              <button type="button" role="tab" data-cc-go="overview" aria-controls="cc-section-overview"
+                        aria-selected="true" tabindex="0">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>Overview                </button>
-                              <button type="button" data-cc-go="profiles" aria-controls="cc-section-profiles">
+                              <button type="button" role="tab" data-cc-go="profiles" aria-controls="cc-section-profiles"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Theme profiles                </button>
-                              <button type="button" data-cc-go="colors" aria-controls="cc-section-colors">
+                              <button type="button" role="tab" data-cc-go="colors" aria-controls="cc-section-colors"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c4 0-1-6 3-6h3c7 0 4-14-6-14ZM7 11h.1M11 7h.1M16 8h.1M18 12h.1"/></svg>Colors                </button>
-                              <button type="button" data-cc-go="layout" aria-controls="cc-section-layout">
+                              <button type="button" role="tab" data-cc-go="layout" aria-controls="cc-section-layout"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 9h20M9 9v11"/></svg>Layout                </button>
-                              <button type="button" data-cc-go="typography" aria-controls="cc-section-typography">
+                              <button type="button" role="tab" data-cc-go="typography" aria-controls="cc-section-typography"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h18v3M12 4v16M8 20h8"/></svg>Typography                </button>
-                              <button type="button" data-cc-go="header" aria-controls="cc-section-header">
+                              <button type="button" role="tab" data-cc-go="header" aria-controls="cc-section-header"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 16l6-6 6 6 3-3 5 5M16 8h.1"/></svg>Header artwork                </button>
-                              <button type="button" data-cc-go="login" aria-controls="cc-section-login">
+                              <button type="button" role="tab" data-cc-go="login" aria-controls="cc-section-login"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>Login screen                </button>
-                              <button type="button" data-cc-go="background" aria-controls="cc-section-background">
+                              <button type="button" role="tab" data-cc-go="background" aria-controls="cc-section-background"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 11l7-7M4 18 18 4M9 20l11-11M16 20l4-4"/></svg>Background                </button>
-                              <button type="button" data-cc-go="effects" aria-controls="cc-section-effects">
+                              <button type="button" role="tab" data-cc-go="effects" aria-controls="cc-section-effects"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM18 3v5M15.5 5.5h5"/></svg>Effects                </button>
-                              <button type="button" data-cc-go="holidays" aria-controls="cc-section-holidays">
+                              <button type="button" role="tab" data-cc-go="holidays" aria-controls="cc-section-holidays"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h3v2H8z"/></svg>Holidays                </button>
-                              <button type="button" data-cc-go="integrations" aria-controls="cc-section-integrations">
+                              <button type="button" role="tab" data-cc-go="integrations" aria-controls="cc-section-integrations"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V3M16 8V3M5 8h14v2a7 7 0 0 1-14 0zM12 17v4"/></svg>Integrations                </button>
-                              <button type="button" data-cc-go="performance" aria-controls="cc-section-performance">
+                              <button type="button" role="tab" data-cc-go="performance" aria-controls="cc-section-performance"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3ZM12 16l5-7M6 13h1M10 8l1 1"/></svg>Performance                </button>
-                              <button type="button" data-cc-go="advanced" aria-controls="cc-section-advanced">
+                              <button type="button" role="tab" data-cc-go="advanced" aria-controls="cc-section-advanced"
+                        aria-selected="false" tabindex="-1">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4h4v4H9zM15 10h4v4h-4zM6 16h4v4H6z"/></svg>Advanced                </button>
                           </nav>
             <select id="cc-jump" aria-label="Settings category">
@@ -3981,7 +3995,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
           </div>
           <div class="cc-editor" aria-label="Theme controls" role="region" tabindex="0">
             <p role="status" id="cc-no-results" hidden>No matching settings. Try a shorter search.</p>
-                          <section data-cc-section="overview" id="cc-section-overview" aria-labelledby="cc-label-overview">
+                          <section role="tabpanel" data-cc-section="overview" id="cc-section-overview"
+                       aria-labelledby="cc-label-overview">
                 <div class="cc-heading">
                   <strong id="cc-label-overview" tabindex="-1" role="heading" aria-level="3">Overview</strong>
                   <button type="button" data-cc-reset-section="overview" aria-label="Reset Overview" hidden>Reset</button>
@@ -3998,7 +4013,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                         </div>
                         <small id="cc-deviations"></small>
                                       </section>
-                          <section data-cc-section="profiles" id="cc-section-profiles" aria-labelledby="cc-label-profiles">
+                          <section role="tabpanel" data-cc-section="profiles" id="cc-section-profiles"
+                       aria-labelledby="cc-label-profiles" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-profiles" tabindex="-1" role="heading" aria-level="3">Theme profiles</strong>
                   <button type="button" data-cc-reset-section="profiles" aria-label="Reset Theme profiles" hidden>Reset</button>
@@ -4039,7 +4055,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
             </div>
                   </div>
                       </section>
-                          <section data-cc-section="colors" id="cc-section-colors" aria-labelledby="cc-label-colors">
+                          <section role="tabpanel" data-cc-section="colors" id="cc-section-colors"
+                       aria-labelledby="cc-label-colors" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-colors" tabindex="-1" role="heading" aria-level="3">Colors</strong>
                   <button type="button" data-cc-reset-section="colors" aria-label="Reset Colors" hidden>Reset</button>
@@ -4050,7 +4067,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         <small>The custom accent is the primary color. Dark surfaces are limited for readability. Text and status colors are contrast corrected.</small>
         <div id="cc-colors"></div><small role="status" id="cc-contrast"></small>
                       </section>
-                          <section data-cc-section="layout" id="cc-section-layout" aria-labelledby="cc-label-layout">
+                          <section role="tabpanel" data-cc-section="layout" id="cc-section-layout"
+                       aria-labelledby="cc-label-layout" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-layout" tabindex="-1" role="heading" aria-level="3">Layout</strong>
                   <button type="button" data-cc-reset-section="layout" aria-label="Reset Layout" hidden>Reset</button>
@@ -4100,7 +4118,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
               </select>
     </label>
                   </section>
-                          <section data-cc-section="typography" id="cc-section-typography" aria-labelledby="cc-label-typography">
+                          <section role="tabpanel" data-cc-section="typography" id="cc-section-typography"
+                       aria-labelledby="cc-label-typography" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-typography" tabindex="-1" role="heading" aria-level="3">Typography</strong>
                   <button type="button" data-cc-reset-section="typography" aria-label="Reset Typography" hidden>Reset</button>
@@ -4205,7 +4224,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                               <small>Typography sets the body font. Match body follows that selection.</small>
                         </details>
                         <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>              </section>
-                          <section data-cc-section="header" id="cc-section-header" aria-labelledby="cc-label-header">
+                          <section role="tabpanel" data-cc-section="header" id="cc-section-header"
+                       aria-labelledby="cc-label-header" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-header" tabindex="-1" role="heading" aria-level="3">Header artwork</strong>
                   <button type="button" data-cc-reset-section="header" aria-label="Reset Header artwork" hidden>Reset</button>
@@ -4352,7 +4372,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
           <small role="status"></small>
         </details>
                       </section>
-                          <section data-cc-section="login" id="cc-section-login" aria-labelledby="cc-label-login">
+                          <section role="tabpanel" data-cc-section="login" id="cc-section-login"
+                       aria-labelledby="cc-label-login" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-login" tabindex="-1" role="heading" aria-level="3">Login screen</strong>
                   <button type="button" data-cc-reset-section="login" aria-label="Reset Login screen" hidden>Reset</button>
@@ -4424,7 +4445,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
           <small role="status"></small>
         </details>
                       </section>
-                          <section data-cc-section="background" id="cc-section-background" aria-labelledby="cc-label-background">
+                          <section role="tabpanel" data-cc-section="background" id="cc-section-background"
+                       aria-labelledby="cc-label-background" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-background" tabindex="-1" role="heading" aria-level="3">Background</strong>
                   <button type="button" data-cc-reset-section="background" aria-label="Reset Background" hidden>Reset</button>
@@ -4470,7 +4492,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                 checked >
     </label>
                   </section>
-                          <section data-cc-section="effects" id="cc-section-effects" aria-labelledby="cc-label-effects">
+                          <section role="tabpanel" data-cc-section="effects" id="cc-section-effects"
+                       aria-labelledby="cc-label-effects" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-effects" tabindex="-1" role="heading" aria-level="3">Effects</strong>
                   <button type="button" data-cc-reset-section="effects" aria-label="Reset Effects" hidden>Reset</button>
@@ -4561,7 +4584,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                               <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
                         </fieldset>
                                       </section>
-                          <section data-cc-section="holidays" id="cc-section-holidays" aria-labelledby="cc-label-holidays">
+                          <section role="tabpanel" data-cc-section="holidays" id="cc-section-holidays"
+                       aria-labelledby="cc-label-holidays" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-holidays" tabindex="-1" role="heading" aria-level="3">Holidays</strong>
                   <button type="button" data-cc-reset-section="holidays" aria-label="Reset Holidays" hidden>Reset</button>
@@ -4616,7 +4640,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                                                               <label><input type="checkbox" data-cc-skip="australia"> Australia Day</label>
                                                           </details>
                                           </section>
-                          <section data-cc-section="integrations" id="cc-section-integrations" aria-labelledby="cc-label-integrations">
+                          <section role="tabpanel" data-cc-section="integrations" id="cc-section-integrations"
+                       aria-labelledby="cc-label-integrations" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-integrations" tabindex="-1" role="heading" aria-level="3">Integrations</strong>
                   <button type="button" data-cc-reset-section="integrations" aria-label="Reset Integrations" hidden>Reset</button>
@@ -4741,7 +4766,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                 checked >
     </label>
     </fieldset>              </section>
-                          <section data-cc-section="performance" id="cc-section-performance" aria-labelledby="cc-label-performance">
+                          <section role="tabpanel" data-cc-section="performance" id="cc-section-performance"
+                       aria-labelledby="cc-label-performance" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-performance" tabindex="-1" role="heading" aria-level="3">Performance</strong>
                   <button type="button" data-cc-reset-section="performance" aria-label="Reset Performance" hidden>Reset</button>
@@ -4777,7 +4803,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         </div>
         <small id="cc-device-status" role="status"></small>
                       </section>
-                          <section data-cc-section="advanced" id="cc-section-advanced" aria-labelledby="cc-label-advanced">
+                          <section role="tabpanel" data-cc-section="advanced" id="cc-section-advanced"
+                       aria-labelledby="cc-label-advanced" hidden>
                 <div class="cc-heading">
                   <strong id="cc-label-advanced" tabindex="-1" role="heading" aria-level="3">Advanced</strong>
                   <button type="button" data-cc-reset-section="advanced" aria-label="Reset Advanced" hidden>Reset</button>
@@ -5134,8 +5161,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     setTimeout(() => {
       if (comparing) compare();
       search.value = '';
-      filterSections();
       selectView('Dashboard');
+      filterSections();
       // A native reset also clears the dynamically created number inputs.
       // Repaint every linked value, even when its slider didn't change.
       previous = null;
@@ -5165,92 +5192,112 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   let unsaved = false;
   const lastSection = 'crimson-core:section';
 
-  function currentSection(id) {
-    jump.value = id;
-    for (const item of navigation) {
-      if (item.dataset.ccGo === id) item.setAttribute('aria-current', 'location');
-      else item.removeAttribute('aria-current');
-    }
-  }
-  function goTo(id, restorePosition = false) {
-    const section = sections.get(id);
-    if (!section) return;
-    if (search.value) {
-      search.value = '';
-      filterSections();
-    }
-    if (!restorePosition && id === 'login') login.open = true;
-    if (!restorePosition && view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
-    currentSection(id);
-    if (editor.scrollHeight > editor.clientHeight) {
-      editor.scrollTop += section.getBoundingClientRect().top - editor.getBoundingClientRect().top;
-    } else if (!restorePosition) {
-      section.scrollIntoView({block:'start'});
-    }
-    if (restorePosition) return;
-    section.querySelector('[role=heading]').focus({preventScroll:true});
-    try { sessionStorage.setItem(lastSection, id); } catch { /* Optional on private browsers. */ }
-  }
-  for (const item of all('[data-cc-go],[data-cc-link]')) {
-    item.addEventListener('click', () => goTo(item.dataset.ccGo || item.dataset.ccLink));
-  }
-  jump.addEventListener('change', () => goTo(jump.value));
+  const categories = [...jump.options];
   const keywords = new Map();
+  const labels = new Map();
+  let selected = 'overview';
+  let beforeSearch;
   function indexSections() {
     for (const [id, el] of sections) {
       const text = el.textContent + (id === 'colors' ? ' palette ' + one('.cc-swatches').textContent : '');
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
+      labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
     }
   }
   indexSections();
   window.addEventListener('load', indexSections, {once:true});
-  let previousOpen;
+
+  // Keep all draft inputs mounted. Only the selected panel participates in
+  // layout and keyboard navigation, regardless of how many tabs match a search.
+  function showSection(id) {
+    for (const tab of navigation) {
+      const active = tab.dataset.ccGo === id;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      sections.get(tab.dataset.ccGo).hidden = !active;
+    }
+    jump.value = id;
+    jump.disabled = !id;
+    one('#cc-no-results').hidden = !!id;
+    editor.scrollTop = 0;
+    if (id === 'login') login.open = true;
+    if (view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
+  }
+  function goTo(id) {
+    if (!sections.has(id)) return;
+    selected = id;
+    if (beforeSearch) {
+      // Keep the matching disclosure open when following a search result.
+      for (const detail of sections.get(id).querySelectorAll('details[open]')) beforeSearch.add(detail);
+      search.value = '';
+      filterSections();
+    } else showSection(id);
+    try { sessionStorage.setItem(lastSection, id); } catch { /* Storage may be disabled. */ }
+  }
+  for (const tab of navigation) {
+    tab.addEventListener('click', () => goTo(tab.dataset.ccGo));
+    tab.addEventListener('keydown', event => {
+      const visible = navigation.filter(item => !item.hidden);
+      const i = visible.indexOf(tab);
+      const next = {ArrowDown:(i + 1) % visible.length, ArrowUp:(i + visible.length - 1) % visible.length,
+                    Home:0, End:visible.length - 1}[event.key];
+      if (next === undefined) return;
+      event.preventDefault();
+      const target = visible[next];
+      if (beforeSearch) showSection(target.dataset.ccGo);
+      else goTo(target.dataset.ccGo);
+      target.focus();
+    });
+  }
+  for (const link of all('[data-cc-link]')) {
+    link.addEventListener('click', () => {
+      goTo(link.dataset.ccLink);
+      sections.get(selected).querySelector('[role=heading]').focus({preventScroll:true});
+    });
+  }
+  jump.addEventListener('change', () => goTo(jump.value));
+
   function filterSections() {
     const q = search.value.trim().toLowerCase();
-    if (q && !previousOpen) previousOpen = new Set(all('details[open]'));
-    let first = '';
-    for (const item of navigation) {
-      const id = item.dataset.ccGo;
-      const section = sections.get(id);
-      const match = !q || keywords.get(id).includes(q);
-      item.hidden = section.hidden = !match;
-      if (!first && match) first = id;
-      for (const detail of section.querySelectorAll('details')) {
-        if (q) detail.open = match && detail.textContent.toLowerCase().includes(q);
-        else if (previousOpen) detail.open = previousOpen.has(detail);
-      }
+    if (q && !beforeSearch) beforeSearch = new Set(all('details[open]'));
+    const matches = categories.filter(option => !q || keywords.get(option.value).includes(q));
+    for (const tab of navigation) tab.hidden = !!q && !keywords.get(tab.dataset.ccGo).includes(q);
+    // Native mobile pickers can still display hidden or disabled options.
+    jump.replaceChildren(...matches);
+    for (const detail of all('.cc-editor details')) {
+      // The login disclosure also controls the independent preview.
+      if (detail === login) continue;
+      if (q) detail.open = detail.textContent.toLowerCase().includes(q);
+      else if (beforeSearch) detail.open = beforeSearch.has(detail);
     }
-    if (!q) previousOpen = null;
-    currentSection(first);
-    editor.scrollTop = 0;
-    one('#cc-no-results').hidden = !!first;
+    if (!q) beforeSearch = null;
+    // Prefer the control itself over incidental matches in another tab's help.
+    const exact = matches.find(option => labels.get(option.value).includes(q));
+    showSection(q ? (exact || matches[0])?.value || '' : selected);
   }
   search.addEventListener('input', filterSections);
   search.addEventListener('keydown', e => {
-    if (e.key === 'Enter') {
+    if (e.key === 'Escape' && search.value) {
       e.preventDefault();
-      const first = one('[data-cc-section]:not([hidden])');
-      if (first) first.querySelector('[role=heading]').focus();
+      search.value = '';
+      filterSections();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      sections.get(jump.value)?.querySelector('[role=heading]').focus({preventScroll:true});
     }
   });
-  let sectionFrame = 0;
-  editor.addEventListener('scroll', () => {
-    if (sectionFrame) return;
-    sectionFrame = requestAnimationFrame(() => {
-      sectionFrame = 0;
-      const top = editor.getBoundingClientRect().top + 8;
-      let active;
-      for (const [id, node] of sections) {
-        if (!node.hidden && node.getBoundingClientRect().top <= top) active = id;
-      }
-      if (active && jump.value !== active) currentSection(active);
-    });
-  }, {passive:true});
-  currentSection('overview');
+  // If a native constraint fails, expose that field before the browser focuses it.
+  form.addEventListener('invalid', e => {
+    const panel = e.target.closest('[data-cc-section]');
+    if (panel) goTo(panel.dataset.ccSection);
+    const details = e.target.closest('details');
+    if (details) details.open = true;
+  }, true);
   try {
     const id = sessionStorage.getItem(lastSection);
-    if (id) requestAnimationFrame(() => goTo(id, true));
+    if (sections.has(id)) selected = id;
   } catch { /* Storage may be disabled. */ }
+  showSection(selected);
 
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.
@@ -6236,7 +6283,9 @@ setupAppearance(document.getElementById('crimson-core-start'));
     // Pause even when the page stays visible but the illustration is scrolled
     // out of view, switched away from, or hidden in a collapsed settings page.
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([entry]) => {
+      new IntersectionObserver(entries => {
+        // Leaving and re-entering the viewport can arrive in the same batch.
+        const entry = entries[entries.length - 1];
         if (entry.isIntersecting) container.style.removeProperty('--crimson-core-play');
         else container.style.setProperty('--crimson-core-play', 'paused');
       }).observe(container);
@@ -6656,7 +6705,7 @@ setupAppearance(document.getElementById('crimson-core-start'));
   }).join('');
   let serial = 0, last, lastRender;
   async function render() {
-    if (!options.open || document.hidden || options.closest('[hidden]')) {
+    if (!options.open || document.hidden || view.closest('[hidden]')) {
       ++serial;
       last = lastRender = null;
       screen.style.removeProperty('--cc-image');

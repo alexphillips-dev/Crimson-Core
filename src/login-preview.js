@@ -59,7 +59,7 @@
   }).join('');
   let serial = 0, last, lastRender;
   async function render() {
-    if (!options.open || document.hidden || options.closest('[hidden]')) {
+    if (!options.open || document.hidden || view.closest('[hidden]')) {
       ++serial;
       last = lastRender = null;
       screen.style.removeProperty('--cc-image');

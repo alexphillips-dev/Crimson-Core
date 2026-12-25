@@ -61,7 +61,9 @@
     // Pause even when the page stays visible but the illustration is scrolled
     // out of view, switched away from, or hidden in a collapsed settings page.
     if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([entry]) => {
+      new IntersectionObserver(entries => {
+        // Leaving and re-entering the viewport can arrive in the same batch.
+        const entry = entries[entries.length - 1];
         if (entry.isIntersecting) container.style.removeProperty('--crimson-core-play');
         else container.style.setProperty('--crimson-core-play', 'paused');
       }).observe(container);

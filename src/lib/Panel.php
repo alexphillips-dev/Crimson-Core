@@ -163,9 +163,10 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
               <input type="search" aria-label="Search settings" placeholder="Search">
             </label>
-            <nav aria-label="Appearance settings">
+            <nav role="tablist" aria-label="Appearance settings" aria-orientation="vertical">
               <?php foreach ($sections as $id => [$title, , $icon]): ?>
-                <button type="button" data-cc-go="<?= $id ?>" aria-controls="cc-section-<?= $id ?>">
+                <button type="button" role="tab" data-cc-go="<?= $id ?>" aria-controls="cc-section-<?= $id ?>"
+                        aria-selected="<?= $id === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $id === 'overview' ? '0' : '-1' ?>">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg><?= esc($title) ?>
                 </button>
               <?php endforeach; ?>
@@ -234,7 +235,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           <div class="cc-editor" aria-label="Theme controls" role="region" tabindex="0">
             <p role="status" id="cc-no-results" hidden>No matching settings. Try a shorter search.</p>
             <?php foreach ($sections as $id => [$title, $wiki]): ?>
-              <section data-cc-section="<?= $id ?>" id="cc-section-<?= $id ?>" aria-labelledby="cc-label-<?= $id ?>">
+              <section role="tabpanel" data-cc-section="<?= $id ?>" id="cc-section-<?= $id ?>"
+                       aria-labelledby="cc-label-<?= $id ?>"<?= $id === 'overview' ? '' : ' hidden' ?>>
                 <div class="cc-heading">
                   <strong id="cc-label-<?= $id ?>" tabindex="-1" role="heading" aria-level="3"><?= esc($title) ?></strong>
                   <button type="button" data-cc-reset-section="<?= $id ?>" aria-label="Reset <?= esc($title) ?>" hidden>Reset</button>

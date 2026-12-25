@@ -73,6 +73,8 @@ def check_scene_motion(browser):
 
 
 def check_login(browser, origin, tmp, submit, shots=False):
+    from browser import open_section
+
     check_scene_motion(browser)
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
@@ -100,7 +102,6 @@ def check_login(browser, origin, tmp, submit, shots=False):
     p = browser.new_page(viewport={'width': 1440, 'height': 810})
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
-    details = p.locator('#crimson-core-login-options')
     screen = p.locator('#crimson-core-login-preview')
     pick = p.locator('[name=loginArt]')
 
@@ -115,8 +116,8 @@ def check_login(browser, origin, tmp, submit, shots=False):
 
     try:
         p.goto(origin + '/Settings/CrimsonCore')
+        open_section(p, 'login')
         expect(p.locator('[name=login]')).not_to_be_checked()
-        details.locator('summary').click()
         expect(screen).to_have_attribute('data-scene', 'tower')
         p.locator('[name=login]').check()
         assert pick.locator('option').count() == 17
@@ -172,7 +173,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         assert cases.read_text() == base and not (config.parent / 'login.cron').exists()
         p.clock.set_fixed_time('2026-12-25T12:00:00Z')
         p.goto((ROOT / 'Crimson-Core-Preview.html').as_uri() + '#settings')
-        details.locator('summary').click()
+        open_section(p, 'login')
         expect(screen).to_have_attribute('data-scene', 'tower')
         expect(screen.locator('input,form')).to_have_count(0)
         p.emulate_media(reduced_motion='reduce')
@@ -180,7 +181,9 @@ def check_login(browser, origin, tmp, submit, shots=False):
         compare_screenshot(p, 'login', screen.screenshot(), shots)
         p.keyboard.press('Escape')
         pick.select_option('dial')
+        open_section(p, 'holidays')
         p.locator('[name=holidays]').check()
+        open_section(p, 'login')
         expect(screen).to_have_attribute('data-scene', 'holiday-christmas')
         expect(pick).to_be_disabled()
         p.emulate_media(reduced_motion='no-preference')
@@ -191,7 +194,9 @@ def check_login(browser, origin, tmp, submit, shots=False):
         p.wait_for_function('() => !(' + timeline + ')()')
         p.locator('[name=loginMotion]').check()
         p.wait_for_function(timeline)
+        open_section(p, 'holidays')
         p.locator('[name=holidays]').uncheck()
+        open_section(p, 'login')
         expect(screen).to_have_attribute('data-scene', 'dial')
         expect(pick).to_be_enabled()
         assert not errors, errors

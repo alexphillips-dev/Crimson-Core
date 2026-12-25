@@ -3,7 +3,7 @@ import json
 
 from playwright.sync_api import expect, sync_playwright
 from surfaces import check_surfaces
-from browser import fresh_defaults, host, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
+from browser import fresh_defaults, host, open_section, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
 
 
 def seed(tmp):
@@ -24,10 +24,13 @@ def run(browser, engine, origin, tmp):
     root = page.locator('html')
     field = lambda k: page.locator(f'[name="{k}"]')
     read = lambda: page.evaluate("document.querySelector('#crimson-core-settings').crimsonCoreEditor.read()")
-    section = lambda key: page.evaluate("key=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.goTo(key)",key)
+    def import_file(source):
+        with page.expect_file_chooser() as chooser:
+            page.locator('#cc-import').click()
+        chooser.value.set_files(source)
     expect(page.locator('[data-preset]')).to_have_count(10)
     assert read() == defaults, [(k,read().get(k),v) for k,v in defaults.items() if read().get(k)!=v]
-    section('profiles')
+    open_section(page, 'profiles')
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'
     page.locator('#cc-name').fill('Blue server')
@@ -44,11 +47,11 @@ def run(browser, engine, origin, tmp):
     saved=read()
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
     assert json.loads(saved['profiles'])[1]['values']['palette']=='emerald'
-    section('profiles')
+    expect(page.locator('[data-cc-section=profiles]')).to_be_visible()
     page.locator('#cc-saved button:text-is("Remove")').last.click()
     page.locator('button[type=reset]').click()
     expect(page.locator('#cc-saved .cc-tools')).to_have_count(2)
-    page.locator('#cc-file').set_input_files(dict(name='unsafe.json',mimeType='application/json',
+    import_file(dict(name='unsafe.json',mimeType='application/json',
         buffer=b'{"format":"crimson-core","version":1,"values":{"enabled":false}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
@@ -58,35 +61,39 @@ def run(browser, engine, origin, tmp):
         exported=json.loads(download.value.path().read_text())
         assert exported['values']['palette']=='cobalt' and 'enabled' not in exported['values']
         page.locator('[data-preset=rose]').click()
-        page.locator('#cc-file').set_input_files(download.value.path())
+        import_file(download.value.path())
         expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
         assert read()==saved
+        open_section(page, 'typography')
         for family in MORE_FONTS:
             field('font').select_option(family)
             assert page.evaluate("""async () => {
               const family=getComputedStyle(document.querySelector('#crimson-core-sample')).fontFamily;
               return family.includes('CC ') && (await document.fonts.load('14px '+family)).length>0;
             }"""), family
-        section('colors')
+        open_section(page, 'colors')
         glow=page.locator('#cc-colors label').filter(has_text='Glow')
         original=glow.locator('input').input_value()
         assert original!='#000000'
-        glow.locator('input').evaluate("el=>{el.value='#ccaabb';el.dispatchEvent(new Event('change',{bubbles:true}))}")
+        glow.locator('input').fill('#ccaabb')
+        expect(glow.locator('input')).to_have_value('#ccaabb')
         glow.locator('..').get_by_role('button',name='Reset').click()
         expect(glow.locator('input')).to_have_value(original)
-        page.locator('#cc-colors input').first.evaluate("el=>{el.value='#c0ffee';el.dispatchEvent(new Event('change',{bubbles:true}))}")
+        page.locator('#cc-colors input').first.fill('#c0ffee')
         assert json.loads(read()['colors'])['soft']=='#c0ffee'
         expect(page.locator('#cc-contrast')).to_contain_text('Pass')
-        section('header')
         for slot in ['header','login']:
-            section(slot)
+            open_section(page, slot)
             group = page.locator('.cc-upload[data-slot='+slot+']')
             group.locator('summary').click()
+            expect(group.locator('input[type=file]')).to_be_visible()
             group.locator('input[type=file]').set_input_files(ROOT/'src/crimson-core.png')
             group.locator('[data-upload]').click()
             expect(group.locator('[role=status]')).to_contain_text('Image stored')
             assert (tmp/f'config/{slot}.image').read_bytes()==(ROOT/'src/crimson-core.png').read_bytes()
         submit(page,'save')
+        expect(page.locator('[data-cc-section=login]')).to_be_visible()
+        expect(field('loginArt')).to_be_visible()
         assert read()['art']==read()['loginArt']=='upload'
         assert 'data:image/png;base64' in (tmp/'plugins/dynamix/styles/default-cases.css').read_text()
         expect(page.locator('#header')).to_be_visible()
@@ -94,7 +101,7 @@ def run(browser, engine, origin, tmp):
         assert page.request.post(origin+SAVE,multipart=BASIC | dict(action='upload',slot='header',
             image=dict(name='file.png',mimeType='image/png',buffer=b'<svg/>'))).status==422
         assert page.request.post(origin+SAVE,form=BASIC | dict(action='upload',slot='../settings',clear='yes')).status==422
-    section('performance')
+    open_section(page, 'performance')
     field('performance').select_option('light')
     assert not read()['animated'] and not read()['effects']
     page.locator('#cc-device-palette').select_option('amber')
@@ -104,6 +111,7 @@ def run(browser, engine, origin, tmp):
     page.wait_for_timeout(100)
     expect(page.locator('#cc-device-palette')).to_have_value('amber')
     expect(page.locator('#cc-device-still')).to_be_checked()
+    open_section(page, 'colors')
     assert page.locator('#cc-colors input').first.input_value()!='#000000'
     config.write_text(json.dumps(saved))
     page.goto(origin+'/Dashboard')
@@ -148,9 +156,14 @@ def run(browser, engine, origin, tmp):
     page.reload()
     expect(root).to_have_attribute('data-crimson-core-art',scene)
     page.goto(origin + SETTINGS)
+    sections = page.locator('[data-cc-section]').evaluate_all("items=>items.map(item=>item.dataset.ccSection)")
+    assert 'overview' in sections and 'profiles' in sections
     for width in (375,768,1280):
         page.set_viewport_size(dict(width=width,height=830))
-        assert page.evaluate("document.querySelector('#crimson-core-settings').scrollWidth<=innerWidth+1"), (width,engine)
+        for key in sections:
+            open_section(page, key)
+            expect(page.locator('[data-cc-section]:visible')).to_have_count(1)
+            assert page.evaluate("document.querySelector('#crimson-core-settings').scrollWidth<=innerWidth+1"), (width,engine,key)
     assert not errors,errors
     page.close()
     print('PASS',engine,browser.version,'profiles, import validation, scheduling, browser overrides, rotation, responsive widths')

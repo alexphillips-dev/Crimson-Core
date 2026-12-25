@@ -51,7 +51,7 @@ Refresh the WebGUI after installation. If a conflicting WebGUI theme is installe
 
 ## What's new on Dev
 
-The [Dev settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#profiles-and-schedules-on-dev) brings together 13 searchable sections, eight preview views, undo and redo, individual resets and a native layout comparison. Start with a preset, save up to ten looks and switch by server time or device appearance. Export a look as JSON or keep a palette and motion preference in one browser.
+The [Dev settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#profiles-and-schedules-on-dev) uses the full WebGUI content width. Each of its 13 searchable tabs shows its own settings. Edits stay in place when you switch tabs. Compare eight preview views, undo or redo changes, reset individual controls and compare with the native layout. Start with a preset, save up to ten looks and switch by server time or device appearance. Export a look as JSON or keep a palette and motion preference in one browser.
 
 - Choose from 16 header scenes, 16 login scenes, seven presentation styles and 15 type choices. [Rotate scenes or upload your own images](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#artwork-and-images-on-dev). Login images are visible before sign-in.
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
