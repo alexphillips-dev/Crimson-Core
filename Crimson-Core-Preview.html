@@ -3472,21 +3472,27 @@ setupAppearance(document.getElementById('crimson-core-start'));
     const last = parseInt(b.slice(i, i + 2), 16);
     return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
   }).join('');
-  let serial = 0, last;
+  let serial = 0, last, lastRender;
   async function render() {
     if (!options.open || document.hidden || options.closest('[hidden]')) {
       ++serial;
-      last = null;
+      last = lastRender = null;
       screen.style.removeProperty('--cc-image');
       return;
     }
     const calendar = sample.dataset.crimsonCore || '';
     const holiday = calendar.startsWith('holiday-') && calendar.slice(8);
     const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
-    const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
     const side = fields.loginLayout.value;
     const style = fields.loginStyle.value;
     const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches;
+    // Header effects and typography edits also dispatch appearance events. Skip
+    // unrelated edits before reading computed style or touching the live region.
+    const inputs = [file, calendar, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
+      side, style, motion, fields.login.checked, fields.loginDim.value].join('/');
+    if (inputs === lastRender) return;
+    lastRender = inputs;
+    const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
     const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
     set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
     set('flip', side === 'right' ? '-1' : '1');
@@ -3496,8 +3502,9 @@ setupAppearance(document.getElementById('crimson-core-start'));
     set('radius', style === 'terminal' ? '0px' : '18px');
     set('opacity', style === 'glass' ? '86%' : '100%');
     set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
-    caption.textContent = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
+    const message = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
       fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
+    if (caption.textContent !== message) caption.textContent = message;
     const key = [file, accent, motion, side === 'right'].join('/');
     if (key === last) return;
     last = key;
@@ -3523,7 +3530,7 @@ setupAppearance(document.getElementById('crimson-core-start'));
       expand.disabled = false;
     } catch {
       if (ticket !== serial) return;
-      last = null;
+      last = lastRender = null;
       screen.style.removeProperty('--cc-image');
       delete view.dataset.scene;
       caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';

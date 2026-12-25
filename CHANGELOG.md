@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.25.04
+
+- Keep Unraid usable if a theme helper is missing. Protect settings recovery, update locks and login styling during upgrades.
+- Avoid unnecessary login preview refreshes and repeated Community Applications badge processing.
+
 ## 2026.12.25.03
 
 - Register login scheduling after installation, keep automatic recovery through temporary settings loss and prevent removal races.

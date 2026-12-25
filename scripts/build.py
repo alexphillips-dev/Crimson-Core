@@ -18,6 +18,7 @@ NAME = "crimson-core.plg"
 RAW = "https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core"
 CHANNELS = {"dev": "Crimson Core - Dev", "main": "Crimson Core"}
 CA = "ca/crimson-core.xml"
+SCREENSHOTS = ("dashboard", "settings", "login")
 REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
             "lib/Login.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
             *(f"assets/login-{art}.svg" for art in ("tower","relay","orbit","reactor","horizon","dial")),
@@ -62,11 +63,30 @@ def sync_template(root, branch, version, check_only):
     path = root / CA
     original = path.read_text(encoding="utf8")
     text = original
-    for tag, value in {"PluginURL": channel_url(branch), "Icon": f"{RAW}/{branch}/src/crimson-core.png",
-                       "Date": version[:10].replace(".", "-")}.items():
+    expected = {"PluginURL": channel_url(branch), "Icon": f"{RAW}/{branch}/src/crimson-core.png",
+                "Beta": "False" if branch == "main" else "True",
+                "Date": version[:10].replace(".", "-")}
+    for tag, value in expected.items():
         text, count = re.subn(f"<{tag}>[^<]*</{tag}>", f"<{tag}>{value}</{tag}>", text)
         if count != 1:
             raise ValueError(f"Expected one {tag} in {CA}")
+    images = [f"{RAW}/{branch}/screenshots/{name}.png" for name in SCREENSHOTS]
+    for name, url in zip(SCREENSHOTS, images):
+        pattern = rf"<Screenshot>[^<]+/screenshots/{name}\.png</Screenshot>"
+        text = re.sub(pattern, f"<Screenshot>{url}</Screenshot>", text)
+    xml = ET.fromstring(text)
+    project = "https://github.com/alexphillips-dev/Crimson-Core"
+    expected.update(Plugin="True", PluginAuthor="alexphillips-dev", Project=project,
+                    Support=project + "/issues", MinVer="7.2.0", Name="Crimson Core",
+                    Category="Tools:System", CA="AddOn")
+    if xml.tag != "Containers" or [el.text for el in xml.findall("Screenshot")] != images:
+        raise ValueError(f"Invalid template or screenshots in {CA}")
+    for tag, value in expected.items():
+        if len(xml.findall(tag)) != 1 or xml.findtext(tag) != value:
+            raise ValueError(f"Invalid {tag} in {CA}")
+    for tag in ("Overview", "Description", "ExtraSearchTerms"):
+        if not xml.findtext(tag, "").strip():
+            raise ValueError(f"Missing {tag} in {CA}")
     if text != original:
         if check_only:
             raise ValueError(f"Stale {CA} for {branch}")

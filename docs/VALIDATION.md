@@ -1,23 +1,33 @@
 # Validation record
 
-Crimson Core 2026.12.25.03 targets the Unraid 7.2.0 WebGUI interface. Local verification used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
+The maintainer confirmed completion of [live Unraid testing](#live-server-checklist) before the first stable release. The following automated results describe local fixtures and specific earlier builds. See the [validation workflow](https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml) for results by commit.
+
+Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
 ## Audit regressions
 
+Dev 2026.12.25.04 adds checks for missing WebGUI helpers during recovery, installer locks, login workers that outlive an upgrade, redirected preferences and competing repairs of malformed settings. The [performance baseline](PERFORMANCE.md#pre-release-baseline) records browser work before and after this revision. These are automated checks, separate from the earlier live review.
+
+- The 2026.12.25.04 checks cover recovery with a missing WebGUI helper, stale repairs after the saved file changes, redirected lock paths and login workers waiting during an upgrade.
 - The [login lifecycle tests](../tests/login_lifecycle.py) check registration order, explicit cron repair, missing and malformed preferences, and a PHP worker that outlives removal. The packaging suite also checks queued updates, failed removal, unexpected source paths and channel changes.
 - The settings tests cover verified backups, an opt-out during a new conflict, missing login assets and saving again after a partial failure.
 - The browser suite checks computed header timing across six designs, three intensities and three speeds. It also checks moving holiday rings, status labels updated in place and forced-color card hover behavior.
+- The [visual checks](../tests/visual_regressions.py) compare rendered views with the [reviewed screenshots](../screenshots). Review differences before updating the images. The [performance checks](../tests/performance.py) cover dashboard script size, a theme bypass, unrelated slider edits with the login preview open and repeated badge events in a large sample catalog.
 
 ## Automated coverage
 
 | Check | Coverage |
 | --- | --- |
 | `python3 scripts/build.py --check` | The checked-in installer matches its channel, CA metadata, complete source tree and manifest instructions. |
-| `python3 tests/packaging.py` | Twenty-three tests for both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login defaults, legacy preferences and schedule ownership. |
+| `python3 tests/packaging.py` | Both channels, first-install retry, concurrent preference restoration, configuration retention, reproducibility, simulated boot and update, removal, rollback, damaged files, busy paths, symlinks, login defaults, legacy preferences and schedule ownership. |
+| `python3 -B .github/scripts/test_issues.py` | Issue forms, label catalog, dropdown mappings and first-time reporter welcome behavior using simulated submissions. |
+| `python3 tests/references.py` | Local Markdown links and headings, SVG references, preview fields and consistency between PHP choices and login assets. |
+| `python3 tests/release_checks.py` | Main commit and version checks, CI run identity, download integrity, CA channel and screenshot checks, ZIP contents and overwrite prevention. |
 | `node --test tests/login_calendar.test.cjs` | Compare 9,862 dates from 2024 through 2050 and 733 custom accents between PHP login rendering and WebGUI JavaScript. |
 | `node scripts/login-holidays.cjs --check` | Verify the 20 full-screen seasonal designs and palette catalog against their sources. |
 | `php tests/conflicts.php` | Known theme identifiers and 25 README examples covering global themes, widgets, compatibility statements, scoped styles and login pages. |
 | `python3 tests/channels.py` | Eastern midnight in winter and summer, the retired revision, revision order and overflow, channel selection, template URLs, stale version rejection, a staged dev build, docs-only changes and main preparation in a temporary Git repository. |
+| `python3 tests/release_checks.py` | Match the Main commit, version and CI run, reject altered release assets, check CA metadata for both channels and verify archive integrity without overwriting a prior export. |
 | `php tests/runtime.php` | Older preferences with no title, animation or holiday fields, migration of a motion opt-out, strict validation, read failures, unchanged writes, failed rename, bypass, disabled state and page output. |
 | `node --test tests/integration.test.cjs` | Six browser-independent tests for FolderView Plus discovery, load order, event lifetime, identity ownership and CSS mappings. |
 | `node --test tests/holidays.test.cjs` | Full 2026 calendar, weekend dates, leap years, Easter, the June overlap and unique holiday artwork and accent colors. |
@@ -41,7 +51,7 @@ The .20 browser tests cover focus on the CA beta menu, catalog and details drawe
 
 The .19 browser tests check the Dismiss button against the dialog midpoint in Plugins and Community Applications stable and beta. Running tasks keep their footer hidden. Two-button prompts and changelogs keep native alignment. A separate local check ran Unraid 7.4.1's SweetAlert and foreground task handlers with simulated task events and the shipped CA 2026.12.24 and 2026.12.24b styles in Chromium, Firefox and WebKit. The checks covered success, error, CA auto-dismiss visibility and click handling. No live plugin update was performed.
 
-The .18 browser tests cover eleven native task icons with reordered tabs and a translated label, one shared SVG request, sidebar glyph replacement, utility and plugin isolation, narrow scrolling, keyboard activation, forced colors, bypass and the standalone preview. A separate local check rendered Unraid 7.4.1's navigation PHP template with sample task data in Chromium, Firefox and WebKit across Black, White, Gray and Azure. The [navigation strip](SELECTORS.md#navigation-icons) comes from that template check. Live server testing remains pending.
+The .18 browser tests cover eleven native task icons with reordered tabs and a translated label, one shared SVG request, sidebar glyph replacement, utility and plugin isolation, narrow scrolling, keyboard activation, forced colors, bypass and the standalone preview. A separate local check rendered Unraid 7.4.1's navigation PHP template with sample task data in Chromium, Firefox and WebKit across Black, White, Gray and Azure. The [navigation strip](SELECTORS.md#navigation-icons) comes from that template check.
 
 The .17 [performance checks](../tests/performance.py) run inside the browser suite. They check intermediate meter widths, a ready palette before the deferred scripts, a single settings token stylesheet, conditional scene and Apps downloads, neutral filters, motion keyframes, the reduced-motion fallback and a 30-input slider burst during ordinary and holiday operation. The burst must preserve the scene and avoid palette and calendar work. These assertions check behavior independent of the speed of a CI runner. See the [performance comparison](PERFORMANCE.md) for the local measurements.
 
@@ -51,7 +61,7 @@ To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CO
 
 The .15 regression test holds the animation request during initial navigation, reload and opening Settings. It checks the first palette and artwork assignments, computed header and sample backgrounds, the settings panel, the single active holiday stylesheet and the handoff to the animated layer. The saved custom color and Reactor selection must survive intact and return when Holidays is disabled.
 
-The .14 browser checks cover preview search and details, custom hex input, reset, server persistence, all surface and background choices, independent fonts, lower motion and artwork adjustments. The PHP fixture inserts representative Unraid web components and both Apps card types and checks computed styles and click delivery. These are local fixtures. The live Community Applications catalog and Modern App Store remain on the server checklist.
+The .14 browser checks cover preview search and details, custom hex input, reset, server persistence, all surface and background choices, independent fonts, lower motion and artwork adjustments. The PHP fixture inserts representative Unraid web components and both Apps card types and checks computed styles and click delivery. Live Community Applications and Modern App Store testing is covered by the [server checklist](#live-server-checklist).
 
 For 2026.12.24.13, Chromium, Firefox and WebKit checked all 19 holiday dates and the shared June design in the offline preview, including animated layers, SVG decoding, matching titles and restoration. The PHP browser fixture used a simulated New York server clock and a Tokyo browser to check midnight changes, consecutive holidays, unsaved edits, the recovery URL and rejection of manually submitted holiday IDs. The .12 to .13 installer and simulated reboot preserved existing files across six upgrade cases. Holidays remained off.
 
@@ -63,7 +73,7 @@ For 2026.12.24.10, an additional check on the PHP fixture used Unraid 7.4.1 styl
 
 For the 2026.12.24.08 upgrade check, Chromium loaded a local installation of .06, .07 and .08 in sequence with a one-day cache lifetime for static files. The .07 header reused the cached center image. The .08 header requested `signal-tower.svg` and passed the panorama checks at all four widths without a cache clear. On the settings fixture each of the six new palettes persisted through Save changes and reload.
 
-The packaging suite runs the embedded Bash scripts with temporary filesystem paths. A lab system is still needed to verify [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, live updates and hardware behavior.
+The packaging suite runs the embedded Bash scripts with temporary filesystem paths. The separate live checks cover [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, updates and hardware behavior.
 
 ## Theme conflict checks
 
@@ -71,25 +81,29 @@ The .23 tests cover Plugin Manager registrations, channel and version aliases, s
 
 ## Live server checklist
 
-- [ ] Try all three card treatments in Community Applications stable, the **Try Beta** build and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
+**Live testing completed.** The maintainer confirmed the pre-release checks on an Unraid server. The exact live environment and per-case results were not recorded here. Use this checklist for future builds and keep a terminal available for [persistent recovery](INSTALL.md#disable-or-recover).
 
-Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions in the test report. Keep a terminal available for the [persistent recovery switch](INSTALL.md#disable-or-recover).
+Record the OS version, base theme, browser, navigation mode, display scaling and plugin versions with each new report.
 
-- [ ] Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working **Crimson Core (Theme)** entry under Settings → User Utilities. Check that System Settings has no duplicate.
-- [ ] Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
-- [ ] Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
-- [ ] On a lab host with a conflicting theme installed, confirm the banner names it, the switch stays off and disabled, and other pages load without Crimson Core styling. Remove the theme and reload to verify the saved choice.
-- [ ] With Community Applications already installed, verify that a fresh install adds exactly one active login job. Confirm login styling after reboot and that removal leaves no job or style block.
-- [ ] Check that **Holidays** starts off. On a matching server date, enable it, check that only the normal choices appear in the selectors and confirm that disabling it restores the original appearance. Avoid changing a production server clock.
-- [ ] With **Show banner** enabled and an uploaded image, select **Use Custom banner**. Check the header and preview after saving, reloading and switching scenes. Confirm the original image returns after a holiday.
-- [ ] Compare all six scenes at each motion intensity and speed. Check the sample and active header. Hide and reopen the tab, then enable system reduced motion and verify that both motion and flicker stop. Check that disabling particles alone leaves the scene moving. Verify the static fallback with both movement and flicker off.
-- [ ] Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.
-- [ ] Exercise sorting, expanded rows, context menus, dashboard refreshes, form validation and copy/paste. Follow [SELECTORS.md](SELECTORS.md) and [INTEGRATION.md](INTEGRATION.md).
-- [ ] Confirm that sign-in, logout and the base theme preference still behave normally. Check the system log for new PHP or plugin errors.
-- [ ] Exercise the URL bypass, native restore and DISABLE file. Confirm the preference file persists during a reboot and a newer local install.
-- [ ] Remove the plugin and refresh. Confirm that its runtime disappears and the original WebGUI returns. Reinstall with disabled preferences and verify retention.
-- [ ] Verify the Plugins row shows **Crimson Core - Dev** on dev and **Crimson Core** on main. Both should display the same short description without expanding the row. Run Check for Updates with a current build, then with a newer dev build available. Update and check settings, channel and version after reboot.
-- [ ] After an authorized public release, verify Plugin Manager download, update discovery and rollback on a lab host. Confirm the Community Applications manifest, icon and issue tracker resolve.
+- Try all three card treatments in Community Applications stable, the **Try Beta** build and the optional Modern App Store. Verify search, hover, badges, pinned apps, paging, pending actions and details on desktop and mobile. Check drawers over a busy background and toggle plugin integration off and on.
+- Install the dev build on a lab server. Confirm the Crimson Signal tower, Monospace, glow, scanlines, flicker and integration are active on first load with standard spacing and the title hidden. Check for one working **Crimson Core (Theme)** entry under Settings → User Utilities. Check that System Settings has no duplicate.
+- Select Violet and compare the switches, settings background, preview and live banner. Discard and check that the saved colors return. Preview each palette and artwork. Toggle **Show Crimson Core title** on and off and verify that the scene remains visible at both edges. Check the server controls and logo, save and refresh. Discard a change. Disable and save, then re-enable and save. Refresh another tab and verify the result.
+- Verify the header, account menu, terminal, notifications, sidebar, log windows and high-contrast states. Check one mobile browser.
+- On a lab host with a conflicting theme installed, confirm the banner names it, the switch stays off and disabled, and other pages load without Crimson Core styling. Remove the theme and reload to verify the saved choice.
+- With Community Applications already installed, verify that a fresh install adds exactly one active login job. Confirm login styling after reboot and that removal leaves no job or style block.
+- Check that **Holidays** starts off. On a matching server date, enable it, check that only the normal choices appear in the selectors and confirm that disabling it restores the original appearance. Avoid changing a production server clock.
+- With **Show banner** enabled and an uploaded image, select **Use Custom banner**. Check the header and preview after saving, reloading and switching scenes. Confirm the original image returns after a holiday.
+- Compare all six scenes at each motion intensity and speed. Check the sample and active header. Hide and reopen the tab, then enable system reduced motion and verify that both motion and flicker stop. Check that disabling particles alone leaves the scene moving. Verify the static fallback with both movement and flicker off.
+- Compare Dashboard readings, disk temperatures, warnings, container states and VM actions with the same pages using `?crimson-core=off`. Test with existing data or fixtures. Avoid creating failures on a real array.
+- Exercise sorting, expanded rows, context menus, dashboard refreshes, form validation and copy/paste. Follow [SELECTORS.md](SELECTORS.md) and [INTEGRATION.md](INTEGRATION.md).
+- Confirm that sign-in, logout and the base theme preference still behave normally. Check the system log for new PHP or plugin errors.
+- Exercise the URL bypass, native restore and DISABLE file. Confirm the preference file persists during a reboot and a newer local install.
+- Remove the plugin and refresh. Confirm that its runtime disappears and the original WebGUI returns. Reinstall with disabled preferences and verify retention.
+- Verify the Plugins row shows **Crimson Core - Dev** on dev and **Crimson Core** on main. Both should display the same short description without expanding the row. Run Check for Updates with a current build, then with a newer dev build available. Update and check settings, channel and version after reboot.
+
+### After publication
+
+Verify Plugin Manager download, update discovery and rollback on a lab host. Confirm the Community Applications manifest, icon and issue tracker resolve.
 
 ## Source references
 

@@ -1,6 +1,6 @@
 # Native view coverage
 
-The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). These are source checks. A running server is still needed for validation with live updates and installed plugins.
+The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins). The principal page structures were also compared against the [7.2 branch](https://github.com/unraid/webgui/tree/7.2/emhttp/plugins). See the [validation record](VALIDATION.md#live-server-checklist) for live testing and the [upgrade checklist](#recheck-after-upgrading-unraid) for changes in future versions.
 
 ## Navigation icons
 

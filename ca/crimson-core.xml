@@ -7,12 +7,15 @@
   <Category>Tools:System</Category>
   <Name>Crimson Core</Name>
   <CA>AddOn</CA>
-  <Overview>Customize Unraid with a dark terminal theme, six animated panoramas, custom colors, four surface styles, adjustable typography and matching Apps and FolderView Plus views. Preview appearance in Settings and restore the native theme with one click.</Overview>
-  <Description>Style the Unraid WebGUI with the Crimson Core theme. New installations start with the Crimson palette and Signal tower artwork. Crimson Core pauses automatically if it detects a conflicting WebGUI theme. Open Settings → User Utilities → Crimson Core (Theme) to customize it or restore the native theme. No WebGUI core files are replaced.</Description>
+  <Overview>Give Unraid a dark, customizable WebGUI with panoramic headers, animated login scenes, nine palettes, custom colors and matching Apps and FolderView Plus views.</Overview>
+  <Description>Choose fonts, spacing and surfaces, keep your uploaded banner or enable seasonal artwork. Preview changes under Settings → User Utilities → Crimson Core (Theme). Fresh installs style the WebGUI and login screen automatically. You can turn off motion, disable login styling separately or restore the native theme. Crimson Core pauses when it detects a conflicting theme.</Description>
   <Date>2026-12-25</Date>
   <MinVer>7.2.0</MinVer>
-  <ExtraSearchTerms>dark theme customization webgui css terminal crimson core folderview</ExtraSearchTerms>
+  <ExtraSearchTerms>crimson core theme dark mode webgui login banner wallpaper fonts colors palettes terminal holidays accessibility folderview</ExtraSearchTerms>
   <Support>https://github.com/alexphillips-dev/Crimson-Core/issues</Support>
   <Icon>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/src/crimson-core.png</Icon>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/dashboard.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/settings.png</Screenshot>
+  <Screenshot>https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/screenshots/login.png</Screenshot>
   <Project>https://github.com/alexphillips-dev/Crimson-Core</Project>
 </Containers>

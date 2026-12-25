@@ -22,8 +22,10 @@
       }
     }
     const ambiguous = '.installedCardBackground, .betaCardBackground';
+    const watched = new WeakMap();
     function mark(item) {
-      const label = item.querySelector(':scope > .installedCardText');
+      const label = item.isConnected && item.querySelector(':scope > .installedCardText');
+      watched.set(item, !!label);
       if (!label) return;
       const status = states.get(label.textContent.trim().toUpperCase()) || 'unknown';
       if (item.dataset.ccStatus !== status) item.dataset.ccStatus = status;
@@ -33,15 +35,18 @@
     const labels = new MutationObserver(records => {
       const changed = new Set();
       for (const {target} of records) {
-        const el = target.nodeType === Node.TEXT_NODE ? target.parentElement : target;
-        const item = el?.closest(ambiguous);
-        if (item?.isConnected) changed.add(item);
+        let item = target;
+        while (item && !watched.has(item)) item = item.parentElement;
+        if (item) changed.add(item);
       }
       changed.forEach(mark);
     });
     function watch(item) {
+      // The initial scan and the insertion animation can cover the same badge.
+      if (watched.get(item)) return;
+      // Detached or temporarily empty wrappers stay observed for reuse.
+      if (!watched.has(item)) labels.observe(item, {childList: true, characterData: true, subtree: true});
       mark(item);
-      labels.observe(item, {childList: true, characterData: true, subtree: true});
     }
     document.addEventListener('animationstart', event => {
       if (event.animationName === 'cc-ca-label' && event.target.matches(ambiguous)) watch(event.target);

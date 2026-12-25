@@ -15,6 +15,8 @@ Crimson Core works without companion plugins. With the theme enabled, turn on pl
 
 Links point to the upstream revisions used for development. Plugin-specific selectors and private CSS properties can change between releases. Disable the integration and reload to isolate a conflict. Use **Restore native theme** to remove all Crimson Core colors.
 
+If a plugin still looks wrong, compare the affected page with [Crimson Core bypassed](INSTALL.md#disable-or-recover). Include both plugin versions, the affected page and any difference between those two checks in a [compatibility report](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=plugin_compatibility.yml). For Apps, include the stable or beta channel and the **App Store cards** setting. Remove names, addresses and other private details from examples.
+
 ## Conflicting WebGUI themes
 
 [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registers successful installs under `/var/log/plugins/`. Crimson Core checks live registration links once per PHP request. It ignores leftover settings, broken registrations, staged installers and unregistered files. It does not poll, run another plugin’s code or download a catalog.

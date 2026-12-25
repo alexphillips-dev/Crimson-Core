@@ -8,6 +8,8 @@ import subprocess
 
 from playwright.sync_api import expect
 
+from visual_regressions import compare_screenshot
+
 ROOT = Path(__file__).resolve().parents[1]
 SAMPLE = """<section id="login" class="shadow">
 <div class="logo angle"><div class="wordmark">UNRAID</div></div>
@@ -173,11 +175,10 @@ def check_login(browser, origin, tmp, submit, shots=False):
         details.locator('summary').click()
         expect(screen).to_have_attribute('data-scene', 'tower')
         expect(screen.locator('input,form')).to_have_count(0)
-        if shots:
-            p.emulate_media(reduced_motion='reduce')
-            p.locator('#crimson-core-login-expand').click()
-            screen.screenshot(path=ROOT / 'screenshots/login.png')
-            p.keyboard.press('Escape')
+        p.emulate_media(reduced_motion='reduce')
+        p.locator('#crimson-core-login-expand').click()
+        compare_screenshot(p, 'login', screen.screenshot(), shots)
+        p.keyboard.press('Escape')
         pick.select_option('dial')
         p.locator('[name=holidays]').check()
         expect(screen).to_have_attribute('data-scene', 'holiday-christmas')

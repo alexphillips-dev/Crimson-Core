@@ -5,6 +5,10 @@ namespace CrimsonCore;
 
 require_once __DIR__ . '/Theme.php';
 
+// Installation swaps the entire runtime. A worker that was waiting on the
+// login lock must not write CSS using helpers from the previous installation.
+define(__NAMESPACE__ . '\\LOGIN_HELPER_INODE', @fileinode(__FILE__));
+
 // Match scripts/holidays.js in the server's local calendar, including the June overlap.
 function loginHoliday(\DateTimeImmutable $date): ?string
 {
@@ -204,7 +208,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
     try {
         // A cron process or save may have been waiting while removal ran.
         clearstatcache(true);
-        if (!is_file(__FILE__)) return;
+        if (LOGIN_HELPER_INODE === false || @fileinode(__FILE__) !== LOGIN_HELPER_INODE) return;
         [$config, $invalid] = readConfig($dir);
         if (!$remove && ($invalid || !is_file($dir . '/settings.json'))) {
             // Fail closed but leave the previous retry job intact. A missing or

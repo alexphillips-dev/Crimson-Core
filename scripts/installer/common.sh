@@ -10,13 +10,16 @@ runtime=/var/run
 live="$plugins/crimson-core"
 config="$flash/plugins/crimson-core"
 
-exec 9>"$runtime/crimson-core.lock"
+lock="$runtime/crimson-core.lock"
+[[ ! -L "$lock" && ( ! -e "$lock" || -f "$lock" ) ]] || fail "Unexpected installer lock path."
+exec 9>>"$lock"
 flock -n 9 || fail "Another install or removal is running."
 [[ -d "$plugins" && -d "$flash/plugins" ]] || fail "Missing WebGUI or flash path."
 # Login refreshes share this stable RAM lock across directory swaps. Keep the
 # installer lock separate so two Plugin Manager actions still fail fast.
-[[ ! -L "$plugins/.crimson-core-login.lock" ]] || fail "Unexpected login lock symlink."
-exec 8>"$plugins/.crimson-core-login.lock"
+login_lock="$plugins/.crimson-core-login.lock"
+[[ ! -L "$login_lock" && ( ! -e "$login_lock" || -f "$login_lock" ) ]] || fail "Unexpected login lock path."
+exec 8>>"$login_lock"
 flock -w 10 8 || fail "Login styling is busy. Retry the plugin action."
 pending="$flash/plugins-nextboot/crimson-core.plg"
 [[ ! -L "$flash/plugins-nextboot" && ! -L "$pending" ]] || fail "Unexpected next-boot symlink."

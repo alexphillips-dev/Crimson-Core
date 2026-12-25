@@ -9,7 +9,7 @@ From the project root on Linux, use Python 3.10+ with the standard library, Bash
 ```sh
 python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
-python3 -m pip install playwright==1.62.0 PyYAML==6.0.3
+python3 -m pip install -r requirements-dev.txt
 python3 -B .github/scripts/test_issues.py
 PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
 node scripts/login-holidays.cjs
@@ -19,6 +19,7 @@ python3 scripts/build.py
 python3 scripts/build.py --check
 python3 tests/packaging.py
 python3 tests/channels.py
+python3 tests/release_checks.py
 python3 scripts/check.py
 ```
 
@@ -37,6 +38,7 @@ git add VERSION CHANGELOG.md crimson-core.plg ca/crimson-core.xml
 python3 scripts/package.py guard --branch dev --base "$(git rev-parse origin/dev)"
 python3 tests/packaging.py
 python3 tests/channels.py
+python3 tests/release_checks.py
 python3 scripts/check.py
 git diff --cached --check
 bash scripts/dev_finalize.sh --message "Describe the change here." --push
@@ -58,66 +60,43 @@ The installer contains a checksummed, base64-encoded tar.xz payload in an inline
 
 ## Export a development ZIP
 
-After validation, commit and push `dev`. Check that the worktree is clean and that the local commit matches the remote. From the repository root, run the following in Bash. The ZIP and its checksum go in the project's Git-ignored `Archives/` folder. Exporting from `HEAD` keeps older archives and local reports out of each ZIP.
+After the Dev push passes CI, run `python3 scripts/release.py archive` from the synchronized Dev checkout. The script checks the origin, remote hash, CI run and installer, exports only tracked files, verifies the ZIP contents against the commit and writes a SHA-256 sidecar. The ignored `Archives/` folder keeps previous exports. Existing files are never overwritten.
+
+## Stable release workflow
+
+Run the [release tool](../scripts/release.py) from a clean Linux checkout with Git, the activated test environment, Node, PHP and authenticated GitHub CLI with attestation support. The tool checks the repository, local changes and remote branches. Run each command separately, after reviewing the previous step. Only run remote write steps with authorization.
+
+| Command | Effect |
+| --- | --- |
+| `python3 scripts/release.py prepare --note "Describe the stable release."` | Starts on current Dev after successful CI. Creates a local release branch, prepares a higher Eastern revision, switches the installer and CA metadata to Main, validates the candidate and commits it locally. Repeat `--note` as needed. |
+| `python3 scripts/release.py propose` | Pushes the prepared branch and opens a PR into Main. Review the exact package and [first release notes](FIRST_RELEASE.md). |
+| `python3 scripts/release.py promote` | Checks that Dev is still the parent and only release files changed. Requires a matching open PR and passing checks. Merges the exact head with a merge commit and compares the Main tree with the reviewed tree. This publishes the Main installer to Plugin Manager. |
+| `git switch main && git pull --ff-only origin main` | Synchronizes the local Main checkout. Wait for the Main push validation to pass. |
+| `python3 scripts/release.py tag` | Checks the raw installer and successful Main CI, creates the annotated version tag and pushes it. This triggers publication. |
+| `python3 scripts/release.py verify` | On Main, verifies the public release, both assets, provenance, tag commit and raw URL. |
+| `python3 scripts/release.py sync` | After verification on Main, creates a local sync branch, prepares a newer Dev installer from Main, runs all tests and pushes Dev by fast-forward. Returns to Dev and verifies the published Dev installer. |
+
+Keep Dev unchanged between preparation and sync. If the release branch is stale, review changes and prepare a fresh candidate. If Dev advanced after promotion, reconcile the histories before retrying. The tool never forces a push. A failed local test can leave a working branch with changes to inspect. Avoid moving release tags or overwriting published versions. Fix forward with a newer version. See [local rollback](INSTALL.md#update-and-roll-back) for individual servers.
+
+### Release safeguards
+
+Both branches reject deletion and force pushes. Main requires the GitHub Actions `validate` check. Only the owner can create `v*` tags, and separate rules prohibit changing and deleting those tags. The [workflow](../.github/workflows/ci.yml) checks the tag, version, successful Main validation, current Main commit and channel before publishing. It signs provenance for the checked-in installer and checksum file, then downloads and verifies the published copies. A failed post-publication check requires investigation because the release may already be visible.
+
+For an independent check, download both files from the same [release](https://github.com/alexphillips-dev/Crimson-Core/releases) into an empty directory. Supply the actual tag and commit from the reviewed Main release.
 
 ```sh
-(
-  set -eu
-  cd "$(git rev-parse --show-toplevel)"
-  test "$(git branch --show-current)" = dev
-  test -z "$(git status --porcelain)"
-  test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/dev | cut -f1)"
-  name="Crimson-Core-dev-$(cat VERSION).zip"
-  mkdir -p Archives
-  test ! -e "Archives/$name" && test ! -e "Archives/$name.sha256" || {
-    echo "This version already has an export. Keeping the existing files." >&2
-    exit 1
-  }
-  git archive --format=zip --prefix=Crimson-Core/ --output="Archives/$name" HEAD
-  cd Archives
-  sha256sum "$name" > "$name.sha256"
-  sha256sum --check "$name.sha256"
-)
+sha256sum --check SHA256SUMS
+for file in crimson-core.plg SHA256SUMS; do
+  gh attestation verify "$file" --repo alexphillips-dev/Crimson-Core \
+    --signer-workflow alexphillips-dev/Crimson-Core/.github/workflows/ci.yml \
+    --source-ref "refs/tags/${TAG:?set the release tag}" --source-digest "${COMMIT:?set the commit SHA}"
+done
 ```
 
-## Before tagging
-
-1. Review the changes and run the checks above. Complete a real Unraid smoke test, including activation, menus, warning states, bypass, disable, upgrade, reboot and removal. Record the Unraid build, base theme and browser you actually tested.
-2. For an authorized main promotion, start from the reviewed source and fetch both branches and tags. Run `python3 scripts/package.py prepare --branch main --note "Summarize the stable release."`. This creates a higher version with a main update URL and main CA links. Review and commit the generated files with the promotion.
-3. Check the candidate with `python3 scripts/package.py guard --branch main --base "$(git rev-parse origin/main)"` and run the full suite before pushing main. Once pushed, verify with `python3 scripts/package.py verify-remote --branch main`. When syncing back to dev, prepare a newer dev package before publishing.
-4. To inspect the release locally, run these commands. Keep `dist/` out of Git.
-
-   ```sh
-   python3 scripts/build.py --release
-   python3 scripts/build.py --release --check
-   (cd dist && sha256sum --check SHA256SUMS)
-   ```
-
-## Publish only when ready
-
-The stable channel targets the public repository `alexphillips-dev/Crimson-Core`. A fork must update the owner, repository and channel references before publishing its own builds. Restrict creation of `v*` tags to trusted maintainers, since a stable installer runs as root on users' servers.
-
-After review and merge, check out the exact commit you intend to release. Ensure the working tree is clean and the correct remote is configured. These commands **publish** when the tag workflow succeeds.
-
-```sh
-tag="v$(cat VERSION)"
-git tag -a "$tag" -m "Crimson Core ${tag#v}"
-git push origin "refs/tags/$tag"
-```
-
-The [workflow](../.github/workflows/ci.yml) validates the tagged tree, checks that the tag matches `VERSION` and verifies the main channel. Only the release job gets write access to repository contents. It uses GitHub CLI to publish the exact checked-in main `crimson-core.plg` and `SHA256SUMS` together.
-
-Download both assets from the published release into a clean directory and run `sha256sum --check SHA256SUMS`. Confirm the stable installer checks the raw main branch for future updates, then test Plugin Manager on a disposable Unraid system.
-
-If a published build needs correction, issue a newer version with the fix or revert. Avoid moving an existing tag or replacing an installer in place. An individual server can use the [local rollback instructions](INSTALL.md#update-and-roll-back).
+The [Dependabot configuration](../.github/dependabot.yml) takes effect when it reaches the default branch. Weekly Actions and Python updates target Dev for review. Test dependencies live in [requirements-dev.txt](../requirements-dev.txt). They are excluded from the runtime installer.
 
 ## Community Applications
 
-Only submit the template from a validated **main** checkout. The dev template deliberately follows dev for testing.
+The [CA template](../ca/crimson-core.xml) follows the installer channel. Dev carries the beta flag. Stable preparation switches the installer, icon and screenshots to Main, clears the beta flag and checks the version date, category, project, support URL and minimum Unraid version. The [CA XML guide](https://ca.unraid.net/submit/help/repository-xml) describes submission requirements.
 
-The [prepared XML](../ca/crimson-core.xml) follows the same layout as the [existing ImpactGuard entry](https://github.com/alexphillips-dev/unraid-ca-templates/blob/main/impactguard.xml). It is a draft for a later public release. The dev push does not submit it.
-
-1. Confirm the release URL returns the release installer and that the public main branch serves the icon. Verify that GitHub Issues is available or replace the support URL. Keep the beta flag until live validation warrants changing it.
-2. Check the date, minimum version and description. Add the XML beside the other plugins in [unraid-ca-templates](https://github.com/alexphillips-dev/unraid-ca-templates) through a separate review. Preserve that repository's existing profile and unrelated templates.
-3. Follow the current [builder guide](https://ca.unraid.net/submit/help/builders) and [XML reference](https://ca.unraid.net/submit/help/repository-xml). Validate and scan the templates repository, then request approval for the plugin from the submission dashboard.
-4. After approval, confirm that its Apps entry installs the correct version and that support and icon links work.
+After release verification, use the validated Main copy of the template. Confirm the raw installer, icon, three screenshots and support link resolve. Review the XML separately in [unraid-ca-templates](https://github.com/alexphillips-dev/unraid-ca-templates), run the CA submission checks and request review separately. The release scripts never submit to CA.

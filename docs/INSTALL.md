@@ -4,19 +4,37 @@ The target is Unraid 7.2.0 or later. Crimson Core activates automatically on fir
 
 ## Install or update from GitHub
 
-For a development install, paste this address in **Plugins → Install Plugin**.
+Choose one channel in **Plugins → Install Plugin**. Both install as `crimson-core.plg` and use the same preferences. Each checks its own branch for future updates.
+
+### Stable
+
+Use this address once [GitHub Releases](https://github.com/alexphillips-dev/Crimson-Core/releases) lists a stable release. The Plugins row will read **Crimson Core**. If no stable version is listed yet, the [offline preview](../Crimson-Core-Preview.html) and development channel are available.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
+```
+
+If you prefer a specific published version, download `crimson-core.plg` and `SHA256SUMS` from the same release. In a clean directory on Linux, run `sha256sum --check SHA256SUMS` and confirm that `crimson-core.plg` passes. See the [release guide](RELEASE.md) for provenance checks. Use the verified file in the [local installation steps](#install-the-zip-build).
+
+### Development
+
+For pre-release testing, install from Dev. The Plugins row will read **Crimson Core - Dev**.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the URL once over the old version. Leave your settings in place. Open **Plugins → Check for Updates** and confirm the row says **Crimson Core - Dev** and shows the current status.
+### Updates
+
+Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the chosen channel URL once over the old version. Leave your settings in place and run **Plugins → Check for Updates**.
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
 
 The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](ARTWORK.md#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
 
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
+
+See [troubleshooting](TROUBLESHOOTING.md) for update errors, missing artwork or an inactive theme.
 
 ## Install the ZIP build
 
@@ -39,7 +57,7 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core (Theme)**. On first install without a conflict, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title and compact spacing start off.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core (Theme)**. On first install without a conflict, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title, compact spacing and Holidays start off. The login screen uses Signal lake.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
 The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
@@ -72,7 +90,7 @@ If **Login needs repair** appears after a save, your saved preferences have alre
 
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs. If you switched off the theme before a new conflict appeared, saving keeps it off after the conflict clears.
 - **Unsupported settings** — Before Save or Restore replaces an unrecognized file, Crimson Core verifies a copy under `/boot/config/plugins/crimson-core/settings.json.<random>.bak`. Restore keeps compatible fields when they form a complete valid configuration. If verification fails, the original stays in place.
-- **If files are missing** — The settings page lists the affected files. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
+- **If files are missing** — The settings page lists the affected files when possible. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the settings page cannot load or the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
 - **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state.
 - **From a terminal** — Create the persistent bypass file and reload the WebGUI.
 
@@ -94,13 +112,7 @@ For new offline builds, repeat the local installation with a newer version. If y
 plugin install /tmp/crimson-core.plg forced
 ```
 
-Once the first stable installer is published on `main`, **Plugins → Install Plugin** can use the stable address below. The Plugins row will show **Crimson Core**.
-
-```text
-https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
-```
-
-Both channels use the same plugin name and settings. Switch deliberately by installing the destination URL over the existing plugin. Prefer a newer version. Installing an equal or older version requires a forced install and a settings backup. Future checks use the destination channel.
+To switch channels, install the [destination URL](#install-or-update-from-github) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
 
 A manual installation keeps a queued next-boot update only if it is newer and uses the same channel. A superseded update or one from a different channel is cleared when the new runtime is installed. If Crimson Core cannot recognize the queued installer, inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying. Failed login cleanup during removal leaves the queued installer intact.
 

@@ -118,3 +118,20 @@ exec /bin/rm "$@"
         self.assertFalse(self.live.exists())
         self.assertFalse(self.job.exists())
         self.assertEqual(self.style.read_bytes(), self.native)
+
+    def test_login_upgrade_fences_old_worker(self):
+        self.login_host()
+        helper = self.live / 'lib/Login.php'
+        # A worker already loaded the old renderer, with its old CSS variable.
+        helper.write_text(helper.read_text().replace('--cc-accent:', '--old-accent:'))
+        worker = r'''require $argv[1]; echo "ready\n"; fgets(STDIN);
+            \CrimsonCore\syncLogin($argv[2], []);'''
+        with subprocess.Popen(['php', '-r', worker, helper, self.config],
+                              stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(), b'ready\n')
+            self.execute(package=self.main)
+            current = self.style.read_bytes()
+            self.assertIn(b'--cc-accent:', current)
+            _, err = proc.communicate(b'continue\n', timeout=5)
+            self.assertEqual(proc.returncode, 0, err)
+        self.assertEqual(self.style.read_bytes(), current)

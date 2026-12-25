@@ -1,8 +1,34 @@
-# Performance checks for 2026.12.24.17
+# Performance checks
+
+## Pre-release baseline
+
+The browser suite runs [performance checks](../tests/performance.py) on every CI validation. The limits below count work in the installed plugin fixture. They apply independently of the runner’s CPU speed. A change to a limit should include a new measurement and explain the extra work.
+
+| Scenario | Before | Current | CI limit |
+| --- | ---: | ---: | ---: |
+| Dashboard bypass, plugin resource requests | 0 | 0 | 0 |
+| Animated Dashboard, plugin scripts | 3 | 3 | 3 |
+| Animated Dashboard, decoded JavaScript | 96,533 bytes | 96,788 bytes | 104 KiB |
+| 30 separate header brightness edits, login preview style reads | 30 | 0 | 0 |
+| Same edits, login preview style writes | 240 | 0 | 0 |
+| Same edits, login status replacements | 30 | 0 | 0 |
+| 180 cached Apps badges, initial classifications | 360 | 180 | 180 |
+| Same badges, observer registrations | 360 | 180 | 180 |
+| 1,800 badge text changes in one task, observer callbacks | 1 | 1 | 1 |
+
+The login preview skips unrelated edits before reading the current accent. Its background still updates after a dimming change or a tab visibility cycle. Apps reuses a single observer and a weak reference to each registered wrapper. A badge that leaves the page and changes while detached is checked again on insertion. The tests also verify the resulting status and the number of classifications after the text changes.
+
+### Measurement details
+
+The comparison used the two scripts from Dev commit `65f3877` and their replacements in the same local PHP fixture, Chromium 151.0.7922.34 with GPU acceleration disabled, Playwright 1.62.0 and a 1440 × 900 viewport. Three alternating pairs of runs changed brightness from 60 to 89 once per frame with the login preview open. Median cumulative synchronous event dispatch time fell from 103.9 ms to 9.1 ms. This measures the handler work only. Frame presentation, server latency and GPU work were outside the measurement.
+
+In a separate Chromium check, replacing all 180 Apps cards ten times left the same 2,233 DOM nodes and 19 event listeners after forced garbage collection at the initial, fifth and tenth samples. Used JavaScript heap varied from 1.50 to 1.55 MB. These short fixture runs cannot establish long-term memory use on a live server.
+
+## Historical comparison for 2026.12.24.17
 
 Crimson Core now leaves meter width animation to Unraid. You can keep **Interactive effects** on. Glass cards use translucent gradients, with live blur reserved for menus, drawers and dialogs. The moving highlights in the headers use transforms. Floating particles move on a separate layer that ignores clicks.
 
-## Local comparison
+### Local comparison
 
 These are measurements of the plugin in a local browser fixture. The same host, Chromium version and inputs were used for each comparison. Smaller values indicate less delay or work.
 

@@ -4,11 +4,13 @@
 
 <p align="center">
   <a href="docs/INSTALL.md"><img alt="Unraid 7.2.0 or later" src="https://img.shields.io/badge/Unraid-7.2.0%2B-ba162c?style=flat-square&amp;logo=unraid&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/tree/dev"><img alt="Development channel" src="https://img.shields.io/badge/channel-dev-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Adev"><img alt="Dev build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=dev&amp;label=checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/releases"><img alt="Latest stable release" src="https://img.shields.io/github/v/release/alexphillips-dev/Crimson-Core?label=stable&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/releases"><img alt="Release asset downloads" src="https://img.shields.io/github/downloads/alexphillips-dev/Crimson-Core/total?label=downloads&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Amain"><img alt="Main build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=main&amp;label=main%20checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-ba162c?style=flat-square&amp;logo=opensourceinitiative&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <br>
-  <a href="https://github.com/alexphillips-dev/Crimson-Core/commits/dev/"><img alt="Last commit on dev" src="https://img.shields.io/github/last-commit/alexphillips-dev/Crimson-Core/dev?style=flat-square&amp;logo=git&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/tree/dev"><img alt="Development channel" src="https://img.shields.io/badge/channel-dev-ba162c?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
+  <a href="https://github.com/alexphillips-dev/Crimson-Core/actions/workflows/ci.yml?query=branch%3Adev"><img alt="Dev build validation" src="https://img.shields.io/github/actions/workflow/status/alexphillips-dev/Crimson-Core/ci.yml?branch=dev&amp;label=dev%20checks&amp;style=flat-square&amp;logo=githubactions&amp;logoColor=fff0e8&amp;labelColor=1b0b11"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/issues"><img alt="Open issues" src="https://img.shields.io/github/issues-raw/alexphillips-dev/Crimson-Core?label=issues&amp;style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
   <a href="https://github.com/alexphillips-dev/Crimson-Core/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
@@ -16,27 +18,39 @@
 
 Crimson Core brings six animated panoramic headers and seven typography choices to the Unraid WebGUI. It styles existing widgets, disk tables, Docker and VM lists, controls, menus and notifications. It leaves the server's base theme, layout mode, thresholds and workload configuration in place.
 
-[Offline preview](Crimson-Core-Preview.html) · [Installation and recovery](docs/INSTALL.md) · [Plugin compatibility](docs/INTEGRATION.md) · [Testing](docs/VALIDATION.md)
+[Install](docs/INSTALL.md) · [Offline preview](Crimson-Core-Preview.html) · [Compatibility](docs/INTEGRATION.md) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [Report an issue](https://github.com/alexphillips-dev/Crimson-Core/issues/new/choose)
 
 ![Crimson dashboard with sample disks, containers, system and resource data](screenshots/dashboard.png)
 
-*The screenshots come from the offline preview. It uses example data and a simplified layout. On a server, Unraid supplies the live widgets, controls and graphs. Hardware testing is still pending.*
+*Screenshots show the offline preview with sample data. The maintainer has also [tested the theme on a live Unraid server](docs/VALIDATION.md#live-server-checklist).*
 
-## Try the theme
+## Install on Unraid 7.2.0 or later
 
-Open **Crimson-Core-Preview.html** locally in a browser. Switch between Dashboard, Main, Docker, VMs, Apps and **Crimson Core (Theme)**. The preview makes no requests to your server. Reload to reset it. See the [Main view screenshot](screenshots/main.png) for a sample disk table.
+**Stable (Main)**
 
-For the development build, paste this URL into **Plugins → Install Plugin** on a test server.
+Check [GitHub Releases](https://github.com/alexphillips-dev/Crimson-Core/releases) for a stable version. Once a stable release is listed, paste this URL into **Plugins → Install Plugin**. If there is no stable release yet, use Dev for testing or try the offline preview.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
+```
+
+**Development (Dev)**
+
+To test changes ahead of stable releases, use this URL in **Plugins → Install Plugin**.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-**Upgrading from 2026.12.24 or 2026.12.24.01?** Install the URL once over your existing copy. Those builds lack an update URL. Then use **Plugins → Check for Updates**. The Plugins row shows **Crimson Core - Dev** for development builds and **Crimson Core** for stable builds. [Installation and recovery](docs/INSTALL.md) covers local files and switching channels.
+The Plugins row shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. Use **Plugins → Check for Updates** to follow the installed channel. Both use the same settings. See [switching channels and rollback](docs/INSTALL.md#update-and-roll-back) before changing channels.
 
 Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](docs/INSTALL.md#theme-conflicts). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing and plugin integration. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](docs/INSTALL.md#disable-or-recover) before removing the file.
+
+## Try the theme offline
+
+Download [Crimson-Core-Preview.html](Crimson-Core-Preview.html) and open it locally in a browser. Try Dashboard, [Main](screenshots/main.png), Docker, VMs, Apps and **Crimson Core (Theme)**. The preview makes no requests to your server. Reload to reset it.
 
 ## Appearance and behavior
 
@@ -109,8 +123,13 @@ On a holiday the page starts directly with the seasonal colors and artwork, even
 | [scripts](scripts) | Reproducible plugin build, preview generator and validation runner |
 | [preview](preview) | Offline demo source and sample content |
 | [tests](tests) | Isolated lifecycle, PHP, browser and FolderView Plus checks |
+| [First stable release notes](docs/FIRST_RELEASE.md) | Feature highlights, first-install defaults and limitations. Main links in these notes apply after publication. |
+| [Testing](docs/VALIDATION.md) | Live testing and automated coverage |
+| [Contributing](CONTRIBUTING.md) | Local setup and pull request checklist |
 | [Native view notes](docs/SELECTORS.md) | Selector baseline and checks after an Unraid update |
 | [Distribution](docs/RELEASE.md) | Development workflow, release tags and Community Applications |
 | [Artwork notes](docs/ARTWORK.md) | Profile sources, palette and attribution |
 
-The plugin code is available under the [MIT License](LICENSE). See the artwork notes for the profile illustrations. This is an independent community project.
+For help, see [troubleshooting](docs/TROUBLESHOOTING.md) or [open an issue](https://github.com/alexphillips-dev/Crimson-Core/issues/new/choose). Please [report vulnerabilities privately](.github/SECURITY.md).
+
+Crimson Core is an independent community project. The plugin code is available under the [MIT License](LICENSE). See [artwork and font credits](docs/ARTWORK.md#credits-and-reuse).

@@ -22,7 +22,11 @@ def check_performance(browser, origin, tmp):
           window.firstDesign = getComputedStyle(document.documentElement)
             .getPropertyValue('--crimson-core-hsl-accent').trim();
         }).observe(document, {childList:true,subtree:true})""")
+        p.goto(origin + '/Dashboard?crimson-core=off')
+        assert not p.evaluate("""performance.getEntriesByType('resource').some(r =>
+            new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))""")
         p.goto(origin + '/Dashboard')
+        check_startup(p)
         assert p.evaluate('window.firstDesign')
         expect(p.locator('#header .crimson-core-live')).to_have_css('filter', 'none')
         assert p.evaluate("""()=>{
@@ -75,11 +79,142 @@ def check_performance(browser, origin, tmp):
         p.locator('[name=animated]').check()
         expect(p.locator('.crimson-core-live')).to_have_count(2)
         await_preview_batch(p)
+        check_login_edits(p)
+        check_catalog_work(p, origin)
         assert not errors, errors
     finally:
         p.close()
         file.write_bytes(saved)
     print('PASS  Native meter widths, early design, motion cost, asset selection and batched previews')
+
+
+def check_startup(p):
+    # Measure decoded JavaScript independently of compression and runner speed.
+    sizes = p.evaluate("""performance.getEntriesByType('resource').filter(r =>
+      new URL(r.name).pathname.startsWith('/plugins/crimson-core/') && r.initiatorType==='script'
+    ).map(r=>r.decodedBodySize)""")
+    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 104 * 1024, sizes
+    print(f'PASS  Dashboard loaded {len(sizes)} plugin scripts, {sum(sizes)} decoded bytes')
+
+
+def check_login_edits(p):
+    """Independent header edits must leave the open login preview and its status alone."""
+    p.locator('#crimson-core-login-options > summary').click()
+    expand = p.locator('#crimson-core-login-expand')
+    expect(expand).to_be_enabled()
+    p.wait_for_function("document.getElementById('crimson-core-login-preview').dataset.scene")
+    counts = p.evaluate("""async () => {
+      const counts = {reads:0, writes:0, captions:0};
+      const sample = document.getElementById('crimson-core-sample');
+      const screen = document.getElementById('crimson-core-login-preview').shadowRoot.querySelector('.cc-screen');
+      const original = CSSStyleDeclaration.prototype.setProperty;
+      const computed = window.getComputedStyle;
+      const observer = new MutationObserver(records => counts.captions += records.length);
+      observer.observe(document.getElementById('crimson-core-login-caption'), {childList:true});
+      CSSStyleDeclaration.prototype.setProperty = function(key,...args) {
+        if (this===screen.style) counts.writes++;
+        return original.call(this,key,...args);
+      };
+      window.getComputedStyle = function(el,...args) {
+        if (el===sample) counts.reads++;
+        return computed.call(this,el,...args);
+      };
+      try {
+        const slider = document.querySelector('[name=brightness]');
+        for (let i=60; i<90; i++) {
+          slider.value = i;
+          slider.dispatchEvent(new Event('change',{bubbles:true}));
+          await new Promise(r=>requestAnimationFrame(r));
+        }
+        return counts;
+      } finally {
+        CSSStyleDeclaration.prototype.setProperty = original;
+        window.getComputedStyle = computed;
+        observer.disconnect();
+      }
+    }""")
+    assert counts == dict(reads=0, writes=0, captions=0), counts
+    # A relevant edit must still update in place. Also verify a hide/show
+    # cycle can restore an unchanged image after the tab suspended it.
+    assert p.evaluate("""async () => {
+      const view = document.getElementById('crimson-core-login-preview');
+      const style = view.shadowRoot.querySelector('.cc-screen').style;
+      const image = () => style.getPropertyValue('--cc-image');
+      const before = image();
+      const slider = document.querySelector('[name=loginDim]');
+      slider.value = slider.value==='40' ? '41' : '40';
+      slider.dispatchEvent(new Event('change',{bubbles:true}));
+      if (!before || style.getPropertyValue('--cc-dim') !== slider.value+'%') return false;
+      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      const hidden = !image();
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      await new Promise(r=>requestAnimationFrame(r));
+      return hidden && image()===before;
+    }""")
+    print('PASS  30 unrelated edits caused no login style reads, writes or status changes')
+
+
+def check_catalog_work(p, origin):
+    """A pre-rendered CA catalog is discovered once, even when insertion events arrive later."""
+    p.add_init_script("""(() => {
+      const stats = window.badgeStats = {observe:0, callbacks:0, visits:0, signals:0};
+      const select = Element.prototype.querySelector;
+      Element.prototype.querySelector = function(selector) {
+        if (selector===':scope > .installedCardText') stats.visits++;
+        return select.call(this,selector);
+      };
+      window.MutationObserver = class extends MutationObserver {
+        constructor(callback) {
+          super((records,observer) => {
+            if (observer.badges) stats.callbacks++;
+            callback(records,observer);
+          });
+        }
+        observe(el,opts) {
+          if (el.classList?.contains('installedCardBackground')) {
+            stats.observe++;
+            this.badges = true;
+          }
+          return super.observe(el,opts);
+        }
+      };
+      document.addEventListener('animationstart',e => {
+        if (e.animationName==='cc-ca-label') stats.signals++;
+      });
+      document.addEventListener('readystatechange',() => {
+        if (document.readyState!=='interactive') return;
+        document.querySelector('.content').innerHTML = '<div class="ca_templatesDisplay">' +
+          ('<div class="ca_holder"><div class="cardFlagStack"><div class="installedCardBackground">' +
+           '<span class="installedCardText">RUNNING</span></div></div></div>').repeat(180) + '</div>';
+      });
+    })()""")
+    p.goto(origin + '/Apps')
+    expect(p.locator('[data-cc-status=running]')).to_have_count(180)
+    p.wait_for_function("badgeStats.signals>=180", timeout=5000)
+    before = p.evaluate("window.badgeStats")
+    assert before == dict(observe=180, callbacks=0, visits=180, signals=180), before
+    p.evaluate("""() => {
+      for (const label of document.querySelectorAll('.installedCardText')) {
+        for (let j=0; j<10; j++) label.textContent = j%2 ? 'Installed' : 'Running';
+      }
+    }""")
+    expect(p.locator('[data-cc-status=installed]')).to_have_count(180)
+    after = p.evaluate("window.badgeStats")
+    assert after == dict(observe=180, callbacks=1, visits=360, signals=180), after
+    # Virtualized lists can detach a wrapper, edit the label, then reinsert it.
+    p.evaluate("""async () => {
+      const badge = document.querySelector('.installedCardBackground');
+      const parent = badge.parentElement;
+      badge.remove();
+      badge.firstElementChild.textContent = 'Running';
+      await new Promise(r=>requestAnimationFrame(r));
+      parent.append(badge);
+    }""")
+    expect(p.locator('[data-cc-status=running]')).to_have_count(1)
+    assert p.evaluate('badgeStats.observe') == 180
+    print('PASS  180 cached badges, 180 registrations, 1 callback for 1,800 text updates')
 
 
 def await_preview_batch(p):

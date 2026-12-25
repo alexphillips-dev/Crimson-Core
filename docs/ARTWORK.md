@@ -14,7 +14,12 @@ The tower and dial are adapted from [Alex Phillips's GitHub profile](https://git
 | [badges.svg](../src/assets/badges.svg) | Eleven original circular icons for Community Applications. Each 24-unit row cuts the glyph out of the status color. The SVG is shared by the cards and the details drawer. |
 | [icon.svg](../src/assets/icon.svg) | The signal eye with two concentric C arcs. Run `python3 tests/browser.py --icon-only` to render the transparent 128-pixel [plugin PNG](../src/crimson-core.png), then rebuild the installer. |
 
-The software uses the same MIT license text as Alex's ImpactGuard project. The two original profile illustrations remain credited to Alex Phillips. This project does not grant an independent license to reuse those illustrations outside Crimson Core. Confirm the intended artwork terms before public distribution.
+## Credits and reuse
+
+- **Software.** The [MIT License](../LICENSE) credits Alex Phillips. Keep its copyright and permission notice with copies or substantial portions of the software. The installer includes [the same notice](../src/LICENSE.txt).
+- **Profile art.** Alex Phillips created the original tower and dial illustrations. Crimson Core includes adaptations in the theme and preview. The project grants no separate license to reuse those two illustrations outside Crimson Core.
+- **Branding and scenes.** The [repository banner](../banner.png), wordmark, plugin icon, [navigation icons](../src/assets/navigation.svg), header panoramas, login scenes and seasonal artwork are part of the project's visual design. Keep the credits with redistributed copies. For permission questions about using art or branding separately, [contact the maintainer](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=support_troubleshooting.yml).
+- **Fonts.** The bundled fonts have their own [SIL Open Font License and author notices](../src/assets/fonts/OFL.txt). Keep these notices with the fonts. See [Typography](#typography) for the individual sources.
 
 ## Header sizing
 
@@ -64,11 +69,11 @@ The optional **Holidays** switch is off on new installs and upgrades. The holida
 
 The calendar uses actual dates, including weekends. See the [U.S. Office of Personnel Management calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) for federal observances and the [U.S. Naval Observatory’s Easter date explanation](https://aa.usno.navy.mil/faq/easter) for the Gregorian calculation.
 
-The server supplies its clock and timezone to the local appearance script. The calendar schedules the next local midnight and rechecks when a tab becomes visible. It uses no network calendar or background job. The offline preview follows the browser’s local date. The only new stored field is `holidays`. Normal selections remain in `palette` and `art` throughout the override.
+The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](INSTALL.md#login-styling) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
 
 The head hook loads the versioned local `src/appearance.js` before the page body. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. With animation turned off, only the settings preview needs the scene bundle.
 
-Edit `scripts/holidays.js` for the calendar and `scripts/holiday-art.js` for the vector compositions. Run `python3 scripts/scenes.py` before rebuilding the preview and installer. Each scene provides its own colors, landscape and central illustration. The animated and still versions share the same SVG.
+Edit `scripts/holidays.js` for the WebGUI calendar, [Login.php](../src/lib/Login.php) for the login calendar and `scripts/holiday-art.js` for the vector compositions. Run `node scripts/login-holidays.cjs` and `python3 scripts/scenes.py` before rebuilding the preview and installer. Check both calendars with `node --test tests/login_calendar.test.cjs`.
 
 ## Artwork and effects
 

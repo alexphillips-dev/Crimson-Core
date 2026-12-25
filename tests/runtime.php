@@ -81,6 +81,9 @@ function testPersistence(string $dir, array $active): void
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
+    symlink($dir, "$dir/redirect");
+    expect(readConfig("$dir/redirect") === [NATIVE_DEFAULTS, true], 'Do not read redirected preference directories');
+    unlink("$dir/redirect");
     $preLogin = array_diff_key($active, LOGIN_DEFAULTS);
     file_put_contents($file, json_encode($preLogin));
     expect(readConfig($dir) === [array_replace($active, ['login' => false]), false], 'Upgrades keep the native login page');
@@ -145,8 +148,16 @@ function testPersistence(string $dir, array $active): void
 
 function testBadConfig(string $dir, array $active): void
 {
+    file_put_contents("$dir/settings.json", '{"enabled":');
+    preg_match('/data-revision="([0-9a-f]+)"/', render($dir, true), $match);
     $future = json_encode($active + ['future' => ['layout' => 'next']]);
     file_put_contents("$dir/settings.json", $future);
+    try {
+        storeConfig($active, $dir, revision: $match[1]);
+        throw new \RuntimeException('Two different unsupported documents shared a revision');
+    } catch (StaleConfig $e) {
+        expect(file_get_contents("$dir/settings.json") === $future, 'A stale repair leaves the new document alone');
+    }
     expect(restoreNative($dir), 'Recover a newer schema');
     expect(readConfig($dir) === [['enabled' => false] + $active, false], 'Preserve recognized appearance on downgrade');
     $backups = glob("$dir/settings.json.*.bak");

@@ -1,8 +1,49 @@
 """Verify the installed header and offline preview use the same artwork controls."""
+from base64 import b64encode
 import json
 from pathlib import Path
 
 from playwright.sync_api import expect
+
+
+def compare_screenshot(page, name, captured, refresh):
+    """Compare whole views and high-contrast regions without a pixel-perfect font dependency."""
+    path = Path(__file__).resolve().parents[1] / 'screenshots' / f'{name}.png'
+    if refresh:
+        path.write_bytes(captured)
+        return
+    # Reduce both frames to ~16px tiles. Small font/antialiasing differences
+    # average out while missing artwork, palette and layout changes remain.
+    width, height, mean, changed = page.evaluate("""async frames => {
+        const [baseline, current] = await Promise.all(frames.map(async png => {
+            const img = new Image();
+            img.src = 'data:image/png;base64,' + png;
+            await img.decode();
+            return img;
+        }));
+        const canvas = document.createElement('canvas');
+        const w = canvas.width = Math.ceil(baseline.width / 16);
+        const h = canvas.height = Math.ceil(baseline.height / 16);
+        const ctx = canvas.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        const [a, b] = [baseline, current].map(img => {
+            ctx.drawImage(img, 0, 0, w, h);
+            return ctx.getImageData(0, 0, w, h).data;
+        });
+        let total = 0, changed = 0;
+        for (let i = 0; i < a.length; i += 4) {
+            const delta = Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i+1] - b[i+1]), Math.abs(a[i+2] - b[i+2]));
+            total += delta;
+            if (delta > 32) changed++;
+        }
+        return [current.width - baseline.width, current.height / baseline.height - 1,
+                total / (w*h), changed / (w*h)];
+    }""", [b64encode(frame).decode() for frame in (path.read_bytes(), captured)])
+    assert abs(width) <= 1 and abs(height) <= .03 and mean <= 4 and changed <= .025, (
+        f'{path.name} differs from the reviewed screenshot. Width change {width}px, height change {height:.1%}, '
+        f'mean tile difference {mean:.2f}/255, high-contrast changes {changed:.1%}. '
+        'Inspect the rendered view before refreshing screenshots.')
+    print(f'PASS  {path.name} compared to baseline (mean {mean:.2f}/255, changed {changed:.1%})')
 
 
 def check_scene_timing(p, layers):

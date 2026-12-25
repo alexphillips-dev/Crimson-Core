@@ -113,6 +113,36 @@ class PackageTests(LoginLifecycle, unittest.TestCase):
         self.assertFalse(self.settings.exists())
         self.assertTrue((self.config / 'DISABLE').is_file())
 
+    def test_partial_runtime_does_not_block_native_pages(self):
+        self.execute()
+        # Run the installed page bodies in the same order as the WebGUI.
+        # A damaged install must leave even the dashboard and recovery URL usable.
+        render = r'''
+            $docroot = $argv[1];
+            $button = ['name' => 'CrimsonCoreHook'];
+            $myPage = ['name' => 'CrimsonCore'];
+            if ($argv[2] === 'off') $_GET['crimson-core'] = 'off';
+            foreach (['CrimsonCoreHook', 'CrimsonCore'] as $name) {
+                [, $body] = explode("\n---\n", file_get_contents("$docroot/plugins/crimson-core/$name.page"), 2);
+                eval('?>' . $body);
+                echo "native-page-continues\n";
+            }'''
+        for name in ('Theme.php', 'Conflicts.php', 'Panel.php'):
+            helper = self.live / 'lib' / name
+            source = helper.read_bytes()
+            helper.unlink()
+            for mode in ('normal', 'off'):
+                with self.subTest(helper=name, mode=mode):
+                    result = subprocess.run(['php', '-d', 'display_errors=1', '-r', render,
+                                             self.plugins.parent, mode], capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+                    self.assertEqual(result.stderr, '')
+                    self.assertNotIn('Warning:', result.stdout)
+                    self.assertEqual(result.stdout.count('native-page-continues'), 2)
+                    self.assertIn('DISABLE', result.stdout)
+                    self.assertIn('Reinstall', result.stdout)
+            helper.write_bytes(source)
+
     def login_host(self):
         dynamix = self.plugins / "dynamix"
         self.template = dynamix / "include/.login.php"
@@ -446,6 +476,21 @@ exec /bin/mv "$@"
         self.config.symlink_to(elsewhere)
         self.execute(success=False)
         self.assertFalse(self.live.exists())
+
+    def test_locks_preserve_existing_contents_and_refuse_redirection(self):
+        for lock in (self.runtime / 'crimson-core.lock', self.plugins / '.crimson-core-login.lock'):
+            with self.subTest(lock=lock.name):
+                lock.write_bytes(b'existing lock')
+                self.execute()
+                self.assertEqual(lock.read_bytes(), b'existing lock')
+                lock.unlink()
+                lock.symlink_to(self.settings)
+                before = self.settings.read_bytes()
+                self.execute(success=False)
+                self.execute('remove', success=False)
+                self.assertEqual(self.settings.read_bytes(), before)
+                self.assertTrue(self.live.is_dir())
+                lock.unlink()
 
     def test_source_symlinks_are_rejected(self):
         src = self.base / "src"

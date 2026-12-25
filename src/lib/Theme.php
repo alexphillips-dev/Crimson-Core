@@ -103,10 +103,13 @@ function validate(mixed $candidate): ?array
 function readConfig(string $dir = DIRECTORY): array
 {
     $file = $dir . '/settings.json';
+    if (is_link($dir) || is_link($file)) {
+        return [NATIVE_DEFAULTS, true];
+    }
     if (!file_exists($file)) {
         return [NATIVE_DEFAULTS, false];
     }
-    $raw = is_file($file) && !is_link($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
+    $raw = is_file($file) ? @file_get_contents($file, false, null, 0, 4097) : false;
     $saved = is_string($raw) && strlen($raw) <= 4096 ? json_decode($raw, true, 8) : null;
     // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
     if (is_array($saved) && !array_key_exists('holidays', $saved)) {
@@ -129,8 +132,16 @@ function readConfig(string $dir = DIRECTORY): array
 
 // Hash the canonical snapshot before the panel masks a blocked enable switch.
 // This avoids relying on timestamp precision or writing a revision to flash.
-function configRevision(array $config, bool $invalid): string
+function configRevision(array $config, bool $invalid, string $dir = DIRECTORY): string
 {
+    // Different malformed or newer documents all fall back to NATIVE_DEFAULTS.
+    // Include the original bytes to reject a stale repair after a restore.
+    if ($invalid) {
+        $file = $dir . '/settings.json';
+        if (!is_link($dir) && !is_link($file) && is_file($file)) {
+            $config['invalidDocument'] = @hash_file('sha256', $file);
+        }
+    }
     return hash('sha256', json_encode([$config, $invalid], JSON_THROW_ON_ERROR));
 }
 
@@ -138,8 +149,8 @@ final class StaleConfig extends \RuntimeException {}
 
 function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
 {
-    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision): array {
-        if ($revision !== null && $revision !== configRevision($previous, $invalid)) {
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir): array {
+        if ($revision !== null && $revision !== configRevision($previous, $invalid, $dir)) {
             throw new StaleConfig();
         }
         if ($keepEnabled) {

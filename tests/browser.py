@@ -16,7 +16,7 @@ from playwright.sync_api import expect, sync_playwright
 
 from ca_store import check_ca_store
 from performance import check_performance, await_preview_batch
-from visual_regressions import check_visual_regressions
+from visual_regressions import check_visual_regressions, compare_screenshot
 from login_ui import SAMPLE, check_login
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -131,9 +131,9 @@ def check_tower(p, shots):
         }""", png)
         assert sky > 100, (width, sky)
         assert .65 < min(shores) <= max(shores) < .75, (width, min(shores), max(shores))
-        if shots and width == 1914:
+        if width == 1914:
             p.evaluate("document.documentElement.setAttribute('data-crimson-core-scan','')")
-            header.screenshot(path=ROOT / 'screenshots/signal-tower.png')
+            compare_screenshot(p, 'signal-tower', header.screenshot(), shots)
             p.evaluate("document.documentElement.removeAttribute('data-crimson-core-scan')")
     header.evaluate("h=>h.removeAttribute('style')")
     p.evaluate("document.documentElement.setAttribute('data-crimson-core-scan','')")
@@ -343,42 +343,40 @@ def check_panoramas(p, shots):
             return a.map((side,i)=>side.reduce((count,v,j)=>count+(j%4===0 && Math.abs(v-b[i][j])>5),0));
         }""", [blank, png])
         assert min(changes) > 400, (scene, changes)
-        if shots:
-            label = p.locator(f'[name=art] option[value="{scene}"]').text_content()
-            palette = ('violet', 'emerald', 'amber', 'teal', 'cobalt', 'rose')[index]
-            menu.select_option(palette)
-            check_banner_tint(p, header, palette)
-            colors = p.evaluate("""()=>{
-                const style = getComputedStyle(document.documentElement);
-                return ['panel','text','soft'].map(name=>style.getPropertyValue('--crimson-core-'+name));
-            }""")
-            gallery.append([label, palette.title(), show, colors, b64encode(header.screenshot()).decode()])
-            menu.select_option('crimson')
+        label = p.locator(f'[name=art] option[value="{scene}"]').text_content()
+        palette = ('violet', 'emerald', 'amber', 'teal', 'cobalt', 'rose')[index]
+        menu.select_option(palette)
+        check_banner_tint(p, header, palette)
+        colors = p.evaluate("""()=>{
+            const style = getComputedStyle(document.documentElement);
+            return ['panel','text','soft'].map(name=>style.getPropertyValue('--crimson-core-'+name));
+        }""")
+        gallery.append([label, palette.title(), show, colors, b64encode(header.screenshot()).decode()])
+        menu.select_option('crimson')
     artwork.select_option('tower')
     title.uncheck()
-    if shots:
-        p.evaluate("""async rows=>{
-            const gallery=document.createElement('div');
-            gallery.id='gallery';
-            for(const [label,palette,show,[panel,text,soft],png] of rows) {
-                const bar=document.createElement('div');
-                bar.style.cssText='display:flex; justify-content:space-between; padding:8px 24px; font: bold 16px monospace';
-                bar.style.background=panel;
-                bar.style.color=text;
-                const note=document.createElement('span');
-                note.textContent=palette+(show?' · Title on':' · Title off');
-                note.style.color=soft;
-                bar.append(label,note);
-                const image=new Image();
-                image.src='data:image/png;base64,'+png;
-                image.style.display='block';
-                await image.decode();
-                gallery.append(bar,image);
-            }
-            document.body.append(gallery);
-        }""", gallery)
-        p.locator('#gallery').screenshot(path=ROOT / 'screenshots/artwork.png')
-        p.locator('#gallery').evaluate('el=>el.remove()')
+    p.evaluate("""async rows=>{
+        const gallery=document.createElement('div');
+        gallery.id='gallery';
+        for(const [label,palette,show,[panel,text,soft],png] of rows) {
+            const bar=document.createElement('div');
+            bar.style.cssText='display:flex; justify-content:space-between; padding:8px 24px; font: bold 16px monospace';
+            bar.style.background=panel;
+            bar.style.color=text;
+            const note=document.createElement('span');
+            note.textContent=palette+(show?' · Title on':' · Title off');
+            note.style.color=soft;
+            bar.append(label,note);
+            const image=new Image();
+            image.src='data:image/png;base64,'+png;
+            image.style.display='block';
+            await image.decode();
+            gallery.append(bar,image);
+        }
+        document.body.append(gallery);
+    }""", gallery)
+    compare_screenshot(p, 'artwork', p.locator('#gallery').screenshot(), shots)
+    p.locator('#gallery').evaluate('el=>el.remove()')
 
 
 def check_banner_tint(p, banner, palette):
@@ -445,8 +443,8 @@ def check_palettes(p, shots):
         strip = radio.evaluate("el=>getComputedStyle(el.nextElementSibling).backgroundImage")
         assert accent in strip and accent not in accents, (palette, accent, strip)
         accents.add(accent)
-        if shots and palette == 'violet':
-            choices.screenshot(path=ROOT / 'screenshots/palettes.png')
+        if palette == 'violet':
+            compare_screenshot(p, 'palettes', choices.screenshot(), shots)
             p.evaluate("window.scrollTo(0,0)")
             p.emulate_media(reduced_motion='no-preference')
             expect(p.locator('#header .crimson-core-live')).to_have_count(1)
@@ -455,7 +453,7 @@ def check_palettes(p, shots):
                     a.pause(); a.currentTime = 2500;
                 }
             })""")
-            p.screenshot(path=ROOT / 'screenshots/settings.png', full_page=True)
+            compare_screenshot(p, 'settings', p.screenshot(full_page=True), shots)
             p.emulate_media(reduced_motion='reduce')
         expect(radio).to_be_checked()
     menu.select_option('crimson')
@@ -579,8 +577,8 @@ def check_demo(browser, shots):
         p.locator(f'.nav-item a[href="#{name}"]').click()
         expect(p.locator('#' + name)).to_be_visible()
         no_overflow(p)
-        if shots and name in ['dashboard', 'main', 'apps']:
-            p.screenshot(path=ROOT / 'screenshots' / f'{name}.png', full_page=True)
+        if name in ['dashboard', 'main', 'apps']:
+            compare_screenshot(p, name, p.screenshot(full_page=True), shots)
     p.locator('a[href="#apps"]').click()
     assert p.locator('#apps .cardFlagStack > div, #apps .homespotlightIconArea').evaluate_all(
         """els=>els.length===10 && els.every(el=>getComputedStyle(el,'::before').maskImage.includes('data:image/svg+xml'))""")
@@ -921,12 +919,12 @@ def check_theme_conflicts(browser, origin, tmp, shots=False):
             p.goto(origin + route)
             assert root.get_attribute('data-crimson-core') is None
             assert not p.locator('link[href*="/plugins/crimson-core/"], script[src*="/plugins/crimson-core/"]').count()
-        if shots:
+        if not os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
             p.goto(origin + SETTINGS)
             paused()
             clip = p.locator('#crimson-core-settings').bounding_box()
             clip['height'] = p.locator('#crimson-core-sample').bounding_box()['y'] - clip['y'] - 4
-            p.screenshot(path=ROOT / 'screenshots/theme-conflict.png', clip=clip)
+            compare_screenshot(p, 'theme-conflict', p.screenshot(clip=clip), shots)
         p.goto(origin + SETTINGS + '?crimson-core=off')
         paused()
         expect(banner.locator('b')).to_have_text('Aurora Theme, Unraid Themer')

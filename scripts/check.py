@@ -56,6 +56,7 @@ def main():
     run('node', 'scripts/login-holidays.cjs', '--check')
     run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
+    run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/browser.py')
 
 
