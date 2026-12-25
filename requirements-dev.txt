@@ -1,2 +1,2 @@
-playwright==1.62.0
-PyYAML==6.0.3
+playwright==1.66.1
+PyYAML==6.0.5
