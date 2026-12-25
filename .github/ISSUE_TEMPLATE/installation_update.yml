@@ -1,0 +1,102 @@
+name: Installation & Updates
+description: Get help with installation, updates, channel changes, removal or recovery.
+title: "[Installation] "
+labels: ["bug","area: installer","status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Review the [installation instructions](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md) or go directly to the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover) if you cannot access the WebGUI.
+
+        **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Installation channel
+      description: "Look under Plugins. Crimson Core means Main. Crimson Core - Dev means Dev. Select Both only if you reproduced this on both channels."
+      options:
+        - Main
+        - Dev
+        - Both
+        - Unknown
+    validations:
+      required: true
+  - type: input
+    id: unraid
+    attributes:
+      label: Unraid version
+      description: "Include the exact build, including any beta or release candidate."
+    validations:
+      required: true
+  - type: input
+    id: current
+    attributes:
+      label: Current Crimson Core version
+      description: "For a first installation enter Fresh install. If inaccessible, enter Unknown."
+    validations:
+      required: true
+  - type: input
+    id: target
+    attributes:
+      label: Target Crimson Core version
+      description: "If upgrading or switching channels, include the target version and channel if known."
+  - type: dropdown
+    id: method
+    attributes:
+      label: Installation method
+      options:
+        - Plugins / Install Plugin URL
+        - Plugins / Check for Updates
+        - Local installer file
+        - Community Applications
+        - Other or unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: failure
+    attributes:
+      label: Type of failure
+      options:
+        - Fresh installation
+        - Plugin update
+        - Update unavailable
+        - Channel switching
+        - Plugin removal
+        - Reboot persistence
+        - Theme recovery
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: access
+    attributes:
+      label: WebGUI access
+      options:
+        - Accessible
+        - Partially accessible
+        - Inaccessible
+        - Unknown
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and result
+      description: "Describe what you tried, what happened, and whether it changed after a reboot or recovery attempt, if relevant."
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Installation or error output
+      description: "Paste only the relevant lines after removing private information."
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched [existing issues](https://github.com/alexphillips-dev/Crimson-Core/issues?q=is%3Aissue) for duplicates.
+          required: true
+        - label: I removed private information from the report and any attachments.
+          required: true

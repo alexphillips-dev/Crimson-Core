@@ -1,0 +1,69 @@
+name: Feature Request
+description: Suggest new artwork, customization options or other theme improvements.
+title: "[Feature] "
+labels: ["enhancement","status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check the [theme guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/README.md) for existing options. Keep suggestions focused on the appearance and usability of Crimson Core.
+
+        **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature category
+      options:
+        - Artwork
+        - Login screen
+        - Color palettes
+        - Typography
+        - Animations and effects
+        - Accessibility
+        - Plugin integration
+        - Holiday themes
+        - Customization
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve?
+      description: "Which page or task would benefit?"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed appearance or behavior
+      description: "Describe how you would use this feature and what you would see."
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: "Which current options or workarounds have you considered?"
+  - type: dropdown
+    id: configurable
+    attributes:
+      label: Should this be configurable?
+      options:
+        - Optional setting
+        - Use by default
+        - No preference
+  - type: textarea
+    id: references
+    attributes:
+      label: References or mockups
+      description: "Share a public link, a sketch or images you have permission to share."
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched [existing issues](https://github.com/alexphillips-dev/Crimson-Core/issues?q=is%3Aissue) for duplicates.
+          required: true
+        - label: I removed private information from the report and any attachments.
+          required: true

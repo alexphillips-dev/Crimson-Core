@@ -1,0 +1,141 @@
+name: Bug Report
+description: Report a broken setting, visual glitch or unexpected theme behavior.
+title: "[Bug] "
+labels: ["bug","status: needs triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        If the theme prevents access, start with the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/blob/dev/docs/INSTALL.md#disable-or-recover).
+
+        **This issue is public.** Remove IP addresses, server names, private URLs, cookies, tokens and credentials from text and images. Never upload full diagnostics or configuration files. [Report vulnerabilities privately](https://github.com/alexphillips-dev/Crimson-Core/security/advisories/new).
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Installation channel
+      description: "Look under Plugins. Crimson Core means Main. Crimson Core - Dev means Dev. Select Both only if you reproduced this on both channels."
+      options:
+        - Main
+        - Dev
+        - Both
+        - Unknown
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Affected area
+      description: "Choose the most specific match."
+      options:
+        - Dashboard
+        - Main
+        - Favorites
+        - Shares
+        - Users
+        - Settings
+        - Plugins
+        - Docker
+        - Virtual Machines
+        - Apps / Community Applications
+        - Tools
+        - Navigation and header
+        - Login screen
+        - Header artwork
+        - Color palettes
+        - Typography
+        - Animations and effects
+        - Holiday themes
+        - Crimson Core settings
+        - Saved preferences
+        - Plugin integration
+        - Theme conflict detection
+        - Mobile layout
+        - Offline preview
+        - Installation and updates
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Crimson Core version
+      description: "Use the full version from Plugins or enter Unknown if unavailable."
+    validations:
+      required: true
+  - type: input
+    id: unraid
+    attributes:
+      label: Unraid version
+      description: "Include the exact build, including any beta or release candidate."
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Browser and device
+      description: "Include browser version, operating system, device type, screen resolution and zoom level, if known."
+  - type: input
+    id: native
+    attributes:
+      label: Native Unraid theme
+      description: "Which base theme is selected in Unraid Display Settings?"
+  - type: textarea
+    id: settings
+    attributes:
+      label: Relevant Crimson Core settings
+      description: "List the palette, typography, artwork, effects or other choices involved. For holiday issues, include the server’s local date, time and time zone."
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: "Include the starting page and what you clicked or changed."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: "What did you expect to see?"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: "What happened instead? Include how often it happens."
+    validations:
+      required: true
+  - type: dropdown
+    id: disabled
+    attributes:
+      label: Does the problem persist with Crimson Core disabled?
+      description: "Only try this if you can safely change the theme for other users on this server."
+      options:
+        - Still happens
+        - Goes away
+        - Not tested
+  - type: input
+    id: previous
+    attributes:
+      label: Last working version
+      description: "If this used to work, which Crimson Core version last worked?"
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Screenshots or recording
+      description: "Attach a cropped, redacted example if helpful. A before and after comparison is especially useful."
+  - type: textarea
+    id: console
+    attributes:
+      label: Browser console errors
+      description: "Paste only the relevant redacted lines."
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched [existing issues](https://github.com/alexphillips-dev/Crimson-Core/issues?q=is%3Aissue) for duplicates.
+          required: true
+        - label: I removed private information from the report and any attachments.
+          required: true
