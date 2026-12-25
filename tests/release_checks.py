@@ -48,6 +48,23 @@ class ReleaseChecks(unittest.TestCase):
                 else:
                     release.passed("main", "abc")
 
+    def test_release_title_is_the_numeric_version(self):
+        tag = "v" + self.version
+        for title in (self.version, tag, "Crimson Core " + self.version, ""):
+            metadata = json.dumps({"tag_name": tag, "name": title})
+            with self.subTest(title=title), patch.object(release, "check_tag"), \
+                    patch.object(release, "git", return_value="abc"), \
+                    patch.object(release, "gh", side_effect=["abc", metadata]), \
+                    patch.object(release, "run") as run, patch.object(release, "verify_files"), \
+                    patch.object(release.package, "verify_remote") as remote:
+                if title == self.version:
+                    release.verify(tag)
+                    remote.assert_called_once_with("main")
+                else:
+                    with self.assertRaisesRegex(SystemExit, "Release title"):
+                        release.verify(tag)
+                    run.assert_not_called()
+
     def test_edited_download_or_checksum_is_rejected(self):
         data = (build.ROOT / build.NAME).read_bytes()
         installer = self.root / build.NAME
