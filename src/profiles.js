@@ -1,0 +1,313 @@
+// Settings-only tools. Keep shared profiles declarative and free of image data.
+(() => {
+  'use strict';
+  const byId = name => document.getElementById('cc-' + name);
+  const tools = byId('profile-tools');
+  const form = tools?.closest('form');
+  const editor = form?.crimsonCoreEditor;
+  if (!editor) return;
+  const offline = form.getAttribute('action') === '#settings';
+  const fields = form.elements;
+  const omit = new Set(JSON.parse(tools.dataset.exclude));
+  const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
+  const colors = JSON.parse(tools.dataset.colors);
+  const msg = text => byId('profile-message').textContent = text;
+  const button = (label, handler) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.addEventListener('click', handler);
+    return b;
+  };
+  const looks = [
+    ['Crimson Core','crimson','classic','tower','mono','off'],
+    ['Midnight Relay','cobalt','glass','relay','space-grotesk','aurora'],
+    ['Blackout','obsidian','classic','none','system','oled'],
+    ['Neon Genesis','violet','modern','reactor','oxanium','mesh'],
+    ['Deep Space','frost','glass','orbit','space-grotesk','stars'],
+    ['Fallout','emerald','terminal','dial','jetbrains-mono','grid'],
+    ['Solar Flare','amber','modern','horizon','oxanium','aurora'],
+    ['Blood Moon','crimson','terminal','tower','jetbrains-mono','lines'],
+    ['Cyberwave','rose','glass','orbit','oxanium','grid'],
+    ['Arctic','frost','modern','horizon','system','grain']
+  ];
+  const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
+  const profiles = () => JSON.parse(fields.profiles.value);
+  const values = () => Object.fromEntries(Object.entries(editor.read()).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+  const images=JSON.parse(tools.dataset.images);
+  if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
+  function preview(patch, name) {
+    if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
+      msg('This look needs a stored image. Upload the matching header or login image first.');
+      return;
+    }
+    const look = {...defaults, ...patch};
+    for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
+    editor.apply(look);
+    msg(name + ' previewed. Save to apply or undo to go back.');
+  }
+  for (const [title,palette,surface,art,font,ambient] of looks) {
+    const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
+    const b = button(title, () => preview(row,title));
+    b.dataset.preset = palette;
+    const sample = document.createElement('span');
+    sample.dataset.crimsonCore = palette;
+    sample.dataset.crimsonCoreArt = art;
+    sample.dataset.crimsonCoreSurface = surface;
+    sample.setAttribute('aria-hidden','true');
+    sample.className = 'cc-preset-sample';
+    b.prepend(sample);
+    byId('presets').append(b);
+  }
+  const capture = () => {
+    const name = byId('name').value.trim();
+    if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
+      msg('Enter a name of 1–36 characters, starting with a letter or digit.');
+      return null;
+    }
+    return name;
+  };
+  function editList(list, patch={}) {
+    if (list.length>10) return msg('Keep up to ten saved looks.');
+    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg('Choose a different name.');
+    const profiles = JSON.stringify(list);
+    if (new TextEncoder().encode(profiles).length>18000) return msg('Profile storage is full. Export or remove a look.');
+    editor.apply({profiles,...patch});
+    byId('name').value = '';
+    msg('Profile list changed. Save changes to keep it.');
+  }
+  byId('capture').onclick = () => {
+    const name=capture();
+    if (name) editList([...profiles(),{name,id:id(),values:values()}]);
+  };
+  let previous;
+  function renderProfiles() {
+    const list = profiles();
+    if (previous !== fields.profiles.value) {
+      previous = fields.profiles.value;
+      const area = byId('saved');
+      area.replaceChildren();
+      if (!list.length) area.textContent = 'No saved looks yet.';
+      for (const item of list) {
+        const row = document.createElement('div');
+        row.className = 'cc-tools';
+        const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
+        row.append(button(item.name,()=>preview(item.values,item.name)),
+          button('Update',()=>patch({values:values()})),
+          button('Copy',()=>{
+            const name=byId('name').value ? capture() : item.name.slice(0,30)+' copy';
+            if (name) editList([...list,{...item,name,id:id()}]);
+          }),
+          button('Rename',()=>{
+            const name=capture();
+            if (name) patch({name});
+            else { byId('name').value=item.name; byId('name').select(); msg('Edit the name, then choose Rename again.'); }
+          }),
+          button('Remove',()=>{
+            const reset={};
+            for (const k of ['dayProfile','nightProfile']) if (fields[k].value===item.id) reset[k]='';
+            if (Object.keys(reset).length) reset.schedule='off';
+            editList(list.filter(p=>p!==item),reset);
+          }));
+        area.append(row);
+      }
+      for (const key of ['dayProfile','nightProfile']) {
+        byId(key).replaceChildren(new Option('Base appearance',''), ...list.map(p=>new Option(p.name,p.id)));
+      }
+    }
+    for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
+    const timed=fields.schedule.value==='time';
+    for (const input of [fields.clockDay,fields.clockNight]) {
+      input.disabled=!timed;
+      input.required=timed;
+    }
+    fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
+      'Choose different day and night start times.' : '');
+    const selected = fields.rotationList.value.split(',');
+    for (const input of form.querySelectorAll('[data-cc-rotate]')) input.checked=selected.includes(input.dataset.ccRotate);
+  }
+  fields.schedule.addEventListener('change',()=>{
+    for (const field of [fields.clockDay,fields.clockNight]) {
+      if (!field.value) field.value=field.defaultValue;
+    }
+  });
+  for (const key of ['dayProfile','nightProfile']) byId(key).onchange=e=>editor.apply({[key]:e.target.value});
+  for (const input of form.querySelectorAll('[data-cc-rotate]')) input.onchange=()=>editor.apply({
+    rotationList:[...form.querySelectorAll('[data-cc-rotate]:checked')].map(i=>i.dataset.ccRotate).join(',')
+  });
+  byId('export').onclick=()=>{
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
+    a.download='Crimson-Core-theme.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  };
+  const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
+  const surfaceKey=k=>['bg','panel','raised'].includes(k);
+  const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
+  function valid(k,v) {
+    if (!Object.hasOwn(defaults,k) || typeof defaults[k]!==typeof v) return false;
+    const el=fields[k];
+    if (k==='custom') return hex(v);
+    if (k==='colors') {
+      const map=JSON.parse(v);
+      return !!map && typeof map==='object' && !Array.isArray(map) &&
+        Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key) && hex(color) &&
+          (!surfaceKey(key) || Math.max(...channels(color))<=112));
+    }
+    if (typeof v==='boolean') return true;
+    if (typeof v==='number') return Number.isInteger(v) && v>=Number(el.min) && v<=Number(el.max);
+    return Array.from(el.options || el).some(option=>option.value===v);
+  }
+  byId('import').onclick=()=>byId('file').click();
+  byId('file').onchange=async e=>{
+    const file=e.target.files[0];
+    e.target.value='';
+    if (!file) return;
+    try {
+      if (file.size>16384) throw Error();
+      const doc=JSON.parse(await file.text());
+      if (doc.format!=='crimson-core' || ![0,1].includes(doc.version) || Object.keys(doc).length!==3 ||
+          !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
+          !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
+      preview(doc.values,'Imported theme');
+    } catch { msg('Invalid or unsupported appearance file. Your settings are unchanged.'); }
+  };
+
+  const presets = {
+    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+  };
+  fields.performance.addEventListener('change',()=>{
+    const patch=presets[fields.performance.value];
+    if (patch) editor.apply(patch);
+  });
+  for (const name of Object.keys({...presets.maximum,...presets.light})) fields[name].addEventListener('change',()=>{
+    fields.performance.value='custom';
+  });
+  const device='crimson-core-device-1';
+  function loadDevice() {
+  try {
+    const prefs=JSON.parse(localStorage.getItem(device)||'{}');
+    byId('device-palette').value=prefs.palette || '';
+    byId('device-compact').checked=!!prefs.compact;
+    byId('device-still').checked=!!prefs.still;
+  } catch { /* Browser storage can be disabled. */ }
+  }
+  loadDevice();
+  form.addEventListener('reset',()=>{
+    colorState=undefined;
+    setTimeout(()=>{loadDevice(); refreshColors();renderProfiles();},0);
+  });
+  byId('device-save').onclick=()=>{
+    const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
+    try {
+      localStorage.setItem(device, JSON.stringify(prefs));
+      byId('device-status').textContent='Saved in this browser. Open another WebGUI page to see it.';
+    } catch { byId('device-status').textContent='This browser has disabled local storage.'; }
+  };
+  const inputs={};
+  for (const [key,title] of Object.entries(colors)) {
+    const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
+    label.textContent=title;
+    picker.type='color';
+    picker.onchange=()=>{
+      const color=picker.value;
+      if (surfaceKey(key) && Math.max(...channels(color))>112) {
+        picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
+      }
+      editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
+    };
+    label.append(picker);
+    row.append(label,button('Reset',()=>{
+      const map=JSON.parse(fields.colors.value);
+      delete map[key];
+      editor.apply({colors:JSON.stringify(map)});
+    }));
+    inputs[key]=picker;
+    byId('colors').append(row);
+  }
+  byId('generate').onclick=()=>editor.apply({palette:'custom',colors:'{}'});
+  byId('clear-colors').onclick=()=>editor.apply({colors:'{}'});
+  let colorState;
+  function refreshColors() {
+    const sample=document.getElementById('crimson-core-sample');
+    const key=[fields.colors.value,sample.dataset.crimsonCore,fields.custom.value,fields.ambient.value].join('/');
+    if (colorState===key) return;
+    colorState=key;
+    const overrides=JSON.parse(fields.colors.value);
+    const css=getComputedStyle(sample);
+    const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
+    for (const [k,picker] of Object.entries(inputs)) {
+      const value=overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
+      if (hex(value)) picker.value=value;
+    }
+    if (hex(get('text')) && hex(get('panel'))) {
+      const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
+      const ratio=(lum(get('text'))+.05)/(lum(get('panel'))+.05);
+      byId('contrast').textContent='Text contrast on panel '+ratio.toFixed(1)+'∶1 · '+(ratio>=4.5?'Pass':'Check contrast');
+    }
+  }
+  document.addEventListener('crimson-core:appearance',()=>{ renderProfiles(); refreshColors(); });
+  document.addEventListener('crimson-core:calendar', refreshColors);
+  renderProfiles();
+  refreshColors();
+
+  let uploads = 0;
+  const uploadBusy = () => form.dispatchEvent(new CustomEvent('crimson-core:upload-busy', {detail: uploads > 0}));
+  for (const box of form.querySelectorAll('.cc-upload')) {
+    const slot=box.dataset.slot, login=slot==='login', name=login?'loginArt':'art';
+    const status=box.querySelector('[role=status]');
+    let lastUrl;
+    const clearButton = box.querySelector('[data-clear]');
+    clearButton.disabled = !images[slot];
+    async function upload(clear) {
+      const controls=box.querySelectorAll('button,input');
+      controls.forEach(b=>b.disabled=true);
+      uploads++;
+      uploadBusy();
+      try {
+        const file=box.querySelector('input').files[0];
+        if (!clear) {
+          if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
+            throw Error('Choose PNG, JPEG or WebP up to 1.5 MiB.');
+          const bmp=await createImageBitmap(file);
+          const ok=bmp.width*bmp.height<=16777216 && Math.max(bmp.width,bmp.height)<=8192;
+          bmp.close();
+          if (!ok) throw Error('Use an image up to 16 megapixels with each side at most 8192 pixels.');
+        }
+        if (!offline) {
+          const data=new FormData();
+          for (const key of ['csrf_token','crimson_core_csrf']) data.set(key,window.csrf_token||'');
+          data.set('action','upload'); data.set('slot',slot);
+          data.set('imageRevision',images[slot]);
+          if (clear) data.set('clear','yes'); else data.set('image',file);
+          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error'});
+          const result=await response.json();
+          status.textContent=result.message;
+          if (!response.ok || !result.ok) return;
+          images[slot] = result.imageRevision;
+        } else {
+          status.textContent='Preview only. No image was uploaded.';
+          images[slot]=!clear;
+        }
+        if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
+          '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
+        if (login) form.ccLoginUrl=lastUrl;
+        else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+        if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
+        document.dispatchEvent(new Event('crimson-core:upload'));
+      } catch (error) { status.textContent=error.message || 'Upload failed.'; }
+      finally {
+        controls.forEach(b=>b.disabled=false);
+        clearButton.disabled = !images[slot];
+        uploads--;
+        uploadBusy();
+      }
+    }
+    box.querySelector('[data-upload]').onclick=()=>upload(false);
+    box.querySelector('[data-clear]').onclick=()=>upload(true);
+  }
+})();

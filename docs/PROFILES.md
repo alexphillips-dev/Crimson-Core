@@ -1,0 +1,38 @@
+# Theme profiles and uploaded artwork
+
+[Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance)
+
+## Settings tabs
+
+The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
+
+Use **Overview → Quick links** to open any of the 12 other tabs without saving or discarding edits. For example, **Choose a preset** opens Theme profiles, **Style plugins** opens Integrations and **Check theme health** opens Advanced. On smaller screens, the buttons keep their icons and labels and hide the extra hints.
+
+![Overview quick links](../screenshots/overview.png)
+
+Search filters the categories and shows one match at a time. Clear the search or press Escape to return to your previous tab. With a tab focused, use the up and down arrows to switch tabs, or Home and End to reach the first and last tabs.
+
+Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
+
+## Profiles and schedules
+
+Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**. Pick one of ten starting designs. For example, Midnight Relay pairs a blue palette with glass panels, while Blackout uses the native banner and an OLED black background. Use the preview, undo and redo to compare changes.
+
+1. Pick a look, adjust **Colors**, **Typography** or **Layout**, give it a name and select **Save as profile**. Keep up to ten named looks.
+2. Make a second look. Select **Update** to replace a saved look with the current one, or **Copy** to keep the original.
+3. Choose **Switch profiles**. With **Server clock**, set different start times and pick a day and a night look. A slot with no profile uses the base appearance. Times can wrap past midnight. Server time also controls themed login.
+4. Select **Save changes**. Open another WebGUI page to see the scheduled result. The settings editor stays on the base appearance so a timer cannot overwrite your draft.
+
+**Device light and dark mode** follows the browser after sign-in. Under **Performance → This browser only**, select a palette, compact spacing or static artwork and choose **Apply locally**. To clear the overrides, select **Server palette**, uncheck both options and apply locally again. These preferences live in that browser, outside the server configuration.
+
+**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and image bytes. A look that uses uploaded artwork needs a corresponding image on the destination server.
+
+### Artwork and images
+
+**Header artwork → Rotate scenes** offers a daily, hourly, 15-minute or browser-session interval. Select a subset or leave the checklist empty for all 16 built-in scenes. Timed rotation can match the login background. Session rotation stays in the tab. Holidays take precedence on eligible dates and the ordinary look resumes afterward.
+
+**Use Custom banner** keeps the banner managed by Unraid. To use separate images in Crimson Core, upload a still PNG, JPEG or WebP in **Header artwork** or **Login screen**. Each file must fit within 1.5 MiB, 16 megapixels and 8192 pixels per side. Set zoom, desktop and mobile focus, tint and movement under **Uploaded image framing**. The two images share those framing settings.
+
+**Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
+
+**Anyone who can reach the login page can see the login image.** Use a public image with no private details. Crimson Core strips common metadata including EXIF, comments and XMP when saving or serving artwork. Existing files on flash stay unchanged until replaced. Export upright images and check the result because orientation tags and embedded color profiles can be removed. The offline demo only previews local files.

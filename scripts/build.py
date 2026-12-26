@@ -19,7 +19,16 @@ RAW = "https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core"
 CHANNELS = {"dev": "Crimson Core - Dev", "main": "Crimson Core"}
 CA = "ca/crimson-core.xml"
 SCREENSHOTS = ("dashboard", "settings", "login")
-REQUIRED = ("CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
+ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","forest","station","stream")
+ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
+REQUIRED = ("lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
+            "picture.php", "profiles.js", "health.js", "artwork.css", "extras.css", "assets/fonts/Additional-OFL.txt",
+            *(f"assets/fonts/{font}.woff2" for font in ADDED_FONTS),
+            *(f"assets/{art}-wide.svg" for art in ADDED_SCENES),
+            *(f"assets/login-{art}.svg" for art in ADDED_SCENES),
+            *(f"assets/texture-{texture}.svg" for texture in ("circuit","terrain","hex","rain")),
+            "assets/login-holidays/canada.svg", "assets/login-holidays/australia.svg",
+            "CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
             "lib/Login.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
             *(f"assets/login-{art}.svg" for art in ("tower","relay","orbit","reactor","horizon","dial")),
             *(f"assets/login-holidays/{day}.svg" for day in (

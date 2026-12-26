@@ -13,7 +13,7 @@ python3 -m venv /tmp/crimson-core-tests
 . /tmp/crimson-core-tests/bin/activate
 python3 -m pip install -r requirements-dev.txt
 python3 -B .github/scripts/test_issues.py
-PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium
+PLAYWRIGHT_SKIP_BROWSER_GC=1 python3 -m playwright install --with-deps --only-shell chromium firefox webkit
 node scripts/login-holidays.cjs
 python3 scripts/scenes.py
 python3 scripts/preview.py
@@ -65,6 +65,8 @@ The installer contains a checksummed, base64-encoded tar.xz payload in an inline
 After the Dev push passes CI, run `python3 scripts/release.py archive` from the synchronized Dev checkout. The script checks the origin, remote hash, CI run and installer, exports only tracked files, verifies the ZIP contents against the commit and writes a SHA-256 sidecar. The ignored `Archives/` folder keeps previous exports. Existing files are never overwritten.
 
 ## Stable release workflow
+
+After the first release, the publisher uses the reviewed Main changelog entry for the GitHub release. Start each change with a category such as **Feature**, **Fix**, **Reliability** or **Performance**. Preview the notes from the prepared Main checkout with `python3 -B scripts/release.py notes --previous v2026.12.25.05`, substituting the last stable tag. The publisher uses the merged Main commit, the SHA-256 of the installer and a link to the complete comparison. Only the version appears in the GitHub release title.
 
 Run the [release tool](../scripts/release.py) from a clean Linux checkout with Git, the activated test environment, Node, PHP and authenticated GitHub CLI with attestation support. The tool checks the repository, local changes and remote branches. Run each command separately, after reviewing the previous step. Only run remote write steps with authorization.
 

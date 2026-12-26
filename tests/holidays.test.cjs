@@ -44,3 +44,18 @@ test('movable dates, leap years, overlapping celebrations and actual weekend dat
   assert.equal(holidayOn(2027,7,5), null);
   assert.equal(holidayOn(2028,2,29), null);
 });
+
+test('regional choices keep local observances and resolve overlapping exclusions', () => {
+  assert.equal(holidayOn(2033, 6, 19, 'us', 'fathers'), 'juneteenth');
+  assert.equal(holidayOn(2033, 6, 19, 'us', 'juneteenth'), 'fathers');
+  assert.equal(holidayOn(2033, 6, 19, 'us', 'fathers,juneteenth'), null);
+  assert.equal(holidayOn(2033, 6, 19, 'ca'), 'fathers');
+  assert.equal(holidayOn(2026, 10, 12, 'ca'), 'thanksgiving');
+  assert.equal(holidayOn(2026, 7, 1, 'ca'), 'canada');
+  assert.equal(holidayOn(2026, 7, 4, 'ca'), null);
+  assert.equal(holidayOn(2026, 9, 6, 'au'), 'fathers');
+  assert.equal(holidayOn(2026, 1, 26, 'au'), 'australia');
+  assert.equal(holidayOn(2026, 7, 4, 'international'), null);
+  assert.equal(holidayOn(2026, 12, 25, 'international'), 'christmas');
+  assert.equal(holidayOn(2026, 12, 25, 'international', 'christmas'), null);
+});

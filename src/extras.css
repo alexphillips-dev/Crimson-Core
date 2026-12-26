@@ -1,0 +1,154 @@
+@font-face {
+  font-family: "CC Inter";
+  src: url("assets/fonts/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-inter: "CC Inter", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="inter"] { --crimson-core-font: var(--crimson-core-face-inter); }
+@font-face {
+  font-family: "CC IBM Plex Sans";
+  src: url("assets/fonts/ibm-plex-sans.woff2") format("woff2");
+  font-weight: 100 700;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-ibm-plex-sans: "CC IBM Plex Sans", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="ibm-plex-sans"] { --crimson-core-font: var(--crimson-core-face-ibm-plex-sans); }
+@font-face {
+  font-family: "CC IBM Plex Mono";
+  src: url("assets/fonts/ibm-plex-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-ibm-plex-mono: "CC IBM Plex Mono", monospace; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="ibm-plex-mono"] { --crimson-core-font: var(--crimson-core-face-ibm-plex-mono); }
+@font-face {
+  font-family: "CC Fira Code";
+  src: url("assets/fonts/fira-code.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-fira-code: "CC Fira Code", monospace; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="fira-code"] { --crimson-core-font: var(--crimson-core-face-fira-code); }
+@font-face {
+  font-family: "CC Rajdhani";
+  src: url("assets/fonts/rajdhani.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-rajdhani: "CC Rajdhani", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="rajdhani"] { --crimson-core-font: var(--crimson-core-face-rajdhani); }
+@font-face {
+  font-family: "CC Orbitron";
+  src: url("assets/fonts/orbitron.woff2") format("woff2");
+  font-weight: 400 900;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-orbitron: "CC Orbitron", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="orbitron"] { --crimson-core-font: var(--crimson-core-face-orbitron); }
+@font-face {
+  font-family: "CC Source Sans 3";
+  src: url("assets/fonts/source-sans-3.woff2") format("woff2");
+  font-weight: 200 900;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-source-sans-3: "CC Source Sans 3", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="source-sans-3"] { --crimson-core-font: var(--crimson-core-face-source-sans-3); }
+@font-face {
+  font-family: "CC Exo 2";
+  src: url("assets/fonts/exo-2.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-exo-2: "CC Exo 2", system-ui,sans-serif; }
+:is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="exo-2"] { --crimson-core-font: var(--crimson-core-face-exo-2); }
+/* Appearance editor and device-specific framing. */
+#crimson-core-settings :is(.cc-tools,.cc-rotation,#cc-colors,.cc-presets) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0}
+#crimson-core-settings .cc-tools > * {min-width:0; max-width:100%; overflow-wrap:anywhere}
+#crimson-core-settings :is(#cc-colors,.cc-rotation,.cc-presets) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr))}
+#crimson-core-settings .cc-presets {grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr))}
+#crimson-core-settings .cc-presets button {display:grid;gap:7px; padding:6px 6px 9px;height:auto; text-align:left; text-transform:none; min-width:0;white-space:normal;letter-spacing:normal}
+#crimson-core-settings .cc-preset-sample {
+  display:block;height:54px;border-radius:4px;background-color:var(--cc-preset,#f3474f);
+  background-image:var(--cc-thumb); background-size:cover; background-position:center; background-blend-mode:luminosity;
+}
+#crimson-core-settings .cc-preset-sample[data-crimson-core-art="none"] {background-image:linear-gradient(145deg,#000 25%,#21242b,#050507)}
+#crimson-core-settings #cc-colors :is(div,label) {display:flex;align-items:center;gap:6px;justify-content:space-between;font-size:12px}
+#crimson-core-settings #cc-colors label {flex:1}
+#crimson-core-settings #cc-colors input {width:32px;padding:1px;min-width:32px}
+#crimson-core-settings #cc-colors button {font-size:11px;padding:4px}
+#crimson-core-settings .cc-type-proof {
+  display:grid;
+  gap:10px;
+  padding:16px;
+  margin-top:12px;
+  background:var(--crimson-core-raised);
+  font:var(--crimson-core-weight,400) calc(15px * var(--crimson-core-scale,1))/1.5 var(--crimson-core-font);
+}
+#crimson-core-settings .cc-type-proof b {font-family:var(--crimson-core-heading)}
+#crimson-core-settings .cc-type-proof span {font-family:var(--crimson-core-numbers)}
+#crimson-core-settings .cc-type-proof code {font-family:var(--crimson-core-code); white-space:pre-wrap; overflow-wrap:anywhere}
+#crimson-core-settings .cc-tools :is(select,input[type=time],input[type=text]) {
+  max-width:100%;
+  min-height:38px;
+  margin:0;
+  padding:6px 9px;
+  border:1px solid var(--crimson-core-control-border);
+  border-radius:4px;
+  background:var(--crimson-core-bg);
+  color:var(--crimson-core-text);
+  font:14px var(--crimson-core-ui);
+}
+#crimson-core-settings :is(.cc-tools,.cc-rotation) label {display:flex; gap:8px; align-items:center; min-height:38px}
+#crimson-core-settings .cc-tools select {min-width:0; flex:1}
+@container crimson-core-panel (max-width: 780px) {
+  #crimson-core-settings :is(.cc-tools,.cc-rotation) :is(select,label,input[type=text],input[type=time]) {min-height:42px}
+  #crimson-core-settings .cc-tools select {flex-basis:100%}
+  #crimson-core-settings #cc-colors input {min-width:42px}
+}
+@media (forced-colors:none) {
+  html[data-crimson-core] {--link-text-color:var(--crimson-core-link);scrollbar-color:var(--crimson-core-scroll) var(--crimson-core-bg)}
+  html[data-crimson-core] #menu .nav-item.active {border-bottom-color:var(--crimson-core-tab)}
+  html[data-crimson-core] ::selection {color:var(--crimson-core-bg);background:var(--crimson-core-selection)}
+  :is(html,#crimson-core-sample)[data-crimson-core][data-crimson-core-glow] {
+    --crimson-core-glow:0 0 14px color-mix(in srgb,var(--crimson-core-beacon) calc(23% * var(--crimson-core-strength)),transparent);
+  }
+  :is(html,#crimson-core-sample)[data-crimson-core][data-crimson-core-colors*="artTint"]:not([data-crimson-core^="holiday-"]) {
+    --crimson-core-tint:linear-gradient(var(--crimson-core-artTint) 0 100%);
+  }
+  html[data-crimson-core][data-crimson-core-art="upload"] #header::before,
+  #crimson-core-sample[data-crimson-core-art="upload"] .crimson-core-brand::before {
+    display:block;content:"";background:linear-gradient(var(--cc-img-tone,transparent) 0 100%),var(--cc-upload,none) var(--crimson-core-ImageX) var(--crimson-core-ImageY) / cover no-repeat;
+    scale:var(--crimson-core-Zoom); transform-origin:var(--crimson-core-ImageX) var(--crimson-core-ImageY);
+  }
+  :is(html,#crimson-core-sample)[data-crimson-core-image-tint="true"] {--cc-img-tone:color-mix(in srgb,var(--crimson-core-accent) 20%,transparent)}
+}
+@media (max-width:850px) {
+  html[data-crimson-core][data-crimson-core-art="upload"] #header::before {
+    background-position:var(--crimson-core-MobileX) var(--crimson-core-MobileY);transform-origin:var(--crimson-core-MobileX) var(--crimson-core-MobileY);
+  }
+}
+@keyframes cc-header-pan { to {scale:calc(var(--crimson-core-Zoom) + 5%)} }
+@media (prefers-reduced-motion:no-preference) {
+  html[data-crimson-core][data-crimson-core-art="upload"][data-crimson-core-animated][data-crimson-core-image-move="true"][data-crimson-core-reduce="false"] #header::before {
+    animation:cc-header-pan 18s ease-in-out infinite alternate;animation-play-state:var(--crimson-core-play,running);
+  }
+}
+@media (forced-colors:none) {
+  html[data-crimson-core].Theme--nav-top #menu .nav-item.active a {box-shadow:inset 0 -3px var(--crimson-core-tab)}
+  html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {box-shadow:inset 3px 0 var(--crimson-core-tab)}
+}
+.cc-preset-sample[data-crimson-core-art="tower"] {--cc-thumb:url("assets/signal-tower.svg")}
+.cc-preset-sample[data-crimson-core-art="dial"] {--cc-thumb:url("assets/dial-wide.svg")}
+.cc-preset-sample[data-crimson-core-art="relay"] {--cc-thumb:url("assets/relay-wide.svg")}
+.cc-preset-sample[data-crimson-core-art="reactor"] {--cc-thumb:url("assets/reactor-wide.svg")}
+.cc-preset-sample[data-crimson-core-art="orbit"] {--cc-thumb:url("assets/orbit-wide.svg")}
+.cc-preset-sample[data-crimson-core-art="horizon"] {--cc-thumb:url("assets/horizon-wide.svg")}
+[data-preset="crimson"] {--cc-preset:#ef3240}
+[data-preset="cobalt"] {--cc-preset:#397aff}
+[data-preset="obsidian"] {--cc-preset:#42404a}
+[data-preset="violet"] {--cc-preset:#9553ea}
+[data-preset="frost"] {--cc-preset:#aaddff}
+[data-preset="emerald"] {--cc-preset:#31d478}
+[data-preset="amber"] {--cc-preset:#ff9632}
+[data-preset="rose"] {--cc-preset:#ef4477}

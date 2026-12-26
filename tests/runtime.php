@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use CrimsonCore\StaleConfig;
 use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
@@ -84,6 +84,38 @@ function testPersistence(string $dir, array $active): void
     symlink($dir, "$dir/redirect");
     expect(readConfig("$dir/redirect") === [NATIVE_DEFAULTS, true], 'Do not read redirected preference directories');
     unlink("$dir/redirect");
+    $original = ['enabled'=>false, 'login'=>false, 'palette'=>'teal'] + DEFAULTS;
+    $stable = array_diff_key($original, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS);
+    file_put_contents($file, json_encode($stable));
+    expect(readConfig($dir) === [validate($original), false], 'Upgrade both channels without enabling anything');
+    expect(file_get_contents($file) === json_encode($stable), 'No writes while loading a stable profile');
+    file_put_contents($file, json_encode($stable + ['profiles'=>'[]']));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Never complete a partial profile schema');
+    $id = '0123456789abcdef';
+    $profile = ['id'=>$id,'name'=>'Evening','values'=>['palette'=>'violet','art'=>'neon']];
+    $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
+            'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
+    expect(validate($cfg)!==null,'Accept a complete schedule');
+    foreach (['06:14'=>'violet','06:15'=>'amber','19:29'=>'amber','19:30'=>'violet'] as $time=>$palette) {
+        $resolved = \CrimsonCore\effectiveTheme($cfg,$dir,new \DateTimeImmutable("2026-10-01 $time UTC"));
+        expect($resolved['palette']===$palette && !$resolved['login'], 'Overnight schedule and opt-out at '.$time);
+    }
+    foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['profiles'=>'[]'],
+              ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
+        $invalid = ['profiles'=>json_encode([['values'=>$patch]+$profile])] + $cfg;
+        expect(validate($invalid)===null,'Reject invalid or nested imported settings');
+    }
+    expect(validate(['profiles'=>json_encode([$profile,$profile])]+$cfg)===null,'Reject ambiguous schedule IDs');
+    expect(validate(['nightProfile'=>'aaaaaaaaaaaaaaaa']+$cfg)===null, 'Reject a missing scheduled profile');
+    foreach (['[', 'null', '{}', '[{"id":"0123456789abcdef"}]'] as $broken) {
+        file_put_contents($file, json_encode(['profiles' => $broken] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true] && render($dir) === '',
+            'A damaged profile list never activates the theme');
+    }
+    file_put_contents($file, json_encode(['clockNight' => $cfg['clockDay']] + $cfg));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'An ambiguous stored clock fails closed');
+    expect(validate(['rotationList'=>'forest,forest']+$cfg)===null,'Reject duplicate rotations');
+    expect(validate(['rotationList'=>'upload']+$cfg)===null,'Rotate only built-in scenes');
     $preLogin = array_diff_key($active, LOGIN_DEFAULTS);
     file_put_contents($file, json_encode($preLogin));
     expect(readConfig($dir) === [array_replace($active, ['login' => false]), false], 'Upgrades keep the native login page');
@@ -164,7 +196,7 @@ function testBadConfig(string $dir, array $active): void
     expect(count($backups) === 1 && file_get_contents($backups[0]) === $future, 'Preserve unsupported fields byte for byte');
     expect(restoreNative($dir) && glob("$dir/settings.json.*.bak") === $backups, 'Do not back up a no-op restore');
 
-    foreach (['{', 'null', '{"enabled":true}', str_repeat(' ', 4097) . json_encode($active),
+    foreach (['{', 'null', '{"enabled":true}', str_repeat(' ', \CrimsonCore\MAX_SETTINGS + 1) . json_encode($active),
               json_encode(['palette' => '<untrusted>'] + $active)] as $bad) {
         file_put_contents("$dir/settings.json", $bad);
         expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Malformed data must return safe defaults');
@@ -191,7 +223,8 @@ function testHead(string $dir, array $active): void
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
                  'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
                  'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
-    foreach (DESIGN_DEFAULTS as $name => $value) {
+    foreach (DESIGN_DEFAULTS + \CrimsonCore\INTEGRATION_DEFAULTS + \CrimsonCore\EXTRA_DEFAULTS as $name => $value) {
+        if ($name === 'profiles') continue;
         $expected['crimsonCore' . ucfirst($name)] = $value;
     }
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');

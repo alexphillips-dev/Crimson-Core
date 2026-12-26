@@ -1,0 +1,158 @@
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="storm"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/storm-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="neon"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/neon-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="singularity"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/singularity-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="ghost"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/ghost-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="divide"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/divide-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="iron"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/iron-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="grid"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/grid-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="forest"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/forest-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="station"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/station-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="stream"] {
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/stream-wide.svg");
+}
+
+/* Keep effects behind the server's controls. Presentation affects only our
+   artwork, never Unraid's custom banner, logos or native status indicators. */
+:is(html, #crimson-core-sample)[data-crimson-core][data-crimson-core-presentation="original"]:not([data-crimson-core-art="none"]):not([data-crimson-core^="holiday-"]) {
+  --crimson-core-tint: none;
+}
+:is(html, #crimson-core-sample)[data-crimson-core][data-crimson-core-presentation="duo"]:not([data-crimson-core-art="none"]):not([data-crimson-core^="holiday-"]) {
+  --crimson-core-tint: linear-gradient(105deg, var(--crimson-core-accent) 15%, var(--crimson-core-soft) 56%, var(--crimson-core-info) 84%);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]:not([data-crimson-core-art="none"])
+  :is(#header,.crimson-core-brand)::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]
+  :is(#header,.crimson-core-brand) > .crimson-core-live {
+  mask-image: linear-gradient(90deg, transparent 18%, black 36% 64%, transparent 82%);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]:not([data-crimson-core-art="none"])
+  :is(#header,.crimson-core-brand)::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]
+  :is(#header,.crimson-core-brand) > .crimson-core-live {
+  inset-block: 7%;
+  box-shadow: inset 0 0 28px #0009;
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-holiday-motion="still"][data-crimson-core^="holiday-"]
+  :is(#header,.crimson-core-brand)::before {
+  animation: none;
+}
+
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"], [data-crimson-core-ambient="oled"]) body {
+    --cc-field: color-mix(in srgb, var(--crimson-core-accent) 13%, transparent);
+    --cc-dim: color-mix(in srgb, var(--crimson-core-bg) calc((1 - var(--cc-ambient-opacity, 1)) * 100%), transparent);
+    background-image: linear-gradient(var(--cc-dim), var(--cc-dim)), var(--cc-atmosphere, none);
+    background-size: auto, var(--cc-texture-size, cover);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grid"] {
+    --cc-texture-size: calc(32px * var(--cc-ambient-scale)) calc(32px * var(--cc-ambient-scale));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="grain"] {
+    --cc-texture-size: calc(160px * var(--cc-ambient-scale)) calc(160px * var(--cc-ambient-scale));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="blueprint"] body {
+    --cc-pattern-unit: calc(72px * var(--cc-ambient-scale));
+    --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
+    --cc-atmosphere: linear-gradient(90deg,var(--cc-field) 1px,transparent 1px),
+      linear-gradient(0deg,var(--cc-field) 1px,transparent 1px),
+      repeating-linear-gradient(90deg,var(--cc-field) 0 1px,transparent 1px calc(var(--cc-pattern-unit) / 4)),
+      repeating-linear-gradient(var(--cc-field) 0 1px,transparent 1px calc(var(--cc-pattern-unit) / 4));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="carbon"] body {
+    --cc-pattern-unit: calc(14px * var(--cc-ambient-scale));
+    --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
+    --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, #0003 90deg 180deg);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="stars"] body {
+    --cc-pattern-unit: calc(295px * var(--cc-ambient-scale));
+    --cc-texture-size: var(--cc-pattern-unit) calc(var(--cc-pattern-unit) * .8);
+    --cc-atmosphere: radial-gradient(circle at 18% 22%, var(--crimson-core-muted) .45px, transparent 1.5px),
+      radial-gradient(circle at 85% 74%, var(--crimson-core-border) .8px, transparent 1.6px),
+      radial-gradient(circle at 13% 83%, var(--crimson-core-soft) .5px, transparent 1px),
+      radial-gradient(circle at 58% 56%, var(--crimson-core-border) 1px, transparent 2px),
+      radial-gradient(circle at 28% 74%, var(--crimson-core-soft) .5px, transparent 1px),
+      radial-gradient(circle at 90% 12%, var(--crimson-core-muted) .5px, transparent 1px);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="mesh"] body {
+    --cc-atmosphere: radial-gradient(ellipse calc(57% * var(--cc-ambient-scale)) 56% at 76% 35%, var(--cc-field), transparent 85%),
+      radial-gradient(ellipse at 40% 84%, color-mix(in srgb,var(--crimson-core-soft) 12%, transparent), transparent 40%),
+      radial-gradient(ellipse at 25% 20%, var(--cc-field), transparent 56%);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="lines"] body {
+    --cc-atmosphere: repeating-linear-gradient(transparent 0 calc(3px * var(--cc-ambient-scale)),
+        #0006 calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="shade"] body {
+    --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-field), #000a);
+  }
+  html[data-crimson-core][data-crimson-core-ambient="aurora"] body {
+    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--cc-field), transparent calc(55% * var(--cc-ambient-scale))),
+      radial-gradient(ellipse at 95% 90%, var(--cc-field), transparent calc(50% * var(--cc-ambient-scale)));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
+    --cc-texture-size: calc(293px * var(--cc-ambient-scale)) calc(153px * var(--cc-ambient-scale));
+  }
+  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
+    opacity: var(--cc-ambient-opacity,1);
+  }
+  html[data-crimson-core][data-crimson-core-ambient-motion="false"][data-crimson-core-ambient="dust"] body::before,
+  html[data-crimson-core][data-crimson-core-ambient-opacity="0"][data-crimson-core-ambient="dust"] body::before {
+    animation: none;
+  }
+  html[data-crimson-core][data-crimson-core-ambient="circuit"] { --cc-pattern: url("assets/texture-circuit.svg"); }
+  html[data-crimson-core][data-crimson-core-ambient="hex"] { --cc-pattern: url("assets/texture-hex.svg"); }
+  html[data-crimson-core][data-crimson-core-ambient="terrain"] { --cc-pattern: url("assets/texture-terrain.svg"); }
+  html[data-crimson-core][data-crimson-core-ambient="rain"] { --cc-pattern: url("assets/texture-rain.svg"); }
+  html[data-crimson-core]:is([data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
+    [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body {
+    isolation: isolate;
+    --cc-tile: calc(168px * var(--cc-ambient-scale,1));
+  }
+  html[data-crimson-core]:is([data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
+    [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before {
+    content: "";
+    pointer-events: none;
+    position: fixed;
+    inset: calc(-1 * var(--cc-tile)) 0 0;
+    z-index: -1;
+    background: var(--crimson-core-accent);
+    opacity: calc(.16 * var(--cc-ambient-opacity,1));
+    mask: var(--cc-pattern) 0 0 / var(--cc-tile) auto repeat;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html[data-crimson-core][data-crimson-core-ambient="rain"][data-crimson-core-reduce="false"]:not(
+        [data-crimson-core-ambient-motion="false"],[data-crimson-core-ambient-opacity="0"]) body::before {
+      animation: cc-data-rain 12s linear infinite;
+      animation-play-state: var(--crimson-core-play,running);
+    }
+    @keyframes cc-data-rain { to { transform: translateY(var(--cc-tile)); } }
+  }
+}

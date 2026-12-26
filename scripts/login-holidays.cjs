@@ -343,7 +343,9 @@ for (let year = 2030; year <= 2033; year++) {
     if (key) days.add(key);
   }
 }
-assert.equal(days.size, 20);
+days.add(shared.holidayOn(2030, 7, 1, 'ca'));
+days.add(shared.holidayOn(2030, 1, 26, 'au'));
+assert.equal(days.size, 22);
 if (!check) fs.mkdirSync(output, {recursive: true});
 const catalog = {};
 for (const id of days) {

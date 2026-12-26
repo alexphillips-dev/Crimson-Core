@@ -77,13 +77,25 @@ function setupDesign() {
     }
     const custom = d.crimsonCore === 'custom';
     const oled = d.crimsonCoreAmbient === 'oled';
-    const key = [d.crimsonCore, custom ? seed : '', oled].join('/');
+    const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
+    const key = [d.crimsonCore, custom ? seed : '', oled, overrides].join('/');
     if (key !== lastPalette) {
       let vars = palettes.get(key);
       if (!vars) {
         const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+        const map = JSON.parse(overrides);
+        for (const token of ['bg','panel','raised','soft','muted','border','text']) {
+          if (map[token]) colors[token]=map[token];
+        }
         if (oled) colors.bg = '#000000';
         vars = correctColors(colors);
+        const surface = ['panel','bg','raised'].map(k=>colors[k]).reduce((a,b)=>luminance(a)>luminance(b)?a:b);
+        vars.link = readable(map.link || colors.soft, surface);
+        vars.tab = readable(map.tab || colors.accent, colors.bg);
+        vars.artTint = map.artTint || colors.accent;
+        vars.beacon = map.light || colors.accent;
+        vars.scroll = map.scroll || colors.border;
+        vars.selection = readable(map.selection || colors.accent,colors.bg);
         for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
         // A continuous color picker can produce thousands of unique seeds.
         if (palettes.size >= 16) palettes.delete(palettes.keys().next().value);
@@ -101,7 +113,14 @@ function setupDesign() {
     set(shared, 'strength', Number(d.crimsonCoreStrength ?? 100) / 100);
     const light = Number(d.crimsonCoreBrightness ?? 100) / 100;
     const color = Number(d.crimsonCoreSaturation ?? 100) / 100;
-    set(art, 'art-filter', light === 1 && color === 1 ? 'none' : 'brightness(' + light + ') saturate(' + color + ')');
+    const filter = [];
+    if (light !== 1 || color !== 1) filter.push('brightness(' + light + ') saturate(' + color + ')');
+    if (d.crimsonCorePresentation === 'mono') filter.push('grayscale(1)');
+    if (d.crimsonCorePresentation === 'minimal') filter.push('contrast(1.7) brightness(.57) saturate(.45)');
+    set(art, 'art-filter', filter.join(' ') || 'none');
+    for (const name of ['ImageX','ImageY','MobileX','MobileY','Zoom']) {
+      set(art, name, (d['crimsonCore'+name] || (name==='Zoom'?100:50))+'%');
+    }
     set(art, 'opacity', Number(d.crimsonCoreOpacity ?? 100) / 100);
   };
 }

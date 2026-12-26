@@ -1,1 +1,1 @@
-<div>Give Unraid a cinematic dark theme with animated headers, custom colors, seven fonts and matching App Store cards.</div>
+<div>Style Unraid with animated headers and login scenes, scheduled profiles, custom colors, 15 fonts and matching App Store cards.</div>

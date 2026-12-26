@@ -298,5 +298,35 @@
       "text": "#fff3f0",
       "muted": "#d4bcbd"
     }
+  },
+  "canada": {
+    "name": "Canada Day",
+    "colors": {
+      "bg": "#14050f",
+      "panel": "#27091d",
+      "raised": "#411326",
+      "line": "#541a2c",
+      "border": "#792738",
+      "hover": "#50182b",
+      "accent": "#ff5965",
+      "soft": "#ff939b",
+      "text": "#ffedee",
+      "muted": "#d4afb9"
+    }
+  },
+  "australia": {
+    "name": "Australia Day",
+    "colors": {
+      "bg": "#041310",
+      "panel": "#08251e",
+      "raised": "#263a24",
+      "line": "#3c4a28",
+      "border": "#666830",
+      "hover": "#374627",
+      "accent": "#ffd54e",
+      "soft": "#ffe48c",
+      "text": "#fffaec",
+      "muted": "#d4ccb4"
+    }
   }
 }

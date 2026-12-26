@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import re
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -110,6 +111,31 @@ def verify_files(directory):
     require((directory / "SHA256SUMS").read_bytes() == expected, "Incorrect SHA256SUMS")
 
 
+def publication_notes(previous, sha):
+    """Use the reviewed plugin changes for GitHub, with the exact published installer digest."""
+    version, changes = build.release_notes(build.ROOT)
+    require(re.fullmatch("v" + package.VERSION, previous) and previous < "v" + version,
+            "Expected the previous stable version tag")
+    require(re.fullmatch("[a-f0-9]{40}", sha), "Expected the full source commit")
+    digest = build.sha256((build.ROOT / build.NAME).read_bytes())
+    return f"""## Crimson Core {version}
+
+**Install URL**  `{build.channel_url('main')}`
+
+### Changes
+
+{changes}
+
+[Settings guide](https://github.com/{REPO}/wiki/Appearance) · [Screenshots and offline preview](https://github.com/{REPO}/wiki/Gallery) · [Updates and rollback](https://github.com/{REPO}/wiki/Updates-and-Removal)
+
+### Release provenance
+
+- **Source commit**  `{sha}`
+- **Installer SHA-256**  `{digest}`
+- **Previous stable reference**  `{previous}`
+- [Full source comparison](https://github.com/{REPO}/compare/{previous}...{sha})"""
+
+
 def verify(tag):
     sha = git("rev-parse", "HEAD")
     check_tag(tag, sha)
@@ -161,7 +187,8 @@ def main():
     os.chdir(build.ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "propose", "promote", "tag", "verify",
-                                          "sync", "archive", "check-tag", "check-assets"))
+                                          "sync", "archive", "check-tag", "check-assets", "notes"))
+    parser.add_argument("--previous")
     parser.add_argument("--require-ci", action="store_true")
     parser.add_argument("--note", action="append")
     args = parser.parse_args()
@@ -171,6 +198,10 @@ def main():
             passed("main", os.environ["GITHUB_SHA"])
         if args.action == "check-assets":
             verify(os.environ["GITHUB_REF_NAME"])
+        return
+    if args.action == "notes":
+        require(args.previous, "Supply --previous with the previous stable tag")
+        print(publication_notes(args.previous, git("rev-parse", "HEAD")))
         return
     refresh()
     version = build.release_notes(build.ROOT)[0]

@@ -1,0 +1,262 @@
+<?php
+declare(strict_types=1);
+
+namespace CrimsonCore;
+
+// Snapshots stay beside the preferences on flash. Neither these files nor
+// user-provided labels, media, error text or plugin names enter a support report.
+function readSnapshot(string $dir, string $kind, ?int &$timestamp = null): ?array
+{
+    $timestamp = null;
+    if (!in_array($kind, ['previous', 'applied'], true) || is_link($dir)) return null;
+    $path = "$dir/settings.$kind.json";
+    if (is_link($path) || !is_file($path)) return null;
+    $stream = @fopen($path, 'rb');
+    if (!$stream) return null;
+    // Read both fields from the same file even if another save replaces it.
+    $timestamp = fstat($stream)['mtime'] ?? null;
+    $raw = @stream_get_contents($stream, MAX_SETTINGS + 1);
+    fclose($stream);
+    return decodeSettings($raw);
+}
+
+// Check the actual artwork each look can select, including layered banners,
+// rotations and active scheduled looks. Return fixed labels only, never paths
+// to uploaded files, profile names, or media contents.
+function artworkIssues(array $config, string $dir): array
+{
+    $issues = [];
+    foreach (usedUploads($config) as $slot => $_) {
+        if (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, $dir)) {
+            $issues[] = "uploaded $slot image";
+        }
+    }
+    $looks = [$config];
+    if ($config['schedule'] !== 'off') {
+        foreach (json_decode($config['profiles'], true) as $profile) {
+            if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
+                $looks[] = $profile['values'] + DEFAULTS;
+            }
+        }
+    }
+    $headers = array_column($looks, 'art');
+    $login = $config['login'] ? array_column($looks, 'loginArt') : [];
+    if ($config['rotation'] !== 'off') {
+        $order = rotationOrder($config);
+        array_push($headers, ...$order);
+        if ($config['login'] && $config['rotateLogin'] && $config['rotation'] !== 'session') {
+            array_push($login, ...$order);
+        }
+    }
+    $files = [];
+    foreach (array_unique($headers) as $art) {
+        if ($art === 'none' || $art === 'upload') continue;
+        if ($art === 'tower') {
+            $files[] = 'signal-tower';
+        } else {
+            $files[] = "$art-wide";
+            if (!isset(NEW_ART[$art])) $files[] = $art;
+        }
+    }
+    foreach (array_unique($login) as $art) {
+        if ($art !== 'upload') $files[] = "login-$art";
+    }
+    if (in_array(true, array_column($looks, 'wordmark'), true)) $files[] = 'wordmark';
+    foreach (array_unique(array_column($looks, 'ambient')) as $pattern) {
+        if ($pattern === 'grain') $files[] = 'grain';
+        if (in_array($pattern, ['circuit', 'hex', 'rain', 'terrain'], true)) $files[] = "texture-$pattern";
+    }
+    foreach ($files as $file) {
+        if (!validArtwork("$file.svg")) $issues[] = "$file.svg";
+    }
+    return $issues;
+}
+
+function validArtwork(string $file): bool
+{
+    $path = dirname(__DIR__) . '/assets/' . $file;
+    if (is_link($path) || !is_file($path) || !is_readable($path)) return false;
+    $svg = @file_get_contents($path, false, null, 0, 1048576);
+    return $svg && str_contains($svg, '<svg ') && str_ends_with(rtrim($svg), '</svg>');
+}
+
+function recoveryPoint(string $dir, string $kind): array
+{
+    $snapshot = readSnapshot($dir, $kind, $stamp);
+    if (!$snapshot) {
+        $exists = !is_link($dir) && (is_link("$dir/settings.$kind.json") || file_exists("$dir/settings.$kind.json"));
+        return [null, $exists ? 'Unreadable or incompatible copy. It cannot be restored.' : 'No copy saved yet.'];
+    }
+    $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . CHOICES['palette'][$snapshot['palette']]
+        . ' · ' . CHOICES['art'][$snapshot['art']] . ' · '
+        . ($snapshot['login'] ? CHOICES['loginArt'][$snapshot['loginArt']] . ' login' : 'Native login');
+    // Keep profile references with their current list, including unsaved edits.
+    unset($snapshot['enabled'], $snapshot['profiles'], $snapshot['schedule'], $snapshot['clockDay'],
+          $snapshot['clockNight'], $snapshot['dayProfile'], $snapshot['nightProfile']);
+    $issues = artworkIssues($snapshot + DEFAULTS, $dir);
+    if ($issues) return [null, $description . '. Restore unavailable. Missing or damaged ' . implode(', ', $issues) . '.'];
+    return [$snapshot, $description];
+}
+
+function saveSnapshot(string $dir, string $kind, array $config): bool
+{
+    if (!in_array($kind, ['previous', 'applied'], true) || is_link($dir) || !validate($config)) return false;
+    $path = "$dir/settings.$kind.json";
+    if (is_link($path) || (file_exists($path) && !is_file($path))) return false;
+    if (readSnapshot($dir, $kind) === $config) return true;
+    $data = json_encode($config, JSON_THROW_ON_ERROR);
+    if (strlen($data) > MAX_SETTINGS) return false;
+    $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
+    $handle = @fopen($tmp, 'xb');
+    if (!$handle) return false;
+    try {
+        $written = @fwrite($handle, $data) === strlen($data) && @fflush($handle);
+        return @fclose($handle) && $written && @file_get_contents($tmp) === $data && @rename($tmp, $path);
+    } finally {
+        if (is_file($tmp)) @unlink($tmp);
+    }
+}
+
+// The renderer owns the login lock. Only promote a successful render if the
+// exact same preferences are still current. Never wait on a pending edit.
+function rememberApplied(string $dir, array $config): bool
+{
+    $path = "$dir/.settings.lock";
+    if (is_link($dir) || is_link($path) || (file_exists($path) && !is_file($path))) return false;
+    $lock = @fopen($path, 'c');
+    if (!$lock) return false;
+    try {
+        if (!flock($lock, LOCK_SH | LOCK_NB)) return false;
+        clearstatcache(true);
+        return readConfig($dir) === [$config, false] && !artworkIssues($config, $dir)
+            && saveSnapshot($dir, 'applied', $config);
+    } finally {
+        fclose($lock);
+    }
+}
+
+function loginHealthWarning(string $dir): bool
+{
+    return str_starts_with(loginStatus()['state'] ?? '', 'failed-');
+}
+
+function loginStatus(): array
+{
+    // Runtime swaps clear the RAM cache. A failed schedule can be detected
+    // from the next Settings visit, without depending on a query parameter.
+    $file = dirname(__DIR__) . '/.login-status';
+    if (!is_file($file) || is_link($file)) return [];
+    $value = json_decode((string)@file_get_contents($file, false, null, 0, 1024), true, 4);
+    return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
+}
+
+function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): array
+{
+    $start = is_file($file) ? (string)@file_get_contents($file, false, null, 0, 1024) : '';
+    preg_match('/\bversion="(\d{4}\.\d\d\.\d\d\.\d\d)"/', $start, $version);
+    preg_match('~\bpluginURL="https://raw\.githubusercontent\.com/alexphillips-dev/Crimson-Core/(main|dev)/crimson-core\.plg"~', $start, $channel);
+    return ['version' => $version[1] ?? 'unknown', 'channel' => $channel[1] ?? 'unknown'];
+}
+
+function healthReport(array $state, string $dir): array
+{
+    [$config, $invalid] = readConfig($dir);
+    $artwork = $invalid ? [] : artworkIssues($config, $dir);
+    $config = effectiveTheme($config, $dir);
+    [, , $essential, $optional] = runtimeAssets($config, false, true);
+    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config),
+        missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', 'health.js']))));
+    $job = "$dir/login.cron";
+    $scheduled = !is_link($dir) && !is_link($job) && is_file($job)
+        && trim((string)@file_get_contents($job, false, null, 0, 512)) ===
+            '* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php';
+    $login = loginStatus()['state'] ?? '';
+    $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
+    $version = $state['version'] ?? '';
+    $unraid = is_string($version) && preg_match('/^\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta)\d+)?$/Di', $version)
+        ? $version : 'unknown';
+    $settings = array_intersect_key($config, array_flip(['enabled', 'palette', 'surface', 'font', 'art', 'ambient',
+        'animated', 'particles', 'reduce', 'compact', 'holidays', 'apps', 'integration', 'login', 'loginArt',
+        'loginLayout', 'loginStyle', 'loginMotion']));
+    foreach (INTEGRATION_DEFAULTS as $name => $_) {
+        if (is_bool($config[$name])) $settings[$name] = $config[$name];
+    }
+    return installedBuild() + [
+        'unraid' => $unraid,
+        'preferences' => $invalid ? 'unreadable' : (is_file("$dir/settings.json") ? 'valid' : 'absent'),
+        'conflicts' => $official, 'unlistedConflicts' => count(themeConflicts()) - count($official),
+        'bypassed' => bypass($state, [], $dir) !== '',
+        'missingAssets' => $missing,
+        'artworkIssues' => $artwork,
+        'login' => in_array($login, ['active', 'paused', 'native', 'failed-layout', 'failed-style',
+            'failed-render', 'failed-schedule', 'failed-settings'], true) ? $login : 'unchecked',
+        'scheduleFile' => $scheduled,
+        'settings' => $settings,
+    ];
+}
+
+function healthPanel(array $state, string $dir): void
+{
+    if (PHP_SAPI === 'cli') {
+        echo '<p>Health checks and recovery snapshots are available on the installed server.</p>';
+        return;
+    }
+    $report = healthReport($state, $dir);
+    $settings = $report['settings'];
+    $expected = $settings['enabled'] && $settings['login'];
+    $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
+    $rows = [
+        'Plugin' => $report['version'] . ' · ' . $report['channel'],
+        'Preferences' => ucfirst($report['preferences']),
+        'WebGUI hook' => in_array('CrimsonCoreHook.page', $report['missingAssets'], true) ? 'Missing' : 'Installed',
+        'Theme conflicts' => $conflicts ? "$conflicts detected" : 'None detected',
+        'Runtime assets' => $report['missingAssets'] ? 'Missing ' . implode(', ', $report['missingAssets']) : 'Available',
+        'Selected artwork' => $report['preferences'] !== 'valid' ? 'Unchecked' :
+            ($report['artworkIssues'] ? 'Missing or damaged ' . implode(', ', $report['artworkIssues']) : 'Available'),
+        'Last login sync' => ucfirst(str_replace('-', ' ', $report['login'])),
+        'Login schedule file' => $report['scheduleFile'] ? 'Present' : ($expected ? 'Missing' : 'Not needed'),
+        'Plugin integration' => $settings['integration'] ? 'Enabled' : 'Disabled',
+    ];
+    $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));
+    ?>
+    <section id="crimson-core-health" data-report="<?= $json($report) ?>">
+      <h3>Theme health</h3>
+      <dl>
+        <?php foreach ($rows as $title => $value): ?>
+          <dt><strong><?= esc($title) ?></strong></dt><dd><?= esc($value) ?></dd>
+        <?php endforeach; ?>
+      </dl>
+      <?php if ($report['missingAssets']): ?>
+        <p>Reinstall Crimson Core from Plugins to replace missing files.</p>
+      <?php endif; ?>
+      <?php if (str_starts_with($report['login'], 'failed-') || ($expected && !$report['scheduleFile'])): ?>
+        <p>Check the login artwork and save again to retry. Turn off login styling to use Unraid’s sign-in page.</p>
+      <?php endif; ?>
+      <?php if (missingAssets(['health.js'])): ?>
+        <p>Reinstall to restore the diagnostic and recovery controls.</p>
+      <?php else: ?>
+        <button type="button" data-report-action="copy">Copy diagnostics</button>
+        <button type="button" data-report-action="download">Download diagnostics</button>
+        <small>Includes versions, browser family, viewport, theme options and check results.
+          Excludes server names, addresses, account details, profiles and uploaded files.</small>
+        <h3>Recover appearance</h3>
+        <p>Preview a saved appearance before selecting Save changes. The enable switch, saved profiles and day/night schedule stay as they are.</p>
+        <?php foreach (['previous' => 'Previous appearance', 'applied' => 'Last good appearance'] as $kind => $title):
+          [$snapshot, $details] = recoveryPoint($dir, $kind); ?>
+          <div>
+            <button type="button" aria-describedby="cc-copy-<?= $kind ?>" <?= $snapshot ? 'data-snapshot="' . $json($snapshot) . '"' : 'disabled' ?>><?= esc($title) ?></button>
+            <small id="cc-copy-<?= $kind ?>">
+              <?= $kind === 'previous' ? 'Before the last settings change.' : 'After a successful theme sync.' ?>
+              <?= esc($details) ?>
+            </small>
+          </div>
+        <?php endforeach; ?>
+        <button type="button" data-snapshot="<?= $json(['login' => false]) ?>">Use native login</button>
+        <button type="button" data-snapshot="<?= $json(LOGIN_DEFAULTS) ?>">Reset login design</button>
+        <small>Times use the server’s time zone. Copies reference the current uploaded images. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.</small>
+        <p role="status" id="crimson-core-health-message"></p>
+        <script defer src="<?= asset('health.js') ?>"></script>
+      <?php endif; ?>
+    </section>
+    <?php
+}

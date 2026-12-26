@@ -1,5 +1,5 @@
 // The initial paint and midnight timer use the same server calendar and illustration.
-function holidayOn(year, month, day) {
+function baseHoliday(year, month, day) {
   const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
   const week = Math.ceil(day / 7);
   const fixed = {
@@ -31,15 +31,39 @@ function holidayOn(year, month, day) {
   return fixed[month * 100 + day] || null;
 }
 
+function holidayOn(year, month, day, region = 'us', skip = '') {
+  let id = baseHoliday(year, month, day);
+  const excluded = skip.split(',');
+  if (id === 'joint') {
+    const dad = !excluded.includes('fathers');
+    const june = region === 'us' && !excluded.includes('juneteenth');
+    id = dad ? (june ? 'joint' : 'fathers') : (june ? 'juneteenth' : null);
+  }
+  const shared = ['newyear','valentine','patrick','easter','halloween','eve','christmas','countdown'];
+  const family = id === 'mothers' || (id === 'fathers' && region === 'ca');
+  if (region !== 'us' && !shared.includes(id) && !(family && region !== 'international')) {
+    if (region === 'ca') {
+      if (month === 7 && day === 1) id = 'canada';
+      else if (id === 'october') id = 'thanksgiving';
+      else if (id !== 'labor') id = null;
+    } else if (region === 'au') {
+      if (month === 1 && day === 26) id = 'australia';
+      else if (month === 9 && day <= 7 && !new Date(Date.UTC(year, 8, day)).getUTCDay()) id = 'fathers';
+      else id = null;
+    } else id = null;
+  }
+  return excluded.includes(id) ? null : id;
+}
+
 function calendarFormat(zone) {
   return new Intl.DateTimeFormat('en-US', {
     timeZone: zone, year: 'numeric', month: 'numeric', day: 'numeric'
   });
 }
 
-function holidayAt(formatter, now) {
+function holidayAt(formatter, now, region, skip) {
   const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
-  return holidayOn(parts.year, parts.month, parts.day);
+  return holidayOn(parts.year, parts.month, parts.day, region, skip);
 }
 
 function installHoliday(key, theme) {
@@ -72,7 +96,8 @@ function setupAppearance(start) {
   const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
   const apply = setupDesign();
   let formatter, timer, enabled, current, theme, season;
-  function schedule(on) {
+  let calendarKey;
+  function schedule(on, region, skip) {
     enabled = on;
     clearTimeout(timer);
     if (!on) return null;
@@ -92,7 +117,7 @@ function setupAppearance(start) {
       else high = mid;
     }
     timer = setTimeout(refresh, high - now + 10);
-    return holidayAt(formatter, now);
+    return holidayAt(formatter, now, region, skip);
   }
   function refresh() {
     if (enabled) update(true);
@@ -101,8 +126,14 @@ function setupAppearance(start) {
     const panel = document.getElementById('crimson-core-settings');
     const sample = document.getElementById('crimson-core-sample');
     const controls = panel?.elements;
-    const on = controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays === 'on';
-    const id = checkDate || on !== enabled ? schedule(on) : current;
+    const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
+    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
+    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
+    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
+    const on = allow === 'on' || allow === true;
+    const settingsKey = region + '/' + skip;
+    const id = checkDate || on !== enabled || calendarKey !== settingsKey ? schedule(on, region, skip) : current;
+    calendarKey = settingsKey;
     const changed = id !== current;
     const key = id && 'holiday-' + id;
     if (changed) {
@@ -111,14 +142,14 @@ function setupAppearance(start) {
       theme = id ? holidayArt(id) : null;
       season = id ? installHoliday(key, theme) : null;
     }
-    if (saved && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
-      const initial = {...saved};
+    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
+      const initial = {...saved, ...resolved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
       Object.assign(root.dataset, initial);
     }
     if (!panel && !saved) return;
-    const palette = key || controls?.palette.value || saved.crimsonCore;
-    const art = key || controls?.art.value || saved.crimsonCoreArt;
+    const palette = key || resolved?.crimsonCore || controls?.palette.value || saved.crimsonCore;
+    const art = key || resolved?.crimsonCoreArt || controls?.art.value || saved.crimsonCoreArt;
     const targets = panel ? [panel, sample] : [];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
     for (const target of targets) {
@@ -131,7 +162,7 @@ function setupAppearance(start) {
       const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
       setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
       setDisabled(controls.art, !!id);
-      setDisabled(controls.loginArt, !!id);
+      setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
       setDisabled(menu, !!id);
       if (note.hidden !== !id || changed) {
         note.hidden = !id;
@@ -144,7 +175,14 @@ function setupAppearance(start) {
         setDisabled(controls[name], art === 'none' || !controls.animated.checked);
       }
     }
-    apply((sample || root).dataset, theme, panel);
+    const dataset = (sample || root).dataset;
+    apply(dataset, theme, panel);
+    const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
+    const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
+    if (root.style.getPropertyValue('--cc-ambient-opacity') !== String(opacity))
+      root.style.setProperty('--cc-ambient-opacity', opacity);
+    if (root.style.getPropertyValue('--cc-ambient-scale') !== String(scale))
+      root.style.setProperty('--cc-ambient-scale', scale);
     if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
   }
   document.addEventListener('crimson-core:appearance', () => update());

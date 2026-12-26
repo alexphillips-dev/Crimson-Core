@@ -65,6 +65,18 @@ class ReleaseChecks(unittest.TestCase):
                         release.verify(tag)
                     run.assert_not_called()
 
+    def test_publication_notes_match_installer_and_history(self):
+        previous, sha = "v2020.01.01.01", "a" * 40
+        body = release.publication_notes(previous, sha)
+        self.assertTrue(body.startswith("## Crimson Core " + self.version + "\n"))
+        self.assertIn(build.channel_url("main"), body)
+        self.assertIn("### Changes\n\n" + build.release_notes(build.ROOT)[1], body)
+        self.assertIn(build.sha256((build.ROOT / build.NAME).read_bytes()), body)
+        self.assertIn(f"/compare/{previous}...{sha}", body)
+        for invalid in ("", "v" + self.version, "main", "v9999.12.31.01"):
+            with self.assertRaises(SystemExit):
+                release.publication_notes(invalid, sha)
+
     def test_edited_download_or_checksum_is_rejected(self):
         data = (build.ROOT / build.NAME).read_bytes()
         installer = self.root / build.NAME

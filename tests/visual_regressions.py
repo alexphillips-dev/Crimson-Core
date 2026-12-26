@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from playwright.sync_api import expect
+from editor_matrix import check_editor_matrix
 
 
 def compare_screenshot(page, name, captured, refresh):
@@ -48,6 +49,8 @@ def compare_screenshot(page, name, captured, refresh):
 
 def check_scene_timing(p, layers):
     """Check the cascaded animation values on both the live header and sample."""
+    from browser import open_section
+
     motions = {
         'tower': ('.lamp', 3.6, 'ease-in-out'),
         'relay': ('.subject .track', 18, 'ease-in-out'),
@@ -57,7 +60,9 @@ def check_scene_timing(p, layers):
         'horizon': ('.grid', 2.8, 'linear'),
     }
     for scene, (selector, base, easing) in motions.items():
+        open_section(p, 'header')
         p.locator('[name=art]').select_option(scene)
+        open_section(p, 'effects')
         for intensity, turn in [('subtle', 1), ('cinematic', .8), ('dynamic', .64)]:
             p.locator('[name=intensity]').select_option(intensity)
             for speed, pace in [('normal', 1), ('slow', 1.75), ('fast', .62)]:
@@ -78,6 +83,8 @@ def check_scene_timing(p, layers):
 
 
 def check_visual_regressions(browser, origin, tmp):
+    from browser import open_section
+
     file = tmp / 'config/settings.json'
     saved = file.read_bytes()
     cfg = json.loads(saved) | dict(enabled=True, animated=True, motion=True, reduce=False,
@@ -106,7 +113,9 @@ def check_visual_regressions(browser, origin, tmp):
         file.write_text(json.dumps(cfg))
         p.goto(origin + '/Settings/CrimsonCore')
         check_scene_timing(p, layers)
+        open_section(p, 'header')
         p.locator('[name=art]').select_option('tower')
+        open_section(p, 'effects')
         p.get_by_text('Artwork and effects', exact=True).click()
         expect(layers).to_have_count(2)
         off = shadows()
@@ -118,6 +127,7 @@ def check_visual_regressions(browser, origin, tmp):
         slider.fill('40')
         expect(layers).to_have_count(2)
         assert shadows() not in (off, full)
+        open_section(p, 'header')
         p.locator('[name=art]').select_option('none')
         expect(layers).to_have_count(0)
         assert shadows() == off
@@ -136,23 +146,34 @@ def check_visual_regressions(browser, origin, tmp):
             expect(p.locator('#dashboard')).to_be_visible()
             assert root.get_attribute('data-crimson-core') is None
             p.locator('a[href="#settings"]').click()
+            expect(p.locator('#settings')).to_be_visible()
             if customize:
-                for name, value in [('surface', 'glass'), ('ambient', 'grid'), ('apps', 'glass'), ('art', 'relay')]:
-                    p.locator(f'[name={name}]').select_option(value)
+                open_section(p, 'layout')
+                p.locator('[name=surface]').select_option('glass')
                 p.locator('[name=compact]').check()
+                open_section(p, 'background')
+                p.locator('[name=ambient]').select_option('grid')
+                open_section(p, 'integrations')
+                p.locator('[name=apps]').select_option('glass')
+                open_section(p, 'header')
+                p.locator('[name=art]').select_option('relay')
                 p.locator('[name=scan]').uncheck()
+            open_section(p, 'overview')
             p.locator('[name=enabled]').check()
             expect(p.locator('[value=save]')).to_be_enabled()
             p.locator('[value=save]').click()
             expect(root).to_have_attribute('data-crimson-core', 'crimson')
             p.locator('a[href="#settings"]').click()
+            expect(p.locator('#settings')).to_be_visible()
         assert root.evaluate("""el=> {
           const d=el.dataset;
           return d.crimsonCoreSurface==='glass' && d.crimsonCoreAmbient==='grid' &&
             d.crimsonCoreApps==='glass' && d.crimsonCoreArt==='relay' &&
             'crimsonCoreCompact' in d && !('crimsonCoreScan' in d);
         }""")
+        open_section(p, 'holidays')
         p.locator('[name=holidays]').check()
+        open_section(p, 'effects')
         p.get_by_text('Artwork and effects', exact=True).click()
         holiday_layers = p.locator('.crimson-core-live[data-scene="holiday-christmas"]')
         expect(holiday_layers).to_have_count(2)
@@ -179,3 +200,4 @@ def check_visual_regressions(browser, origin, tmp):
         p.close()
         file.write_bytes(saved)
     print('PASS  Header timing, glow, zero-opacity motion, holiday rings and full preview reactivation')
+    check_editor_matrix(browser, origin, tmp)

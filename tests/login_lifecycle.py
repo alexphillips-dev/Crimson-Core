@@ -2,10 +2,173 @@
 import json
 import os
 import shlex
+import shutil
 import subprocess
 
 
 class LoginLifecycle:
+    def test_login_corruption_and_reinstallation(self):
+        self.login_host()
+        self.refresh_login()
+        applied = self.config / 'settings.applied.json'
+        good = applied.read_bytes()
+        current = json.loads(good)
+        self.settings.write_text(json.dumps(dict(current, loginDim=21)))
+        for name in ('login.css', 'assets/login-dial.svg', 'login-palettes.json'):
+            path = self.live / name
+            data = path.read_bytes()
+            path.write_bytes(data[:len(data)//2])
+            self.refresh_login(success=False)
+            self.assertEqual(self.style.read_bytes(), self.native)
+            self.assertEqual(applied.read_bytes(), good)
+            self.assertTrue(self.job.exists())
+            self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
+            path.write_bytes(data)
+        self.refresh_login()
+        self.assertIn(b'--cc-dim:21%', self.style.read_bytes())
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        # A truncated recovery file must not be treated as intact by the RAM cache.
+        applied.write_bytes(b'{')
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_text()), json.loads(self.settings.read_text()))
+        # A broken banner is independent of a valid login design, but neither
+        # a missing nor a truncated asset qualifies as a good overall look.
+        self.settings.write_text(json.dumps(dict(current, art='relay', loginDim=33)))
+        path = self.live / 'assets/relay-wide.svg'
+        path.unlink()
+        self.refresh_login()
+        self.assertIn(b'--cc-dim:33%', self.style.read_bytes())
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        path.write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg">')
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        self.execute()
+        self.assertEqual(json.loads(applied.read_text()), json.loads(self.settings.read_text()))
+
+    def test_interrupted_login_render_then_reboot(self):
+        self.login_host()
+        initial = self.style.read_bytes()
+        saved = self.settings.read_bytes()
+        applied = self.config / 'settings.applied.json'
+        history = applied.read_bytes()
+        # Terminate a renderer after it has staged the new CSS but before
+        # publication. Only the temporary RAM installation is instrumented.
+        helper = self.live / 'lib/Login.php'
+        code = helper.read_text()
+        checkpoint = '!rename($tmp, $path)'
+        self.assertEqual(code.count(checkpoint), 1)
+        helper.write_text(code.replace(checkpoint,
+            r'(function () { echo "staged\n"; fgets(STDIN); return true; })()'))
+        args = ['php', self.live / 'login-sync.php', self.config]
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(), b'staged\n')
+            proc.kill()
+            proc.wait(timeout=5)
+        self.assertEqual(self.style.read_bytes(), initial)
+        self.assertEqual(applied.read_bytes(), history)
+        self.assertTrue(list(self.style.parent.glob('default-cases.css.cc-*')))
+        # Simulate a cold boot. Only the flash tree survives.
+        shutil.rmtree(self.plugins)
+        self.template.parent.mkdir(parents=True)
+        self.style.parent.mkdir()
+        self.style.write_bytes(self.native)
+        self.template.write_text('/webGui/styles/default-cases.css <section id="login"><form action="/login">')
+        self.execute()
+        self.assertEqual(self.settings.read_bytes(), saved)
+        self.assertEqual(json.loads(applied.read_text()), json.loads(saved))
+        self.assertEqual(self.style.read_bytes().count(b'/* crimson-core:login:start */'), 1)
+        self.assertTrue(self.job.is_file())
+        self.execute('remove')
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.settings.read_bytes(), saved)
+
+    def test_scheduled_appearance_and_uploaded_login_recovery(self):
+        self.login_host()
+        base = json.loads(self.settings.read_text())
+        profile = dict(id='0abc123456789def', name='Test profile', values=dict(loginDim=31, palette='cobalt'))
+        cfg = dict(base, schedule='time', dayProfile=profile['id'], profiles=json.dumps([profile]),
+                   clockDay='08:00', clockNight='20:00', loginDim=19)
+        self.settings.write_text(json.dumps(cfg))
+
+        def tick(time):
+            worker = r'''require $argv[1];
+                \CrimsonCore\syncLogin($argv[2], [], date: new DateTimeImmutable($argv[3]));'''
+            subprocess.run(['php', '-r', worker, self.live / 'lib/Login.php', self.config, time], check=True)
+            return self.style.read_bytes()
+
+        self.assertIn(b'--cc-dim:31%', tick('2026-01-02 08:00'))
+        self.assertIn(b'--cc-dim:19%', tick('2026-01-02 20:00'))
+        self.settings.write_text(json.dumps(dict(cfg, login=False)))
+        self.assertEqual(tick('2026-01-02 10:00'), self.native)
+        self.assertFalse(self.job.exists())
+
+        uploaded = dict(base, loginArt='upload', imageX=24, imageY=80, mobileX=40,
+                        zoom=120, imageMove=True, imageTint=True, holidays=True)
+        self.settings.write_text(json.dumps(uploaded))
+        image = self.config / 'login.image'
+        image.write_bytes((self.live / 'crimson-core.png').read_bytes())
+        css = tick('2026-01-02 08:00')
+        self.assertIn(b'data:image/png;base64,', css)
+        self.assertIn(b'--cc-upload-x:24%', css)
+        self.assertIn(b'--cc-mobile-x:40%', css)
+        self.assertIn(b'--cc-upload-size:120%', css)
+        self.assertIn(b'--cc-upload-move:cc-upload-pan', css)
+        self.assertNotIn(b'data:image/png;base64,', tick('2026-12-25 10:00'))
+        self.assertEqual(tick('2026-12-26 10:00'), css)
+        self.settings.write_text(json.dumps(dict(uploaded, reduce=True, holidays=False)))
+        self.assertIn(b'--cc-upload-move:none', tick('2026-12-26 11:00'))
+        image.unlink()
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.exists())
+
+    def test_login_cache_and_scheduled_failures(self):
+        self.login_host()
+        status = self.live / '.login-status'
+        applied = self.config / 'settings.applied.json'
+        helper = self.live / 'lib/Login.php'
+        # Count actual renders in the isolated runtime, not merely file writes.
+        marker = self.base / 'renders'
+        source = helper.read_text()
+        line = '$config = validate($config);'
+        self.assertEqual(source.count(line), 1)
+        helper.write_text(source.replace(line, f"file_put_contents('{marker}', '.', FILE_APPEND); {line}"))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '.')
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        stamp = self.style.stat().st_mtime_ns
+        snapshot = applied.stat().st_mtime_ns
+        self.refresh_login()
+        self.assertEqual(applied.stat().st_mtime_ns, snapshot)
+        before = json.loads(self.settings.read_text())
+        changed = dict(before, compact=True)
+        self.settings.write_text(json.dumps(changed))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '.')
+        self.assertEqual(self.style.stat().st_mtime_ns, stamp)
+        self.assertEqual(json.loads(applied.read_text()), changed)
+        self.style.write_bytes(self.native)
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '..')
+        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.settings.write_text(json.dumps(dict(changed, loginDim=30)))
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), '...')
+        self.assertIn(b'--cc-dim:30%', self.style.read_bytes())
+        template = self.template.read_bytes()
+        self.template.write_text('unsupported')
+        self.settings.write_text(json.dumps(dict(changed, loginDim=20)))
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertEqual(json.loads(status.read_text())['state'], 'failed-layout')
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 30)
+        self.template.write_bytes(template)
+        self.refresh_login()
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 20)
+        self.assertIn(b'--cc-dim:20%', self.style.read_bytes())
+
     def test_login_after_registration(self):
         hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
         hooks.mkdir(parents=True)

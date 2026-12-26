@@ -24,6 +24,7 @@ a:hover { text-decoration: underline; }
 .nav-tile.right { padding-block: 6px; color: var(--crimson-core-muted, silver); font-size: 12px; }
 .nav-tile.right select { margin-left: 5px; border-radius: 3px; padding: 5px; }
 #displaybox { max-width: 1600px; margin: auto; padding: 0 clamp(12px, 3vw, 48px) 35px; }
+#displaybox:has(> #settings:not([hidden])) { max-width: none; padding-inline: 10px; }
 #demo-notice { margin: 16px 0; color: var(--crimson-core-muted, silver); font-size: 12px; }
 .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
 table { text-align: left; border-collapse: collapse; width: 100%; font-size: inherit; }

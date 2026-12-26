@@ -5,6 +5,8 @@ from playwright.sync_api import expect
 
 
 def check_performance(browser, origin, tmp):
+    from browser import open_section
+
     file = tmp / 'config/settings.json'
     saved = file.read_bytes()
     cfg = json.loads(saved) | dict(enabled=True, animated=True, effects=True, art='tower',
@@ -76,6 +78,7 @@ def check_performance(browser, origin, tmp):
         p.goto(origin + '/Settings/CrimsonCore')
         expect(p.locator('link[href*="/tokens.css"]')).to_have_count(1)
         expect(p.locator('script[src*="/scenes.js"]')).to_have_count(1)
+        open_section(p, 'effects')
         p.locator('[name=animated]').check()
         expect(p.locator('.crimson-core-live')).to_have_count(2)
         await_preview_batch(p)
@@ -93,13 +96,23 @@ def check_startup(p):
     sizes = p.evaluate("""performance.getEntriesByType('resource').filter(r =>
       new URL(r.name).pathname.startsWith('/plugins/crimson-core/') && r.initiatorType==='script'
     ).map(r=>r.decodedBodySize)""")
-    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 104 * 1024, sizes
+    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 64 * 1024, sizes
     print(f'PASS  Dashboard loaded {len(sizes)} plugin scripts, {sum(sizes)} decoded bytes')
 
 
 def check_login_edits(p):
     """Independent header edits must leave the open login preview and its status alone."""
-    p.locator('#crimson-core-login-options > summary').click()
+    from browser import open_section
+
+    # Make edits while Effects is active. Undo them from the shared toolbar
+    # while viewing Login, where the brightness slider is no longer visible.
+    slider = p.locator('[name=brightness]')
+    expect(slider).to_be_visible()
+    for value in range(60, 90):
+        slider.fill(str(value))
+    open_section(p, 'login')
+    expect(p.locator('#cc-undo')).to_be_visible()
+    expect(p.locator('[name=loginDim]')).to_be_visible()
     expand = p.locator('#crimson-core-login-expand')
     expect(expand).to_be_enabled()
     p.wait_for_function("document.getElementById('crimson-core-login-preview').dataset.scene")
@@ -120,12 +133,14 @@ def check_login_edits(p):
         return computed.call(this,el,...args);
       };
       try {
-        const slider = document.querySelector('[name=brightness]');
-        for (let i=60; i<90; i++) {
-          slider.value = i;
-          slider.dispatchEvent(new Event('change',{bubbles:true}));
+        const undo = document.getElementById('cc-undo');
+        const editor = document.getElementById('crimson-core-settings').crimsonCoreEditor;
+        for (let i=89; i>=60; i--) {
+          if (undo.disabled || editor.read().brightness !== i) throw Error('Missing brightness edit ' + i);
+          undo.click();
           await new Promise(r=>requestAnimationFrame(r));
         }
+        if (editor.read().brightness === 60) throw Error('Last brightness edit was not undone');
         return counts;
       } finally {
         CSSStyleDeclaration.prototype.setProperty = original;
@@ -218,6 +233,13 @@ def check_catalog_work(p, origin):
 
 
 def await_preview_batch(p):
+    from browser import open_section
+
+    open_section(p, 'effects')
+    slider = p.locator('[name=brightness]')
+    if not slider.is_visible():
+        p.get_by_text('Artwork and effects', exact=True).click()
+    expect(slider).to_be_visible()
     result = p.evaluate("""async()=>{
       const slider=document.querySelector('[name=brightness]');
       const host=document.querySelector('#header .crimson-core-live');
