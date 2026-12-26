@@ -1,5 +1,22 @@
 # Changelog
 
+## 2026.12.26.01
+
+- Feature — Open any settings category from Overview. The full-width editor has 13 searchable tabs, 12 quick links and a phone-friendly category menu. Moving between tabs keeps your draft.
+- Feature — Preview Dashboard, Main, Docker, VMs, Apps, Settings, notifications and login. Compare with the native WebGUI, undo or redo edits and reset one control or an entire tab.
+- Feature — Start with ten presets and save up to ten profiles. Copy, rename, import or export a look, schedule day and night by server time or follow the device’s light and dark modes. Browser-only choices can override color, spacing and motion after sign-in.
+- Customization — Generate matching colors from an accent or adjust individual colors and contrast. Choose from 15 typefaces, including Inter, IBM Plex Sans, IBM Plex Mono, Fira Code, Rajdhani, Orbitron, Source Sans 3 and Exo 2. Adjust panel spacing, alternating rows and background patterns.
+- Artwork — Ten new scenes bring the total to 16 headers and 16 login backgrounds. Explore Stormfront, Neon District, Event Horizon, Ghost Station, Midnight Divide, Iron Cathedral, The Grid, Silent Forest, Orbital Station and Data Stream. Choose one of seven header presentations or rotate favorites by day, hour, 15 minutes or browser session.
+- Feature — Upload separate PNG, JPEG or WebP images for the header and login screen. Adjust framing for desktop and mobile, zoom, tint and movement. Timed rotation can also change the login background. Anyone who can reach the login page can see that image.
+- Feature — Choose the US, Canadian, Australian or International holiday calendar, skip individual holidays and set seasonal motion. Holiday colors and artwork take priority over scheduled looks and rotation on eligible dates.
+- Compatibility — Control 21 companion integrations individually. Try Compact cards in Community Applications stable and beta or Modern App Store. FolderView Plus follows palette changes. Improved styling covers Users, Shares, File Manager, ZFS Master, dialogs and notifications.
+- Fix — Correct font previews and narrow layouts, keep login options disabled when login styling is off and preserve reduced motion and high contrast when applying profiles. Keyboard focus follows settings navigation and hidden controls stay out of the tab order.
+- Performance — Select Maximum, Balanced or Lightweight effects. Animated scenes load on demand, reuse repeated scenery and release old animations when switching. Hidden scenes pause and unchanged login styles are reused.
+- Reliability — Prevent stale tabs from overwriting settings or replacing newer uploads. Protect files needed by active schedules, strip common image metadata and recover from interrupted settings or login updates.
+- Recovery — Open Advanced to check theme health, download diagnostics or preview the previous or last good appearance. Recovery shows the time, palette and artwork and checks that the images are available. You can restore native login separately.
+- Upgrade — Existing preferences carry forward, including a disabled theme. Back up /boot/config/plugins/crimson-core/ before upgrading if you might return to 2026.12.25.05. That version falls back to native styling after you save the expanded settings.
+- Maintenance — Updated the offline preview, screenshots, wiki and release tooling. Added browser, performance, installer and recovery checks, including the upgrade and rollback path from the first stable release.
+
 ## 2026.12.25.10
 
 - Open all 12 settings categories from Overview with themed icons, short descriptions and a compact layout for smaller screens.
