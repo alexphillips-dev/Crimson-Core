@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 from playwright.sync_api import expect
+from editor_matrix import check_editor_matrix
 
 
 def compare_screenshot(page, name, captured, refresh):
@@ -199,3 +200,4 @@ def check_visual_regressions(browser, origin, tmp):
         p.close()
         file.write_bytes(saved)
     print('PASS  Header timing, glow, zero-opacity motion, holiday rings and full preview reactivation')
+    check_editor_matrix(browser, origin, tmp)

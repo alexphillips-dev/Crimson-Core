@@ -106,7 +106,11 @@ If **Login needs repair** appears after a save, your saved preferences have alre
   rm -f /boot/config/plugins/crimson-core/DISABLE
   ```
 
+Dev shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference the current image files. They cannot undo an image replacement.
+
 ## Update and roll back
+
+In the installer test, stable `2026.12.25.05` left the expanded Dev settings file intact and fell back to native styling. Reinstalling Dev restored the saved appearance. For a rollback to stable, restore your compatible stable backup before saving again.
 
 For new offline builds, repeat the local installation with a newer version. If you are testing a rebuild at the same version or intentionally rolling back, disable the theme, keep a copy of your settings and use a verified installer. The explicit `forced` argument permits reinstalling the same or an older version.
 

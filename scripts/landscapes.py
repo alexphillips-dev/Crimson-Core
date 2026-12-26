@@ -50,6 +50,8 @@ def at(x, y, shape, size=1):
 
 
 def use(key, x=0, y=0, factor=1):
+    if factor == 1:
+        return f'<use href="#{key}" x="{f(x)}" y="{f(y)}"/>'
     return f'<use href="#{key}" transform="translate({f(x)} {f(y)}) scale({factor})"/>'
 
 
@@ -112,9 +114,20 @@ def generate(name, login):
         marks = ' '.join(f'{x} {-roll(jag)-2}' for x in range(12, 324, 12))
         symbol(key, path(color, f'M-1 -8L{marks} 325 -8V104H-1Z'))
 
+    strips = set()
+
     def strip(key, y, w, start=0):
-        count = width // w + 2
-        return repeat(2 * count, lambda i: use(key, (i-count)*w + start, y))
+        if login:
+            count = width // w + 2
+            return repeat(2 * count, lambda i: use(key, (i-count)*w + start, y))
+        # Each <use> instantiates its entire SVG subtree, even outside the
+        # viewport. Repeat a single tile instead. Adjacent copies inside it
+        # preserve features that straddle either edge of the pattern.
+        if key not in strips:
+            strips.add(key)
+            tile('row-' + key, w, 320, ''.join(use(key, x, 128) for x in (-w, 0, w)))
+        shape = field(f'url(#row-{key})', 0, 320)
+        return group(shape, f'transform="translate({start} {y-128})"')
 
     def water(base):
         # Interleaved bands of reflected light drift in opposing directions.
@@ -281,19 +294,19 @@ def generate(name, login):
         body += path(B,'M-24 78H24L21 64H-21ZM-20 64-10 57H10L20 64',.78)
         body += motion('pulse',path(A,'M-21 69H-7M7 69H21',3),3)+path(B,'M-21 68H-7M7 68H21',.98)
     elif name == 'stream':
+        wire = repeat(8,lambda j:path([C,A,B][j%3],f'M0 {j*4}H{j*6+8}l12 8h56l12-8H160',.58))
+        symbol('trace',wire+dot(64,12,2,B))
+        symbol('signal',path(B,'M0 0h33',1.5)+ember(33,0,4))
         for k in range(4):
-            wire = repeat(8,lambda j:path([C,A,B][j%3],f'M0 {j*4}H{j*6+8}l12 8h56l12-8H160',.58))
-            symbol('trace'+str(k),wire+dot(64,12,2,B))
-            symbol('signal'+str(k),path(B,'M0 0h33',1.5)+ember(33,0,4))
-            body += fade(.62,strip('trace'+str(k),top+k*33,160,k*13))
-            body += motion('charge',strip('signal'+str(k),top+15+k*33,197,k*27),6+k,k*2,197)
+            body += fade(.62,strip('trace',top+k*33,160,k*13))
+            body += motion('charge',strip('signal',top+15+k*33,197,k*27),6+k,k*2,197)
         frame = path(F,'M-42-17 0-35 42-17V16L0 35-42 16Z')
         frame += path(A,'M-42-17 0-35 42-17V16L0 35-42 16ZM-42-17 0 0 42-17M0 0V35',1.1)
         frame += repeat(6,lambda k: path(B,f'M-37 {k*4-10}l31 13M37 {k*4-10}l-31 13',.55))
         frame += motion('pulse',path(B,'M-28-18 0-30 28-18 0-6Z')+ember(0,-17,21),4)
         if login:
-            body += strip('trace0', 88,160,37)
-            body += motion('charge',strip('signal0', 100,197),8,2,-197)
+            body += strip('trace', 88,160,37)
+            body += motion('charge',strip('signal', 100,197),8,2,-197)
         body += at(0,center+7,frame,1.6 if login else 1)
     else:
         raise ValueError(name)

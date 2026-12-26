@@ -42,8 +42,13 @@ function loginAccent(string $seed, ?string $surface = null): string
 
 function loginFile(string $file): string
 {
-    $value = @file_get_contents(dirname(__DIR__) . '/' . $file);
-    if (!$value) throw new \RuntimeException("Missing login asset $file");
+    $path = dirname(__DIR__) . '/' . $file;
+    $value = is_file($path) && !is_link($path) ? @file_get_contents($path, false, null, 0, 1048576) : false;
+    if (!$value || (str_ends_with($file, '.svg') && (!str_contains($value, '<svg ') || !str_ends_with(rtrim($value), '</svg>')))
+        || ($file === 'login.css' && (substr_count($value, '/*login-vars*/') !== 1
+            || !str_contains($value, '.cc-screen') || substr_count($value, '{') !== substr_count($value, '}')))) {
+        throw new \RuntimeException("Missing or incomplete login asset $file");
+    }
     return $value;
 }
 
@@ -172,7 +177,7 @@ function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): s
     }
     foreach (['login.css', ...$assets] as $file) {
         $path = dirname(__DIR__) . '/' . $file;
-        $hash = is_file($path) ? @hash_file('sha256', $path) : false;
+        $hash = is_file($path) && !is_link($path) ? @hash_file('sha256', $path) : false;
         if ($hash === false) throw new \RuntimeException('Missing login asset');
         $parts[] = $hash;
     }
@@ -299,7 +304,10 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
                 // Only capture an applied appearance after all active components
                 // succeeded. Skip unchanged snapshots and all writes on routine ticks.
                 $revision = configRevision($config, false);
-                if (($previous['applied'] ?? null) === $revision || saveSnapshot($dir, 'applied', $config)) {
+                $point = "$dir/settings.applied.json";
+                $unchanged = ($previous['applied'] ?? null) === $revision && !is_link($point)
+                    && is_file($point) && @filesize($point) === strlen(json_encode($config, JSON_THROW_ON_ERROR));
+                if ($unchanged || rememberApplied($dir, $config)) {
                     $next['applied'] = $revision;
                 }
             }

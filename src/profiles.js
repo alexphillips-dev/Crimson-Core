@@ -41,7 +41,9 @@
       msg('This look needs a stored image. Upload the matching header or login image first.');
       return;
     }
-    editor.apply({...defaults, ...patch});
+    const look = {...defaults, ...patch};
+    for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
+    editor.apply(look);
     msg(name + ' previewed. Save to apply or undo to go back.');
   }
   for (const [title,palette,surface,art,font,ambient] of looks) {
@@ -173,8 +175,8 @@
   };
 
   const presets = {
-    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,reduce:false,motion:true},
-    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,reduce:false,motion:true},
+    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
     light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
   };
   fields.performance.addEventListener('change',()=>{
@@ -252,13 +254,19 @@
   renderProfiles();
   refreshColors();
 
+  let uploads = 0;
+  const uploadBusy = () => form.dispatchEvent(new CustomEvent('crimson-core:upload-busy', {detail: uploads > 0}));
   for (const box of form.querySelectorAll('.cc-upload')) {
     const slot=box.dataset.slot, login=slot==='login', name=login?'loginArt':'art';
     const status=box.querySelector('[role=status]');
     let lastUrl;
+    const clearButton = box.querySelector('[data-clear]');
+    clearButton.disabled = !images[slot];
     async function upload(clear) {
       const controls=box.querySelectorAll('button,input');
       controls.forEach(b=>b.disabled=true);
+      uploads++;
+      uploadBusy();
       try {
         const file=box.querySelector('input').files[0];
         if (!clear) {
@@ -273,21 +281,31 @@
           const data=new FormData();
           for (const key of ['csrf_token','crimson_core_csrf']) data.set(key,window.csrf_token||'');
           data.set('action','upload'); data.set('slot',slot);
+          data.set('imageRevision',images[slot]);
           if (clear) data.set('clear','yes'); else data.set('image',file);
           const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error'});
           const result=await response.json();
           status.textContent=result.message;
           if (!response.ok || !result.ok) return;
-        } else status.textContent='Preview only. No image was uploaded.';
-        images[slot]=!clear;
-        if (lastUrl) URL.revokeObjectURL(lastUrl);
-        lastUrl=clear ? '' : URL.createObjectURL(file);
+          images[slot] = result.imageRevision;
+        } else {
+          status.textContent='Preview only. No image was uploaded.';
+          images[slot]=!clear;
+        }
+        if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
+        lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
+          '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
         if (login) form.ccLoginUrl=lastUrl;
         else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
-        editor.apply({[name]:clear?'tower':'upload'});
+        if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
         document.dispatchEvent(new Event('crimson-core:upload'));
       } catch (error) { status.textContent=error.message || 'Upload failed.'; }
-      finally { controls.forEach(b=>b.disabled=false); }
+      finally {
+        controls.forEach(b=>b.disabled=false);
+        clearButton.disabled = !images[slot];
+        uploads--;
+        uploadBusy();
+      }
     }
     box.querySelector('[data-upload]').onclick=()=>upload(false);
     box.querySelector('[data-clear]').onclick=()=>upload(true);

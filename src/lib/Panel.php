@@ -109,7 +109,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           data-defaults="<?= esc(json_encode(DEFAULTS, JSON_THROW_ON_ERROR)) ?>"
           data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
       <div class="crimson-core-top">
-        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <b>/</b> WebGUI theme</div>
+        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> WebGUI theme</span></div>
         <span id="crimson-core-state"><?= $status ?></span>
       </div>
       <div id="crimson-core-conflict" role="alert" <?= $conflicts ? '' : 'hidden' ?>>
@@ -177,7 +177,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="cc-monitor">
+          <div class="cc-monitor" role="region" aria-label="Live preview and palette">
             <div class="cc-monitor-title">
               <strong>Live preview</strong>
               <select aria-label="Preview page" id="cc-view">
@@ -214,7 +214,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               <button type="button" id="cc-redo" aria-label="Redo" title="Redo" disabled>↷</button>
             </div>
             <div class="cc-swatches">
-              <fieldset class="crimson-core-choice">
+              <fieldset class="crimson-core-choice" aria-describedby="crimson-core-holiday-status">
                 <legend>Color palette</legend>
                 <?php foreach (CHOICES['palette'] as $id => $label): ?>
                   <label data-crimson-core="<?= $id ?>">
@@ -224,11 +224,11 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                 <?php endforeach; ?>
                 <div class="crimson-core-picker">
                   <input type="color" name="custom" aria-label="Custom accent" value="<?= esc($config['custom']) ?>">
-                  <input type="text" aria-label="Custom hex color" id="crimson-core-hex" maxlength="7"
+                  <input type="text" aria-label="Custom hex color" aria-describedby="cc-hex-help" id="crimson-core-hex" maxlength="7"
                          spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?[0-9a-fA-F]{6}">
                 </div>
               </fieldset>
-              <small>Choose a swatch or enter a six-digit hex color.</small>
+              <small id="cc-hex-help">Choose a swatch or enter a six-digit hex color.</small>
             </div>
             <small id="crimson-core-holiday-status" role="status" hidden></small>
           </div>
@@ -263,7 +263,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
                         break;
                     case 'typography':
-                        dropdown($config, 'font', 'Typography');
+                        dropdown($config, 'font', 'Body typeface');
                         ?>
                         <details>
                           <summary>Advanced typography</summary>

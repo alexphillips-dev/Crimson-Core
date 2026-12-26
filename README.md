@@ -57,6 +57,8 @@ The [Dev settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
 - Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options.
 
+Dev now checks for stale edits and image replacements, shows when recovery snapshots were saved and reuses scenery in animated headers. See the [performance checks](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#dev-regression-limits) and the [live Dev checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#dev-stabilization-checklist).
+
 The following feature guide describes the stable defaults. Back up your settings before switching channels. Older stable builds may reject preferences saved by Dev.
 
 ## Try the theme offline

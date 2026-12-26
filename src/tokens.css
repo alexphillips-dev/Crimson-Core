@@ -154,12 +154,12 @@
   --crimson-core-text: #f0f7fc;
   --crimson-core-muted: #b2c6d5;
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="native"] { --crimson-core-font: var(--crimson-core-face-native); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="oxanium"] { --crimson-core-font: var(--crimson-core-face-oxanium); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="native"] { --crimson-core-font: var(--crimson-core-face-native); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="oxanium"] { --crimson-core-font: var(--crimson-core-face-oxanium); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
   --crimson-core-art: url("assets/dial.svg");

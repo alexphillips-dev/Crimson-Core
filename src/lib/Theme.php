@@ -115,6 +115,12 @@ function validate(mixed $candidate): ?array
         }
         $out[$key] = $value;
     }
+    if ($out['schedule'] !== 'off') {
+        $ids = array_column(json_decode($out['profiles'], true), 'id');
+        foreach (['dayProfile', 'nightProfile'] as $key) {
+            if ($out[$key] !== '' && !in_array($out[$key], $ids, true)) return null;
+        }
+    }
     return $out;
 }
 
@@ -128,6 +134,13 @@ function readConfig(string $dir = DIRECTORY): array
         return [NATIVE_DEFAULTS, false];
     }
     $raw = is_file($file) ? @file_get_contents($file, false, null, 0, MAX_SETTINGS + 1) : false;
+    $data = decodeSettings($raw);
+    return [$data ?? NATIVE_DEFAULTS, $data === null];
+}
+
+// Stored settings and recovery copies share the same bounded, read-only migrations.
+function decodeSettings(string|false $raw): ?array
+{
     $saved = is_string($raw) && strlen($raw) <= MAX_SETTINGS ? json_decode($raw, true, 8) : null;
     // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
     if (is_array($saved) && !array_key_exists('holidays', $saved)) {
@@ -147,8 +160,9 @@ function readConfig(string $dir = DIRECTORY): array
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
-    $data = validate($saved);
-    return [$data ?? NATIVE_DEFAULTS, $data === null];
+    if (is_array($saved) && ($saved['schedule'] ?? '') === 'time'
+        && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) return null;
+    return validate($saved);
 }
 
 // Hash the canonical snapshot before the panel masks a blocked enable switch.
@@ -240,19 +254,19 @@ function updateConfig(string $dir, callable $update): bool
         if (!flock($handle, LOCK_EX)) {
             return false;
         }
+        // A competing settings or upload write may have finished while we waited.
+        clearstatcache(true);
+        if (is_link($dir) || is_link($file)) return false;
         [$previous, $invalid] = readConfig($dir);
         $config = validate($update($previous, $invalid));
-        if ($config === null) {
+        if ($config === null || ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight'])) {
             return false;
+        }
+        if ($config['enabled'] && ($slot = missingUpload($config, $dir)) !== null) {
+            throw new MissingUpload($slot);
         }
         if (!$invalid && $previous === $config) {
             return true; // Avoid an unnecessary flash write.
-        }
-        // Preserve the last readable state before replacing it, including a
-        // profile import. A damaged backup must never block a native restore.
-        if (!$invalid && is_file($file) && is_readable(__DIR__ . '/Health.php')) {
-            require_once __DIR__ . '/Health.php';
-            if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
         }
         $data = json_encode($config, JSON_THROW_ON_ERROR) . "\n";
         if (strlen($data) > MAX_SETTINGS) return false;
@@ -264,9 +278,14 @@ function updateConfig(string $dir, callable $update): bool
         }
         $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
         $closed = @fclose($stream);
-        if (!$ok || !$closed || ($invalid && !backupInvalidConfig($file)) || !@rename($tmp, $file)) {
-            return false;
+        // Do not displace the previous recovery point for an oversized,
+        // interrupted or incomplete write. Disabling must remain possible.
+        if (!$ok || !$closed || @file_get_contents($tmp) !== $data) return false;
+        if (!$invalid && is_file($file) && is_readable(__DIR__ . '/Health.php')) {
+            require_once __DIR__ . '/Health.php';
+            if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
         }
+        if (($invalid && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
         $tmp = null;
         return true;
     } finally {

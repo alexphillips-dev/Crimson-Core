@@ -70,6 +70,35 @@ function validExtra(string $key, mixed $raw): bool
     return true;
 }
 
+final class MissingUpload extends \RuntimeException {}
+
+// A timed or seasonal override can end at any moment. Protect the base choice
+// and any active schedule, even while another scene is on screen.
+function usedUploads(array $config): array
+{
+    if (!$config['enabled']) return [];
+    $selected = [$config];
+    if ($config['schedule'] !== 'off') {
+        foreach (json_decode($config['profiles'], true) as $profile) {
+            if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
+                $selected[] = $profile['values'] + DEFAULTS;
+            }
+        }
+    }
+    $used = [];
+    if (in_array('upload', array_column($selected, 'art'), true)) $used['header'] = true;
+    if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
+    return $used;
+}
+
+function missingUpload(array $config, string $dir): ?string
+{
+    foreach (usedUploads($config) as $slot => $_) {
+        if (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, $dir)) return $slot;
+    }
+    return null;
+}
+
 function rotationOrder(array $cfg): array
 {
     $ids = $cfg['rotationList'] ? explode(',', $cfg['rotationList']) :
@@ -77,6 +106,15 @@ function rotationOrder(array $cfg): array
     // A reproducible shuffle keeps every screen on the same scene without a flash write.
     usort($ids, static fn($a,$b)=>strcmp(hash('sha256',$cfg['rotationList'].$a),hash('sha256',$cfg['rotationList'].$b)));
     return $ids;
+}
+
+// A stored look can request less motion or stronger contrast, but should
+// never silently turn off an accessibility preference on the server.
+function profileAppearance(array $values, array $base): array
+{
+    $look = $values + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
+    foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
+    return $look;
 }
 
 function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null): array
@@ -87,7 +125,7 @@ function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null
         $day = $d < $n ? $t >= $d && $t < $n : $t >= $d || $t < $n;
         $id = $cfg[$day ? 'dayProfile' : 'nightProfile'];
         foreach (json_decode($cfg['profiles'], true) as $row) {
-            if ($row['id']===$id) $cfg = $row['values'] + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE)) + $cfg;
+            if ($row['id']===$id) $cfg = profileAppearance($row['values'], $cfg) + $cfg;
         }
     }
     if (in_array($cfg['rotation'],['daily','hour','quarter'],true)) {
@@ -109,7 +147,7 @@ function extraHead(array $cfg, string $dir, array $normal): void
             $options['dayProfile'] = $options['nightProfile'] = array_intersect_key($normal,$base);
             foreach (json_decode($cfg['profiles'],true) as $row) {
                 foreach (['dayProfile','nightProfile'] as $key) {
-                    if ($cfg[$key]===$row['id']) $options[$key]=$row['values']+$base;
+                    if ($cfg[$key]===$row['id']) $options[$key] = profileAppearance($row['values'], $normal);
                 }
             }
         }
@@ -129,7 +167,8 @@ function panelExtras(string $section, array $config, string $dir): void
         $field('profiles');
         ?>
         <div id="cc-profile-tools" data-images="<?= esc(json_encode([
-               'header'=>is_file($dir.'/header.image'), 'login'=>is_file($dir.'/login.image')
+               'header'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('header', $dir) : '',
+               'login'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('login', $dir) : ''
              ])) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
              data-colors="<?= esc(json_encode(COLOR_LABELS)) ?>">
           <small>Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.</small>
@@ -214,7 +253,7 @@ function panelExtras(string $section, array $config, string $dir): void
     if ($section==='header' || $section==='login') {
         ?>
         <details class="cc-upload" data-slot="<?= $section ?>"><summary>Upload <?= $section ?> image</summary>
-          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Login images are visible before sign-in. The offline demo only previews files.</small>
+          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="<?= ucfirst($section) ?> image" accept="image/png,image/jpeg,image/webp">
             <button type="button" data-upload>Upload image</button>

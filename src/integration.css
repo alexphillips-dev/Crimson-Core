@@ -81,7 +81,8 @@
   html[data-crimson-core][data-crimson-core-linkstreams="true"] table#active_streams.share_status,
   html[data-crimson-core][data-crimson-core-linkinfo="true"] table.share_status.small:has(> tbody:is(#bios,#cpu,#memory,#cache,#mb,#device,#ethernet,#overview)),
   html[data-crimson-core][data-crimson-core-linkfiles="true"] .autoheight > table.indexer.tablesorter,
-  html[data-crimson-core][data-crimson-core-linkzfs="true"] table#zfs_master.zfs_table,
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] .autoheight > .TableContainer > table.indexer.tablesorter,
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] table#zfs_master:is(.zfs_table,.zfs_snap_table),
   html[data-crimson-core][data-crimson-core-linkts="true"] table.unraid.statusTable:is(#connectionTable,#routesTable,#configTable,#statusTable),
   html[data-crimson-core][data-crimson-core-linkupdates="true"] :is(#pluginList,#dockerApps) > table:has(.autoUpdatePlugin,.autoUpdateDocker) {
     font-variant-numeric: tabular-nums;

@@ -106,6 +106,14 @@ function testPersistence(string $dir, array $active): void
         expect(validate($invalid)===null,'Reject invalid or nested imported settings');
     }
     expect(validate(['profiles'=>json_encode([$profile,$profile])]+$cfg)===null,'Reject ambiguous schedule IDs');
+    expect(validate(['nightProfile'=>'aaaaaaaaaaaaaaaa']+$cfg)===null, 'Reject a missing scheduled profile');
+    foreach (['[', 'null', '{}', '[{"id":"0123456789abcdef"}]'] as $broken) {
+        file_put_contents($file, json_encode(['profiles' => $broken] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true] && render($dir) === '',
+            'A damaged profile list never activates the theme');
+    }
+    file_put_contents($file, json_encode(['clockNight' => $cfg['clockDay']] + $cfg));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'An ambiguous stored clock fails closed');
     expect(validate(['rotationList'=>'forest,forest']+$cfg)===null,'Reject duplicate rotations');
     expect(validate(['rotationList'=>'upload']+$cfg)===null,'Rotate only built-in scenes');
     $preLogin = array_diff_key($active, LOGIN_DEFAULTS);

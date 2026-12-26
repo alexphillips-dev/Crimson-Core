@@ -4,7 +4,8 @@ declare(strict_types=1);
 namespace CrimsonCore\Tests;
 
 use const CrimsonCore\DEFAULTS;
-use function CrimsonCore\{healthReport, installedBuild, readSnapshot, restoreNative, saveSnapshot, storeConfig};
+use function CrimsonCore\{artworkIssues, healthReport, installedBuild, readSnapshot, recoveryPoint, rememberApplied,
+    restoreNative, saveSnapshot, storeConfig};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
 require_once __DIR__ . '/../src/lib/Health.php';
@@ -30,6 +31,48 @@ try {
         'Remember last applied appearance independently');
     check(!saveSnapshot($dir, '../not-a-slot', $before), 'Only two snapshot slots');
     $backup = "$dir/settings.previous.json";
+    touch($backup, 1700000000);
+    [$preview, $label] = recoveryPoint($dir, 'previous');
+    check(str_contains($label, date('Y-m-d H:i:s T', 1700000000)) && str_contains($label, 'Signal tower')
+        && str_contains($label, 'Crimson') && !array_intersect(['enabled', 'profiles', 'dayProfile', 'schedule'], array_keys($preview)),
+        'Recovery shows actual file time, palette and artwork and keeps current profile references');
+    check(!rememberApplied($dir, $before) && readSnapshot($dir, 'applied') === $after,
+        'A renderer using an old revision cannot overwrite the latest recovery point');
+    $large = ['colors' => str_repeat(' ', \CrimsonCore\MAX_SETTINGS) . '{}'] + DEFAULTS;
+    check(!storeConfig($large, $dir) && readSnapshot($dir, 'previous') === $before,
+        'A rejected oversized save must not displace recovery history');
+    $legacy = array_diff_key(DEFAULTS, \CrimsonCore\EXTRA_DEFAULTS + \CrimsonCore\INTEGRATION_DEFAULTS);
+    file_put_contents($backup, json_encode($legacy));
+    check(readSnapshot($dir, 'previous') === DEFAULTS && file_get_contents($backup) === json_encode($legacy),
+        'Migrate previous stable copies without rewriting flash');
+    foreach (['{', '{"enabled":true}', str_repeat(' ', \CrimsonCore\MAX_SETTINGS) . '{}',
+              json_encode(['profiles' => '[{"name":"Broken"}]'] + DEFAULTS)] as $bad) {
+        file_put_contents($backup, $bad);
+        [$preview, $label] = recoveryPoint($dir, 'previous');
+        check($preview === null && str_contains($label, 'Unreadable'), 'Explain malformed recovery copies');
+    }
+    $upload = ['art' => 'upload', 'loginArt' => 'upload'] + DEFAULTS;
+    check(saveSnapshot($dir, 'previous', $upload), 'Store image references');
+    check(recoveryPoint($dir, 'previous')[0] === null, 'Block recovery without referenced uploads');
+    foreach (['header', 'login'] as $slot) {
+        file_put_contents("$dir/$slot.image", 'damaged');
+        check(recoveryPoint($dir, 'previous')[0] === null, 'Reject damaged image');
+        copy(__DIR__ . '/../src/crimson-core.png', "$dir/$slot.image");
+    }
+    check(recoveryPoint($dir, 'previous')[0]['art'] === 'upload', 'Repaired uploads unlock preview');
+    unlink("$dir/header.image");
+    $id = 'ab12ab12ab12ab12';
+    $night = ['schedule' => 'time', 'nightProfile' => $id,
+        'profiles' => json_encode([['id' => $id, 'name' => 'Night', 'values' => ['art' => 'upload']]])] + DEFAULTS;
+    check(artworkIssues($night, $dir) === ['uploaded header image'], 'Inspect scheduled artwork too');
+    try {
+        storeConfig($night, $dir);
+        throw new \RuntimeException('Missing scheduled upload saved');
+    } catch (\CrimsonCore\MissingUpload $error) {
+        check($error->getMessage() === 'header', 'Identify the missing slot');
+    }
+    check(artworkIssues(['rotation' => 'daily', 'rotateLogin' => true] + DEFAULTS, $dir) === [],
+        'Every built-in rotation scene can be restored');
     file_put_contents($backup, '{"palette":"bad"}');
     check(readSnapshot($dir, 'previous') === null, 'Reject damaged snapshot');
     unlink($backup);

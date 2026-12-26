@@ -47,7 +47,7 @@ Stable supplies a single corner ribbon. The beta can show multiple statuses on t
 
 When you switch to **Try Beta** in Community Applications, reload **Apps**. With **Plugin integration** enabled, Crimson Core recognizes the new search row automatically. Your card style, font choices and active palette carry over, including holiday colors. Community Applications still handles search, badge placement, drawer sizing and all install and update actions. In CA beta, hovering over the menu, catalog or details drawer targets that pane for keyboard scrolling without outlining the entire pane. Tab still highlights controls inside it.
 
-[beta]: https://github.com/unraid/community.applications/blob/76cc52b0fe058e9e90829904691db80e38b5a0cf/plugins/community.applications.plg
+[beta]: https://github.com/unraid/community.applications/tree/cae89b51b90a81b544ede09f77af7fd659ef9d67
 [ca]: https://github.com/unraid/community.applications/tree/8e8e110f1615b69a85f39d2de1b420444af8c7ec/source/community.applications/usr/local/emhttp/plugins/community.applications
 [mas]: https://github.com/ghzgod/unraid-modern-appstore/blob/e0aac8b2b92291890321091f761f58dd799db62e/src/usr/local/emhttp/plugins/modern.appstore/inject.css
 
@@ -83,5 +83,5 @@ See [tokens.css](../src/tokens.css) for the nine presets and [design.js](../scri
 [fv]: https://github.com/alexphillips-dev/FolderView-Plus/blob/bac9f9adfb0564d93f162608576bdc4c9374d5d1/docs/THEME_API_CONTRACT.md
 [acp]: https://github.com/alexphillips-dev/Appdata-Cleanup-Plus/blob/554fd9a67663a7328ec2aa7ababc800e94bf8e6f/source/appdata.cleanup.plus/usr/local/emhttp/plugins/appdata.cleanup.plus/styles/appdata.cleanup.plus.css
 [ig]: https://github.com/alexphillips-dev/ImpactGuard/blob/bdde62e2e61ef6ef5761555a088a2a6aa3762240/internal/server/static/styles.css
-[pct]: https://github.com/alexphillips-dev/Parity-Check-Tuning-Plus/blob/918598867ddbd58b99f98afce0c41bfe06c22dc7/source/usr/local/emhttp/plugins/parity.check.tuning.plus/Parity.check.tuning.plus.page
+[pct]: https://github.com/alexphillips-dev/Parity-Check-Tuning-Plus/tree/cac732287bad1ba25da11e494d5c5af1bc3bca09
 [dvm]: https://github.com/alexphillips-dev/Data-Volume-Monitor/blob/5961c5972052170c8aff42ac8c8219f89a5b4382/source/usr/local/emhttp/plugins/dvm/DVMcontrol.page

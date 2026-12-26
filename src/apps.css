@@ -184,7 +184,10 @@
       --asga-line: var(--crimson-core-line);
       --asga-control: var(--crimson-core-raised);
     }
-    & :is(#asga-view,.asga-repo-grid) .asga-tile {
+    /* Modern App Store keeps the asga-tile and asga-btn classes on custom
+       designs. Their five-band subgrid and paired colors belong to the
+       selected card theme, including its install and update controls. */
+    & :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct) {
       background: var(--cc-store-fill) !important;
       color: var(--crimson-core-text);
       border-color: var(--cc-store-border);
@@ -222,20 +225,27 @@
       backdrop-filter: var(--cc-store-blur);
       box-shadow: 0 12px 36px #0008;
     }
-    & :is(.asga-btn,.asga-modal-btn) {
+    & :is(.asga-btn,.asga-modal-btn):not(.asga-ct *) {
       background: var(--crimson-core-raised) !important;
       color: var(--crimson-core-soft) !important;
       border-radius: var(--crimson-core-radius);
       box-shadow: inset 0 0 0 1px var(--crimson-core-border);
       font-family: var(--crimson-core-font);
       & :is(a,span:not([class*="fa-"])) { color: inherit !important; }
-      &:is(:hover,:focus-visible) { box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow); }
+      &:is(:hover,:focus-visible):not(:disabled,.asga-btn-off,[aria-disabled=true]) {
+        box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow);
+      }
       &:is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
         color: var(--crimson-core-success) !important;
         background: var(--crimson-core-panel) !important;
         border-color: currentColor;
       }
-      &.asga-appupd { color: var(--crimson-core-warning) !important; }
+      &:is(.asga-appupd,.asga-modal-upd) { color: var(--crimson-core-warning) !important; }
+      &:is(:disabled,.asga-btn-off,[aria-disabled=true]) {
+        background: var(--crimson-core-panel) !important;
+        color: var(--crimson-core-muted) !important;
+        box-shadow: inset 0 0 0 1px var(--crimson-core-line);
+      }
       &.asga-install:not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
         background: var(--crimson-core-action) !important;
         color: var(--crimson-core-bg) !important;
@@ -246,7 +256,7 @@
       border-top-color: var(--crimson-core-soft);
     }
   }
-  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkmodern="false"]) #asga-view .asga-grid > .asga-tile {
+  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkmodern="false"]) #asga-view .asga-grid > .asga-tile:not(.asga-ct) {
     & > .asga-tile-desc { height: 3em; -webkit-line-clamp: 2; }
     & > .asga-tile-btns { padding-block: 2px 8px; }
   }
@@ -255,7 +265,7 @@
   html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
     :is(.ca_holder,.dockerHubHolder),
   html[data-crimson-core]:where(:not([data-crimson-core-linkmodern="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
-    #asga-view .asga-tile {
+    #asga-view .asga-tile:not(.asga-ct) {
     transition: translate .18s, box-shadow .18s, border-color .18s;
     &:hover { translate: 0 -2px; }
   }
@@ -347,11 +357,11 @@
     }
     & :is(.popupRequirements,.caMemoryWarning) { border-color: var(--crimson-core-warning); }
     & :is(.ca_serverWarning,.featuredIncompatible,.popupDockerDisabled,.ca_red) { color: var(--crimson-core-danger); }
-    & :is(.caButton.fav,.pinPopup.pinned):not(.ca_disabled,[aria-disabled=true]) {
+    & :is(.caButton.fav,.pinPopup.pinned):not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]) {
       background: var(--crimson-core-soft) !important;
       color: var(--crimson-core-bg) !important;
     }
-    & .actionsUpdate:not(.caFeedPending,.ca_disabled,[aria-disabled=true]) {
+    & .actionsUpdate:not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]) {
       color: var(--crimson-core-warning) !important;
       box-shadow: inset 0 0 0 1px var(--crimson-core-warning);
     }

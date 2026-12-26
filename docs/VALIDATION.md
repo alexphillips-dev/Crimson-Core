@@ -117,6 +117,17 @@ Verify Plugin Manager download, update discovery and rollback on a lab host. Con
 
 The browser suite exercises the section navigator, eight preview modes, keyboard navigation, settings history, upload handling, login artwork, the ten additional moving panoramas, reduced motion and optional asset recovery. The PHP tests check upgrade behavior, disabled installations, invalid profile fields, duplicate IDs, overnight clock boundaries, snapshots and diagnostics.
 
-The profile and companion suites run in Chromium, Firefox and WebKit. They use local fixtures based on Unraid 7.2.0, 7.3.6 and 7.4.1 markup. They cover browser-local choices, scheduled profiles, cross-page session rotation, 21 integration switches and responsive widths. Chromium also tests export and import, the two uploaded image slots and a simulated clock transition. See [compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for the limits of fixture coverage.
+The profile and companion suites run in Chromium, Firefox and WebKit. The companion fixtures cover Unraid 7.2.0, 7.2.9, 7.3.6, 7.4.1 and the 7.4.2-rc.1.1 prerelease. They cover browser-local choices, scheduled profiles, cross-page session rotation, 21 integration switches and responsive widths. Chromium also tests export and import, the two uploaded image slots and a simulated clock transition. See [compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for the limits of fixture coverage.
 
-For a live check, keep a signed-in tab open. Save two profiles, assign one to Day and leave Night on the base look. Check another page across the switch. After the next scheduler tick, refresh a private login window. Verify the holiday override only on eligible dates. Remove a test image, save a built-in scene and confirm that recovery works with the original settings.
+## Dev stabilization checklist
+
+Use the current Dev build for this check. Earlier live results cover earlier builds. Back up `/boot/config/plugins/crimson-core/` privately, keep a signed-in tab open and record the plugin version, Unraid version, browser and Apps channel.
+
+1. Update from Plugins. Confirm **Crimson Core - Dev**, the expected version and your saved look. Open **Advanced → Theme health** and check for warnings.
+2. Cycle through Dashboard, Docker, VMs and Apps several times. Scroll the catalog, open Details and use your installed integrations. Check for lag, clipping, unexpected hover borders and repeated badges.
+3. Switch settings tabs at normal and narrow widths. Try a different font, palette and scene. Save in one tab, then try saving an older edit in a second tab. It should ask you to reload and keep the first save.
+4. Set a day/night switch a few minutes ahead. Watch another page and refresh a private login window after the scheduler runs. Check that reduced motion stays on. On an eligible holiday, verify that the holiday takes priority. Restore your preferred schedule afterward.
+5. If you have a spare image slot, try a public test image. Save a built-in scene before removing it. Check the snapshot details and preview a valid saved appearance. Confirm the schedule and profile library are intact.
+6. Check native login in a private window with login styling off. Re-enable it and confirm the sign-in controls work. Check the [recovery bypass](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery#open-settings-without-styling) and restore your preferred settings.
+
+Report any failure with the step, expected result and a redacted screenshot. Keep credentials, server details and uploaded files private.

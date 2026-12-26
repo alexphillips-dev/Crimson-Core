@@ -77,10 +77,35 @@
 #crimson-core-settings #cc-colors label {flex:1}
 #crimson-core-settings #cc-colors input {width:32px;padding:1px;min-width:32px}
 #crimson-core-settings #cc-colors button {font-size:11px;padding:4px}
-#crimson-core-settings .cc-type-proof {display:grid;gap:8px;padding:14px;margin-top:12px;background:var(--crimson-core-raised);font-family:var(--crimson-core-font)}
-.cc-type-proof b {font-family:var(--crimson-core-heading)}
-.cc-type-proof span {font-family:var(--crimson-core-numbers)}
-.cc-type-proof code {font-family:var(--crimson-core-code)}
+#crimson-core-settings .cc-type-proof {
+  display:grid;
+  gap:10px;
+  padding:16px;
+  margin-top:12px;
+  background:var(--crimson-core-raised);
+  font:var(--crimson-core-weight,400) calc(15px * var(--crimson-core-scale,1))/1.5 var(--crimson-core-font);
+}
+#crimson-core-settings .cc-type-proof b {font-family:var(--crimson-core-heading)}
+#crimson-core-settings .cc-type-proof span {font-family:var(--crimson-core-numbers)}
+#crimson-core-settings .cc-type-proof code {font-family:var(--crimson-core-code); white-space:pre-wrap; overflow-wrap:anywhere}
+#crimson-core-settings .cc-tools :is(select,input[type=time],input[type=text]) {
+  max-width:100%;
+  min-height:38px;
+  margin:0;
+  padding:6px 9px;
+  border:1px solid var(--crimson-core-control-border);
+  border-radius:4px;
+  background:var(--crimson-core-bg);
+  color:var(--crimson-core-text);
+  font:14px var(--crimson-core-ui);
+}
+#crimson-core-settings :is(.cc-tools,.cc-rotation) label {display:flex; gap:8px; align-items:center; min-height:38px}
+#crimson-core-settings .cc-tools select {min-width:0; flex:1}
+@container crimson-core-panel (max-width: 780px) {
+  #crimson-core-settings :is(.cc-tools,.cc-rotation) :is(select,label,input[type=text],input[type=time]) {min-height:42px}
+  #crimson-core-settings .cc-tools select {flex-basis:100%}
+  #crimson-core-settings #cc-colors input {min-width:42px}
+}
 @media (forced-colors:none) {
   html[data-crimson-core] {--link-text-color:var(--crimson-core-link);scrollbar-color:var(--crimson-core-scroll) var(--crimson-core-bg)}
   html[data-crimson-core] #menu .nav-item.active {border-bottom-color:var(--crimson-core-tab)}

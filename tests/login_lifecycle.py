@@ -2,10 +2,87 @@
 import json
 import os
 import shlex
+import shutil
 import subprocess
 
 
 class LoginLifecycle:
+    def test_login_corruption_and_reinstallation(self):
+        self.login_host()
+        self.refresh_login()
+        applied = self.config / 'settings.applied.json'
+        good = applied.read_bytes()
+        current = json.loads(good)
+        self.settings.write_text(json.dumps(dict(current, loginDim=21)))
+        for name in ('login.css', 'assets/login-dial.svg', 'login-palettes.json'):
+            path = self.live / name
+            data = path.read_bytes()
+            path.write_bytes(data[:len(data)//2])
+            self.refresh_login(success=False)
+            self.assertEqual(self.style.read_bytes(), self.native)
+            self.assertEqual(applied.read_bytes(), good)
+            self.assertTrue(self.job.exists())
+            self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
+            path.write_bytes(data)
+        self.refresh_login()
+        self.assertIn(b'--cc-dim:21%', self.style.read_bytes())
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        # A truncated recovery file must not be treated as intact by the RAM cache.
+        applied.write_bytes(b'{')
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_text()), json.loads(self.settings.read_text()))
+        # A broken banner is independent of a valid login design, but neither
+        # a missing nor a truncated asset qualifies as a good overall look.
+        self.settings.write_text(json.dumps(dict(current, art='relay', loginDim=33)))
+        path = self.live / 'assets/relay-wide.svg'
+        path.unlink()
+        self.refresh_login()
+        self.assertIn(b'--cc-dim:33%', self.style.read_bytes())
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        path.write_bytes(b'<svg xmlns="http://www.w3.org/2000/svg">')
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_text())['loginDim'], 21)
+        self.execute()
+        self.assertEqual(json.loads(applied.read_text()), json.loads(self.settings.read_text()))
+
+    def test_interrupted_login_render_then_reboot(self):
+        self.login_host()
+        initial = self.style.read_bytes()
+        saved = self.settings.read_bytes()
+        applied = self.config / 'settings.applied.json'
+        history = applied.read_bytes()
+        # Terminate a renderer after it has staged the new CSS but before
+        # publication. Only the temporary RAM installation is instrumented.
+        helper = self.live / 'lib/Login.php'
+        code = helper.read_text()
+        checkpoint = '!rename($tmp, $path)'
+        self.assertEqual(code.count(checkpoint), 1)
+        helper.write_text(code.replace(checkpoint,
+            r'(function () { echo "staged\n"; fgets(STDIN); return true; })()'))
+        args = ['php', self.live / 'login-sync.php', self.config]
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
+            self.assertEqual(proc.stdout.readline(), b'staged\n')
+            proc.kill()
+            proc.wait(timeout=5)
+        self.assertEqual(self.style.read_bytes(), initial)
+        self.assertEqual(applied.read_bytes(), history)
+        self.assertTrue(list(self.style.parent.glob('default-cases.css.cc-*')))
+        # Simulate a cold boot. Only the flash tree survives.
+        shutil.rmtree(self.plugins)
+        self.template.parent.mkdir(parents=True)
+        self.style.parent.mkdir()
+        self.style.write_bytes(self.native)
+        self.template.write_text('/webGui/styles/default-cases.css <section id="login"><form action="/login">')
+        self.execute()
+        self.assertEqual(self.settings.read_bytes(), saved)
+        self.assertEqual(json.loads(applied.read_text()), json.loads(saved))
+        self.assertEqual(self.style.read_bytes().count(b'/* crimson-core:login:start */'), 1)
+        self.assertTrue(self.job.is_file())
+        self.execute('remove')
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.settings.read_bytes(), saved)
+
     def test_scheduled_appearance_and_uploaded_login_recovery(self):
         self.login_host()
         base = json.loads(self.settings.read_text())

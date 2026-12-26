@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.25.09
+
+- Reduce repeated scenery and release animations when switching headers. Add performance checks for Dashboard, Apps and Settings.
+- Protect settings and image changes across tabs. Strip common upload metadata and keep active artwork available to scheduled profiles.
+- Show recovery times, colors and scenes. Check artwork before restoring and improve login recovery after interrupted updates.
+- Fix font previews, narrow layouts and disabled controls. Keep accessibility choices when applying profiles.
+- Improve Users, Shares, dialogs, notifications, Apps cards and FolderView Plus palette updates.
+
 ## 2026.12.25.08
 
 - Use all available WebGUI width for Crimson Core settings and show only the selected tab, with the controls above the preview on phones.

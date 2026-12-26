@@ -308,19 +308,39 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Settings, Tools and Favorites share the native panel renderer. */
-  html[data-crimson-core] .Panels > .Panel {
+  /* The share list and disk share list each reserve their last two columns
+     for sizes. Keep inline links, encryption indicators and warning rows. */
+  html[data-crimson-core] table.unraid.share_status > :is(#shareslist,#disk_list) {
+    & > tr > td:nth-last-child(-n+2) {
+      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+      font-variant-numeric: tabular-nums;
+    }
+    & > tr:not(.warn,.warning,.alert):is(:focus-within,:hover) > td:first-child {
+      box-shadow: inset 2px 0 var(--crimson-core-soft);
+    }
+    & > tr.warning > td:first-child { box-shadow: inset 2px 0 var(--crimson-core-warning); }
+  }
+
+  /* Settings, Tools and Favorites use Panel. UserList has a separate
+     flex link with a native info tooltip and a user-supplied portrait. */
+  html[data-crimson-core] .Panels > :is(.Panel,.user-list) {
     border: 1px solid var(--crimson-core-border);
     border-radius: 4px;
     background: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 62%);
   }
 
-  html[data-crimson-core] .Panels > .Panel > a {
+  html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a {
     height: 100%;
     box-sizing: border-box;
     /* Center the two natural-height rows together inside the full-tile link. */
     align-content: center;
     min-width: 0;
+  }
+  html[data-crimson-core] .Panels > .user-list > a {
+    color: var(--crimson-core-text);
+    overflow-wrap: anywhere;
+    word-break: normal;
+    & > img.picture { object-fit: contain; }
   }
 
   html[data-crimson-core] .Panels > .Panel .PanelText {
@@ -333,7 +353,7 @@
     color: var(--crimson-core-soft);
   }
 
-  html[data-crimson-core] .Panels > .Panel:is(:hover, :focus-within) {
+  html[data-crimson-core] .Panels > :is(.Panel,.user-list):is(:hover, :focus-within) {
     background: var(--crimson-core-hover);
     border-color: var(--crimson-core-accent);
     box-shadow: var(--crimson-core-glow);
@@ -357,6 +377,7 @@
 
   html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) {
     --crimson-core-notice: var(--crimson-core-warning);
+    overflow-wrap: anywhere;
     background-color: var(--crimson-core-bg);
     color: var(--crimson-core-notice);
     border: 1px solid var(--crimson-core-notice);
@@ -373,7 +394,7 @@
     --crimson-core-notice: var(--crimson-core-danger);
   }
 
-  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) :is(.bannerDismiss, .bannerInfo)::before {
+  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) :is(.bannerDismiss, .bannerInfo, .ca_PluginUpdateDismiss)::before {
     color: var(--crimson-core-notice);
   }
 
@@ -451,14 +472,14 @@
   html[data-crimson-core]:not([data-crimson-core-size="regular"]) :is(#displaybox, table.dashboard td, table.tablesorter td, .PanelText) {
     font-size: calc(1.4rem * var(--crimson-core-scale, 1));
   }
-  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > .Panel, table.dashboard > tbody,
+  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody,
     .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
     background: var(--crimson-core-surface);
     border-radius: var(--crimson-core-radius);
     box-shadow: var(--crimson-core-depth);
   }
   html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"])
-    :is(.Panels > .Panel, table.dashboard > tbody, .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
+    :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody, .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
     border-radius: var(--crimson-core-radius);
   }
   html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
@@ -488,7 +509,7 @@
   html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]) :is(.sweet-overlay,.swal2-backdrop-show) {
     backdrop-filter: blur(5px);
   }
-  html[data-crimson-core] :is(.Panels > .Panel, table.dashboard > tbody):is(:hover,:focus-within) {
+  html[data-crimson-core] :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody):is(:hover,:focus-within) {
     box-shadow: var(--crimson-core-glow);
     border-color: var(--crimson-core-accent);
   }
@@ -555,7 +576,7 @@
     & body { background-image: none; }
     &:is([data-crimson-core-ambient="dust"],[data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
       [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before { content: none; }
-    & :is(.Panels > .Panel, table.dashboard > tbody, .ui-dialog, .sweet-alert, .swal2-popup) {
+    & :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody, .ui-dialog, .sweet-alert, .swal2-popup) {
       background: var(--crimson-core-panel);
       border-color: var(--crimson-core-border);
       backdrop-filter: none;
@@ -569,7 +590,7 @@
   }
   @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
-    :is(input[type=submit],button:not([role]),.Panels > .Panel, table.dashboard > tbody, input[type=text]) {
+    :is(input[type=submit],button:not([role]),.Panels > :is(.Panel,.user-list), table.dashboard > tbody, input[type=text]) {
     transition: border-color .16s, box-shadow .16s, background-color .16s;
   }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]

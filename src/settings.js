@@ -13,7 +13,7 @@
   const defaults = JSON.parse(form.dataset.defaults);
   const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
   const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
-  let busy = false;
+  let busy = false, uploading = false;
 
   function read() {
     const values = {};
@@ -39,9 +39,6 @@
         numeric.get(range).value = range.value;
       }
     }
-    if (form.elements.apps.disabled === cfg.integration) form.elements.apps.disabled = !cfg.integration;
-    if (form.elements.strength.disabled === cfg.glow) form.elements.strength.disabled = !cfg.glow;
-    if (integrationOptions && integrationOptions.disabled === cfg.integration) integrationOptions.disabled = !cfg.integration;
     const root = document.documentElement;
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
@@ -69,14 +66,18 @@
     // Reapplying defaults after Preview native layout is also an edit.
     const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
     unsaved = changed;
-    const disabled = busy || !changed;
+    const disabled = busy || uploading || !changed;
     if (save.disabled !== disabled) save.disabled = disabled;
     if (discard.disabled !== disabled) discard.disabled = disabled;
     if (restore.disabled !== busy) restore.disabled = busy;
     feedback.removeAttribute('data-error');
-    const message = busy ? 'Saving…' : changed ? 'Unsaved changes' : 'No changes';
+    const message = busy ? 'Saving…' : uploading ? 'Updating image…' : changed ? 'Unsaved changes' : 'No changes';
     if (feedback.textContent !== message) feedback.textContent = message;
   }
+  form.addEventListener('crimson-core:upload-busy', event => {
+    uploading = event.detail === true;
+    update();
+  });
   function queuePreview() {
     if (!pending) pending = requestAnimationFrame(update);
   }
@@ -101,7 +102,8 @@
     update();
     remember();
   });
-  form.addEventListener('reset', () => {
+  form.addEventListener('reset', event => {
+    if (uploading || busy) return event.preventDefault();
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
     setTimeout(() => {
@@ -458,7 +460,59 @@
   function setDisabled(input, value) {
     if (input.disabled !== value) input.disabled = value;
   }
+  // Bind each explanation once. Keep inactive values in read() and in history
+  // so changing a parent option never silently discards a saved preference.
+  const dependencies = [];
+  function explain(names, message, inactive, lock = true) {
+    const controls = names.split(' ').map(name => form.elements.namedItem(name)).filter(Boolean);
+    if (!controls.length) return;
+    const note = document.createElement('small');
+    note.id = 'cc-help-' + controls[0].name;
+    note.className = 'cc-dependency';
+    note.hidden = true;
+    note.textContent = message;
+    controls[0].closest('.cc-row,.cc-tools').before(note);
+    const targets = controls.flatMap(input => [input, numeric.get(input), galleries.get(input)]).filter(Boolean);
+    dependencies.push(cfg => {
+      const disabled = inactive(cfg);
+      if (note.hidden === disabled) {
+        note.hidden = !disabled;
+        for (const target of targets) {
+          if (disabled) target.setAttribute('aria-describedby', note.id);
+          else target.removeAttribute('aria-describedby');
+        }
+      }
+      if (lock) for (const input of controls) setDisabled(input, disabled);
+    });
+  }
+  const seasonal = () => sample.dataset.crimsonCore?.startsWith('holiday-') === true;
+  const nativeBanner = cfg => cfg.art === 'none' && !seasonal();
+  // The calendar owns the art picker and the header effect switches.
+  explain('art', 'Turn off Holidays to change today’s artwork.', seasonal, false);
+  explain('presentation wordmark scan motion', 'Choose a Crimson Core scene to use header effects.', nativeBanner, false);
+  explain('brightness saturation opacity vignette halo', 'Choose a scene under Header artwork to adjust its appearance.', nativeBanner, false);
+  explain('animated', 'The custom Unraid banner uses its original image. Choose a scene to animate the header.', nativeBanner, false);
+  explain('particles intensity speed', 'Turn on Animated artwork to adjust the motion.', cfg => !cfg.animated && !nativeBanner(cfg), false);
+  explain('strength', 'Turn on Accent glow to set its intensity.', cfg => !cfg.glow);
+  explain('rotateLogin', 'Choose a timed rotation to match the login scene. Browser sessions only change the header.',
+    cfg => ['off','session'].includes(cfg.rotation));
+  explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
+    cfg => !cfg.login || seasonal());
+  explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
+  explain('ambientOpacity ambientScale', 'Choose a patterned background to adjust its opacity and scale.',
+    cfg => ['off','oled'].includes(cfg.ambient));
+  explain('ambientMotion', 'Floating particles and Data rain support animation.',
+    cfg => !['dust','rain'].includes(cfg.ambient));
+  explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
+  explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
   function updateEditor(cfg) {
+    for (const sync of dependencies) sync(cfg);
+    setDisabled(form.elements.presentation, nativeBanner(cfg));
+    if (integrationOptions && integrationOptions.disabled === cfg.integration) {
+      integrationOptions.disabled = !cfg.integration;
+      if (cfg.integration) integrationOptions.removeAttribute('aria-describedby');
+      else integrationOptions.setAttribute('aria-describedby', 'cc-help-apps');
+    }
     setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
     for (const [range, number] of numeric) setDisabled(number, range.disabled);
     for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
@@ -559,7 +613,7 @@
   });
   restore.addEventListener('click', () => persist('restore'));
   async function persist(action) {
-    if (busy) return;
+    if (busy || (action === 'save' && uploading)) return;
     const controls = form.querySelector('#crimson-core-controls');
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.

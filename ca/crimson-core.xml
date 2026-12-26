@@ -8,7 +8,7 @@
   <Name>Crimson Core</Name>
   <CA>AddOn</CA>
   <Overview>Give Unraid a dark, customizable WebGUI with panoramic headers, animated login scenes, nine palettes, custom colors and matching Apps and FolderView Plus views.</Overview>
-  <Description>Save and schedule profiles, choose from 16 scenes and 15 fonts, upload images or enable regional holiday artwork. Adjust high contrast, effects and individual plugin styles. Preview changes under Settings → User Utilities → Crimson Core (Theme). Fresh installs style the WebGUI and login screen automatically. You can turn off motion, disable login styling separately or restore the native theme. Crimson Core pauses when it detects a conflicting theme.</Description>
+  <Description>Save and schedule profiles, choose from 16 scenes and 15 fonts, upload images or enable regional holiday artwork. Adjust high contrast, effects and individual plugin styles. Preview changes under Settings → User Utilities → Crimson Core (Theme). Fresh installs style the WebGUI and login screen automatically. You can turn off motion, disable login styling separately or restore the native theme. Preview a previous appearance before restoring it. Choose public artwork for login because anyone who can reach the sign-in page can see it. Crimson Core pauses when it detects a conflicting theme.</Description>
   <Date>2026-12-25</Date>
   <MinVer>7.2.0</MinVer>
   <ExtraSearchTerms>crimson core theme dark mode webgui login banner wallpaper fonts colors palettes terminal holidays accessibility folderview</ExtraSearchTerms>

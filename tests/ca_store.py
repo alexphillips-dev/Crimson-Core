@@ -258,7 +258,7 @@ def check_badges(page, origin):
     expect(page.locator('.installedCardText')).to_have_text([label for _, label, _ in flags + drawer])
     expect(page.locator('.cardFlagStack')).to_have_css('pointer-events', 'none')
     rows = page.locator('.cardFlagStack > *, .homespotlightIconArea, .sidebarFlagStack > *, .spotlightIconArea')
-    for mode in ['classic', 'enhanced', 'glass']:
+    for mode in ['classic', 'enhanced', 'compact', 'glass']:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         computed = rows.evaluate_all("""els=>els.map(el=>{
           const icon=getComputedStyle(el,'::before');
@@ -311,7 +311,7 @@ def check_badges(page, origin):
     # A single publisher badge above the monthly Spotlight, as on the home page.
     page.locator('.cardFlagStack').evaluate(
         '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
-    for mode in ['classic', 'enhanced', 'glass']:
+    for mode in ['classic', 'enhanced', 'compact', 'glass']:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         check_badge_alignment(page.locator('.officialCardBackground'))
         check_badge_alignment(page.locator('.homespotlightIconArea'))
@@ -419,6 +419,8 @@ def check_ca_store(browser, origin, tmp):
                 expect(stopped).to_have_css('color', color('stopped'))
                 expect(stopped).not_to_have_css('color', color('danger'))
             expect(p.locator('.pinPopup.pinned')).to_have_css('background-color', color('soft'))
+            p.locator('.pinPopup.pinned').evaluate("el=>el.classList.add('caFeedPending')")
+            expect(p.locator('.pinPopup.pinned')).to_have_css('color', color('muted'))
             expect(p.locator('.caLiveGaugeFace')).to_have_css('fill', color('bg'))
             expect(p.locator('.caLiveGaugeTitle')).to_have_css('fill', color('text'))
             expect(p.locator('.ca_diffCharDel')).to_have_css('background-color', color('danger'))

@@ -1,0 +1,67 @@
+"""Measure the actual login stylesheet and installed browser scene inventory."""
+import json
+import re
+import subprocess
+
+from browser import ROOT
+
+
+def inventory():
+    # Ask the runtime for real calendar dates, including the Father's Day overlap.
+    result = json.loads(subprocess.check_output(['php', '-r', r"""
+        namespace CrimsonCore;
+        require 'src/lib/Login.php';
+        $day = new \DateTimeImmutable('2026-01-01', new \DateTimeZone('UTC'));
+        foreach (CHOICES['loginArt'] as $key => $_) {
+            if ($key === 'upload') continue;
+            $styles[$key] = strlen(loginCss(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day));
+        }
+        $overlap = new \DateTimeImmutable('2033-06-19',new \DateTimeZone('UTC'));
+        foreach ([...new \DatePeriod($day,new \DateInterval('P1D'),364),$overlap] as $date) {
+            foreach (['us','ca','au'] as $region) {
+                $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
+                $key = loginHoliday($date,$cfg);
+                if (!$key || isset($dates[$key])) continue;
+                $dates[$key] = [$region, $date->getTimestamp()*1000];
+                $styles['holiday-'.$key] = strlen(loginCss($cfg,$date));
+            }
+        }
+        echo json_encode(['dates'=>$dates,'styles'=>$styles,
+            'headers'=>array_keys(array_diff_key(CHOICES['art'],['none'=>0,'upload'=>0]))]);
+    """], cwd=ROOT))
+    dates, styles, headers = result['dates'], result['styles'], result['headers']
+    assert len(headers) == 16 and len(dates) == 22, (headers, dates)
+    assert set(dates) == {f.stem for f in (ROOT/'src/assets/login-holidays').glob('*.svg')}
+    assert set(styles) == set(headers) | {'holiday-' + key for key in dates}
+    assert min(styles.values()) > 0 and max(styles.values()) <= 160 * 1024, styles
+    print('Login motion + reduced motion CSS bytes, maximum of 38', max(styles.items(), key=lambda v: v[1]))
+    return headers, dates
+
+
+def check_seasons(page, origin, file, cfg, dates):
+    # Alter the fixture clock only, and let installed appearance.js select its art.
+    def set_clock(route):
+        response = route.fetch()
+        body, count = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
+                              f'data-zone="UTC" data-clock="{stamp}"', response.text())
+        assert count == 1
+        route.fulfill(response=response, body=body)
+
+    page.route('**/Dashboard', set_clock)
+    sizes = {}
+    try:
+        for key, (region, stamp) in dates.items():
+            file.write_text(json.dumps(cfg | dict(holidays=True, region=region)))
+            page.goto(origin + '/Dashboard')
+            page.locator('#header [data-scene="holiday-' + key + '"]').wait_for()
+            sizes[key] = page.evaluate("""() => {
+              const scene=document.querySelector('#header .crimson-core-live').shadowRoot;
+              return [new Blob([document.querySelector('#crimson-core-season').scene]).size,
+                scene.querySelectorAll('*').length, scene.getAnimations().length];
+            }""")
+            size, nodes, animations = sizes[key]
+            assert 0 < size <= 32768 and 0 < nodes <= 600 and 0 < animations <= 16, (key, sizes[key])
+    finally:
+        page.unroute('**/Dashboard', set_clock)
+        file.write_text(json.dumps(cfg))
+    print('Seasonal header peak SVG bytes, elements, animations', [max(s) for s in zip(*sizes.values())])

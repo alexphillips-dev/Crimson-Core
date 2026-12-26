@@ -240,6 +240,10 @@ html[data-crimson-core] .tabs button[role="tab"]:is([aria-selected="true"], :hov
   background: var(--crimson-core-raised);
   box-shadow: inset 0 -2px var(--crimson-core-accent);
 }
+/* The horizontal tab scroller clips focus rings outside the button. */
+html[data-crimson-core] #displaybox .tabs .tabs-container > button[role="tab"]:focus-visible {
+  outline-offset: -3px;
+}
 html[data-crimson-core] :is(input[type="text"], input[type="number"], input[type="password"], input[type="email"], input[type="url"], input[type="search"], textarea, select) {
   color: var(--crimson-core-text);
   background-color: var(--crimson-core-bg);
@@ -339,7 +343,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     max-inline-size: calc(100vw - 2rem);
     box-sizing: border-box;
   }
-  html[data-crimson-core] .TableContainer:has(> :is(table.disk_status,#plugin_table,#docker_containers,#kvm_table)) {
+  html[data-crimson-core] .TableContainer:has(> :is(table.disk_status,table.unraid.share_status,#plugin_table,#docker_containers,#kvm_table)) {
     scroll-padding-inline: 1rem;
     scrollbar-color: var(--crimson-core-muted) var(--crimson-core-panel);
   }

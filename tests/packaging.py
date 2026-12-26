@@ -19,9 +19,10 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(ROOT / "scripts"))
 import build  # noqa: E402
 from login_lifecycle import LoginLifecycle
+from recovery import RecoveryTests
 
 
-class PackageTests(LoginLifecycle, unittest.TestCase):
+class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.dev = build.build(ROOT, "dev")
@@ -152,7 +153,7 @@ class PackageTests(LoginLifecycle, unittest.TestCase):
                     self.assertIn('Reinstall', result.stdout)
             helper.write_bytes(source)
 
-    def login_host(self):
+    def login_host(self, package=None):
         dynamix = self.plugins / "dynamix"
         self.template = dynamix / "include/.login.php"
         self.style = dynamix / "styles/default-cases.css"
@@ -166,7 +167,7 @@ class PackageTests(LoginLifecycle, unittest.TestCase):
         self.native = b"/* original */\r\n.case { color: gray }"
         self.style.write_bytes(self.native)
         self.style.chmod(0o640)
-        self.assertNotIn('Login styling is unavailable', self.execute().stdout)
+        self.assertNotIn('Login styling is unavailable', self.execute(package=package).stdout)
         self.assertTrue(self.style.read_bytes().startswith(self.native))
         self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
         self.assertTrue(self.job.is_file())
@@ -365,8 +366,8 @@ exec /bin/mv "$@"
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>Give Unraid a cinematic dark theme with animated headers, "
-                                          b"login scenes, custom colors, 15 fonts and matching App Store cards.</div>\n")
+                self.assertEqual(content, b"<div>Style Unraid with animated headers and login scenes, "
+                                          b"scheduled profiles, custom colors, 15 fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)

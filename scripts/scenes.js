@@ -85,6 +85,9 @@
         source.dataset.crimsonCoreOpacity !== '0' &&
         source.dataset.crimsonCoreReduce !== 'true' && !reduced.matches && (source !== root || desktop.matches);
       if (layer && (!active || layer.dataset.scene !== art)) {
+        // Disconnect the animated SVG while its shadow host is still attached.
+        // Removing just the host can retain old scene trees across switches.
+        layer.shadowRoot.replaceChildren();
         layer.remove();
         container.removeAttribute('data-crimson-core-live');
         layer = null;

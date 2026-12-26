@@ -1,0 +1,176 @@
+"""Rendered settings checks on the installed fixture and the self-contained demo."""
+import json
+
+from playwright.sync_api import expect
+
+
+WIDTHS = (320, 390, 768, 1024, 1366, 1536, 1920, 2560, 3440)
+
+
+def check_layout(page):
+    from browser import FONTS, MORE_FONTS
+
+    panel = page.locator('#crimson-core-settings')
+    for width in WIDTHS:
+        page.set_viewport_size(dict(width=width, height=900))
+        issues = panel.evaluate("""async (form, fonts) => {
+          const editor = form.crimsonCoreEditor;
+          const issues = [];
+          const check = (node, context) => {
+            if (node.clientWidth && node.scrollWidth > node.clientWidth + 1)
+              issues.push([context,node.id || node.className || node.tagName, node.scrollWidth-node.clientWidth]);
+          };
+          // Open nested controls and check for local clipping as well as page overflow.
+          for (const tab of form.querySelectorAll('[data-cc-go]')) {
+            const key = tab.dataset.ccGo;
+            editor.goTo(key);
+            const section = form.querySelector('[data-cc-section="'+key+'"]');
+            for (const detail of section.querySelectorAll('details')) detail.open = true;
+            check(document.documentElement, key);
+            for (const node of form.querySelectorAll('.cc-navigation,.cc-editor,.cc-monitor,.cc-row,.cc-tools,button,label,section,fieldset'))
+              check(node,key);
+          }
+          editor.goTo('typography');
+          const view = form.querySelector('#cc-view');
+          view.value = 'Dashboard';
+          view.dispatchEvent(new Event('change'));
+          const proof = form.querySelector('.cc-type-proof');
+          const sample = form.querySelector('#crimson-core-sample');
+          for (const font of fonts) {
+            editor.apply({font, heading:'inherit', numbers:'inherit', code:font, size:'larger', weight:'bold'});
+            const style = getComputedStyle(proof);
+            const family = style.fontFamily;
+            const faces = await document.fonts.load('18px ' + family);
+            if (/^"(CC |Crimson Core )/.test(family) && !faces.length) issues.push([font,'missing font',family]);
+            if (style.fontSize !== '18px' || style.fontWeight !== '700' ||
+                getComputedStyle(sample).fontFamily !== family) issues.push([font,'preview mismatch']);
+            for (const node of [proof, ...proof.children, ...sample.children]) check(node,font);
+          }
+          return issues;
+        }""", MORE_FONTS + FONTS)
+        assert not issues, (width, issues[:5])
+
+
+def check_contrast(page, name):
+    ratios = page.evaluate(r"""() => {
+      const rgb = color => color.match(/\d+/g).slice(0,3).map(Number);
+      function luminance(color) {
+        return rgb(color).reduce((sum,n,i) => {
+          const s = n / 255;
+          return sum + [.2126,.7152,.0722][i] * (s <= .04045 ? s/12.92 : ((s+.055)/1.055)**2.4);
+        },0);
+      }
+      const ratios = {};
+      for (const selector of ['#crimson-core-settings','#crimson-core-state','.cc-swatches small',
+           '#crimson-core-feedback','#cc-section-overview .cc-heading a','.crimson-core-ok','.crimson-core-check',
+           '[data-cc-go][aria-selected=true]','#crimson-core-settings button[value=save]']) {
+        let node = document.querySelector(selector);
+        const foreground = luminance(getComputedStyle(node).color);
+        while (getComputedStyle(node).backgroundColor === 'rgba(0, 0, 0, 0)') node = node.parentElement;
+        const background = luminance(getComputedStyle(node).backgroundColor);
+        ratios[selector] = (Math.max(foreground,background)+.05)/(Math.min(foreground,background)+.05);
+      }
+      return ratios;
+    }""")
+    assert min(ratios.values()) >= 4.5, (name, {key:v for key,v in ratios.items() if v < 4.5})
+
+
+def check_colors(page):
+    from browser import PALETTES
+
+    form = page.locator('#crimson-core-settings')
+    for name in (*PALETTES, 'custom'):
+        form.evaluate("(node,palette)=>node.crimsonCoreEditor.apply({palette,custom:'#000002'})", name)
+        expect(form).to_have_attribute('data-crimson-core', name)
+        check_contrast(page, name)
+
+    dates = ['2026-' + day for day in (
+        '01-01','01-19','02-14','02-16','03-17','04-05','05-10','05-25','06-19','06-21',
+        '07-04','09-07','10-12','10-31','11-11','11-26','12-24','12-25','12-31')]
+    dates += ['2022-06-19','2026-07-01','2026-01-26']
+    expected = set(page.locator('[data-cc-skip]').evaluate_all('els => els.map(el => el.dataset.ccSkip)')) | {'joint'}
+    seen = set()
+    for date in dates:
+        region = {'2026-07-01':'ca','2026-01-26':'au'}.get(date, 'us')
+        page.clock.set_fixed_time(date + 'T12:00:00Z')
+        form.evaluate("""(form,region)=>{
+          form.crimsonCoreEditor.apply({holidays:true,region});
+          window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+        }""", region)
+        name = form.get_attribute('data-crimson-core')
+        assert name.startswith('holiday-'), (date, name)
+        seen.add(name.removeprefix('holiday-'))
+        check_contrast(page, name)
+    assert seen == expected, (seen ^ expected)
+
+
+def check_dependencies(page):
+    from browser import ROOT, open_section
+
+    form = page.locator('#crimson-core-settings')
+    open_section(page, 'effects')
+    page.get_by_text('Artwork and effects', exact=True).click()
+    for section, parent, child, active, inactive in [
+        ('effects','glow','strength',True,False),
+        ('effects','animated','speed',True,False),
+        ('background','ambient','ambientOpacity','grid','off'),
+        ('background','ambient','ambientMotion','dust','grid'),
+        ('header','rotation','rotateLogin','hour','session'),
+        ('header','art','presentation','tower','none'),
+        ('integrations','integration','apps',True,False),
+        ('login','login','loginArt',True,False),
+    ]:
+        open_section(page, section)
+        field = form.locator(f'[name={child}]')
+        value = field.input_value()
+        apply = '(form,patch)=>form.crimsonCoreEditor.apply(patch)'
+        form.evaluate(apply, {parent:inactive})
+        expect(field).to_be_disabled()
+        if child == 'loginArt':
+            # An independent profile/device refresh must respect the login toggle.
+            page.evaluate("document.dispatchEvent(new Event('crimson-core:appearance'))")
+            expect(field).to_be_disabled()
+        expect(page.locator('#' + field.get_attribute('aria-describedby'))).to_be_visible()
+        form.evaluate(apply, {parent:active})
+        expect(field).to_be_enabled()
+        assert field.input_value() == value
+    open_section(page, 'header')
+    upload = form.locator('.cc-upload[data-slot=header]')
+    upload.locator('summary').click()
+    upload.locator('input[type=file]').set_input_files(ROOT/'src/crimson-core.png')
+    pending = []
+    page.route('**/save.php', lambda route: pending.append(route))
+    with page.expect_request('**/save.php'):
+        upload.locator('[data-upload]').click()
+    expect(form.locator('[value=save]')).to_be_disabled()
+    expect(form.locator('[type=reset]')).to_be_disabled()
+    form.evaluate('form => form.requestSubmit()')
+    expect(form.locator('#crimson-core-feedback')).to_contain_text('Updating image')
+    pending.pop().fulfill(status=422, json={'ok':False,'message':'Test image rejected'})
+    expect(form.locator('[value=save]')).to_be_enabled()
+    expect(form.locator('[type=reset]')).to_be_enabled()
+    assert not pending
+
+
+def check_editor_matrix(browser, origin, tmp):
+    from browser import ROOT, SETTINGS, fresh_defaults
+
+    config = tmp/'config/settings.json'
+    saved = config.read_bytes()
+    page = browser.new_page(reduced_motion='reduce', timezone_id='UTC')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        config.write_text(json.dumps(fresh_defaults()))
+        page.goto(origin + SETTINGS)
+        check_dependencies(page)
+        page.reload()
+        check_layout(page)
+        page.goto((ROOT/'Crimson-Core-Preview.html').as_uri() + '#settings')
+        expect(page.locator('#crimson-core-settings')).to_be_visible()
+        check_colors(page)
+        assert not errors, errors
+    finally:
+        page.close()
+        config.write_bytes(saved)
+    print('PASS  Editor dependencies, upload interlock, nine widths, 15 typefaces and palette contrast')

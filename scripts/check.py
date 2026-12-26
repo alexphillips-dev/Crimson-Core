@@ -61,6 +61,7 @@ def main():
     run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/browser.py')
     run(sys.executable, 'tests/profiles_ui.py')
+    run(sys.executable, 'tests/interactions.py')
     run(sys.executable, 'tests/workloads.py')
 
 

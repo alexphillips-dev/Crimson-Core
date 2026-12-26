@@ -7,11 +7,11 @@ require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false): never
+function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false, ?string $imageRevision = null): never
 {
     http_response_code($code);
     echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts,
-                      'loginWarning' => $loginWarning]);
+                      'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision]));
     exit;
 }
 
@@ -46,23 +46,6 @@ if ($action === 'save') {
     if ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight']) {
         reply(422, 'Choose different day and night start times.');
     }
-    if ($config['enabled']) {
-        $selected = [$config];
-        if ($config['schedule'] !== 'off') {
-            foreach (json_decode($config['profiles'], true) as $profile) {
-                if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
-                    $selected[] = $profile['values'] + DEFAULTS;
-                }
-            }
-        }
-        foreach (['header'=>'art','login'=>'loginArt'] as $slot=>$field) {
-            if ($slot === 'login' && !$config['login']) continue;
-            if (in_array('upload', array_column($selected, $field), true)
-                && (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, DIRECTORY))) {
-                reply(422, "Upload a valid $slot image first or select a built-in scene.");
-            }
-        }
-    }
     $conflicts = themeConflicts();
     if ($config['enabled'] && $conflicts) {
         reply(409, 'Uninstall conflicting themes before enabling Crimson Core.', $conflicts);
@@ -83,6 +66,8 @@ if ($action === 'save') {
 }
 try {
     $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
+} catch (MissingUpload $e) {
+    reply(422, "Upload a valid {$e->getMessage()} image first or select a built-in scene.");
 } catch (StaleConfig $e) {
     reply(409, 'Preferences changed in another tab. Reload before saving.');
 } catch (\Throwable $e) {

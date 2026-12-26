@@ -46,12 +46,6 @@
   background: repeating-linear-gradient(to right, var(--crimson-core-accent) 0 4px, transparent 4px 8px);
 }
 #crimson-core-state { color: var(--crimson-core-soft); font-size: 12px; }
-#crimson-core-settings .crimson-core-columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-  gap: 36px;
-  padding: 12px 24px 22px;
-}
 #crimson-core-settings .crimson-core-option {
   display: flex;
   align-items: center;
@@ -129,7 +123,7 @@
   background: var(--crimson-core-hover);
   border-color: var(--crimson-core-accent);
 }
-#crimson-core-settings .crimson-core-choice:disabled label { opacity: .65; cursor: default; }
+#crimson-core-settings .crimson-core-choice:disabled label { color: var(--crimson-core-muted); cursor: default; }
 #crimson-core-settings #crimson-core-holiday-status { color: var(--crimson-core-soft); }
 #crimson-core-settings #crimson-core-holiday-status[hidden] { display: none; }
 #crimson-core-settings .crimson-core-choice label:has(:checked) {
@@ -243,11 +237,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 }
 #crimson-core-settings .crimson-core-help { padding: 14px 24px; }
 #crimson-core-settings .crimson-core-help a { color: var(--crimson-core-soft); text-decoration: underline; }
-@media (max-width: 910px) {
-  #crimson-core-settings .crimson-core-columns { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-}
 @media (max-width: 580px) {
-  #crimson-core-settings .crimson-core-columns, #crimson-core-settings .crimson-core-help, #crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions { padding-inline: 14px; }
+  #crimson-core-settings .crimson-core-help, #crimson-core-settings .crimson-core-top, #crimson-core-settings .crimson-core-actions { padding-inline: 14px; }
   #crimson-core-settings .crimson-core-choice label { font-size: 12px; gap: 4px; padding: 6px; }
   #crimson-core-settings .crimson-core-option { gap: 8px; }
   #crimson-core-settings .crimson-core-actions { justify-content: space-between; }
@@ -261,6 +252,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 }
 /* A native sidebar can leave considerably less room than the viewport. */
 @container crimson-core-panel (max-width: 380px) {
+  #crimson-core-settings .cc-product { display: none; }
   #crimson-core-settings .crimson-core-option:has(select) {
     flex-direction: column;
     gap: 6px;
@@ -281,10 +273,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   border: 0;
   border-top: 1px solid var(--crimson-core-line);
 }
-#crimson-core-settings .crimson-core-animation .crimson-core-columns {
-  padding-block: 3px 12px;
-  align-items: center;
-}
 #crimson-core-settings .crimson-core-animation legend {
   margin-left: 16px;
   padding: 0 8px;
@@ -293,7 +281,15 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   text-transform: uppercase;
   letter-spacing: .06em;
 }
-#crimson-core-settings .crimson-core-option:has(:disabled) { opacity: .65; cursor: default; }
+#crimson-core-settings .crimson-core-option:has(:disabled) { color: var(--crimson-core-muted); cursor: default; }
+#crimson-core-settings .cc-row :is(select,input):disabled { opacity: .65; cursor: not-allowed; }
+#crimson-core-settings .cc-dependency {
+  margin-block: 8px;
+  padding: 8px 12px;
+  border-left: 2px solid var(--crimson-core-soft);
+  background: var(--crimson-core-raised);
+  color: var(--crimson-core-text);
+}
 #crimson-core-settings .crimson-core-reduced { padding: 0 24px 14px; }
 @media (prefers-reduced-motion: no-preference) {
   #crimson-core-settings .crimson-core-reduced { display: none; }
@@ -467,7 +463,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 }
 #crimson-core-settings .cc-heading { margin-bottom: 12px; min-height: 32px; }
 #crimson-core-settings .cc-heading strong { margin-right: auto; color: var(--crimson-core-text); font: 650 17px var(--crimson-core-ui); }
-#crimson-core-settings .cc-heading a { color: var(--crimson-core-soft); font: 13px var(--crimson-core-ui); }
+#crimson-core-settings .cc-heading a { color: var(--crimson-core-soft); font: 13px var(--crimson-core-ui); padding-block: 6px; }
 #crimson-core-settings .cc-heading button { font-size: 12px; padding: 5px 9px; }
 #crimson-core-settings .cc-shortcuts { margin: 3px 0 12px; }
 #crimson-core-settings .cc-shortcuts button { flex: 1 1 auto; }
@@ -577,11 +573,24 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 }
 @keyframes cc-preview-pulse { to { transform: translateY(-8px); } }
 #crimson-core-settings[data-crimson-core-contrast=true] :is(button, select, input) { border-color: var(--crimson-core-text); }
-#crimson-core-settings :is(.cc-editor,summary):focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
+#crimson-core-settings :is(.cc-editor,.cc-monitor,summary,[role=heading]):focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: -2px; }
+#crimson-core-settings .crimson-core-choice label:has(:focus-visible) { outline: 2px solid var(--crimson-core-text); outline-offset: 1px; }
 @media (forced-colors: active) {
   #crimson-core-settings :is([data-cc-go][aria-selected="true"],.cc-gallery-grid button[aria-pressed=true],.cc-row[data-cc-changed]) { outline: 2px solid Highlight; outline-offset: -2px; }
 }
 
+@container crimson-core-panel (min-width: 1800px) {
+  #crimson-core-settings .cc-workspace {
+    --cc-height: clamp(640px, calc(100dvh - 326px), 940px);
+    grid-template-columns: clamp(220px, 10cqw, 280px) minmax(0,.95fr) minmax(0,1.18fr);
+  }
+  #crimson-core-settings :is(.cc-editor,.cc-monitor) { padding-inline: 1.5cqw; }
+  #crimson-core-settings .cc-row select { width: clamp(220px, 11cqw, 340px); }
+  #crimson-core-settings .crimson-core-slider { width: min(52%, 410px); }
+  #crimson-core-settings .crimson-core-brand { height: clamp(86px, 4cqw, 130px); }
+  #crimson-core-settings .crimson-core-option small { max-width: 75ch; }
+  #crimson-core-settings .crimson-core-choice label { padding: 12px; font-size: 14px; }
+}
 @container crimson-core-panel (max-width: 1070px) {
   #crimson-core-settings .cc-workspace { grid-template-columns: minmax(0,.9fr) minmax(0,1.1fr); grid-template-rows: auto var(--cc-height); }
   #crimson-core-settings .cc-navigation { grid-column: 1 / -1; display: flex; padding: 10px; gap: 10px; border-bottom: 1px solid var(--crimson-core-line); }
@@ -597,6 +606,9 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { overflow: visible; border-right: none; }
   #crimson-core-settings .crimson-core-actions { position: sticky; bottom: 0; padding: 8px 8px 30px; gap: 5px; z-index: 2; }
   #crimson-core-settings :is(button,input[type=number],.cc-row select,#cc-view,#cc-jump,.cc-search input) { min-height: 42px; }
+  #crimson-core-settings :is(.cc-row .cc-reset,.cc-row .cc-gallery-button,#cc-undo,#cc-redo) { min-width: 42px; }
+  #crimson-core-settings .cc-heading a { padding: 12px 4px; }
+  #crimson-core-settings .cc-row .cc-reset:disabled { display: none; }
   #crimson-core-settings .cc-row:has(.cc-value) .crimson-core-option { flex-direction: column; align-items: stretch; }
   #crimson-core-settings .crimson-core-slider { width: 100%; }
   #crimson-core-settings :is(input,button,select,summary) { scroll-margin-block: 84px 158px; }
@@ -606,6 +618,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-navigation { flex-wrap: wrap; gap: 6px; }
   #crimson-core-settings .cc-monitor, #crimson-core-settings .cc-editor { padding-inline: 10px; }
   #crimson-core-settings .cc-row .crimson-core-option:has(select) { flex-direction: column; align-items: stretch; }
+  #crimson-core-settings .cc-row:has(select) { align-items: flex-end; }
+  #crimson-core-settings .cc-row:has(select) button { margin-bottom: 12px; }
   #crimson-core-settings .cc-row select { width: 100%; max-width: 100%; }
   #crimson-core-settings .crimson-core-choice label { padding-inline: 4px; }
   #crimson-core-settings .cc-preview-buttons button { padding-inline: 8px; }
