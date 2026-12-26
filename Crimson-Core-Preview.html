@@ -3624,7 +3624,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   align-items: center;
   margin: 0 0 12px;
 }
-#crimson-core-settings .cc-navigation svg {
+#crimson-core-settings :is(.cc-navigation,.cc-shortcuts) svg {
   fill: none;
   stroke: currentColor;
   stroke-width: 1.7;
@@ -3677,7 +3677,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   border-right: 1px solid var(--crimson-core-line);
   padding: 12px 20px;
 }
-#crimson-core-settings :is(.cc-monitor-title,.cc-preview-buttons,.cc-heading,.cc-shortcuts) {
+#crimson-core-settings :is(.cc-monitor-title,.cc-preview-buttons,.cc-heading,.cc-links-heading) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -3703,9 +3703,53 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-heading strong { margin-right: auto; color: var(--crimson-core-text); font: 650 17px var(--crimson-core-ui); }
 #crimson-core-settings .cc-heading a { color: var(--crimson-core-soft); font: 13px var(--crimson-core-ui); padding-block: 6px; }
 #crimson-core-settings .cc-heading button { font-size: 12px; padding: 5px 9px; }
-#crimson-core-settings .cc-shortcuts { margin: 3px 0 12px; }
-#crimson-core-settings .cc-shortcuts button { flex: 1 1 auto; }
-#crimson-core-settings .cc-shortcuts button:first-child { background: var(--crimson-core-raised); border-color: var(--crimson-core-border); }
+#crimson-core-settings .cc-links-heading {
+  justify-content: space-between;
+  margin: 4px 0 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--crimson-core-line);
+}
+#crimson-core-settings .cc-shortcuts {
+  container: cc-links / inline-size;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@container crimson-core-panel (min-width: 781px) {
+  #crimson-core-settings .cc-shortcuts { min-height: calc(var(--cc-height) - 220px); }
+}
+#crimson-core-settings .cc-shortcuts button {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding: 9px 12px;
+  text-align: left;
+  background: color-mix(in srgb, var(--crimson-core-raised) 46%, var(--crimson-core-panel));
+  border-color: var(--crimson-core-border);
+  white-space: normal;
+}
+#crimson-core-settings .cc-shortcuts svg { width: 21px; height: 21px; color: var(--crimson-core-soft); }
+#crimson-core-settings .cc-shortcuts small { margin-top: 2px; line-height: 1.3; }
+#crimson-core-settings .cc-shortcuts button:enabled:hover :is(svg,small) { color: inherit; }
+@container crimson-core-panel (min-width: 1650px) {
+  #crimson-core-settings .cc-shortcuts { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  #crimson-core-settings .cc-shortcuts button { padding: 10px 14px; }
+  #crimson-core-settings .cc-shortcuts svg { width: 24px; height: 24px; }
+}
+@container cc-links (max-width: 510px) {
+  #crimson-core-settings .cc-shortcuts small { display: none; }
+  #crimson-core-settings .cc-shortcuts button { min-height: 44px; gap: 8px; }
+}
+@media (max-height: 940px) {
+  @container crimson-core-panel (min-width: 781px) and (max-width: 1649px) {
+    #crimson-core-settings .cc-shortcuts small { display: none; }
+    #crimson-core-settings .cc-shortcuts button { min-height: 42px; padding-block: 7px; }
+    #crimson-core-settings .cc-links-heading { margin-bottom: 8px; padding-top: 9px; }
+  }
+}
+@container cc-links (max-width: 440px) {
+  #crimson-core-settings .cc-shortcuts button { flex-direction: column; text-align: center; padding: 10px 6px; }
+}
 #crimson-core-settings .cc-row { display: flex; align-items: center; gap: 7px; padding-inline: 1px; }
 #crimson-core-settings .cc-row + .cc-row { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .cc-row .crimson-core-option { flex: 1; gap: 8px; min-width: 0; }
@@ -3838,6 +3882,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { padding-inline: 14px; }
 }
 @container crimson-core-panel (max-width: 780px) {
+  #crimson-core-settings .cc-heading [role=heading] { scroll-margin-top: 84px; }
   #crimson-core-settings .cc-workspace { display: flex; flex-direction: column; }
   #crimson-core-settings .cc-monitor { order: 1; border-top: 1px solid var(--crimson-core-line); }
   #crimson-core-settings .cc-navigation { position: sticky; top: 0; z-index: 2; background: var(--crimson-core-bg); }
@@ -4081,11 +4126,60 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
       <input type="checkbox" name="enabled" role="switch"
                 checked >
     </label>
-                            <div class="cc-shortcuts">
-                          <button type="button" data-cc-link="profiles">Choose a preset</button>
-                          <button type="button" data-cc-link="header">Change artwork</button>
+                            <div class="cc-links-heading">
+                          <strong id="cc-links-title">Quick links</strong>
+                          <small id="cc-deviations"></small>
                         </div>
-                        <small id="cc-deviations"></small>
+                        <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title">
+                                                      <button type="button" data-cc-link="profiles" aria-controls="cc-section-profiles">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+                              <span>Choose a preset<small>Looks and schedules</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="header" aria-controls="cc-section-header">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 16l6-6 6 6 3-3 5 5M16 8h.1"/></svg>
+                              <span>Change artwork<small>Scenes and rotation</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="login" aria-controls="cc-section-login">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg>
+                              <span>Style login screen<small>Backdrop and layout</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="colors" aria-controls="cc-section-colors">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c4 0-1-6 3-6h3c7 0 4-14-6-14ZM7 11h.1M11 7h.1M16 8h.1M18 12h.1"/></svg>
+                              <span>Fine-tune colors<small>Text and accents</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="layout" aria-controls="cc-section-layout">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 9h20M9 9v11"/></svg>
+                              <span>Adjust layout<small>Surfaces and spacing</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="typography" aria-controls="cc-section-typography">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h18v3M12 4v16M8 20h8"/></svg>
+                              <span>Choose fonts<small>Headings and logs</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="background" aria-controls="cc-section-background">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM4 11l7-7M4 18 18 4M9 20l11-11M16 20l4-4"/></svg>
+                              <span>Set background<small>Patterns and opacity</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="effects" aria-controls="cc-section-effects">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3l2 7 7 2-7 2-2 7-2-7-7-2 7-2zM18 3v5M15.5 5.5h5"/></svg>
+                              <span>Adjust effects<small>Glow and animation</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="holidays" aria-controls="cc-section-holidays">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v16H3zM3 10h18M8 3v4M16 3v4M8 15h3v2H8z"/></svg>
+                              <span>Manage holidays<small>Calendar and dates</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="integrations" aria-controls="cc-section-integrations">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V3M16 8V3M5 8h14v2a7 7 0 0 1-14 0zM12 17v4"/></svg>
+                              <span>Style plugins<small>Apps and add-ons</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="performance" aria-controls="cc-section-performance">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19a10 10 0 1 1 18 0H3ZM12 16l5-7M6 13h1M10 8l1 1"/></svg>
+                              <span>Tune performance<small>Effects presets</small></span>
+                            </button>
+                                                      <button type="button" data-cc-link="advanced" aria-controls="cc-section-advanced">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4h4v4H9zM15 10h4v4h-4zM6 16h4v4H6z"/></svg>
+                              <span>Check theme health<small>Recovery options</small></span>
+                            </button>
+                                                  </div>
                                       </section>
                           <section role="tabpanel" data-cc-section="profiles" id="cc-section-profiles"
                        aria-labelledby="cc-label-profiles" hidden>
@@ -5275,7 +5369,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   let beforeSearch;
   function indexSections() {
     for (const [id, el] of sections) {
-      const text = el.textContent + (id === 'colors' ? ' palette ' + one('.cc-swatches').textContent : '');
+      // A shortcut describes its destination, not an Overview setting.
+      let text = el.textContent;
+      if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
+      if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent;
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
       labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
     }
@@ -5328,7 +5425,16 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   for (const link of all('[data-cc-link]')) {
     link.addEventListener('click', () => {
       goTo(link.dataset.ccLink);
-      sections.get(selected).querySelector('[role=heading]').focus({preventScroll:true});
+      const heading = sections.get(selected).querySelector('[role=heading]');
+      heading.focus({preventScroll:true});
+      // On phones the whole page scrolls and a lower shortcut can leave
+      // the new heading above the sticky category picker.
+      const nav = one('.cc-navigation');
+      // Some Unraid layouts let the picker scroll offscreen with the page.
+      const top = getComputedStyle(nav).position === 'sticky' ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+      if (heading.getBoundingClientRect().top < top) {
+        heading.scrollIntoView({block:'start'});
+      }
     });
   }
   jump.addEventListener('change', () => goTo(jump.value));

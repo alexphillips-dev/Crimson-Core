@@ -468,6 +468,13 @@ def check_palettes(p, shots):
         strip = radio.evaluate("el=>getComputedStyle(el.nextElementSibling).backgroundImage")
         assert accent in strip and accent not in accents, (palette, accent, strip)
         accents.add(accent)
+        if palette == 'emerald':
+            size = p.viewport_size
+            p.set_viewport_size(dict(width=1920, height=918))
+            open_section(p, 'overview')
+            p.mouse.move(0, 0)
+            compare_screenshot(p, 'overview', p.locator('.cc-editor').screenshot(), shots)
+            p.set_viewport_size(size)
         if palette == 'violet':
             compare_screenshot(p, 'palettes', choices.screenshot(), shots)
             open_section(p, 'profiles')

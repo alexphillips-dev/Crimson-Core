@@ -7,6 +7,47 @@ from playwright.sync_api import expect
 WIDTHS = (320, 390, 768, 1024, 1366, 1536, 1920, 2560, 3440)
 
 
+def check_shortcuts(page):
+    from browser import open_section
+
+    tabs = page.locator('[data-cc-go]').evaluate_all('els=>els.map(el=>el.dataset.ccGo)')
+    links = page.locator('.cc-shortcuts button')
+    targets = links.evaluate_all('els=>els.map(el=>el.dataset.ccLink)')
+    assert sorted(targets) == sorted(key for key in tabs if key != 'overview')
+    page.set_viewport_size(dict(width=1920, height=918))
+    open_section(page, 'overview')
+    search = page.locator('.cc-search input')
+    search.fill('rotation')
+    expect(page.locator('[data-cc-go=overview]')).to_be_hidden()
+    expect(page.locator('[data-cc-section=header]')).to_be_visible()
+    search.clear()
+    form = page.locator('#crimson-core-settings')
+    form.evaluate('f=>f.crimsonCoreEditor.apply({compact:!f.crimsonCoreEditor.read().compact})')
+    draft = form.evaluate('f=>f.crimsonCoreEditor.read()')
+    for key in targets:
+        open_section(page, 'overview')
+        link = page.locator('[data-cc-link='+key+']')
+        expect(link).to_have_attribute('aria-controls', 'cc-section-'+key)
+        if key == 'header':
+            link.press('Enter')
+        else:
+            link.click()
+        expect(page.locator('[role=tabpanel]:visible')).to_have_id('cc-section-'+key)
+        expect(page.locator('#cc-label-'+key)).to_be_focused()
+        expect(page.locator('#cc-jump')).to_have_value(key)
+    page.set_viewport_size(dict(width=320, height=568))
+    # Unraid's overflow container can scroll the sticky picker out of view.
+    for overflow in ['visible', 'auto']:
+        page.locator('.content').first.evaluate('(el, value)=>el.style.overflow=value', overflow)
+        open_section(page, 'overview')
+        page.locator('[data-cc-link=advanced]').click()
+        title = page.locator('#cc-label-advanced')
+        expect(title).to_be_in_viewport()
+        assert title.bounding_box()['y'] >= page.locator('.cc-navigation').evaluate('el=>el.getBoundingClientRect().bottom')
+    page.locator('.content').first.evaluate("el=>el.style.removeProperty('overflow')")
+    assert form.evaluate('f=>f.crimsonCoreEditor.read()') == draft
+
+
 def check_layout(page):
     from browser import FONTS, MORE_FONTS
 
@@ -165,6 +206,7 @@ def check_editor_matrix(browser, origin, tmp):
         page.goto(origin + SETTINGS)
         check_dependencies(page)
         page.reload()
+        check_shortcuts(page)
         check_layout(page)
         page.goto((ROOT/'Crimson-Core-Preview.html').as_uri() + '#settings')
         expect(page.locator('#crimson-core-settings')).to_be_visible()

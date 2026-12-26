@@ -147,7 +147,10 @@
   let beforeSearch;
   function indexSections() {
     for (const [id, el] of sections) {
-      const text = el.textContent + (id === 'colors' ? ' palette ' + one('.cc-swatches').textContent : '');
+      // A shortcut describes its destination, not an Overview setting.
+      let text = el.textContent;
+      if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
+      if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent;
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
       labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
     }
@@ -200,7 +203,16 @@
   for (const link of all('[data-cc-link]')) {
     link.addEventListener('click', () => {
       goTo(link.dataset.ccLink);
-      sections.get(selected).querySelector('[role=heading]').focus({preventScroll:true});
+      const heading = sections.get(selected).querySelector('[role=heading]');
+      heading.focus({preventScroll:true});
+      // On phones the whole page scrolls and a lower shortcut can leave
+      // the new heading above the sticky category picker.
+      const nav = one('.cc-navigation');
+      // Some Unraid layouts let the picker scroll offscreen with the page.
+      const top = getComputedStyle(nav).position === 'sticky' ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
+      if (heading.getBoundingClientRect().top < top) {
+        heading.scrollIntoView({block:'start'});
+      }
     });
   }
   jump.addEventListener('change', () => goTo(jump.value));

@@ -6,6 +6,10 @@
 
 The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
 
+Use **Overview → Quick links** to open any of the 12 other tabs without saving or discarding edits. For example, **Choose a preset** opens Theme profiles, **Style plugins** opens Integrations and **Check theme health** opens Advanced. On smaller screens, the buttons keep their icons and labels and hide the extra hints.
+
+![Overview quick links](../screenshots/overview.png)
+
 Search filters the categories and shows one match at a time. Clear the search or press Escape to return to your previous tab. With a tab focused, use the up and down arrows to switch tabs, or Home and End to reach the first and last tabs.
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.

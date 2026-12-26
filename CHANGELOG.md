@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.25.10
+
+- Open all 12 settings categories from Overview with themed icons, short descriptions and a compact layout for smaller screens.
+- Keep draft edits when using quick links, focus the destination heading and keep shortcut descriptions out of settings search.
+
 ## 2026.12.25.09
 
 - Reduce repeated scenery and release animations when switching headers. Add performance checks for Dashboard, Apps and Settings.

@@ -246,12 +246,33 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                 switch ($id) {
                     case 'overview':
                         toggle($config, 'enabled', 'Enable Crimson Core', 'Apply to the WebGUI for everyone using this server.', $blocked);
+                        $shortcuts = [
+                            'profiles' => ['Choose a preset', 'Looks and schedules'],
+                            'header' => ['Change artwork', 'Scenes and rotation'],
+                            'login' => ['Style login screen', 'Backdrop and layout'],
+                            'colors' => ['Fine-tune colors', 'Text and accents'],
+                            'layout' => ['Adjust layout', 'Surfaces and spacing'],
+                            'typography' => ['Choose fonts', 'Headings and logs'],
+                            'background' => ['Set background', 'Patterns and opacity'],
+                            'effects' => ['Adjust effects', 'Glow and animation'],
+                            'holidays' => ['Manage holidays', 'Calendar and dates'],
+                            'integrations' => ['Style plugins', 'Apps and add-ons'],
+                            'performance' => ['Tune performance', 'Effects presets'],
+                            'advanced' => ['Check theme health', 'Recovery options'],
+                        ];
                         ?>
-                        <div class="cc-shortcuts">
-                          <button type="button" data-cc-link="profiles">Choose a preset</button>
-                          <button type="button" data-cc-link="header">Change artwork</button>
+                        <div class="cc-links-heading">
+                          <strong id="cc-links-title">Quick links</strong>
+                          <small id="cc-deviations"></small>
                         </div>
-                        <small id="cc-deviations"></small>
+                        <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title">
+                          <?php foreach ($shortcuts as $target => [$action, $hint]): ?>
+                            <button type="button" data-cc-link="<?= $target ?>" aria-controls="cc-section-<?= $target ?>">
+                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sections[$target][2] ?>"/></svg>
+                              <span><?= esc($action) ?><small><?= esc($hint) ?></small></span>
+                            </button>
+                          <?php endforeach; ?>
+                        </div>
                         <?php
                         break;
                     case 'colors':
