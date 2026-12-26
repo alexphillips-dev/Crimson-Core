@@ -66,6 +66,8 @@ After the Dev push passes CI, run `python3 scripts/release.py archive` from the 
 
 ## Stable release workflow
 
+After the first release, the publisher uses the reviewed Main changelog entry for the GitHub release. Start each change with a category such as **Feature**, **Fix**, **Reliability** or **Performance**. Preview the notes from the prepared Main checkout with `python3 -B scripts/release.py notes --previous v2026.12.25.05`, substituting the last stable tag. The publisher uses the merged Main commit, the SHA-256 of the installer and a link to the complete comparison. Only the version appears in the GitHub release title.
+
 Run the [release tool](../scripts/release.py) from a clean Linux checkout with Git, the activated test environment, Node, PHP and authenticated GitHub CLI with attestation support. The tool checks the repository, local changes and remote branches. Run each command separately, after reviewing the previous step. Only run remote write steps with authorization.
 
 | Command | Effect |

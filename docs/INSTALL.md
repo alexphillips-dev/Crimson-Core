@@ -106,7 +106,7 @@ If **Login needs repair** appears after a save, your saved preferences have alre
   rm -f /boot/config/plugins/crimson-core/DISABLE
   ```
 
-Dev shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference the current image files. They cannot undo an image replacement.
+Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference the current image files. They cannot undo an image replacement.
 
 ## Update and roll back
 

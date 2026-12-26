@@ -1,4 +1,4 @@
-# Companion styling and compatibility on Dev
+# Companion styling and compatibility
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Integrations**. Leave **Plugin integration** on and choose the entries under **Companion plugins**. Save, then reload the affected plugin. The list includes every supported plugin regardless of what is installed. Each switch controls only the extra styling or host declaration for that entry. Unraid's shared controls can still inherit the palette.
 

@@ -1,8 +1,8 @@
 # Theme profiles and uploaded artwork
 
-[Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#profiles-and-schedules-on-dev)
+[Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance)
 
-## Settings tabs on Dev
+## Settings tabs
 
 The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
 
@@ -14,7 +14,7 @@ Search filters the categories and shows one match at a time. Clear the search or
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
 
-## Profiles and schedules on Dev
+## Profiles and schedules
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**. Pick one of ten starting designs. For example, Midnight Relay pairs a blue palette with glass panels, while Blackout uses the native banner and an OLED black background. Use the preview, undo and redo to compare changes.
 
@@ -27,7 +27,7 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and image bytes. A look that uses uploaded artwork needs a corresponding image on the destination server.
 
-### Artwork and images on Dev
+### Artwork and images
 
 **Header artwork → Rotate scenes** offers a daily, hourly, 15-minute or browser-session interval. Select a subset or leave the checklist empty for all 16 built-in scenes. Timed rotation can match the login background. Session rotation stays in the tab. Holidays take precedence on eligible dates and the ordinary look resumes afterward.
 
@@ -35,4 +35,4 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
 
-**Anyone who can reach the login page can see the login image.** Use a public image with no private details. Dev strips common metadata including EXIF, comments and XMP when saving or serving artwork. Existing files on flash stay unchanged until replaced. Export upright images and check the result because orientation tags and embedded color profiles can be removed. The offline demo only previews local files.
+**Anyone who can reach the login page can see the login image.** Use a public image with no private details. Crimson Core strips common metadata including EXIF, comments and XMP when saving or serving artwork. Existing files on flash stay unchanged until replaced. Export upright images and check the result because orientation tags and embedded color profiles can be removed. The offline demo only previews local files.

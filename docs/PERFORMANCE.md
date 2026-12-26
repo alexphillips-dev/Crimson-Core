@@ -2,15 +2,15 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance)
 
-## Dev performance and effects
+## Theme performance and effects
 
 Choose **Lightweight** under **Performance** to turn off animated illustrations, particles, background movement, login movement and interactive effects. **Balanced** uses Subtle intensity and **Maximum** uses Dynamic intensity. The switches remain editable. The operating system's motion preference still applies. For a single browser, enable **Static** under **This browser only** and select **Apply locally**.
 
-The automated Dashboard check limits decoded JavaScript to **64 KiB** on Dev. In an earlier local Chromium comparison with build `39e6e39`, decoded script size dropped from 96,788 to 56,575 bytes. The cold plugin resource transfer rose from 154,465 to 161,243 bytes, including styles and art. These are different measures. The default Dashboard skips optional stylesheets, and animated panoramas load on demand.
+The automated Dashboard check limits decoded JavaScript to **64 KiB**. In an earlier local Chromium comparison with build `39e6e39`, decoded script size dropped from 96,788 to 56,575 bytes. The cold plugin resource transfer rose from 154,465 to 161,243 bytes, including styles and art. These are different measures. The default Dashboard skips optional stylesheets, and animated panoramas load on demand.
 
 Run `python3 -B tests/workloads.py` to record cold and repeat loads, first theme, frame intervals, settings edits, task time and listener and DOM counts after four cycles of adding and removing 500 synthetic Docker rows. Use `--gpu` to leave backend selection to Chromium. Timing samples from the local PHP fixture do not measure physical GPU performance, network latency or live Unraid responsiveness.
 
-### Dev regression limits
+### Regression limits
 
 Run `python3 -B tests/workloads.py --cycles 8` for a longer comparison. Chromium measures uncached plugin transfers including response overhead, decoded CSS and JavaScript, and whole-page nodes and listeners after garbage collection.
 
