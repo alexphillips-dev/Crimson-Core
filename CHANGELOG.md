@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.26.02
+
+- Resume development after 2026.12.26.01. This build has the same theme features and settings as the stable release and follows the Dev update channel.
+
 ## 2026.12.26.01
 
 - Feature — Open any settings category from Overview. The full-width editor has 13 searchable tabs, 12 quick links and a phone-friendly category menu. Moving between tabs keeps your draft.
