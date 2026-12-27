@@ -64,6 +64,8 @@ Each visit observes the existing list request once and stops if the tab is hidde
 
 ### Docker and VM regression checks
 
+Set `CC_FV_CYCLES=5` for five expand and collapse cycles per visit. Each cycle opens a parent and nested folder and closes them in reverse order. The benchmark measures the synchronous event handler separately from the interval through the second browser frame. Style and layout totals include a further 100 ms for delayed column updates. The benchmark also verifies that Plus can measure the selected font, existing switches survive the toggles and disabling the integration releases the label styling. A load comparison alone does not exercise these interactions.
+
 The Plus benchmark includes 51 members in 24 collapsed folders with seven nested folders. It also runs 100 members in 24 folders with six nested. The smaller workload uses Automatic listing height, Obsidian, Relay, Monospace, Terminal, Technical grid and Holidays on an ordinary date. The benchmark uses simulated host services and the production Plus scripts. It exercises nested expansion and collapse, membership, native switch state and a single theme notification. The [FolderView compatibility guide](FOLDERVIEW.md) covers legacy tests.
 
 Use these optional controls with the commands below.
@@ -90,6 +92,14 @@ Choose **Lightweight** under **Performance** to turn off animated illustrations,
 The automated Dashboard check limits decoded JavaScript to **64 KiB**. In an earlier local Chromium comparison with build `39e6e39`, decoded script size dropped from 96,788 to 56,575 bytes. The cold plugin resource transfer rose from 154,465 to 161,243 bytes, including styles and art. These are different measures. The default Dashboard skips optional stylesheets, and animated panoramas load on demand.
 
 Run `python3 -B tests/workloads.py` to record cold and repeat loads, first theme, frame intervals, settings edits, task time and listener and DOM counts after four cycles of adding and removing 500 synthetic Docker rows. Use `--gpu` to leave backend selection to Chromium. Timing samples from the local PHP fixture do not measure physical GPU performance, network latency or live Unraid responsiveness.
+
+### Foreground idle measurements
+
+Run `python3 -B tests/idle.py --channel chrome --seconds 5 --repeats 3` from the repository root with the browser test dependencies installed. Omit the channel to use Playwright Chromium. Use `--cases native static dashboard relay rain dust` to compare header and background costs or `--cases apps settings gallery login-preview login-gallery login login-static` to inspect other pages. The local login fixture loads the compiled stylesheet and a sample form. It never submits credentials.
+
+The test reports medians after a one-second warmup per visit. CPU percentages use one logical core as 100%. Browser CPU includes the GPU process. GPU process CPU measures driver and browser work on the processor. To measure graphics hardware separately, sample the graphics engine for the browser GPU process with an operating system performance counter. The renderer busy percentage covers main-thread tasks only. Layout and style counts are per second. Post-collection JavaScript heap, node and listener changes describe the sampled interval. Use the repeated workload checks for retention across navigations.
+
+The foreground header and login artwork continue moving while visible. In Settings, opening a gallery pauses the covered header and background and shows a still login preview. Closing it restores the selected motion settings. The gallery prepares thumbnails near the visible rows. Browsers without intersection observers prepare all thumbnails on open.
 
 ### Regression limits
 

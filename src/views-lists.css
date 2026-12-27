@@ -64,6 +64,14 @@
     }
   }
 
+  /* Plus includes fontVariant in the canvas font shorthand for these
+     labels. Inherited tabular-nums invalidates it and can force an extra
+     VM width correction. Keep tabular digits on metrics and native cells. */
+  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
+    :is(#docker_list, #kvm_list) tr.folder :is(.folder-appname, .folder-state) {
+    font-variant-numeric: normal;
+  }
+
   /* Skip cosmetic transitions on frequently updated native meters. */
   html[data-crimson-core][data-crimson-core-effects="true"] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder) {
     & > td .usage-disk > span:first-child,

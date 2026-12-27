@@ -157,7 +157,8 @@ def check_dismiss(page):
           return [Math.min(...buttons.map(b=>b.left))-box.left,
                   box.right-Math.max(...buttons.map(b=>b.right))];
         }""")
-        assert 0 <= right < left - 1, (page.url, left, right)
+        # Firefox can round adjoining edges a few ten-thousandths of a pixel apart.
+        assert -0.001 <= right < left - 1, (page.url, left, right)
 
     sheet.evaluate("el=>{el.dataset.hasCancelButton='true';el.querySelector('.cancel').hidden=false}")
     expect(sheet.locator('.cancel')).to_be_visible()
@@ -252,6 +253,8 @@ def check_badges(page, origin):
       <div class="dockerCardBackground"><button>Similar</button></div>`""",
                   [render(flags), render(drawer)])
     expect(page.locator('[data-cc-status]')).to_have_count(5)
+    if page.evaluate("CSS.supports('anchor-scope', '--cc-flags')"):
+        expect(page.locator('.ca_holder > .cardFlagStack')).to_have_css('anchor-name', '--cc-flags')
     expect(page.locator('.dockerCardBackground')).to_have_css('pointer-events', 'auto')
     expect(page.locator('.dockerCardBackground')).not_to_have_css('position', 'absolute')
     expect(page.locator('.spotlightDate').first).to_have_text('Nov 2026')
@@ -384,6 +387,8 @@ def check_ca_store(browser, origin, tmp):
                 continue
             grid.evaluate("""(el,flags)=>el.innerHTML='<div class="ca_holder"><div class="cardFlagStack">'+
               flags+'</div><div class="ca_bottomLine"><div class="caButton infoButton">Info</div></div></div>'""", FLAGS)
+            if p.evaluate("CSS.supports('anchor-scope', '--cc-flags')"):
+                expect(grid.locator('.cardFlagStack')).to_have_css('anchor-name', 'none')
             assert p.evaluate("""()=>{
               const sheet=document.querySelector('link[href*="/apps.css"]');
               // Badge dimensions intentionally change. Keep CA's containing

@@ -260,6 +260,14 @@ function testHead(string $dir, array $active): void
         $hash = substr(hash_file('sha256', __DIR__ . '/../src/' . $path), 0, 16);
         expect($url === '/plugins/crimson-core/' . $path . '?v=' . $hash, 'Stable content version for ' . $path);
     }
+    foreach ([[true,false], [false,true], [false,false]] as [$ca,$modern]) {
+        expect(storeConfig(['linkca' => $ca, 'linkmodern' => $modern] + $active, $dir), 'Set store integrations');
+        $store = render($dir, appsPage: true);
+        expect(str_contains($store, 'apps.css') === ($ca || $modern), 'Only load enabled store styles');
+        expect(str_contains($store, 'apps.js') === $ca, 'Only CA needs badge classification');
+    }
+    [$scheduled] = \CrimsonCore\runtimeAssets(['schedule' => 'system', 'linkca' => false, 'linkmodern' => false] + $active, true, false);
+    expect(in_array('apps.css', $scheduled, true), 'Scheduled profiles can restore the store');
     expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
     $standalone = render($dir, appsPage: true);
     expect(!str_contains($standalone, 'apps.css') && !str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),

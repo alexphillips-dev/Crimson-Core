@@ -770,7 +770,11 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 @media (forced-colors: none) {
   /* A preview in the top layer covers the real WebGUI. Pause only the
      underlying surfaces so the expanded preview can keep moving. */
-  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open]) {
+  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open], #cc-gallery[open]) {
     & #header, &::before { --crimson-core-play: paused; }
+  }
+  /* Keep the editor sample still behind a gallery, including in the offline demo. */
+  #crimson-core-settings:has(#cc-gallery[open]) :is(.crimson-core-brand, .cc-background-canvas) {
+    --crimson-core-play: paused;
   }
 }

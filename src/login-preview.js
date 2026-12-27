@@ -17,6 +17,7 @@
     if (!options.open) return;
     options.removeEventListener('toggle', initialize);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const gallery = document.getElementById('cc-gallery');
     const cache = new Map();
     function asset(file) {
       if (bundled) return bundled[file];
@@ -69,12 +70,15 @@
       return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
     }).join('');
     let serial = 0, last, lastRender;
+    function clearScene() {
+      last = lastRender = null;
+      for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
+    }
     async function render() {
       if (!options.open || document.hidden || view.closest('[hidden]')) {
         if (!lastRender) return;
         ++serial;
-        last = lastRender = null;
-        screen.style.removeProperty('--cc-image');
+        clearScene();
         return;
       }
       const calendar = sample.dataset.crimsonCore || '';
@@ -82,7 +86,7 @@
       const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
-      const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches &&
+      const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
         !(holiday && fields.holidayMotion.value==='still');
       const uploaded = !holiday && fields.loginArt.value==='upload';
       const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
@@ -149,12 +153,14 @@
         expand.disabled = false;
       } catch {
         if (ticket !== serial) return;
-        last = lastRender = null;
-        screen.style.removeProperty('--cc-image');
+        clearScene();
         delete view.dataset.scene;
         caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
       }
     }
+    // SVG timelines inside a background image ignore animation-play-state.
+    // Use the still scene while the gallery covers the preview.
+    new MutationObserver(render).observe(gallery, {attributes:true, attributeFilter:['open']});
     document.addEventListener('crimson-core:upload',render);
     options.addEventListener('toggle', render);
     reduced.addEventListener('change', render);

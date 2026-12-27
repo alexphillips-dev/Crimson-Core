@@ -137,6 +137,16 @@ def check_landscapes(browser, origin, tmp):
         page.keyboard.press('Escape')
         expect(live.locator('.shower')).to_have_css('animation-play-state','running')
         assert page.evaluate("getComputedStyle(document.body,'::before').animationPlayState === 'running'")
+        page.locator('[data-cc-go=header]').click()
+        sample = page.locator('#crimson-core-sample .crimson-core-live .shower')
+        expect(sample).to_have_css('animation-play-state', 'running')
+        page.locator('.cc-row:has([name=art]) .cc-gallery-button').click()
+        for state in ('paused', 'running'):
+            expect(sample).to_have_css('animation-play-state', state)
+            expect(live.locator('.shower')).to_have_css('animation-play-state', state)
+            assert page.evaluate("getComputedStyle(document.body,'::before').animationPlayState") == state
+            if state == 'paused':
+                page.keyboard.press('Escape')
         assert not errors, errors
     finally:
         settings.write_bytes(original)

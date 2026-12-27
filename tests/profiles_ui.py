@@ -133,6 +133,37 @@ def check_backgrounds(browser, origin, tmp):
     print('PASS  Background preview, WebGUI parity, two-axis grid spacing, contrast and motion')
 
 
+def check_art_galleries(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    config.write_text(json.dumps(defaults | dict(holidays=False)))
+    page = browser.new_page(viewport=dict(width=390, height=800))
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    grid = page.locator('.cc-gallery-grid')
+    scenes = grid.locator('button:not([data-choice=none],[data-choice=upload])')
+    for section, name in [('header', 'art'), ('login', 'loginArt')]:
+        open_section(page, section)
+        browse = page.locator(f'.cc-row:has([name={name}]) .cc-gallery-button')
+        browse.click()
+        expect(scenes.first.locator('canvas')).to_be_visible()
+        # Offscreen gallery cards should not allocate a canvas until approached.
+        expect(scenes.last.locator('canvas')).to_have_count(0)
+        scenes.last.focus()
+        expect(scenes.last.locator('canvas')).to_be_visible()
+        chosen = scenes.last.get_attribute('data-choice')
+        scenes.last.press('Enter')
+        expect(grid.locator('button')).to_have_count(0)
+        expect(page.locator(f'[name={name}]')).to_have_value(chosen)
+        # Opening on the last selection must draw the focused thumbnail too.
+        browse.click()
+        expect(scenes.last).to_be_focused()
+        expect(scenes.last.locator('canvas')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(grid.locator('button')).to_have_count(0)
+    page.close()
+    print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
+
+
 def run(browser, engine, origin, tmp):
     config, defaults = seed(tmp)
     page = browser.new_page(viewport={'width': 1420, 'height': 950}, has_touch=engine!='chromium', device_scale_factor=1.25)
@@ -156,6 +187,16 @@ def run(browser, engine, origin, tmp):
     search = page.locator('.cc-search input')
     search.fill('secondary accent')
     expect(page.locator('#cc-colors input').first).to_be_visible()
+    # Refiltering the same result should leave tabs and mobile options intact.
+    assert search.evaluate("""input => {
+      const observer = new MutationObserver(() => {});
+      observer.observe(input.closest('.cc-navigation'), {attributes:true, childList:true, subtree:true});
+      input.value += ' ';
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      const count = observer.takeRecords().length;
+      observer.disconnect();
+      return count;
+    }""") == 0
     search.clear()
     assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
     open_section(page, 'profiles')
@@ -310,6 +351,7 @@ if __name__=='__main__':
                 check_surfaces(browser)
                 with host() as (origin,tmp):
                     check_backgrounds(browser,origin,tmp)
+                    check_art_galleries(browser,origin,tmp)
                     run(browser,engine,origin,tmp)
             finally:
                 browser.close()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.12
+
+- Avoid repeated VM folder resizing by matching the font FolderView Plus uses to measure labels. Keep tabular numbers on native metrics.
+- Pause covered previews and artwork in Settings, load gallery thumbnails near the viewport and skip redundant search updates.
+- Limit badge positioning to Spotlight cards and skip unnecessary App Store resources when integrations are off.
+
 ## 2026.12.26.11
 
 - Align Theme health labels and values to the left, reduce row spacing and wrap long diagnostic messages on narrow screens.

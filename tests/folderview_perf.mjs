@@ -2,6 +2,7 @@
 // node tests/folderview_perf.mjs "../FolderView Plus" [Crimson Core source directory] [measured runs]
 // CC_FV_SCENARIO=51 or 100 selects one workload. Set CC_FV_BASELINE to an
 // earlier trusted src directory to compare the collapsed and expanded table images.
+// CC_FV_CYCLES=5 repeats the parent and nested toggles within each visit.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -14,6 +15,8 @@ const fv = path.resolve(process.argv[2] || path.join(project, '../FolderView Plu
 const source = path.resolve(process.argv[3] || path.join(project, 'src'));
 const runs = Number(process.argv[4] || 5);
 assert(Number.isInteger(runs) && runs > 0);
+const cycles = Number(process.env.CC_FV_CYCLES || 1);
+assert(Number.isSafeInteger(cycles) && cycles > 0, 'CC_FV_CYCLES must be a positive integer');
 const { chromium } = createRequire(path.join(fv, 'package.json'))('playwright');
 const load = name => import(pathToFileURL(path.join(fv, name)));
 const { createProductionPerfFixture, runtimeFixtureReady, readRuntimeFixture, exerciseRuntimeFixture } =
@@ -140,6 +143,8 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
                 for (const edge of ['pre', 'post']) {
                     body += `\nfolderEvents.addEventListener('${surface}-${edge}-folders-creation', () => performance.mark('fixture-${edge}'), {once:true});`;
                 }
+                body += `\nfolderEvents.addEventListener('${surface}-post-folders-creation', () =>
+                    requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('fixture-folder-frame'))), {once:true});`;
             } else if (host === '/' + surface) {
                 if (scenario.members === 51) body = body.replace('"unraidVersion":"7.2.0"', '"unraidVersion":"7.4.1"');
                 body = body.replace('</head>', '<style>' + nativeSwitchCss + '</style>' + html + '</head>');
@@ -193,6 +198,8 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             return { longest: Math.max(0, ...tasks), blocking: tasks.reduce((n, ms) => n + Math.max(0, ms - 50), 0) };
         }, timing.frame);
         const stats = { ...timing, ...busy, style: duration('RecalcStyleDuration'), layout: duration('LayoutDuration') };
+        stats.folderFrame = await page.evaluate(() => performance.getEntriesByName('fixture-folder-frame')[0].startTime
+            - performance.getEntriesByName('fixture-post')[0].startTime);
         if (probe) {
             if (probe.omit) assert(probe.skipped, 'Expected stylesheet ' + probe.omit);
             assert.deepEqual(errors, []);
@@ -223,8 +230,18 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
                     && getComputedStyle(table).fontVariantNumeric === 'tabular-nums'
                     && selection(table) !== 'rgba(0, 0, 0, 0)' && selection(table) === selection(document.documentElement);
             }), 'Missing FolderView palette, table styling or selection colors');
+            // Match Plus runtime.column-layout.js. Invalid font shorthands
+            // silently leave the canvas at 10px sans-serif and force a resize.
+            assert(await page.evaluate(() => ['.folder-appname', '.folder-state'].every(selector => {
+                const style = getComputedStyle(document.querySelector('tr.folder ' + selector));
+                const ctx = document.createElement('canvas').getContext('2d');
+                ctx.font = [style.fontStyle, style.fontVariant, style.fontWeight,
+                    style.fontSize, '/', style.lineHeight, style.fontFamily].join(' ');
+                return ctx.font.includes(style.fontSize) && style.fontVariantNumeric === 'normal';
+            })), 'Plus must measure folder labels in their rendered font');
         }
-        assert(await page.evaluate(() => window.fixtureSwitchCreates) >= scenario.members);
+        const initialSwitches = await page.evaluate(() => window.fixtureSwitchCreates);
+        assert(initialSwitches >= scenario.members);
         const membership = async () => {
             if (vm) return (await page.evaluate(readRuntimeFixture, fixture.expected.vm)).valid;
             const rows = await page.evaluate(() => [...document.querySelectorAll('#docker_containers tr[id^="ct-"]')]
@@ -233,25 +250,35 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         };
         assert(await membership(), 'Incorrect folder membership');
         await page.addScriptTag({content: counter});
-        const styleTime = async () => (await cdp.send('Performance.getMetrics')).metrics
-            .find(m => m.name === 'RecalcStyleDuration').value * 1000;
+        const work = async () => {
+            const { metrics } = await cdp.send('Performance.getMetrics');
+            const ms = key => metrics.find(m => m.name === key).value * 1000;
+            return { toggleStyle: ms('RecalcStyleDuration'), toggleLayout: ms('LayoutDuration') };
+        };
         const list = page.locator(vm ? '#kvm_list' : '#docker_list');
         const capture = async name => {
             if (!snapshots) return;
             await page.evaluate(() => document.fonts.ready);
             snapshots[name] = await list.screenshot({ animations: 'disabled', timeout: 5000 });
         };
+        const measurements = {};
+        const record = (key, value) => (measurements[key] ??= []).push(value);
         const counts = async (visible, index, metric) => {
             const observed = await page.evaluate(async ({vm, index}) => {
                 const start = performance.now();
+                let handler;
                 if (index !== undefined) {
                     window.dropDownButton((vm ? 'fixture-vm-folder-' : 'fixture-folder-') + index, false);
+                    handler = performance.now() - start;
                     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
                 }
-                return { elapsed: performance.now() - start,
+                return { elapsed: performance.now() - start, handler,
                     counts: window.countRows(document.getElementById(vm ? 'kvm_list' : 'docker_list'), !vm) };
             }, {vm, index});
-            if (metric) stats[metric] = observed.elapsed;
+            if (metric) {
+                record(metric, observed.elapsed);
+                record(metric + 'Handler', observed.handler);
+            }
             assert.deepEqual(observed.counts, { rowCount: scenario.members, visibleRowCount: visible,
                 collapsedRowCount: scenario.members - visible, folderCount: scenario.folders,
                 nestedFolderCount: scenario.nestedFolders });
@@ -262,13 +289,21 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         const child = scenario.folders - 1;
         await counts(0);
         await capture('collapsed');
-        const before = await styleTime();
-        await counts(first, 0, 'expand');
-        await counts(first + Math.floor(scenario.members / scenario.folders), child, 'expandNested');
-        await capture('expanded');
-        await counts(first, child, 'collapseNested');
-        await counts(0, 0, 'collapse');
-        stats.toggleStyle = await styleTime() - before;
+        // Width reflow is debounced by 24 ms on Docker and 32 ms on VMs.
+        // Include its style/layout work without adding that wait to input timings.
+        for (let cycle = 0; cycle < (snapshots ? 1 : cycles); cycle++) {
+            const before = await work();
+            await counts(first, 0, 'expand');
+            await counts(first + Math.floor(scenario.members / scenario.folders), child, 'expandNested');
+            await capture('expanded');
+            await counts(first, child, 'collapseNested');
+            await counts(0, 0, 'collapse');
+            await page.waitForTimeout(100);
+            for (const [key, time] of Object.entries(await work())) record(key, time - before[key]);
+        }
+        for (const [key, values] of Object.entries(measurements)) stats[key] = median(values);
+        assert.equal(await page.evaluate(() => window.fixtureSwitchCreates), initialSwitches,
+            'Folder toggles must reuse native switches');
         // Only the simulated server receives these interactions. Use the
         // real widget's pointer handler, then verify the underlying input.
         await counts(first, 0);
@@ -291,6 +326,17 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         assert(toggled && await membership(), 'Expand/collapse changed folder membership');
         assert.equal(await page.evaluate(() => window.fixtureThemeChanges), html ? 1 : 0,
             'Folder creation, switch clicks and toggling must not announce a new theme');
+        if (html) {
+            // Opting out should return the labels to the host table style.
+            assert(await page.evaluate(async () => {
+                const root = document.documentElement;
+                root.setAttribute('data-crimson-core-linkfv', 'false');
+                await Promise.resolve();
+                return !root.hasAttribute('data-fvplus-theme-name') &&
+                    ['.folder-appname', '.folder-state'].every(selector =>
+                        getComputedStyle(document.querySelector('tr.folder ' + selector)).fontVariantNumeric === 'tabular-nums');
+            }), 'FolderView opt-out must release the host identity and folder label override');
+        }
         assert.deepEqual(errors, []);
         return stats;
     } finally {
@@ -345,7 +391,7 @@ async function measure(browser, scenario, fixture, candidate, baseline) {
             [key, Number(median(rows.map(row => row[key])).toFixed(1))]));
         const bypass = summarize(samples.bypass);
         const theme = summarize(samples.theme);
-        console.log(surface, JSON.stringify({ medianMs: { bypass, theme }, samples }));
+        console.log(surface, JSON.stringify({ medianMs: { bypass, theme }, cycles, samples }));
         // Compare the same host, runtime and switch widget. Allow fixed startup work
         // plus headroom for noise, but reject second-scale style invalidation.
         assert(theme.dom <= 1.5 * bypass.dom + 100, surface + ' DOM startup regression');
@@ -353,10 +399,14 @@ async function measure(browser, scenario, fixture, candidate, baseline) {
         assert(theme.style <= 3 * bypass.style + 65, surface + ' style recalculation regression');
         assert(theme.switches <= 2 * bypass.switches + 60, surface + ' native switch regression');
         assert(theme.folderBuild <= 2 * bypass.folderBuild + 80, surface + ' folder creation regression');
+        assert(theme.folderFrame <= 2 * bypass.folderFrame + 100, surface + ' frame after folder creation regression');
         assert(theme.layout <= 2 * bypass.layout + 80, surface + ' list layout regression');
         assert(theme.toggleStyle <= 3 * bypass.toggleStyle + 20, surface + ' expand/collapse style regression');
+        assert(theme.toggleLayout <= 3 * bypass.toggleLayout + 20, surface + ' expand/collapse layout regression');
         for (const metric of ['expand', 'collapse', 'expandNested', 'collapseNested']) {
             assert(theme[metric] <= 2 * bypass[metric] + 50, surface + ' ' + metric + ' regression');
+            const handler = metric + 'Handler';
+            assert(theme[handler] <= 2 * bypass[handler] + 20, surface + ' ' + handler + ' regression');
         }
         assert(theme.postInsertion <= 1.5 * bypass.postInsertion + 100, surface + ' post-insertion regression');
         assert(theme.longest <= 2 * bypass.longest + 100, surface + ' longest task regression');

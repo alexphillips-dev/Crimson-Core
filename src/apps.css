@@ -504,9 +504,11 @@
       gap: .35rem;
       pointer-events: none;
     }
-    & .ca_holder { anchor-scope: --cc-flags; }
+    /* Only Spotlight needs to follow the wrapped flag stack. Avoid setting
+       up anchor positioning on every card in a large search result. */
+    & .ca_holder:has(> .homespotlightIconArea) { anchor-scope: --cc-flags; }
     & .ca_holder > .cardFlagStack {
-      anchor-name: --cc-flags;
+      &:has(~ .homespotlightIconArea) { anchor-name: --cc-flags; }
       position: absolute;
       inset: .9rem .9rem auto auto;
       max-width: calc(100% - 12rem);

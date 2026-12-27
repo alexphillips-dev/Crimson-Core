@@ -95,8 +95,13 @@ def host():
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
         with tempfile.TemporaryFile() as log:
-            proc = subprocess.Popen(['php', '-d', 'display_errors=1', '-d', 'error_reporting=-1',
-                                     '-d', f'session.save_path={tmp}', '-S', f'127.0.0.1:{port}', 'router.php'],
+            # The same temporary PHP endpoints are rewritten between tests.
+            # cli-server can serve a stale response even with enable_cli off.
+            proc = subprocess.Popen(['php', '-d', 'opcache.enable=0', '-d', 'display_errors=1', '-d', 'error_reporting=-1',
+                                     # Quote Windows short paths containing "~". Nested
+                                     # endpoints need the same absolute session directory.
+                                     '-d', f'session.save_path="{tmp.as_posix()}"',
+                                     '-S', f'127.0.0.1:{port}', 'router.php'],
                                     cwd=tmp, stderr=log, stdout=log)
             try:
                 for _ in range(120):

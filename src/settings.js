@@ -191,14 +191,15 @@
   function showSection(id) {
     for (const tab of navigation) {
       const active = tab.dataset.ccGo === id;
+      if (tab.getAttribute('aria-selected') === String(active)) continue;
       tab.setAttribute('aria-selected', String(active));
       tab.tabIndex = active ? 0 : -1;
       sections.get(tab.dataset.ccGo).hidden = !active;
     }
-    jump.value = id;
-    jump.disabled = !id;
+    if (jump.value !== id) jump.value = id;
+    jump.toggleAttribute('disabled', !id);
     sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
-    one('#cc-no-results').hidden = !!id;
+    one('#cc-no-results').toggleAttribute('hidden', !!id);
     editor.scrollTop = 0;
     if (id === 'background' && view.value !== 'Background') {
       beforeBackground = view.value === 'Login' ? 'Dashboard' : view.value;
@@ -208,7 +209,7 @@
       if (view.value === 'Background') selectView(beforeBackground);
       beforeBackground = null;
     }
-    if (id === 'login') login.open = true;
+    if (id === 'login' && !login.open) login.open = true;
     if (id === 'advanced') {
       const health = one('[data-health-src]');
       if (health && !health.dataset.loading) {
@@ -278,14 +279,17 @@
       beforeSearch = new Set(all('details[open]'));
     }
     const matches = categories.filter(option => !q || keywords.get(option.value).includes(q));
-    for (const tab of navigation) tab.hidden = !!q && !keywords.get(tab.dataset.ccGo).includes(q);
-    // Native mobile pickers can still display hidden or disabled options.
-    jump.replaceChildren(...matches);
+    for (const tab of navigation) tab.toggleAttribute('hidden', !!q && !keywords.get(tab.dataset.ccGo).includes(q));
+    // Native pickers can display hidden options. Only rebuild when the set
+    // changes, even if several keystrokes refine the same results.
+    if (jump.options.length !== matches.length || matches.some((option, i) => jump.options[i] !== option)) {
+      jump.replaceChildren(...matches);
+    }
     for (const detail of all('.cc-editor details')) {
       // The login disclosure also controls the independent preview.
       if (detail === login) continue;
-      if (q) detail.open = detail.textContent.toLowerCase().includes(q);
-      else if (beforeSearch) detail.open = beforeSearch.has(detail);
+      if (q) detail.toggleAttribute('open', detail.textContent.toLowerCase().includes(q));
+      else if (beforeSearch) detail.toggleAttribute('open', beforeSearch.has(detail));
     }
     if (!q) beforeSearch = null;
     // Prefer the control itself over incidental matches in another tab's help.
@@ -609,21 +613,41 @@
 
   const gallery = one('#cc-gallery');
   const grid = one('.cc-gallery-grid');
+  let posters;
+  function clearGallery() {
+    posters?.disconnect();
+    posters = null;
+    grid.replaceChildren();
+  }
   one('#cc-gallery-close').addEventListener('click', () => gallery.close());
-  gallery.addEventListener('close', () => grid.replaceChildren());
+  gallery.addEventListener('close', () => { if (!gallery.open) clearGallery(); });
   function galleryFor(select, title) {
     if (select.matches(':disabled')) return;
     one('#cc-gallery-title').textContent = title;
-    grid.replaceChildren();
+    clearGallery();
     grid.dataset.gallery = select.name;
+    const artwork = select.name === 'art' || select.name === 'loginArt';
+    // A phone only shows a few scenes. Start decoding as each card approaches
+    // the scroll window and keep its still frame until this gallery closes.
+    if (artwork && typeof IntersectionObserver === 'function') {
+      posters = new IntersectionObserver((entries, observer) => {
+        if (!gallery.open || observer !== posters) return;
+        for (const {target, isIntersecting} of entries) {
+          if (!isIntersecting) continue;
+          observer.unobserve(target);
+          poster(target, target.parentElement.dataset.choice, select.name === 'loginArt');
+        }
+      }, {root: grid, rootMargin: '96px 0px'});
+    }
     for (const option of select.options) {
       const button = makeButton('', option.label);
       button.dataset.choice = option.value;
       button.setAttribute('aria-pressed', String(option.selected));
       const preview = span('cc-card-image', '');
       preview.setAttribute('aria-hidden', 'true');
-      if (select.name === 'art' || select.name === 'loginArt') {
+      if (artwork) {
         if (['none','upload'].includes(option.value)) preview.textContent = '▧';
+        else if (posters) posters.observe(preview);
         else poster(preview, option.value, select.name === 'loginArt');
       } else if (select.name === 'font') {
         preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
@@ -667,7 +691,7 @@
     }
     try {
       await Promise.all([image.decode(), subject?.decode()]);
-      if (!preview.isConnected) return;
+      if (!gallery.open || !preview.isConnected) return;
       const canvas = document.createElement('canvas');
       canvas.width = 480;
       canvas.height = isLogin ? 270 : 124;

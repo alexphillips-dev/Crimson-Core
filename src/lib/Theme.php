@@ -407,7 +407,12 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $companions = [];
     if ($config['integration']) {
         array_push($optional, 'integration.css', 'integration.js');
-        if ($appsPage || $settingsPage) array_push($optional, 'apps.css', 'apps.js');
+        // Only Community Applications needs the badge observer. A scheduled
+        // profile can enable either store without another navigation.
+        if ($settingsPage || ($appsPage && ($dynamic || $config['linkca'] || $config['linkmodern']))) {
+            $optional[] = 'apps.css';
+            if ($dynamic || $config['linkca']) $optional[] = 'apps.js';
+        }
         foreach (COMPANION_SHEETS as $file => $features) {
             // Settings checks all assets without loading unrelated plugin styles.
             // Scheduled profiles can enable a companion later on the same page.
@@ -446,7 +451,8 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     if ($config['integration'] && !array_intersect(['integration.css', 'integration.js'], $unavailable)) {
         $css[] = 'integration.css';
         array_push($css, ...array_diff($companions, $unavailable));
-        if ($appsPage && !array_intersect(['apps.css', 'apps.js'], $unavailable)) $css[] = 'apps.css';
+        if ($appsPage && in_array('apps.css', $optional, true) &&
+            !array_intersect(['apps.css', 'apps.js'], $unavailable)) $css[] = 'apps.css';
     }
     return [$css, $scenes && !in_array('scenes.js', $unavailable, true), $missing, $unavailable];
 }
@@ -559,7 +565,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if (in_array('integration.css', $css, true)) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    if (in_array('apps.css', $css, true)) {
+    if (in_array('apps.css', $css, true) && ($config['linkca'] || $config['schedule'] !== 'off')) {
         echo '<script defer src="', asset('apps.js'), '"></script>', "\n";
     }
     if ($scenes && !$target) {

@@ -72,6 +72,30 @@ def check_scene_motion(browser):
     print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
 
 
+def check_preview_suspension(p):
+    # Embedded SVG timelines and the CSS sky are independent animation sources.
+    state = """mode => {
+        const screen = document.getElementById('crimson-core-login-preview').shadowRoot.querySelector('.cc-screen');
+        const image = decodeURIComponent(screen.style.getPropertyValue('--cc-image'));
+        const sky = getComputedStyle(screen, '::after').content !== 'none';
+        if (mode === 'hidden') return !image && !sky;
+        if (mode === 'still') return image.includes('animation:none!important') && !image.includes('<animate') && !sky;
+        return image.includes('<animateTransform') && sky;
+    }"""
+    p.wait_for_function(state, arg='moving')
+    p.locator('[aria-label="Browse Login artwork"]').click()
+    p.wait_for_function(state, arg='still')
+    p.keyboard.press('Escape')
+    p.wait_for_function(state, arg='moving')
+    p.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable:true, value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    p.wait_for_function(state, arg='hidden')
+    p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    p.wait_for_function(state, arg='moving')
+
+
 def check_login(browser, origin, tmp, submit, shots=False):
     from browser import open_section
 
@@ -120,6 +144,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         expect(p.locator('[name=login]')).not_to_be_checked()
         expect(screen).to_have_attribute('data-scene', 'tower')
         p.locator('[name=login]').check()
+        check_preview_suspension(p)
         assert pick.locator('option').count() == 17
         for scene in ['reactor', 'relay', 'orbit', 'horizon', 'dial', 'tower']:
             pick.select_option(scene)
