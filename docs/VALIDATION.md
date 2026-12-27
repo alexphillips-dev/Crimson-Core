@@ -12,6 +12,8 @@ Run `python3 scripts/check.py` to exercise native dialogs, editor layouts, navig
 
 The upload test starts isolated nginx and PHP-FPM processes on loopback and a private socket. It uses a disposable session and plugin copy. Put both executables on PATH and set `CRIMSON_CORE_REQUIRE_UPLOAD_STACK=1` to require this check locally. CI extracts the binaries into the runner's temporary directory. The test verifies both artwork slots after rejected, interrupted, oversized and stale requests.
 
+The three-browser checks in `tests/ports.py`, `tests/panels.py`, `tests/navigation_feedback.py` and `tests/session_release.py` cover port ranges, native search, user portraits, VM detail state, navigation cancellation, release notes and session recovery. On Unraid, open the WebGUI in two separate signed-in browser sessions. Pause the first, refresh a tab in each session, verify the second remains themed and sign out of the first. Check the login screen and sign back in. Verify that the original appearance returns.
+
 ## Audit regressions
 
 Dev 2026.12.25.04 adds checks for missing WebGUI helpers during recovery, installer locks, login workers that outlive an upgrade, redirected preferences and competing repairs of malformed settings. The [performance baseline](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pre-release-baseline) records browser work before and after this revision. These are automated checks, separate from the earlier live review.

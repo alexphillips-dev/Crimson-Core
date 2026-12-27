@@ -172,7 +172,7 @@ function decodeSettings(string|false $raw): ?array
     }
     // Fill only preferences added since the last schema. Preserve explicit values for strict validation.
     if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
-        'linkdisklocation' => DEFAULTS['linkdisklocation']];
+        'linkdisklocation' => DEFAULTS['linkdisklocation'], 'panelSearch' => DEFAULTS['panelSearch']];
     if (is_array($saved) && ($saved['schedule'] ?? '') === 'time'
         && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) return null;
     return validate($saved);
@@ -309,6 +309,12 @@ function updateConfig(string $dir, callable $update): bool
     }
 }
 
+// Browser-only recovery never participates in login sync or server preferences.
+function sessionPaused(): bool
+{
+    return !empty($_SESSION['unraid_user']) && ($_SESSION['crimson_core_paused'] ?? false) === true;
+}
+
 function bypass(array $state, array $query, string $dir = DIRECTORY): string
 {
     if (in_array(strtolower((string)($state['safeMode'] ?? '')), ['yes', '1', 'true', 'on'], true)) {
@@ -384,6 +390,11 @@ const VIEW_SHEETS = [
     'views-plugins.css' => ['Plugins', 'PluginInstall', 'PluginsStale', 'PluginsError'],
 ];
 
+// Only verified native routes receive these enhancements. A mounted page
+// may be the only match on a third-party task.
+const PANEL_PAGES = ['Settings', 'Tools', 'Users', 'UserList'];
+const VM_PAGES = ['VMs', 'VMMachines'];
+
 // The hook and panel must agree on whether the WebGUI can load this design.
 function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = []): array
 {
@@ -396,6 +407,10 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         if ($selected) $views[] = $file;
         if ($settingsPage || $selected) $optional[] = $file;
     }
+    $panelPage = array_intersect($pages, PANEL_PAGES);
+    $panels = $panelPage && ($config['panelSearch'] || array_intersect($panelPage, ['Users','UserList']));
+    if ($settingsPage || $panels) array_push($optional, 'panels.css', 'panels.js');
+    if ($settingsPage || array_intersect($pages, VM_PAGES)) $optional[] = 'disclosures.js';
     if ($settingsPage || in_array('views-dashboard.css', $views, true)) $optional[] = 'dashboard.js';
     $dynamic = $settingsPage || $config['schedule'] !== 'off';
     // Avoid sibling counting while the native list is assembled. A scheduled
@@ -449,6 +464,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
     array_push($css, ...array_diff($views, $unavailable));
+    if ($panels && !array_intersect(['panels.css','panels.js'], $unavailable)) $css[] = 'panels.css';
     foreach (['stripes.css', 'artwork.css', 'extras.css'] as $file) {
         if (in_array($file,$optional,true) && !in_array($file, $unavailable, true)) $css[] = $file;
     }
@@ -530,7 +546,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $comparison = $query['crimson-core-compare'] ?? '';
     $timed = $listPage && (($query['crimson-core-timing'] ?? '') === '1' || in_array($comparison, ['native', 'theme'], true));
     if ($timed) $clock = [hrtime(true)];
-    if (bypass($state, $query, $dir) !== '') {
+    if (sessionPaused() || bypass($state, $query, $dir) !== '') {
         return;
     }
     if ($timed) $clock[] = hrtime(true);
@@ -591,6 +607,14 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if (in_array('views-dashboard.css', $css, true) && !in_array('dashboard.js', $unavailable, true)) {
         echo '<script defer src="', asset('dashboard.js'), '"></script>', "\n";
+    }
+    if (in_array('panels.css', $css, true)) {
+        $owners = array_intersect([$pageName, ...$subpages], PANEL_PAGES);
+        echo '<script defer data-cc-page="', reset($owners), '" src="', asset('panels.js'), '"></script>', "\n";
+    }
+    if (in_array('views-lists.css', $css, true) && !in_array('disclosures.js', $unavailable, true)) {
+        $owners = array_intersect([$pageName, ...$subpages], VM_PAGES);
+        if ($owners) echo '<script defer data-cc-page="', reset($owners), '" src="', asset('disclosures.js'), '"></script>', "\n";
     }
     if ($scenes && !$target) {
         sceneScript();

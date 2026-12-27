@@ -53,3 +53,65 @@ html[data-crimson-core] .cc-port-note {
 @media (forced-colors: active) {
   html[data-crimson-core] .cc-port > span:not(:empty) { border: 1px solid CanvasText; }
 }
+
+/* Only the native AddContainer disclosure gets these overrides. Its slide
+   animation and the parent editor's display mode remain host-controlled. */
+html[data-crimson-core] #dockerAllocations.cc-port-list {
+  & .cc-allocations {
+    display: flex;
+    align-items: center;
+    gap: .7rem;
+    flex-wrap: wrap;
+    padding: 1rem;
+    margin-block: .75rem;
+    background: var(--crimson-core-panel);
+    border: 1px solid var(--crimson-core-border);
+    border-radius: var(--crimson-core-radius);
+  }
+  & .cc-allocations :is(input,select,button) {
+    min-height: 3.6rem;
+    max-width: 100%;
+    margin: 0;
+    box-sizing: border-box;
+  }
+  & .cc-allocations input { flex: 1 1 28rem; min-width: 0; }
+  & .cc-allocations select { flex: 0 1 15rem; }
+  & .cc-allocations button { min-width: 3.6rem; padding: .4rem; }
+  & .cc-allocations [role="status"] { color: var(--crimson-core-soft); font-variant-numeric: tabular-nums; }
+  & .cc-allocations small { flex: 1 0 100%; color: var(--crimson-core-muted); line-height: 1.4; }
+  & > dl[hidden], & > dl > dt { display: none; }
+  & > dl:not([hidden]) {
+    display: block;
+    padding-block: .65rem;
+    margin: 0;
+    border-bottom: 1px solid var(--crimson-core-line);
+  }
+  & > dl > dd { margin: 0; padding: 0; width: auto; }
+  & .docker-allocation-row {
+    grid-template-columns: 1.25fr .8fr 1.2fr 1.55fr;
+    gap: .4rem 1rem;
+    align-items: center;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.55;
+  }
+  & .docker-allocation-row > span:first-child { color: var(--crimson-core-soft); font-weight: 600; }
+  & .cc-allocated {
+    display: inline-block;
+    padding-inline: .5rem;
+    border-radius: 3px;
+    background-color: var(--crimson-core-raised);
+    color: var(--crimson-core-text);
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+  }
+  & .cc-overlap { color: var(--crimson-core-warning); outline: 1px solid currentColor; }
+  & .cc-overlap::before { content: "! "; }
+  @media (max-width: 980px) {
+    & .docker-allocation-row { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+  }
+  @media (max-width: 520px) {
+    & .docker-allocation-row { grid-template-columns: minmax(0,1fr); }
+    & .cc-allocations :is(input,select,button) { min-height: 44px; }
+  }
+}

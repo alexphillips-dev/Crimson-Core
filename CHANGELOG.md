@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.27.03
+
+- Search and sort Docker port allocations by container, network, address and port range. Review possible overlaps alongside existing port hints.
+- Filter native Settings, Tools and Users locally. Keep user portraits, add fallback initials and announce VM detail state.
+- Show a quiet indicator for slow menu navigation and pause styling for just your signed-in browser session.
+- See the Dev channel and recent changes in Settings, including updates skipped since you last opened the notes.
+
 ## 2026.12.27.02
 
 - Match native widgets, tooltip arrows, dialog actions, custom banners and Dashboard charts to the active palette. Support short hex colors and improve login states.

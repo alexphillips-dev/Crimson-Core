@@ -37,6 +37,26 @@
   border-bottom: 1px solid var(--crimson-core-border);
 }
 #crimson-core-settings .crimson-core-top b { color: var(--crimson-core-accent); margin: 0 6px; }
+#crimson-core-settings .cc-dev {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--crimson-core-soft);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+#crimson-core-settings .cc-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font: 13px/1.5 var(--crimson-core-ui);
+}
+#crimson-core-settings .cc-session span { flex: 1 1 300px; }
+#crimson-core-settings #cc-news { margin-top: 16px; }
+#crimson-core-settings #cc-news summary span { color: var(--crimson-core-soft); }
+#crimson-core-settings #cc-news ul { padding-inline-start: 20px; margin: 4px 0 12px; }
+#crimson-core-settings #cc-news li { list-style: disc; margin-block: 6px; line-height: 1.5; }
 #crimson-core-settings .crimson-core-slashes {
   display: inline-block;
   width: 24px;

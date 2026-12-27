@@ -14,6 +14,16 @@ In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/em
 
 Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. The link supplies the color through `currentColor`. Keep the row order, mask height and position intervals in sync with `check_navigation` in the browser tests.
 
+## Native search and navigation feedback
+
+**Layout → Search native panels** starts enabled. On the Settings, Tools and Users indexes, type words in any order. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
+
+For a same-tab menu navigation that takes longer than 250 ms, browsers with compatible navigation events show a temporary status message. The message clears on page changes, cancellation, Escape or a four-second timeout.
+
+## Docker port hints
+
+Open **Show docker allocations** in the container editor to filter and sort the native list. Search by container, IP address, network, port or range. Port matches include overlapping ranges. Highlights indicate a possible overlap with an edited port. The list can include stopped containers and omit protocols. Check those details before assigning a new port. The filter makes no server requests and adds no values to the container configuration.
+
 ## Component colors
 
 The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).

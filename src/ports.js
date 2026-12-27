@@ -28,17 +28,19 @@
   // It drops protocol and includes stopped containers. Treat a mapping without
   // a matching listener as a reason to review, not a confirmed bind failure.
   const mappings = [];
+  const allocations = [];
   let complete = Array.isArray(window.Allocations);
   if (complete) {
     for (const entry of window.Allocations) {
-      const parts = /^<span>([^<]*)<\/span><span>[^<]*<\/span><span>([^<]*)<\/span>$/.exec(entry?.Port);
-      if (!parts) { complete = false; continue; }
-      if (!shared(parts[1]) || parts[2] === '???') continue;
-      for (const value of parts[2].split(',')) {
-        const port = Number(value);
-        if (port >= 1 && port <= 65535) mappings.push({name: entry.Name, port});
-        else complete = false;
-      }
+      const parts = /^<span>([^<]*)<\/span><span>([^<]*)<\/span><span>([^<]*)<\/span>$/.exec(entry?.Port);
+      if (!parts || typeof entry.Name !== 'string') { complete = false; continue; }
+      const [, net, address, text] = parts;
+      const values = text === '???' ? [] : text.split(',').map(range);
+      const ports = values.filter(Boolean);
+      if (ports.length !== values.length) complete = false;
+      const item = {name:entry.Name, net, address, text, ports};
+      allocations.push(item);
+      if (shared(net)) mappings.push(item);
     }
   }
   // The editable name and a prefilled new template are never proof of ownership.
@@ -47,31 +49,34 @@
         proto: protocol(c.Mode), span: range(String(c.Value || ''))
       })) : [];
   const contains = (span, port) => span && port >= span.start && port <= span.end;
+  const overlaps = (a, b) => a.start <= b.end && b.start <= a.end;
 
   function check(item, others) {
     const {field, proto, span, required} = item;
-    if (!field.value.trim()) return required ? ['bad', 'Enter a host port.'] : ['', ''];
-    if (!span) return ['bad', 'Use 1–65535 or an ascending range such as 8000-8010.'];
+    if (!field.value.trim()) return required ? ['bad', 'Enter a host port.', true] : ['', ''];
+    if (!span) return ['bad', 'Use 1–65535 or an ascending range such as 8000-8010.', true];
     const label = proto.toUpperCase();
-    const twin = others.find(other => other !== item && other.proto === proto && other.span &&
-      span.start <= other.span.end && span.end >= other.span.start);
-    if (twin) return ['bad', label + ' port ' + Math.max(span.start, twin.span.start) + ' is repeated in this container.'];
+    const twin = others.find(other => other !== item && other.proto === proto && other.span && overlaps(span, other.span));
+    if (twin) return ['bad', label + ' port ' + Math.max(span.start, twin.span.start) + ' is repeated in this container.', true];
     if (!shared(network.value)) return ['local', 'Valid format. Host ports aren’t checked on this network.'];
 
-    const taken = mappings.find(m => m.name !== existing && contains(span, m.port));
+    const taken = mappings.find(m => m.name !== existing && m.ports.some(p => overlaps(span, p)));
     const busy = sockets[proto]?.find(port => contains(span, port) &&
       !(original.some(o => o.proto === proto && contains(o.span, port)) &&
-        (window.Settings.Network === 'host' || mappings.some(m => m.port === port && m.name === existing))));
+        (window.Settings.Network === 'host' || mappings.some(m => m.name === existing && m.ports.some(p => contains(p, port))))));
     if (busy) {
-      const owner = mappings.find(m => m.port === busy && m.name !== existing);
+      const owner = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));
       return ['bad', label + ' port ' + busy + ' is in use.' + (owner ? ' Mapped by ' + owner.name + '.' : '')];
     }
-    if (taken) return ['review', 'Port ' + taken.port + ' is mapped by ' + taken.name + '. Check its protocol and running state.'];
+    if (taken) {
+      const port = Math.max(span.start, taken.ports.find(p => overlaps(span, p)).start);
+      return ['review', 'Port ' + port + ' is mapped by ' + taken.name + '. Check its protocol and running state.'];
+    }
     if (!complete || !Array.isArray(sockets[proto])) return ['review', 'Port availability could not be fully checked.'];
     return ['ok', label + ' · No conflict detected when the editor opened.'];
   }
 
-  function display(field, state, text) {
+  function display(field, state, text, invalid = false) {
     let ui = decorations.get(field);
     if (!ui) {
       const box = document.createElement('span');
@@ -86,7 +91,7 @@
       field.before(box);
       box.append(field, mark);
       (box.closest('.flex-row') || box).after(message);
-      ui = {box, mark, message, described};
+      ui = {box, mark, message, described, priorInvalid:field.getAttribute('aria-invalid')};
       decorations.set(field, ui);
     }
     const {box, mark, message, described} = ui;
@@ -94,9 +99,146 @@
     box.dataset.state = message.dataset.state = state;
     box.title = message.textContent = text;
     mark.textContent = {ok: '✓', bad: '×', review: '!', local: 'i'}[state] || '';
+    // Only mark actual input errors invalid. Snapshot conflicts are advisory.
+    if (invalid) field.setAttribute('aria-invalid', 'true');
+    else if (ui.priorInvalid !== null) field.setAttribute('aria-invalid', ui.priorInvalid);
+    else field.removeAttribute('aria-invalid');
     if (state) field.setAttribute('aria-describedby', [described, message.id].filter(Boolean).join(' '));
     else if (described !== null) field.setAttribute('aria-describedby', described);
     else field.removeAttribute('aria-describedby');
+  }
+
+  // Build only when the native disclosure opens. CreateDocker.php fills one
+  // definition list per allocation at jQuery ready, after this deferred script.
+  // Unknown host markup or incomplete data keeps the original list untouched.
+  let showOverlaps;
+  let fields = [];
+  function explorer(box) {
+    const entries = Array.from(box.children);
+    if (!complete || !entries.length || entries.length !== allocations.length) return;
+    const rows = [];
+    for (const [index, element] of entries.entries()) {
+      const row = element.querySelector('.docker-allocation-row');
+      const {name, net, address, text, ports} = allocations[index];
+      if (element.tagName !== 'DL' || row?.children.length !== 4 ||
+          [name, net, address, text].some((s,i) => row.children[i].textContent.trim() !== s.trim()) ||
+          row.lastElementChild.children.length) return;
+      // Group consecutive numbers without expanding ranges or changing the
+      // original snapshot used for protocol and ownership checks.
+      const spans = [];
+      for (const span of [...ports].sort((a,b) => a.start - b.start)) {
+        const last = spans.at(-1);
+        if (last && span.start <= last.end + 1) last.end = Math.max(last.end, span.end);
+        else spans.push({...span});
+      }
+      rows.push({element, row, name, net, address, spans, index,
+        terms:[name, net, address].join(' ').toLowerCase()});
+    }
+    const tools = document.createElement('div');
+    tools.className = 'cc-allocations';
+    // No named controls or form association. Enter must never submit Docker.
+    tools.innerHTML = '<input type="search" form="" aria-label="Filter Docker allocations" ' +
+      'placeholder="Container, network, IP or port" autocomplete="off" spellcheck="false">' +
+      '<select form="" aria-label="Sort allocations by"><option value="">Unraid order</option>' +
+      '<option value="name">Container</option><option value="net">Network</option>' +
+      '<option value="address">IP address</option><option value="ports">Port</option></select>' +
+      '<button type="button" form="" aria-label="Descending order" aria-pressed="false" disabled>↑</button>' +
+      '<span role="status"></span><small>Grouped ports from this page load. ! marks a possible overlap. Check protocol and running state.</small>';
+    const [query, sort, reverse, count] = tools.children;
+    const collator = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
+    function reorder() {
+      const key = sort.value;
+      const desc = reverse.getAttribute('aria-pressed') === 'true';
+      reverse.textContent = desc ? '↓' : '↑';
+      reverse.disabled = !key;
+      const ordered = [...rows].sort((a,b) => {
+        if (!key) return a.index - b.index;
+        if (key === 'ports' && (!a.spans.length || !b.spans.length)) {
+          return Number(!a.spans.length) - Number(!b.spans.length) || a.index - b.index;
+        }
+        const diff = key === 'ports' ? a.spans[0].start - b.spans[0].start : collator.compare(a[key], b[key]);
+        return (desc ? -diff : diff) || a.index - b.index;
+      });
+      box.append(...ordered.map(item => item.element));
+    }
+    function filter() {
+      const tokens = query.value.trim().toLowerCase().split(/\s+/).map(word => ({word, port:range(word)}));
+      let matches = 0;
+      for (const item of rows) {
+        const match = tokens.every(({word, port}) => item.terms.includes(word) ||
+          (port && item.spans.some(span => overlaps(span, port))));
+        if (match) matches++;
+        if (item.element.hidden === match) item.element.hidden = !match;
+      }
+      count.textContent = matches + ' of ' + rows.length;
+    }
+    query.addEventListener('input', filter);
+    query.addEventListener('keydown', event => {
+      if (event.key === 'Enter') event.preventDefault();
+      if (event.key === 'Escape' && query.value) {
+        event.preventDefault();
+        event.stopPropagation();
+        query.value = '';
+        filter();
+      }
+    });
+    sort.addEventListener('change', () => {
+      reverse.setAttribute('aria-pressed', 'false');
+      reorder();
+    });
+    reverse.addEventListener('click', () => {
+      reverse.setAttribute('aria-pressed', String(reverse.getAttribute('aria-pressed') !== 'true'));
+      reorder();
+    });
+    const chips = [];
+    for (const {name, net, spans, row} of rows) {
+      if (!spans.length) continue;
+      const cell = row.lastElementChild;
+      cell.replaceChildren();
+      for (const span of spans) {
+        const chip = document.createElement('span');
+        chip.className = 'cc-allocated';
+        chip.textContent = span.start === span.end ? String(span.start) : span.start + '–' + span.end;
+        cell.append(chip, ' ');
+        if (name !== existing && shared(net)) chips.push({chip,span});
+      }
+    }
+    showOverlaps = () => {
+      const host = shared(network.value);
+      for (const {chip,span} of chips) {
+        const hit = host && fields.some(field => overlaps(field, span));
+        chip.classList.toggle('cc-overlap', hit);
+        if (hit) chip.title = 'Overlaps a port in this form. Check protocol and running state.';
+        else if (chip.hasAttribute('title')) chip.removeAttribute('title');
+      }
+    };
+    box.prepend(tools);
+    box.classList.add('cc-port-list');
+    filter();
+  }
+
+  const panel = document.getElementById('dockerAllocations');
+  const toggle = document.querySelector('#allocations_toggle a[onclick*="toggleAllocations"]');
+  if (panel && toggle) {
+    toggle.setAttribute('aria-controls', panel.id);
+    toggle.setAttribute('aria-expanded', String(panel.style.display !== 'none'));
+    if (!toggle.hasAttribute('href')) {
+      toggle.tabIndex = 0;
+      toggle.setAttribute('role', 'button');
+      toggle.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        if (!event.repeat) toggle.click();
+      });
+    }
+    toggle.addEventListener('click', () => {
+      const open = toggle.closest('#allocations_toggle').classList.contains('readmore_collapsed');
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) {
+        if (!showOverlaps) explorer(panel);
+        showOverlaps?.();
+      }
+    }, true);
   }
 
   function refresh() {
@@ -115,6 +257,8 @@
       }
     }
     for (const item of rows) display(item.field, ...check(item, rows));
+    fields = rows.map(item => item.span).filter(Boolean);
+    if (showOverlaps && toggle.getAttribute('aria-expanded') === 'true') showOverlaps();
 
     const field = dialog?.querySelector('input[name="Value"]');
     if (!field) return;

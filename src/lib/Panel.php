@@ -57,15 +57,19 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     $loginMissing = missingLoginAssets($config);
     $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
     if (is_readable(__DIR__ . '/Health.php')) require_once __DIR__ . '/Health.php';
+    $release = function_exists(__NAMESPACE__ . '\\releaseInfo') ? releaseInfo() : [];
+    $paused = sessionPaused();
+    $sessionControl = !empty($state['csrf_token']) && !in_array('save.php', $missing, true);
     $saveWarning = ($query['crimson-core-login'] ?? '') === 'warning';
     $loginWarning = $saveWarning ||
         (function_exists(__NAMESPACE__ . '\\loginHealthWarning') && loginHealthWarning($dir));
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
-    $active = $config['enabled'] && !$reason && !$blocked;
+    $active = $config['enabled'] && !$reason && !$blocked && !$paused;
     if (!$active) bannerColors($display);
     $status = match (true) {
         (bool)$missing => 'Repair needed',
         (bool)$conflicts => 'Paused',
+        $paused => 'Browser paused',
         $reason !== '' => 'Bypassed',
         $active && ($loginMissing || $loginWarning) => 'Login needs repair',
         $active => 'Active',
@@ -75,6 +79,13 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
         $config['enabled'] = false;
     }
     ?>
+    <?php if ($sessionControl): ?>
+    <form id="cc-session-form" action="<?= URL ?>save.php" method="post" hidden>
+      <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="crimson_core_csrf" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="action" value="<?= $paused ? 'resume-session' : 'pause-session' ?>">
+    </form>
+    <?php endif; ?>
     <?php if ($missing): ?>
     <div id="crimson-core-repair" role="alert">
       <strong>Crimson Core could not load.</strong>
@@ -83,6 +94,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
       Your preferences are preserved.
     </div>
     <?php if (array_intersect($missing, ['settings.js', 'save.php'])): ?>
+    <?php if ($sessionControl): ?>
+      <button type="submit" form="cc-session-form"><?= $paused ? 'Resume Crimson Core' : 'Pause in this browser' ?></button>
+    <?php endif; ?>
     <?php if ($loginWarning): ?>
     <p role="alert">Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.</p>
     <?php endif; ?>
@@ -110,9 +124,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
           data-defaults="<?= esc(json_encode(DEFAULTS, JSON_THROW_ON_ERROR)) ?>"
           data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
       <div class="crimson-core-top">
-        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> WebGUI theme</span></div>
+        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> WebGUI theme</span><?php if (($release['channel'] ?? '') === 'dev'): ?> <span class="cc-dev">Dev</span><?php endif; ?></div>
         <span id="crimson-core-state"><?= $status ?></span>
       </div>
+      <?php if ($paused): ?>
+      <div class="crimson-core-warning cc-session" role="status">
+        <span>Crimson Core is paused in this browser until sign-out. Changes you save still apply to everyone.</span>
+        <?php if ($sessionControl): ?><button type="submit" form="cc-session-form">Resume Crimson Core</button><?php endif; ?>
+      </div>
+      <?php endif; ?>
       <div id="crimson-core-conflict" role="alert" <?= $conflicts ? '' : 'hidden' ?>>
         <strong>Crimson Core is paused</strong>
         <div>To prevent conflicting WebGUI styles, Crimson Core stays off while these themes are installed.</div>
@@ -290,6 +310,17 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             </button>
                           <?php endforeach; ?>
                         </div>
+                        <?php if ($release): ?>
+                        <details id="cc-news" data-version="<?= esc($release['version']) ?>">
+                          <summary>What’s new · <?= esc($release['version']) ?> <span></span></summary>
+                          <?php foreach ($release['changes'] as $version => $lines): ?>
+                            <div data-release="<?= esc($version) ?>"<?= $version === $release['version'] ? '' : ' hidden' ?>>
+                              <?php if ($version !== $release['version']): ?><strong><?= esc($version) ?></strong><?php endif; ?>
+                              <ul><?php foreach ($lines as $line): ?><li><?= esc($line) ?></li><?php endforeach; ?></ul>
+                            </div>
+                          <?php endforeach; ?>
+                        </details>
+                        <?php endif; ?>
                         <?php
                         break;
                     case 'colors':
@@ -425,6 +456,12 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
         <button type="reset">Discard</button>
         <button type="submit" value="save">Save changes</button>
       </div>
+      <?php if ($sessionControl && !$paused): ?>
+      <div class="crimson-core-help cc-session">
+        <span>Pause styling in this browser until sign-out. Other sessions and the login screen stay unchanged. Save or discard edits first.</span>
+        <button type="submit" form="cc-session-form">Pause in this browser</button>
+      </div>
+      <?php endif; ?>
       <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
     </form>
     <?php

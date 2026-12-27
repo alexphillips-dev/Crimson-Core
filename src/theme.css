@@ -193,6 +193,24 @@ html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-bo
   html[data-crimson-core] #header > .crimson-core-live { content: none; display: none; }
 }
 html[data-crimson-core] #menu .crimson-core-head { display: none; }
+/* Static navigation status, separate from the native footer and task controls. */
+html[data-crimson-core] body > #cc-opening {
+  position: fixed;
+  inset-block-end: 4rem;
+  inset-inline-end: 1rem;
+  z-index: 1000;
+  max-width: min(28rem, 85vw);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+  background: var(--crimson-core-raised);
+  border: 1px solid var(--crimson-core-border);
+  border-inline-start: 3px solid var(--crimson-core-accent);
+  color: var(--crimson-core-text);
+  font: 600 14px/1.4 var(--crimson-core-font);
+  padding: .65em 1em;
+}
 html[data-crimson-core] #menu, html[data-crimson-core] .nav-tile { background-color: var(--crimson-core-bg); }
 html[data-crimson-core] #menu { box-shadow: inset 0 -1px var(--crimson-core-border); }
 html[data-crimson-core] .nav-tile { box-shadow: inset 0 -1px var(--crimson-core-border); letter-spacing: .075em; }

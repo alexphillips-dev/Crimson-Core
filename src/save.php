@@ -19,8 +19,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     reply(405, 'Use POST.');
 }
+$action = $_POST['action'] ?? null;
+$sessionAction = in_array($action, ['pause-session','resume-session'], true);
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start(['read_and_close' => true]);
+    session_start(['read_and_close' => !$sessionAction]);
 }
 if (empty($_SESSION['unraid_user'])) {
     reply(403, 'Sign in to Unraid again.');
@@ -32,7 +34,14 @@ $posted = $_POST['crimson_core_csrf'] ?? null;
 if (!is_string($token) || $token === '' || !is_string($posted) || !hash_equals($token, $posted)) {
     reply(403, 'Your session changed. Refresh this page and try again.');
 }
-$action = $_POST['action'] ?? null;
+if ($sessionAction) {
+    if (session_status() !== PHP_SESSION_ACTIVE) reply(503, 'Session unavailable. Sign in again.');
+    if ($action === 'pause-session') $_SESSION['crimson_core_paused'] = true;
+    else unset($_SESSION['crimson_core_paused']);
+    if (!session_write_close()) reply(503, 'Could not update the browser session.');
+    header('Location: /Settings/CrimsonCore', true, 303);
+    exit;
+}
 if ($action === 'upload') {
     if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();

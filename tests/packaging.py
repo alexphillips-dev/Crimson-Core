@@ -101,6 +101,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         dayProfile='', nightProfile='', rotation='off', rotationList='', rotateLogin=False,
                         imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
         expected['linkdisklocation'] = False
+        expected['panelSearch'] = True
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
             'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})
@@ -357,7 +358,8 @@ exec /bin/mv "$@"
         source = ROOT / "src"
         expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
-        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status")})
+        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status"), Path("release.json")})
+        self.assertEqual((self.live / "release.json").read_bytes(), build.release_info(ROOT, "dev"))
         # This fixture omits the native login template. The failure must be
         # reported without storing raw exceptions or disabling the WebGUI.
         self.assertEqual(json.loads((self.live / ".login-status").read_text()), {"state": "failed-layout"})
@@ -521,6 +523,8 @@ exec /bin/mv "$@"
         # Source archives lack a Git index. The same manifest applies there.
         src = self.base / "src"
         shutil.copytree(ROOT / "src", src)
+        for name in ("VERSION", "CHANGELOG.md"):
+            shutil.copyfile(ROOT / name, self.base / name)
         self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
         for extra in ("lib/local.php", "assets/private.json", "node_modules/acme/package.json"):
             with self.subTest(path=extra):

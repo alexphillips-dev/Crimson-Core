@@ -107,14 +107,41 @@ function setupAppearance(start, createCalendar) {
   }
   document.addEventListener('crimson-core:appearance', () => update());
   function visibility() {
-    if (document.hidden) return suspend();
+    if (document.hidden) { clearNotice(); return suspend(); }
     wake();
     refresh();
   }
   document.addEventListener('visibilitychange', visibility);
-  window.addEventListener('pagehide', suspend);
+  // Observe the browser's accepted navigation, not every click. Links opened
+  // in another tab never navigate this window. Older engines stay native.
+  let notice, wait;
+  function clearNotice() {
+    clearTimeout(wait);
+    notice?.remove();
+    notice = null;
+  }
+  window.navigation?.addEventListener('navigate', event => {
+    clearNotice();
+    const link = event.sourceElement;
+    if (!event.canIntercept || event.destination.sameDocument || event.downloadRequest != null ||
+        !link?.matches('#menu .nav-tile:not(.right) > .nav-item:not(.util) > a[href]')) return;
+    event.signal.addEventListener('abort', clearNotice, {once: true});
+    wait = setTimeout(() => {
+      if (event.defaultPrevented || event.signal.aborted || document.hidden ||
+          !root.hasAttribute('data-crimson-core')) return;
+      notice = document.createElement('div');
+      notice.id = 'cc-opening';
+      notice.setAttribute('role', 'status');
+      document.body.append(notice);
+      notice.textContent = 'Opening ' + link.textContent.trim() + '…';
+      // Some WebKit releases omit the abort event on browser Stop.
+      wait = setTimeout(clearNotice, 4000);
+    }, 250);
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') clearNotice(); });
+  window.addEventListener('pagehide', () => { clearNotice(); suspend(); });
   window.addEventListener('pageshow', event => {
-    if (event.persisted) return visibility();
+    if (event.persisted) { clearNotice(); return visibility(); }
     // Reveal a clipped task once, never moving the document or overriding an existing scroll.
     const tab = document.querySelector('.Theme--nav-top[data-crimson-core] #menu>.nav-tile:not(.right)>.active');
     const row = tab?.parentNode;

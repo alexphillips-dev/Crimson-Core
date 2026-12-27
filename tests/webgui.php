@@ -38,7 +38,7 @@ if ($path === '/plugins/crimson-core/save.php') {
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
 $containerPage = in_array($path, ['/Docker/AddContainer', '/Apps/AddContainer'], true);
-$workloadPage = in_array($path, ['/Docker','/VMs','/Settings/AutoUpdateApps','/Settings/AutoUpdate','/Settings/dockerUpdateApps',
+$workloadPage = in_array($path, ['/Docker','/VMs','/Users','/Settings/AutoUpdateApps','/Settings/AutoUpdate','/Settings/dockerUpdateApps',
     '/Main','/Tools/SystemProfiler','/Tools/Diagnostics','/Tools/Syslog','/Tools/Vars','/Tools/Processes','/Settings/AppdataCleanupPlus','/Settings/Scheduler','/Compose','/Settings/Tailscale'], true);
 if (!$workloadPage && !$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;

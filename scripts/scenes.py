@@ -46,6 +46,16 @@ def module_source(name):
                    if line.strip() and not line.lstrip().startswith('//'))
 
 
+def compact_startup(source):
+    # Only compact plain JS modules before data injection. Keep newlines for ASI,
+    # quoted strings intact, and leave comments, regex and division lines alone.
+    if chr(96) in source or '\\\n' in source:
+        return source
+    spaces = re.compile(r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(?<=[(){}\[\]=;,:?!<>|&]) +| +(?=[(){}\[\]=;,:?!<>|&])""")
+    return ''.join(line if '/' in line else spaces.sub(lambda m: m[1] or '', line)
+                   for line in source.splitlines(keepends=True))
+
+
 def render():
     def digest(name):
         data = (SRC / 'assets' / (name + '.svg')).read_bytes()
@@ -56,8 +66,8 @@ def render():
     # Compact the private scene stylesheet without removing descendant spaces.
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     css = re.sub(r'\s*([{};,])\s*', r'\1', css).strip()
-    js = module_source('scenes.js')
-    calendar = module_source('holidays.js') + module_source('calendar-control.js')
+    js = compact_startup(module_source('scenes.js'))
+    calendar = compact_startup(module_source('holidays.js') + module_source('calendar-control.js'))
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')
     calendar = calendar.replace("'' /*WORDMARK*/", json.dumps(title))
     artwork = (SCRIPTS / 'holiday-art.js').read_text(encoding='utf-8')
@@ -84,9 +94,9 @@ def render():
         packed[name] = [colors[key] for key in fields]
     design = design.replace('[] /*TOKENS*/', json.dumps(keys, separators=(',', ':')))
     design = design.replace('{} /*PRESETS*/', json.dumps(packed, separators=(',', ':')))
-    design = module_source('experience.js') + '\n' + design
-    controller = module_source('appearance.js')
-    lists = module_source('list-start.js')
+    design = compact_startup(module_source('experience.js') + '\n' + design)
+    controller = compact_startup(module_source('appearance.js'))
+    lists = compact_startup(module_source('list-start.js'))
     def appearance(seasons):
         helpers = 'calendarController' if seasons else 'null'
         return "\n".join(["(() => {", "'use strict';", design, calendar + artwork if seasons else '',

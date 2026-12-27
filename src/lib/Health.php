@@ -150,6 +150,31 @@ function loginStatus(): array
     return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
 }
 
+// Optional, bounded installer metadata. Never render changelog text as markup.
+function releaseInfo(): array
+{
+    static $cache;
+    if (isset($cache)) return $cache;
+    $cache = [];
+    $file = dirname(__DIR__) . '/release.json';
+    if (is_link($file) || !is_file($file)) return [];
+    $raw = (string)@file_get_contents($file, false, null, 0, 65537);
+    if (strlen($raw) > 65536) return [];
+    $info = json_decode($raw, true, 5);
+    $changes = $info['changes'] ?? null;
+    if (!is_array($changes) || !$changes || count($changes) > 12 ||
+        array_key_first($changes) !== ($info['version'] ?? null) ||
+        !in_array($info['channel'] ?? null, ['dev', 'main'], true)) return [];
+    $previous = null;
+    foreach ($changes as $version => $lines) {
+        if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
+            || ($previous && $previous <= $version) || !is_array($lines) || !$lines) return [];
+        foreach ($lines as $line) if (!is_string($line)) return [];
+        $previous = $version;
+    }
+    return $cache = $info;
+}
+
 function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): array
 {
     $start = is_file($file) ? (string)@file_get_contents($file, false, null, 0, 1024) : '';
@@ -193,7 +218,10 @@ function healthReport(array $state, string $dir): array
     foreach (INTEGRATION_DEFAULTS as $name => $_) {
         if (is_bool($config[$name])) $settings[$name] = $config[$name];
     }
-    return installedBuild() + [
+    $release = releaseInfo();
+    $build = $release ? ['version'=>$release['version'], 'channel'=>$release['channel']] : installedBuild();
+    return $build + [
+        'sessionPaused' => sessionPaused(),
         'unraid' => $unraid,
         'folderView' => folderProviders(dirname(__DIR__, 2)),
         'preferences' => $invalid ? 'unreadable' : (is_file("$dir/settings.json") ? 'valid' : 'absent'),
@@ -220,6 +248,7 @@ function healthPanel(array $state, string $dir): void
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
     $rows = [
         'Plugin' => $report['version'] . ' · ' . $report['channel'],
+        'Browser session' => $report['sessionPaused'] ? 'Paused until sign-out' : 'Using server settings',
         'Preferences' => ucfirst($report['preferences']),
         'WebGUI hook' => in_array('CrimsonCoreHook.page', $report['missingAssets'], true) ? 'Missing' : 'Installed',
         'Theme conflicts' => $conflicts ? "$conflicts detected" : 'None detected',
@@ -257,7 +286,7 @@ function healthPanel(array $state, string $dir): void
         <p>Reinstall to restore the diagnostic and recovery controls.</p>
       <?php else: ?>
         <div data-health-src="<?= asset('health.js') ?>" inert>
-        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
+        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
           <h3>Page load timing</h3>
           <small>Keep the list visible until the result appears, then return in this tab for details.
             The second frame after row insertion estimates when the list appears. Wait times include the network.

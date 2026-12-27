@@ -13,6 +13,10 @@ EDITOR = r"""
 <input name="contName" value="example">
 <select name="contNetwork"><option>bridge</option><option>custom</option><option>br0</option><option>host</option></select>
 <div id="configLocation"></div><div id="configLocationAdvanced"></div>
+<span id="allocations_toggle" class="readmore_collapsed">
+  <a onclick="toggleAllocations()">Show docker allocations</a>
+</span>
+<div id="dockerAllocations" style="display:none"></div>
 <button type="submit">Apply</button>
 </form>
 <div id="dialogAddConfig"></div>
@@ -20,9 +24,19 @@ EDITOR = r"""
 var drivers = {custom:'bridge', br0:'ipvlan'};
 var Allocations = [
   {Name:'example',Port:'<span>bridge</span><span>host</span><span>8191</span>'},
-  {Name:'media',Port:'<span>custom</span><span>host</span><span>8201, 8202</span>'},
-  {Name:'isolated',Port:'<span>br0</span><span>private</span><span>8192</span>'}
+  {Name:'media',Port:'<span>custom</span><span>10.0.0.2</span><span>8201, 8202, 8203, 8301</span>'},
+  {Name:'isolated',Port:'<span>br0</span><span>10.0.0.11</span><span>8192</span>'},
+  {Name:'worker',Port:'<span>host</span><span>::1</span><span>???</span>'}
 ];
+function toggleAllocations() {
+  const closing = allocations_toggle.classList.toggle('readmore_collapsed');
+  dockerAllocations.style.display = closing ? 'none' : 'block';
+}
+document.addEventListener('DOMContentLoaded', () => {
+  dockerAllocations.innerHTML = Allocations.map(({Name,Port}) =>
+    '<dl><dt><span class="docker-allocation-dt">&nbsp;</span></dt>' +
+    '<dd><span class="docker-allocation-row"><span>'+Name+'</span>'+Port+'</span></dd></dl>').join('');
+});
 var Settings = {Network:'bridge',Config:[{Type:'Port',Value:'8191',Mode:'tcp'}]};
 function add(id, value, mode='tcp', type='Port', required=true) {
   const row = document.createElement('div');
@@ -63,6 +77,62 @@ def fixture(tmp):
             for i,(port,state) in enumerate(entries)))
 
 
+def check_explorer(page, first):
+    box = page.locator('#dockerAllocations')
+    toggle = page.locator('#allocations_toggle a')
+    query = box.get_by_role('searchbox')
+    sort = box.get_by_role('combobox')
+    status = box.get_by_role('status')
+    rows = box.locator('.docker-allocation-row:visible')
+    expect(box.locator('input')).to_have_count(0)
+    before = page.evaluate("Array.from(new FormData(canvas))")
+    toggle.press('Enter')
+    expect(toggle).to_have_attribute('aria-expanded', 'true')
+    expect(status).to_have_text('4 of 4')
+    expect(rows.nth(1)).to_contain_text('8201–8203')
+    expect(rows.last).to_contain_text('???')
+    requests = []
+    page.on('request', lambda request: requests.append(request.url) if request.resource_type in ('fetch','xhr','document') else None)
+    for text, expected in [('8202','media'),('10.0.0.11','isolated'),('EXAMPLE bridge','example'),
+                           ('::1','worker'),('8203-8210','media'),('custom 8301','media')]:
+        query.fill(text)
+        expect(rows).to_have_count(1)
+        expect(rows).to_contain_text(expected)
+        expect(status).to_have_text('1 of 4')
+    query.fill('no-match')
+    query.press('Enter')
+    expect(status).to_have_text('0 of 4')
+    query.press('Escape')
+    expect(rows).to_have_count(4)
+    assert page.evaluate("Array.from(new FormData(canvas))") == before
+    assert not requests, requests
+    sort.select_option('name')
+    expect(rows.nth(1)).to_contain_text('isolated')
+    sort.select_option('ports')
+    expect(rows.first).to_contain_text('example')
+    box.get_by_role('button').click()
+    expect(rows.first).to_contain_text('media')
+    expect(rows.last).to_contain_text('worker')
+    sort.select_option('address')
+    sort.select_option('net')
+    expect(rows.first).to_contain_text('isolated')
+    sort.select_option('')
+    expect(rows.first).to_contain_text('example')
+    expect(box.locator('.cc-overlap')).to_have_count(0)
+    first.fill('8202')
+    expect(box.locator('.cc-overlap')).to_have_text('8201–8203')
+    toggle.press('Space')
+    expect(box).to_be_hidden()
+    first.fill('8191')
+    toggle.click()
+    expect(box.locator('.cc-overlap')).to_have_count(0)
+    expect(query).to_have_count(1)
+    page.set_viewport_size(dict(width=360, height=640))
+    assert box.evaluate('b=>b.scrollWidth<=b.clientWidth && b.getBoundingClientRect().right<=innerWidth')
+    page.set_viewport_size(dict(width=1280, height=720))
+    toggle.click()
+
+
 def run(browser, origin, tmp):
     seed(tmp)
     fixture(tmp)
@@ -80,12 +150,15 @@ def run(browser, origin, tmp):
     state(1, 'ok')
     state(2, 'ok')
     expect(page.locator('#ConfigNum3 .cc-port')).to_have_count(0)
+    check_explorer(page, first)
     expect(first).to_have_accessible_description('TCP · No conflict detected when the editor opened.')
     for invalid in ['', '65536', '0', '90-80', 'abc', '5-65536']:
         first.fill(invalid)
         state(1, 'bad')
+        expect(first).to_have_attribute('aria-invalid','true')
     first.fill('8192')
     state(1, 'ok')
+    assert first.get_attribute('aria-invalid') is None
     expect(page.locator('#ConfigNum1 .cc-port-note')).to_have_css('position', 'absolute')
     page.locator('#ConfigNum1 button').first.click()
     state(0, 'ok')
@@ -141,12 +214,20 @@ def run(browser, origin, tmp):
     state(5, 'ok')
     page.goto(origin + '/Apps/AddContainer')
     state(1, 'bad')
+    assert first.get_attribute('aria-invalid') is None
     page.locator('[name=contName]').fill('media')
     first.fill('8201')
     state(1, 'bad')
     (tmp/'tcp').write_text('unreadable')
     page.reload()
     first.fill('4444')
+    state(1, 'review')
+    (tmp/'container.html').write_text(EDITOR.replace('8201, 8202, 8203, 8301', '8201, unavailable'))
+    page.reload()
+    page.locator('#allocations_toggle a').click()
+    expect(page.locator('#dockerAllocations .cc-allocations')).to_have_count(0)
+    expect(page.locator('#dockerAllocations')).to_contain_text('unavailable')
+    first.fill('8201')
     state(1, 'review')
     for path in ['/Dashboard', '/Docker/AddContainer?crimson-core=off']:
         page.goto(origin + path)

@@ -28,6 +28,8 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 ### Updates
 
+The Settings header marks a development install with **Dev**. Expand **Overview → What’s new** for the current release notes. Opening the section records just the version in this browser’s local storage. After an upgrade, the section includes intervening releases from the last 12 bundled entries. An older build shows its own notes after a downgrade. If browser storage is unavailable, you can still read the current entry. Opening Settings makes no request to GitHub for these notes.
+
 Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the chosen channel URL once over the old version. Leave your settings in place and run **Plugins → Check for Updates**.
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
@@ -89,6 +91,8 @@ After installation, Plugin Manager runs a one-time hook that refreshes the sched
 If **Login needs repair** appears after a save, your saved preferences have already reloaded. Check the files listed in the warning. You can disable **Theme the login screen** and save again or reinstall the current version to repair missing files. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
 
 ## Disable or recover
+
+To check the native WebGUI temporarily, save or discard edits and choose **Pause in this browser** at the bottom of Settings. Reload any other tabs in this signed-in session. Use **Resume Crimson Core** at the top of Settings or sign out to end the pause. Other sessions and login styling keep their current appearance. Changes saved while paused still apply server-wide. Resume respects Safe Mode, theme conflicts and the persistent recovery file.
 
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs. If you switched off the theme before a new conflict appeared, saving keeps it off after the conflict clears.
 - **Unsupported settings** — Before Save or Restore replaces an unrecognized file, Crimson Core verifies a copy under `/boot/config/plugins/crimson-core/settings.json.<random>.bak`. Restore keeps compatible fields when they form a complete valid configuration. If verification fails, the original stays in place.

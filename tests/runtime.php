@@ -120,7 +120,7 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
-    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true]));
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true, 'panelSearch'=>true]));
     file_put_contents($file, $previousSettings);
     expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
         'Existing settings and profiles inherit a one-minute idle pause');

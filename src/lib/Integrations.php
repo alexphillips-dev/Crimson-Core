@@ -39,7 +39,7 @@ const COMPANION_SHEETS = [
 // Keys map directly to the data-crimson-core-* attributes. These are visual
 // preferences only. No plugin needs to be installed to configure its switch.
 const INTEGRATION_DEFAULTS = [
-    'contrast' => false, 'stripes' => false, 'widgeticons' => true,
+    'contrast' => false, 'stripes' => false, 'widgeticons' => true, 'panelSearch' => true,
     'widgetgap' => 'auto', 'corners' => 'auto',
     'linkfv' => true, 'linkca' => true, 'linkmodern' => true,
     'linkacp' => true, 'linkig' => true, 'linkpct' => true, 'linkdvm' => true,
@@ -58,6 +58,7 @@ function viewControls(array $config): void
     toggle($config, 'contrast', 'High contrast', 'Use solid panels, brighter text and stronger borders and focus outlines.');
     toggle($config, 'stripes', 'Alternating rows', 'Make every other device, container, VM and plugin row stand out more.');
     toggle($config, 'widgeticons', 'Widget icons', 'Show decorative Dashboard icons. Status indicators and controls stay visible.');
+    toggle($config, 'panelSearch', 'Search native panels', 'Filter Settings, Tools and Users locally. Press / to search and Escape to clear.');
     dropdown($config, 'widgetgap', 'Widget spacing');
     dropdown($config, 'corners', 'Panel corners');
 }

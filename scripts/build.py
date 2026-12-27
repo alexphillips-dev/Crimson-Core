@@ -5,6 +5,7 @@ import base64
 from datetime import datetime
 import hashlib
 from io import BytesIO
+import json
 import lzma
 from pathlib import Path
 import re
@@ -22,7 +23,7 @@ SCREENSHOTS = ("dashboard", "settings", "login")
 ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","forest","station","stream")
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
 REQUIRED = ("lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
-            "lib/Ports.php", "ports.js", "ports.css", "timing.js", "compare.js", "apps.js", "appearance-base.js", "lib/AssetVersions.php",
+            "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "timing.js", "compare.js", "apps.js", "appearance-base.js", "lib/AssetVersions.php",
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",
             "integration-utilities.css", "integration-updates.css",
@@ -106,7 +107,7 @@ def sync_template(root, branch, version, check_only):
         path.write_bytes(text.encode("utf8"))
 
 
-def source_tar(root):
+def source_tar(root, branch="dev"):
     """Package exactly the runtime manifest, including from a ZIP without Git."""
     src = root / "src"
     if src.is_symlink() or not src.is_dir():
@@ -133,6 +134,10 @@ def source_tar(root):
                 archive.addfile(info, BytesIO(content))
             else:
                 raise ValueError(f"Unexpected path outside the runtime manifest: {path}")
+        content = release_info(root, branch)
+        info = tarfile.TarInfo("release.json")
+        info.size = len(content)
+        archive.addfile(info, BytesIO(content))
     return output.getvalue()
 
 
@@ -148,6 +153,23 @@ def release_notes(root):
     if not notes:
         raise ValueError("Missing change notes")
     return version, notes
+
+
+def release_info(root, branch):
+    """Bundle recent, plain-text changes for Settings without a runtime download."""
+    version, _ = release_notes(root)
+    changes = {}
+    entries = re.split(r"^## +", (root / "CHANGELOG.md").read_text(encoding="utf8"), flags=re.M)
+    for entry in entries[1:13]:
+        name, _, text = entry.partition("\n")
+        name = name.strip()
+        if not re.fullmatch(r"\d{4}\.\d\d\.\d\d(?:\.\d\d)?", name) or (changes and name >= min(changes)):
+            break
+        changes[name] = [line.removeprefix("- ").strip() for line in text.splitlines() if line.strip()]
+    data = json.dumps(dict(version=version, channel=branch, changes=changes), ensure_ascii=False).encode()
+    if len(data) > 65536:
+        raise ValueError("Release summary exceeds the Settings size limit")
+    return data
 
 
 def manifest(root, payload, branch):
@@ -182,12 +204,12 @@ def check(root, current, branch):
     if not match:
         raise ValueError("Missing embedded package")
     payload = base64.b64decode(match[1].replace(b"\n", b""), validate=True)
-    if manifest(root, payload, branch) != current or lzma.decompress(payload) != source_tar(root):
+    if manifest(root, payload, branch) != current or lzma.decompress(payload) != source_tar(root, branch):
         raise ValueError("Installer is stale. Regenerate with python3 scripts/build.py")
 
 
 def build(root, branch):
-    payload = lzma.compress(source_tar(root), format=lzma.FORMAT_XZ, preset=6)
+    payload = lzma.compress(source_tar(root, branch), format=lzma.FORMAT_XZ, preset=6)
     return manifest(root, payload, branch)
 
 

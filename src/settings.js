@@ -8,6 +8,28 @@
   const save = form.querySelector('[value="save"]');
   const discard = form.querySelector('[type="reset"]');
   const restore = form.querySelector('[value="restore"]');
+  const sessionButton = form.querySelector('[form="cc-session-form"]');
+  const news = form.querySelector('#cc-news');
+  if (news) {
+    const current = news.dataset.version;
+    const marker = news.querySelector('summary span');
+    const key = 'crimson-core:last-release';
+    try {
+      const previous = localStorage.getItem(key);
+      if (/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/.test(previous) && previous !== current) {
+        if (previous > current) marker.textContent = 'Earlier version';
+        else {
+          const entries = [...news.querySelectorAll('[data-release]')];
+          for (const entry of entries) entry.hidden = entry.dataset.release <= previous;
+          marker.textContent = entries.at(-1).dataset.release > previous ? 'Recent updates' : 'Since ' + previous;
+        }
+      }
+    } catch { /* Storage is optional. The current notes still work. */ }
+    news.addEventListener('toggle', () => {
+      if (!news.open) return;
+      try { localStorage.setItem(key, current); } catch { /* Private browsing */ }
+    });
+  }
   const offline = form.getAttribute('action') === '#settings';
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   const defaults = JSON.parse(form.dataset.defaults);
@@ -85,6 +107,7 @@
     const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
     unsaved = changed;
     const disabled = busy || uploading || !changed;
+    if (sessionButton) sessionButton.disabled = busy || uploading || changed;
     if (save.disabled !== disabled) save.disabled = disabled;
     if (discard.disabled !== disabled) discard.disabled = disabled;
     if (restore.disabled !== busy) restore.disabled = busy;
@@ -179,7 +202,10 @@
     for (const [id, el] of sections) {
       // A shortcut describes its destination, not an Overview setting.
       let text = el.textContent;
-      if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
+      if (id === 'overview') {
+        text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
+        if (news) text = text.replace(news.textContent, '');
+      }
       if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent + ' ' +
         (one('#cc-colors')?.dataset.keywords || '');
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
@@ -288,7 +314,7 @@
     }
     for (const detail of all('.cc-editor details')) {
       // The login disclosure also controls the independent preview.
-      if (detail === login) continue;
+      if (detail === login || detail === news) continue;
       if (q) detail.toggleAttribute('open', detail.textContent.toLowerCase().includes(q));
       else if (beforeSearch) detail.toggleAttribute('open', beforeSearch.has(detail));
     }
