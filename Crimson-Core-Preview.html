@@ -4738,6 +4738,266 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     --crimson-core-play: paused;
   }
 }
+
+/* Keep both of Unraid's menu structures. Only the task tile becomes vertical. */
+html[data-crimson-core][data-cc-nav] {
+  --cc-rail: clamp(202px, 16vw, 252px);
+  --cc-nav-bar: 49px;
+  &[data-cc-nav="compact"] { --cc-rail: 68px; }
+  & :is(#header,#menu,#displaybox) {
+    box-sizing: border-box;
+    margin-left: var(--cc-rail);
+    width: calc(100% - var(--cc-rail));
+  }
+  &.Theme--sidebar #displaybox { padding-left: 10px; }
+  &.Theme--sidebar #header {
+    padding-left: 12px;
+    &.unraid-consolidated-header {
+      padding-left: 0;
+      --unraid-header-inset-start: var(--unraid-header-inset);
+    }
+  }
+
+  & #menu {
+    --cc-nav-size: 19px;
+    --cc-nav-gap: 12px;
+    position: sticky;
+    inset: 0 auto auto;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    z-index: 101;
+    background: var(--crimson-core-bg);
+    box-shadow: inset 0 -1px var(--crimson-core-border);
+    & #nav-block { display: contents; direction: ltr; }
+    & .nav-tile.right {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: auto;
+      min-height: 40px;
+      align-items: center;
+      flex-direction: row;
+      justify-content: safe flex-end;
+      overflow: auto hidden;
+      & .nav-item {
+        width: auto;
+        flex: none;
+        padding: 0;
+        border: 0;
+        background-image: none;
+        & a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 40px;
+          padding: 0 10px;
+          background-image: none;
+          /* Sidebar themes also generate icon-font content for the same utilities. */
+          &:has(> b, > img)::before { content: none; }
+          & span { display: none; }
+          & img, & b { display: inline-block; }
+        }
+      }
+    }
+    & #cc-nav-toggle, & #cc-nav-drawer {
+      box-sizing: border-box;
+      position: fixed;
+      left: 0;
+      width: var(--cc-rail);
+      background: var(--crimson-core-panel);
+      border: 0;
+      border-right: 1px solid var(--crimson-core-border);
+      border-radius: 0;
+      color: var(--crimson-core-text);
+      display: flex;
+      margin: 0;
+      box-shadow: none;
+      z-index: 1;
+    }
+    & #cc-nav-toggle {
+      top: 0;
+      height: var(--cc-nav-bar);
+      min-width: 0;
+      padding: 0 19px;
+      cursor: pointer;
+      justify-content: space-between;
+      align-items: center;
+      font: 650 13px/1.3 var(--crimson-core-font);
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: var(--crimson-core-soft);
+      border-bottom: 1px solid var(--crimson-core-line);
+      &:hover { background: var(--crimson-core-hover); }
+      &:empty { justify-content: center; }
+      &::before { content: none; }
+      &::after {
+        content: "";
+        display: block;
+        width: 16px;
+        height: 13px;
+        border: 2px solid currentColor;
+        border-radius: 3px;
+        background: linear-gradient(currentColor,currentColor) 4px center/2px 100% no-repeat;
+      }
+    }
+    & #cc-nav-drawer {
+      top: var(--cc-nav-bar);
+      bottom: 0;
+      height: auto;
+      min-height: 0;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 3px;
+      padding: 10px 8px 46px;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scroll-padding-block: 8px 46px;
+      scrollbar-width: thin;
+      line-height: 1.25;
+      & > .nav-item {
+        width: 100%;
+        display: flex;
+        flex: none;
+        text-align: left;
+        overflow: hidden;
+        border: 0;
+        padding: 0;
+        border-radius: 6px;
+        background: transparent;
+        box-shadow: none;
+        & > a {
+          box-sizing: border-box;
+          display: flex;
+          align-items: center;
+          flex: 1;
+          min-width: 0;
+          min-height: 44px;
+          padding: 9px 12px;
+          gap: 12px;
+          white-space: normal;
+          overflow-wrap: anywhere;
+          letter-spacing: .015em;
+          text-transform: none;
+          text-align: left;
+          font: 550 14px/1.35 var(--crimson-core-font);
+          color: var(--crimson-core-muted);
+          background: transparent;
+          box-shadow: none;
+          border-radius: inherit;
+          transition: background-color .12s, color .12s;
+          &::before, & > :is(img,svg,b,i) {
+            flex: 0 0 19px;
+            width: 19px;
+            height: 19px;
+            line-height: 19px;
+            font-size: 18px;
+            text-align: center;
+            margin: 0;
+          }
+          & > :is(img,svg,b,i) { display: inline-block; object-fit: contain; }
+          &[data-cc-initial]::before {
+            content: attr(data-cc-initial);
+            color: var(--crimson-core-soft);
+            background: var(--crimson-core-raised);
+            border-radius: 4px;
+            font: 700 13px/19px var(--crimson-core-font);
+          }
+          &:is(:hover,:focus-visible) {
+            color: var(--crimson-core-text);
+            background: var(--crimson-core-hover);
+          }
+        }
+        &.active > a {
+          background: var(--crimson-core-raised);
+          box-shadow: inset 3px 0 var(--crimson-core-accent);
+          color: var(--crimson-core-soft);
+          font-weight: 700;
+        }
+      }
+    }
+    & #cc-nav-toggle:focus-visible, & #cc-nav-drawer .nav-item a:focus-visible {
+      outline: 2px solid var(--crimson-core-soft);
+      outline-offset: -3px;
+    }
+  }
+  & #cc-nav-hint {
+    position: fixed;
+    z-index: 2050;
+    left: calc(var(--cc-rail) + 6px);
+    max-width: min(300px, 60vw);
+    padding: 8px 12px;
+    pointer-events: none;
+    background: var(--crimson-core-raised);
+    color: var(--crimson-core-text);
+    border: 1px solid var(--crimson-core-border);
+    border-radius: 5px;
+    font: 600 14px/1.4 var(--crimson-core-font);
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 901px) {
+    &[data-cc-nav="compact"] #menu #cc-nav-drawer {
+      padding-inline: 6px;
+      & .nav-item > a {
+        justify-content: center;
+        font-size: 0;
+        line-height: 0;
+        letter-spacing: 0;
+        gap: 0;
+        padding: 0;
+      }
+    }
+  }
+  @media (max-width: 900px) {
+    --cc-rail: 0px;
+    &[data-cc-nav="compact"] { --cc-rail: 0px; }
+    & #menu {
+      & #cc-nav-toggle {
+        position: relative;
+        flex: none;
+        width: 49px;
+        padding: 0;
+        background: var(--crimson-core-raised);
+        &::after {
+          width: 19px;
+          height: 12px;
+          border-width: 2px 0;
+          border-radius: 0;
+          background: linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+        }
+      }
+      & .nav-tile.right .nav-item a { min-width: 44px; min-height: 44px; }
+      & #cc-nav-drawer {
+        display: none;
+        position: absolute;
+        top: 100%;
+        bottom: auto;
+        max-height: calc(100dvh - var(--cc-drawer-top, 160px) - 36px);
+        width: min(310px, 94vw);
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--crimson-core-border);
+        box-shadow: 8px 14px 24px #0003;
+      }
+    }
+    &[data-cc-nav-open] #menu #cc-nav-drawer { display: flex; }
+    &[data-cc-nav-open] #menu #cc-nav-toggle::after {
+      height: 19px;
+      border: none;
+      background: linear-gradient(currentColor,currentColor) center/2px 100% no-repeat,
+                  linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
+      transform: rotate(45deg);
+    }
+  }
+  &[data-crimson-core-reduce="true"] #menu #cc-nav-drawer .nav-item a { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    & #menu #cc-nav-drawer .nav-item a { transition: none; }
+  }
+  @media (forced-colors: active) {
+    & #menu #cc-nav-toggle::after { forced-color-adjust: none; color: ButtonText; }
+    & #menu #cc-nav-drawer .nav-item.active > a { outline: 2px solid Highlight; outline-offset: -4px; }
+    & #menu #cc-nav-drawer .nav-item > a:focus-visible, & #menu #cc-nav-toggle:focus-visible { outline-color: ButtonText; }
+  }
+}
 </style>
 </head>
 <body>
@@ -5112,7 +5372,19 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                   <option value="terminal" >Terminal</option>
               </select>
     </label>
-        <label class="crimson-core-option">
+                              <label class="crimson-core-option">
+                            <span><strong>Navigation</strong>
+                              <small>Applies immediately in this browser. On small screens, use the menu button to open the sidebar.</small>
+                              <small id="cc-nav-status" role="status"></small>
+                            </span>
+                            <select id="cc-navigation" data-nav-labels="{&quot;expand&quot;:&quot;Expand navigation&quot;,&quot;collapse&quot;:&quot;Collapse navigation&quot;,&quot;open&quot;:&quot;Open navigation&quot;,&quot;close&quot;:&quot;Close navigation&quot;,&quot;title&quot;:&quot;Navigation&quot;,&quot;temporary&quot;:&quot;Cookies are disabled. Navigation changes last for this page only.&quot;}"
+                                   >
+                                                              <option value="native" selected>Unraid default</option>
+                                                              <option value="sidebar" >Sidebar</option>
+                                                              <option value="compact" >Icons only</option>
+                                                          </select>
+                          </label>
+                            <label class="crimson-core-option">
       <span><strong>Compact spacing</strong><small>Reduce spacing in widgets, titles and disk rows.</small></span>
       <input type="checkbox" name="compact" role="switch"
                  >
@@ -6271,6 +6543,35 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
     });
   }
   const offline = form.getAttribute('action') === '#settings';
+  const navChoice = form.querySelector('#cc-navigation');
+  // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
+  if (!offline && navChoice) navChoice.addEventListener('change', () => {
+    if (navChoice.dataset.bound || navChoice.dataset.pending) return;
+    // Recovery pages do not load the controller. Allow reset even there.
+    if (navChoice.value === 'native') {
+      try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
+      navChoice.selectedOptions[0].defaultSelected = true;
+      return;
+    }
+    document.getElementById('cc-nav-style')?.remove();
+    const sheet = document.createElement('link');
+    const script = document.createElement('script');
+    const failed = () => {
+      delete navChoice.dataset.pending;
+      sheet.remove();
+      script.remove();
+      navChoice.value = 'native';
+      one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+    };
+    navChoice.dataset.pending = '1';
+    sheet.id = 'cc-nav-style';
+    sheet.rel = 'stylesheet';
+    sheet.href = navChoice.dataset.style;
+    sheet.onerror = script.onerror = failed;
+    script.src = navChoice.dataset.script;
+    sheet.onload = () => document.head.append(script);
+    document.head.append(sheet);
+  });
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   const defaults = JSON.parse(form.dataset.defaults);
   const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
@@ -8520,6 +8821,195 @@ if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
   }
   options.addEventListener('toggle', initialize);
   initialize();
+})();
+
+// One navigation tree. Preserve Unraid's links, handlers, plugin icons and utility tile.
+(() => {
+  'use strict';
+  const root = document.documentElement;
+  const menu = document.getElementById('menu');
+  const tasks = menu?.querySelector(':scope > .nav-tile:not(.right), :scope > #nav-block > .nav-tile:not(.right)');
+  const choice = document.getElementById('cc-navigation');
+  const offline = choice?.form?.getAttribute('action') === '#settings';
+  const status = document.getElementById('cc-nav-status');
+  const labels = JSON.parse((choice || document.currentScript).dataset.navLabels);
+  if (choice?.dataset.bound || !tasks || tasks.id || !tasks.querySelector('.nav-item > a[href]')) return;
+  if (!offline && !document.getElementById('cc-nav-style')?.sheet) return;
+  const landmark = !menu.matches('nav,[role=navigation]') && !tasks.hasAttribute('role') && !tasks.hasAttribute('aria-label');
+  const small = matchMedia('(max-width: 900px)');
+  const button = document.createElement('button');
+  button.id = 'cc-nav-toggle';
+  button.type = 'button';
+  button.setAttribute('aria-controls','cc-nav-drawer');
+  const tooltip = document.createElement('span');
+  tooltip.id = 'cc-nav-hint';
+  tooltip.setAttribute('aria-hidden', 'true');
+  const links = () => [...tasks.querySelectorAll(':scope > .nav-item > a[href]')];
+  const current = new Set();
+  let mode = 'native', opened = false, mounted = false;
+  function read() {
+    try { return document.cookie.match(/(?:^|;\s*)cc_nav=(sidebar|compact)(?:;|$)/)?.[1] || 'native'; }
+    catch { return 'native'; }
+  }
+  function select(next, save = true) {
+    mode = next;
+    if (choice) {
+      choice.value = mode;
+      // A settings form reset must never undo a browser-only action.
+      for (const option of choice.options) option.defaultSelected = option.value === mode;
+    }
+    if (save && !offline) {
+      const age = mode === 'native' ? 0 : 31536000;
+      try {
+        document.cookie = 'cc_nav=' + mode + '; Path=/; SameSite=Lax; Max-Age=' + age +
+          (location.protocol === 'https:' ? '; Secure' : '');
+      } catch { /* Retain the choice on this page if storage is unavailable. */ }
+      if (status) status.textContent = read() === mode ? '' : labels.temporary;
+    }
+    render();
+  }
+  function syncLinks() {
+    for (const link of current) link.removeAttribute('aria-current');
+    current.clear();
+    if (!mounted) return;
+    const items = links();
+    // Batch icon checks before writing fallbacks for text-only plugin tasks.
+    const plain = items.filter(a => !a.hasAttribute('data-cc-initial') &&
+      !a.querySelector('svg,img,i,b') && ['none','normal'].includes(getComputedStyle(a,'::before').content));
+    for (const link of plain) link.dataset.ccInitial = Array.from(link.textContent.trim())[0] || '•';
+    for (const link of items) {
+      if (link.parentElement.classList.contains('active') && !link.hasAttribute('aria-current')) {
+        link.setAttribute('aria-current','page');
+        current.add(link);
+      }
+    }
+  }
+  const changes = new MutationObserver(syncLinks);
+  // Forced colors suppress SVG masks. Re-evaluate plugin glyphs and use a
+  // text initial wherever an icon would otherwise disappear in compact mode.
+  matchMedia('(forced-colors: active)').addEventListener('change', () => {
+    if (!mounted) return;
+    for (const a of links()) delete a.dataset.ccInitial;
+    syncLinks();
+  });
+  function reveal() {
+    const active = tasks.querySelector('.active > a');
+    if (!active || !mounted || (small.matches && !opened)) return;
+    const box = tasks.getBoundingClientRect(), item = active.getBoundingClientRect();
+    if (item.top < box.top || item.bottom > box.bottom - 40) tasks.scrollTop += item.top - box.top - box.height / 2;
+  }
+  function render(show = false) {
+    tooltip.remove();
+    opened = show && small.matches;
+    if (mode === 'native' || !root.hasAttribute('data-crimson-core')) {
+      if (!mounted) return;
+      mounted = false;
+      changes.disconnect();
+      syncLinks();
+      delete root.dataset.ccNav;
+      delete root.dataset.ccNavOpen;
+      button.remove();
+      tasks.removeAttribute('id');
+      if (landmark) {
+        tasks.removeAttribute('role');
+        tasks.removeAttribute('aria-label');
+      }
+      tasks.style.removeProperty('--cc-drawer-top');
+      for (const a of links()) delete a.dataset.ccInitial;
+      tasks.scrollTop = 0;
+      return;
+    }
+    root.dataset.ccNav = mode;
+    root.toggleAttribute('data-cc-nav-open', opened);
+    const expanded = small.matches ? opened : mode === 'sidebar';
+    const label = small.matches ? (opened ? labels.close : labels.open) : (expanded ? labels.collapse : labels.expand);
+    button.setAttribute('aria-label',label);
+    button.setAttribute('aria-expanded',String(expanded));
+    button.title = label;
+    button.textContent = !small.matches && expanded ? labels.title : '';
+    if (!mounted) {
+      mounted = true;
+      tasks.id = 'cc-nav-drawer';
+      if (landmark) {
+        tasks.setAttribute('role','navigation');
+        tasks.setAttribute('aria-label',labels.title);
+      }
+      tasks.before(button);
+      syncLinks();
+      changes.observe(tasks,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+    }
+    if (opened) {
+      tasks.style.setProperty('--cc-drawer-top', menu.getBoundingClientRect().bottom + 'px');
+      tasks.scrollTop = 0;
+    }
+    reveal();
+  }
+  function close(focus) {
+    if (!opened) return;
+    render();
+    if (focus) button.focus({preventScroll:true});
+  }
+  button.addEventListener('click', () => {
+    if (!small.matches) return select(mode === 'sidebar' ? 'compact' : 'sidebar');
+    if (opened) return close(true);
+    render(true);
+    (tasks.querySelector('.active > a') || links()[0])?.focus({preventScroll:true});
+  });
+  function hint(event) {
+    const a = event.target.closest('.nav-item > a');
+    if (!mounted || small.matches || mode !== 'compact' || !a) return;
+    const box = a.getBoundingClientRect();
+    tooltip.textContent = a.textContent.trim() || a.title;
+    tooltip.style.top = Math.max(8,Math.min(innerHeight - 78,box.top)) + 'px';
+    document.body.append(tooltip);
+  }
+  for (const type of ['pointerover','focusin']) tasks.addEventListener(type,hint);
+  for (const type of ['pointerout','focusout','scroll']) tasks.addEventListener(type,()=>tooltip.remove());
+  tasks.addEventListener('click',event => { if (event.target.closest('a')) close(true); });
+  tasks.addEventListener('keydown',event => {
+    if (!mounted || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (!['ArrowUp','ArrowDown','Home','End'].includes(event.key)) return;
+    const items = links().filter(link => link.getClientRects().length);
+    const i = items.indexOf(event.target);
+    if (i < 0) return;
+    const target = {ArrowDown:(i+1)%items.length,ArrowUp:(i+items.length-1)%items.length,Home:0,End:items.length-1}[event.key];
+    if (typeof target === 'number') {
+      event.preventDefault();
+      items[target].focus();
+    }
+  });
+  document.addEventListener('keydown',event => {
+    if (!mounted || event.key !== 'Escape' || event.defaultPrevented) return;
+    tooltip.remove();
+    if (opened) close(true);
+    else if (!small.matches && mode === 'sidebar' && (tasks.contains(event.target) || event.target === button)) {
+      select('compact');
+      button.focus({preventScroll:true});
+    }
+  });
+  function outside(event) {
+    if (opened && !tasks.contains(event.target) && !button.contains(event.target)) close(false);
+  }
+  document.addEventListener('pointerdown',outside,true);
+  document.addEventListener('focusin',outside);
+  small.addEventListener('change', () => {
+    const refocus = tasks.contains(document.activeElement);
+    render();
+    if (mounted && refocus && small.matches) button.focus({preventScroll:true});
+  });
+  if (choice) {
+    const pending = choice.dataset.pending;
+    choice.dataset.bound = '1';
+    delete choice.dataset.pending;
+    choice.addEventListener('change',()=>select(choice.value));
+    new MutationObserver(() => {
+      if (mounted !== (mode !== 'native' && root.hasAttribute('data-crimson-core'))) render();
+    }).observe(root,{attributes:true,attributeFilter:['data-crimson-core']});
+    select(choice.value, !!pending);
+  } else select(read(), false);
+  window.addEventListener('pageshow', event => {
+    if (event.persisted && !offline) select(read(), false);
+  });
 })();
 </script>
 </body></html>

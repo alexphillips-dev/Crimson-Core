@@ -36,12 +36,13 @@ def render():
         """], cwd=ROOT, text=True, encoding="utf-8")
     panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
     panel = re.sub(r' data-preview-src="[^"]+"', '', panel)
+    panel = re.sub(r' data-(?:script|style)="[^"]+/sidebar\.(?:js|css)[^"]*"', '', panel)
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
     panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in (
         'tokens.css', 'theme.css', 'views.css', 'views-dashboard.css', 'views-lists.css',
-        'views-devices.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css')]
+        'views-devices.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css', 'sidebar.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)(?:\?v=\d+)?"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
@@ -60,7 +61,7 @@ def render():
     embedded = {asset.relative_to(SRC).as_posix(): asset.read_text('utf8') for asset in sorted(assets)}
     adapter = (SRC / 'login-preview.js').read_text('utf8')
     adapter = adapter.replace('null /*OFFLINE_LOGIN*/', json.dumps(embedded).replace('<', r'\u003c'))
-    scripts += '\n' + adapter
+    scripts += '\n' + adapter + '\n' + (SRC / 'sidebar.js').read_text('utf8')
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
 

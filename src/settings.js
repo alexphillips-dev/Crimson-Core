@@ -33,6 +33,35 @@
     });
   }
   const offline = form.getAttribute('action') === '#settings';
+  const navChoice = form.querySelector('#cc-navigation');
+  // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
+  if (!offline && navChoice) navChoice.addEventListener('change', () => {
+    if (navChoice.dataset.bound || navChoice.dataset.pending) return;
+    // Recovery pages do not load the controller. Allow reset even there.
+    if (navChoice.value === 'native') {
+      try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
+      navChoice.selectedOptions[0].defaultSelected = true;
+      return;
+    }
+    document.getElementById('cc-nav-style')?.remove();
+    const sheet = document.createElement('link');
+    const script = document.createElement('script');
+    const failed = () => {
+      delete navChoice.dataset.pending;
+      sheet.remove();
+      script.remove();
+      navChoice.value = 'native';
+      one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+    };
+    navChoice.dataset.pending = '1';
+    sheet.id = 'cc-nav-style';
+    sheet.rel = 'stylesheet';
+    sheet.href = navChoice.dataset.style;
+    sheet.onerror = script.onerror = failed;
+    script.src = navChoice.dataset.script;
+    sheet.onload = () => document.head.append(script);
+    document.head.append(sheet);
+  });
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   const defaults = JSON.parse(form.dataset.defaults);
   const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);

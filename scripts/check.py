@@ -62,6 +62,8 @@ def main():
     run(sys.executable, 'tests/browser.py')
     run(sys.executable, 'tests/ports.py')
     run(sys.executable, 'tests/navigation_feedback.py')
+    run(sys.executable, 'tests/sidebar.py')
+    run(sys.executable, 'tests/sidebar_preview.py')
     run(sys.executable, 'tests/panels.py')
     run(sys.executable, 'tests/fonts.py')
     run(sys.executable, 'tests/local_surfaces.py')

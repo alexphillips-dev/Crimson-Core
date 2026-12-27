@@ -18,6 +18,16 @@ Search filters the categories and shows one match at a time. Clear the search or
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
 
+## Navigation
+
+Open **Layout → Navigation**. **Unraid default** keeps the layout supplied by your base theme. **Sidebar** shows task icons and names. **Icons only** keeps a narrow column of icons. Hover or focus an icon to see its name. The button at the top of the column switches between the two views.
+
+At 900 pixels wide or less, either sidebar view becomes a drawer. Tap the menu button to open it. Choose a task, tap outside or press Escape to close it. Returning to a wider screen brings back the desktop layout you selected.
+
+Use Tab to reach the navigation button and Enter or Space to activate it. Within the task list, use the up and down arrows to move between links, Home or End to jump to either end and Enter to follow a link. Escape collapses an expanded desktop sidebar and returns focus to its button.
+
+This preference applies immediately, independently of **Save changes**, profile selection and **Discard**. The browser stores only the layout name in a first-party cookie named `cc_nav` for up to one year. All tabs on that host share the preference on their next page load. Select **Unraid default** to remove it. If cookies are blocked, changes apply to the current page only. The offline preview always resets on reload.
+
 ## Light and dark mode
 
 ![Light mode with the Cobalt palette and sample Dashboard data](../screenshots/light.png)

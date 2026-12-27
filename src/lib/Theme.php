@@ -412,12 +412,29 @@ const VIEW_SHEETS = [
 const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
 
+// A browser preference only. Keep the native path free of sidebar assets.
+function navigationMode(): string
+{
+    $mode = $_COOKIE['cc_nav'] ?? '';
+    return in_array($mode, ['sidebar', 'compact'], true) ? $mode : 'native';
+}
+
+function navigationLabels(): string
+{
+    return htmlspecialchars(json_encode([
+        'expand' => tr('Expand navigation'), 'collapse' => tr('Collapse navigation'),
+        'open' => tr('Open navigation'), 'close' => tr('Close navigation'),
+        'title' => tr('Navigation'), 'temporary' => tr('Cookies are disabled. Navigation changes last for this page only.'),
+    ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+}
+
 // The hook and panel must agree on whether the WebGUI can load this design.
 function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = []): array
 {
     $css = ['tokens.css', 'theme.css', 'views.css'];
     $required = ['appearance.js'];
     $optional = [];
+    if ($settingsPage || navigationMode() !== 'native') array_push($optional, 'sidebar.css', 'sidebar.js');
     $views = [];
     foreach (VIEW_SHEETS as $file => $owners) {
         $selected = array_intersect($pages, $owners);
@@ -607,6 +624,10 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     foreach ($css as $file) {
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
+    }
+    if (navigationMode() !== 'native' && !array_intersect(['sidebar.js', 'sidebar.css'], $unavailable)) {
+        echo '<link id="cc-nav-style" rel="stylesheet" href="', asset('sidebar.css'), '">', "\n",
+            '<script defer data-nav-labels="', navigationLabels(), '" src="', asset('sidebar.js'), '"></script>', "\n";
     }
     if ($settingsPage || $config['art'] === 'none' || $config['schedule'] !== 'off') bannerColors($display);
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;

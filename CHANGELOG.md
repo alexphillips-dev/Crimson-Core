@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.27.06
+
+- Choose Unraid default, Sidebar or Icons only under Layout. Each browser remembers its own choice without changing server profiles.
+- Switch between labeled and compact navigation, open the drawer on smaller screens and use arrow keys to move between tasks.
+- Keep native task links, plugin icons and utility actions available across base themes, holiday palettes and light or dark mode.
+
 ## 2026.12.27.05
 
 - Choose Dark, Light, Follow system or Scheduled under Colors. Existing installations stay dark. Light hours follow the Unraid clock independently of saved profile schedules.

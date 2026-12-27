@@ -355,6 +355,20 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');
+                        if (!array_intersect(['sidebar.js','sidebar.css'], $optional)): ?>
+                          <label class="crimson-core-option"<?= searchLabel('Navigation') ?>>
+                            <span><strong><?= esc(tr('Navigation')) ?></strong>
+                              <small><?= esc(tr('Applies immediately in this browser. On small screens, use the menu button to open the sidebar.')) ?></small>
+                              <small id="cc-nav-status" role="status"></small>
+                            </span>
+                            <select id="cc-navigation" data-nav-labels="<?= navigationLabels() ?>"
+                                    data-script="<?= asset('sidebar.js') ?>" data-style="<?= asset('sidebar.css') ?>">
+                              <?php foreach (['native'=>'Unraid default', 'sidebar'=>'Sidebar', 'compact'=>'Icons only'] as $mode=>$caption): ?>
+                                <option value="<?= $mode ?>" <?= navigationMode() === $mode ? 'selected' : '' ?>><?= esc(tr($caption)) ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                          </label>
+                        <?php endif;
                         toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
                         break;

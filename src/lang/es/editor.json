@@ -42,6 +42,7 @@
   "Connect": "Conexión",
   "Contentful paint at": "Renderizado de contenido en",
   "Copy": "Copiar",
+  "Could not load the sidebar. Reload this page to retry.": "No se pudo cargar la barra lateral. Recarga la página para volver a intentarlo.",
   "Could not save. Check the server and try again.": "No se pudo guardar. Comprueba el servidor e inténtalo de nuevo.",
   "Cyberwave": "Onda digital",
   "DOMContentLoaded at": "DOMContentLoaded en",

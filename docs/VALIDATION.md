@@ -6,6 +6,12 @@ The maintainer confirmed completion of [live Unraid testing](https://github.com/
 
 Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
+## Sidebar checks on Dev
+
+Run `python3 tests/sidebar.py` to check both menu structures across Black, White, Gray and Azure in Chromium, Firefox and WebKit. The fixture can use a local Unraid styles directory through `CRIMSON_CORE_NATIVE_CSS`. Run `python3 tests/sidebar_preview.py --screenshots` to update the offline Dashboard example.
+
+On a live server, check the longest plugin label, open the utility menus and confirm the native lock action works. Test the drawer on a phone, switch back to Unraid default and check the original menu after reload.
+
 ## Appearance checks on Dev
 
 Run **python3 tests/light_mode.py** for first paint, palette contrast, mode switching, device and server time differences, profile and holiday overlap, native bypass and the offline preview. The full check also runs the editor, login, artwork and integration tests.

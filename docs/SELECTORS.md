@@ -10,7 +10,9 @@ The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.
 
 The strip above uses the Unraid 7.4.1 navigation template rendered locally with all eleven tasks enabled. [Aurora's navigation](https://github.com/Tunefish92/Aurora-Theme/blob/main/unraid-tapeory.css#L6316-L6367) inspired the placement beside each label.
 
-In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php), task links have stable paths even when the titles are translated. `src/theme.css` matches those paths and six offline preview links. It excludes the utility area and leaves other routes alone. In the sidebar, the SVG occupies the existing font icon slot. Forced colors mode keeps the original navigation.
+In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php), task links have stable paths even when the titles are translated. `src/theme.css` matches those paths and six offline preview links. It excludes the utility area and leaves other routes alone. In the sidebar, the SVG occupies the existing font icon slot. Forced colors mode uses the available native glyphs. The optional compact sidebar also checks for missing icons when forced colors changes.
+
+The optional [sidebar](../src/sidebar.js) reuses the original task tile inside `#menu` or `#nav-block`. It leaves the utility tile in the top bar and keeps the original links, click handlers and plugin icons. Text-only tasks use a letter as their icon. The [sidebar styles](../src/sidebar.css) apply only while Crimson Core and the browser preference are both active. Comparing with Unraid, pausing the theme or using the recovery URL restores native navigation.
 
 Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. The link supplies the color through `currentColor`. Keep the row order, mask height and position intervals in sync with `check_navigation` in the browser tests.
 

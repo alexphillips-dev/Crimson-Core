@@ -79,6 +79,10 @@ Download **Crimson-Core-Preview.html** from the [gallery](https://github.com/ale
 
 [Colors, fonts and layout](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) · [Header artwork](https://github.com/alexphillips-dev/Crimson-Core/wiki/Header-Artwork) · [Apps and badges](https://github.com/alexphillips-dev/Crimson-Core/wiki/Apps)
 
+On Dev, choose **Layout → Navigation** to keep **Unraid default**, open a labeled **Sidebar** or show **Icons only**. The button above the tasks switches between the two sidebar views. On phones and small tablets the same button opens a drawer. The change takes effect immediately and stays in this browser. [Navigation controls and shortcuts](docs/PROFILES.md#navigation)
+
+[![The optional sidebar in the offline Dashboard preview](screenshots/sidebar.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
+
 All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference#navigation-icons) have SVG icons in the top bar and sidebar. Each icon follows its label's color as you change palettes, hover or move keyboard focus. Third-party tabs keep their own icons.
 
 | Option | Effect |
