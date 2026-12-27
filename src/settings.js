@@ -57,6 +57,19 @@
         }
       }
     }
+    // Keep preview effects independent of the native comparison and disabled theme.
+    for (const key of ['crimsonCoreAmbient', 'crimsonCoreAmbientOpacity', 'crimsonCoreAmbientMotion',
+                       'crimsonCoreReduce', 'crimsonCoreContrast']) {
+      if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
+    }
+    const pattern = form.elements.ambient.selectedOptions[0].label;
+    const caption = cfg.contrast ? 'High contrast hides background effects.' :
+      ['off', 'oled'].includes(cfg.ambient) ? pattern :
+      pattern + ' · ' + cfg.ambientOpacity + '% opacity · ' + cfg.ambientScale + '% scale';
+    if (backgroundCaption.textContent !== caption) {
+      backgroundCaption.textContent = caption;
+      background.setAttribute('aria-label', caption);
+    }
     const serialized = JSON.stringify(cfg);
     if (!previous || JSON.stringify(previous) !== serialized) {
       previous = cfg;
@@ -133,6 +146,17 @@
   const login = one('#crimson-core-login-options');
   const loginMonitor = one('#cc-login-monitor');
   const view = one('#cc-view');
+  const backgroundMonitor = one('#cc-background-monitor');
+  const background = one('#cc-background-renderer');
+  const backgroundDialog = one('#cc-background-dialog');
+  const backgroundCaption = one('#cc-background-caption');
+  let beforeBackground;
+  one('#cc-background-expand').addEventListener('click', () => {
+    backgroundDialog.append(background);
+    backgroundDialog.showModal();
+  });
+  backgroundDialog.querySelector('button').addEventListener('click', () => backgroundDialog.close());
+  backgroundDialog.addEventListener('close', () => one('#cc-background-slot').append(background));
   const root = document.documentElement;
   const compareButton = one('#cc-compare');
   const undo = one('#cc-undo'), redo = one('#cc-redo');
@@ -171,6 +195,14 @@
     jump.disabled = !id;
     one('#cc-no-results').hidden = !!id;
     editor.scrollTop = 0;
+    if (id === 'background' && view.value !== 'Background') {
+      beforeBackground = view.value === 'Login' ? 'Dashboard' : view.value;
+      selectView('Background');
+      backgroundMonitor.closest('.cc-monitor').scrollTop = 0;
+    } else if (id !== 'background' && beforeBackground) {
+      if (view.value === 'Background') selectView(beforeBackground);
+      beforeBackground = null;
+    }
     if (id === 'login') login.open = true;
     if (id === 'advanced') {
       const health = one('[data-health-src]');
@@ -272,7 +304,6 @@
     const id = sessionStorage.getItem(lastSection);
     if (sections.has(id)) selected = id;
   } catch { /* Storage may be disabled. */ }
-  showSection(selected);
 
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.
@@ -329,12 +360,14 @@
     const showLogin = name === 'Login' && !!loginMonitor;
     view.value = name;
     if (loginMonitor) loginMonitor.hidden = !showLogin;
-    sample.hidden = showLogin;
+    backgroundMonitor.hidden = name !== 'Background';
+    sample.hidden = showLogin || !backgroundMonitor.hidden;
     if (showLogin) {
       login.open = true;
       return;
     }
     if (loginMonitor && login.open) login.open = false;
+    if (!backgroundMonitor.hidden) return;
     for (const child of [...sample.children].slice(1)) child.remove();
     sample.dataset.preview = name;
     if (!displays[name]) {
@@ -360,6 +393,9 @@
     if (login.open) selectView('Login');
     else if (view.value === 'Login') selectView('Dashboard');
   });
+
+  // Restoring the Background tab needs the initialized preview components.
+  showSection(selected);
 
   // Capture complete changes, never every frame of a range or color drag.
   const history = [JSON.parse(initial)];

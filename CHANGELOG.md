@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.07
+
+- Open Background for a live preview of all 16 options. Expand it to see the pattern at window size before saving.
+- Restore both axes of Technical grid, align the major and minor Blueprint lines and repeat all six Starfield layers.
+- Hide background effects at zero opacity and in High contrast. Scale both layers of Floating particles together.
+
 ## 2026.12.26.06
 
 - Compare Docker or VMs across three native and three themed visits. Review medians, download the six samples or cancel without changing preferences.

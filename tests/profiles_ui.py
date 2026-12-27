@@ -1,5 +1,6 @@
 """Exercise actual installed preferences, rendering and channel-independent workflows."""
 import json
+from base64 import b64encode
 
 from playwright.sync_api import expect, sync_playwright
 from surfaces import check_surfaces
@@ -12,6 +13,93 @@ def seed(tmp):
     cfg = fresh_defaults()
     path.write_text(json.dumps(cfg))
     return path, cfg
+
+
+def check_backgrounds(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    config.write_text(json.dumps(defaults | dict(ambient='grid', palette='obsidian', holidays=False)))
+    page = browser.new_page(viewport=dict(width=1340, height=850))
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    view = page.locator('#cc-view')
+    view.select_option('Docker')
+    open_section(page, 'background')
+    expect(view).to_have_value('Background')
+    expect(page.locator('#crimson-core-sample')).to_be_hidden()
+    canvas = page.locator('.cc-background-canvas')
+    expect(canvas).to_be_visible()
+    # Compare the actual installed surface and preview, including masked SVG layers.
+    count = page.evaluate("""() => {
+      const form = document.querySelector('#crimson-core-settings');
+      const canvas = form.querySelector('.cc-background-canvas');
+      const paint = e => {
+        const s = getComputedStyle(e), b = getComputedStyle(e,'::before');
+        return [s.backgroundColor,s.backgroundImage,s.backgroundSize,b.content,b.backgroundImage,
+                b.backgroundSize,b.maskImage,b.maskSize,b.opacity,b.animationName];
+      };
+      const choices = [...form.elements.ambient.options];
+      for (const contrast of [false,true]) for (const {value:ambient} of choices) {
+        form.crimsonCoreEditor.apply({ambient,contrast,ambientMotion:true,reduce:false});
+        const actual = paint(canvas);
+        if (JSON.stringify(actual) !== JSON.stringify(paint(document.body))) throw Error(ambient);
+        if (contrast && (actual[1] !== 'none' || actual[3] !== 'none')) throw Error('contrast '+ambient);
+        if (!contrast && ['dust','rain'].includes(ambient) && actual[9] === 'none') throw Error('motion '+ambient);
+      }
+      return choices.length;
+    }""")
+    assert count == 16
+    def apply(**patch):
+        page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
+    apply(contrast=False, ambient='rain')
+    page.emulate_media(reduced_motion='reduce')
+    assert canvas.evaluate("n=>getComputedStyle(n,'::before').animationName") == 'none'
+    page.emulate_media(reduced_motion='no-preference')
+    apply(ambient='grid', ambientOpacity=0)
+    expect(canvas).to_have_css('background-image','none')
+    apply(ambientOpacity=100)
+    for scale in (50,100,200):
+        apply(ambientScale=scale)
+        page.locator('#cc-background-expand').click()
+        expect(page.locator('#cc-background-dialog')).to_be_visible()
+        assert canvas.bounding_box() == dict(x=0, y=0, width=1340, height=850)
+        # A valid gradient list can still render a single line on one axis.
+        png = page.screenshot(clip=dict(x=0, y=0, width=192, height=192))
+        assert page.evaluate("""async ([png,step]) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,'+png;
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 192;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img,0,0);
+          const pixels = new Uint32Array(ctx.getImageData(0,0,192,192).data.buffer);
+          const base = pixels[193];
+          // Allow individual rasterization differences while checking every row and column.
+          for (let i = 0; i < 192; i++) {
+            let row = 0, column = 0;
+            for (let j = 0; j < 192; j++) {
+              row += pixels[i*192+j] !== base;
+              column += pixels[j*192+i] !== base;
+            }
+            if (i%step === 0 ? Math.min(row,column) < 180 : Math.max(row,column) > 20) return false;
+          }
+          return true;
+        }""", [b64encode(png).decode(), 32*scale//100]), scale
+        if scale == 100:
+            page.locator('#cc-background-dialog button').click()
+        else:
+            page.keyboard.press('Escape')
+        expect(page.locator('#cc-background-slot .cc-background-canvas')).to_be_visible()
+    page.locator('#cc-compare').click()
+    # Firefox serializes the repeated size for each background layer.
+    assert canvas.evaluate("n=>getComputedStyle(n).backgroundSize.split(',').every(s=>s.trim()==='64px 64px')")
+    page.locator('#cc-compare').click()
+    open_section(page, 'overview')
+    expect(view).to_have_value('Docker')
+    expect(canvas).to_be_hidden()
+    assert json.loads(config.read_text())['ambientScale'] == 100
+    page.close()
+    print('PASS  Background preview, WebGUI parity, two-axis grid spacing, contrast and motion')
 
 
 def run(browser, engine, origin, tmp):
@@ -181,6 +269,7 @@ if __name__=='__main__':
             try:
                 check_surfaces(browser)
                 with host() as (origin,tmp):
+                    check_backgrounds(browser,origin,tmp)
                     run(browser,engine,origin,tmp)
             finally:
                 browser.close()

@@ -446,6 +446,47 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   flex-wrap: wrap;
 }
 #crimson-core-settings .cc-monitor-title { justify-content: space-between; margin-bottom: 10px; }
+#cc-background-slot {
+  overflow: hidden;
+  border: 1px solid var(--crimson-core-border);
+  border-radius: var(--crimson-core-radius);
+  height: clamp(190px, 29vh, 360px);
+}
+#cc-background-renderer, .cc-background-canvas { height: 100%; }
+.cc-background-canvas {
+  --cc-layer-position: absolute;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--crimson-core-bg);
+}
+#crimson-core-settings .cc-background-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#crimson-core-settings .cc-background-tools small { margin: 0; }
+#crimson-core-settings #cc-background-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+#crimson-core-settings #cc-background-dialog button {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  right: 16px;
+  background: var(--crimson-core-panel);
+  color: var(--crimson-core-text);
+}
 #crimson-core-settings .cc-preview-buttons { margin: 10px 0; }
 #crimson-core-settings .cc-preview-buttons button { padding: 7px 12px; }
 #crimson-core-settings #cc-compare { flex: 1; }

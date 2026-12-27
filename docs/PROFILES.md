@@ -6,6 +6,10 @@
 
 The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
 
+Open **Background** to preview any of the 16 backgrounds with your current palette, opacity and scale. Choose **Expand preview** to see it at window size. Press Escape or **Close preview** to return. You can also select **Background** from the Live preview menu while editing other settings. Save changes when you are happy with the result.
+
+High contrast hides background effects. Floating particles and Data rain animate when background motion is enabled and neither the theme nor the operating system requests reduced motion.
+
 Use **Overview → Quick links** to open any of the 12 other tabs without saving or discarding edits. For example, **Choose a preset** opens Theme profiles, **Style plugins** opens Integrations and **Check theme health** opens Advanced. On smaller screens, the buttons keep their icons and labels and hide the extra hints.
 
 ![Overview quick links](../screenshots/overview.png)

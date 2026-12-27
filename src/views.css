@@ -551,57 +551,13 @@
     }
   }
   html[data-crimson-core] body {
-    background-image: var(--cc-atmosphere, none);
-    background-size: var(--cc-texture-size, cover);
+    background-image: none;
     min-height: 100vh;
-  }
-  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"],
-    [data-crimson-core-ambient="oled"],[data-crimson-core-ambient="dust"]) body {
-    background-attachment: fixed;
-  }
-  html[data-crimson-core][data-crimson-core-ambient="aurora"] {
-    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
-      radial-gradient(ellipse at 95% 90%, var(--crimson-core-light), transparent 50%);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grid"] {
-    --cc-texture-size: 32px 32px;
-    --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
-      linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="lines"] {
-    --cc-atmosphere: repeating-linear-gradient(transparent 0 3px, #0006 3px 4px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="shade"] {
-    --cc-atmosphere: radial-gradient(ellipse at center, var(--crimson-core-light), #000a 100%);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grain"] {
-    --cc-texture-size: 160px 160px;
-    --cc-atmosphere: url("assets/grain.svg");
-  }
-  /* A static field and one viewport-sized sheet give the dust depth. Move
-     exactly one tile so the loop stays seamless at every scroll position. */
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
-    isolation: isolate;
-    --cc-texture-size: 293px 153px;
-    --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: 0 0 -257px;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / 231px 257px,
-      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / 157px 257px;
   }
   html[data-crimson-core][data-crimson-core-performance="light"] {
     --crimson-core-blur: none;
   }
   html[data-crimson-core][data-crimson-core-contrast="true"] {
-    & body { background-image: none; }
-    &:is([data-crimson-core-ambient="dust"],[data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
-      [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before { content: none; }
     & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody, & .ui-dialog, & .sweet-alert, & .swal2-popup {
       background: var(--crimson-core-panel);
       border-color: var(--crimson-core-border);
@@ -610,11 +566,6 @@
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body::before {
-    animation: crimson-core-drift 70s linear infinite;
-    animation-play-state: var(--crimson-core-play, running);
-  }
-  @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"] {
     & input:is([type=submit],[type=text]), & button:not([role]),
     & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody {

@@ -2238,57 +2238,13 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
     }
   }
   html[data-crimson-core] body {
-    background-image: var(--cc-atmosphere, none);
-    background-size: var(--cc-texture-size, cover);
+    background-image: none;
     min-height: 100vh;
-  }
-  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"],
-    [data-crimson-core-ambient="oled"],[data-crimson-core-ambient="dust"]) body {
-    background-attachment: fixed;
-  }
-  html[data-crimson-core][data-crimson-core-ambient="aurora"] {
-    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--crimson-core-light), transparent 55%),
-      radial-gradient(ellipse at 95% 90%, var(--crimson-core-light), transparent 50%);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grid"] {
-    --cc-texture-size: 32px 32px;
-    --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
-      linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="lines"] {
-    --cc-atmosphere: repeating-linear-gradient(transparent 0 3px, #0006 3px 4px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="shade"] {
-    --cc-atmosphere: radial-gradient(ellipse at center, var(--crimson-core-light), #000a 100%);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grain"] {
-    --cc-texture-size: 160px 160px;
-    --cc-atmosphere: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIj4KICA8dGl0bGU+Q3JpbXNvbiBDb3JlIGZpbG0gZ3JhaW48L3RpdGxlPgogIDxmaWx0ZXIgaWQ9Im5vaXNlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg3IiBudW1PY3RhdmVzPSIzIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+CiAgICA8ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+CiAgPC9maWx0ZXI+CiAgPHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxNjAiIG9wYWNpdHk9Ii4wOSIgZmlsdGVyPSJ1cmwoI25vaXNlKSIvPgo8L3N2Zz4K");
-  }
-  /* A static field and one viewport-sized sheet give the dust depth. Move
-     exactly one tile so the loop stays seamless at every scroll position. */
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
-    isolation: isolate;
-    --cc-texture-size: 293px 153px;
-    --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: 0 0 -257px;
-    z-index: -1;
-    background:
-      radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / 231px 257px,
-      radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / 157px 257px;
   }
   html[data-crimson-core][data-crimson-core-performance="light"] {
     --crimson-core-blur: none;
   }
   html[data-crimson-core][data-crimson-core-contrast="true"] {
-    & body { background-image: none; }
-    &:is([data-crimson-core-ambient="dust"],[data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
-      [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before { content: none; }
     & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody, & .ui-dialog, & .sweet-alert, & .swal2-popup {
       background: var(--crimson-core-panel);
       border-color: var(--crimson-core-border);
@@ -2297,11 +2253,6 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-ambient="dust"][data-crimson-core-reduce="false"] body::before {
-    animation: crimson-core-drift 70s linear infinite;
-    animation-play-state: var(--crimson-core-play, running);
-  }
-  @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"] {
     & input:is([type=submit],[type=text]), & button:not([role]),
     & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody {
@@ -2381,96 +2332,122 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
   animation: none;
 }
 
+/* Both surfaces use the same paint rules. The preview clips positioned
+   layers to its own bounds and never inherits the page's fixed attachment. */
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-ambient]:not([data-crimson-core-ambient="off"], [data-crimson-core-ambient="oled"]) body {
-    --cc-field: color-mix(in srgb, var(--crimson-core-accent) 13%, transparent);
-    --cc-dim: color-mix(in srgb, var(--crimson-core-bg) calc((1 - var(--cc-ambient-opacity, 1)) * 100%), transparent);
-    background-image: linear-gradient(var(--cc-dim), var(--cc-dim)), var(--cc-atmosphere, none);
-    background-size: auto, var(--cc-texture-size, cover);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grid"] {
-    --cc-texture-size: calc(32px * var(--cc-ambient-scale)) calc(32px * var(--cc-ambient-scale));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="grain"] {
-    --cc-texture-size: calc(160px * var(--cc-ambient-scale)) calc(160px * var(--cc-ambient-scale));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="blueprint"] body {
-    --cc-pattern-unit: calc(72px * var(--cc-ambient-scale));
-    --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
-    --cc-atmosphere: linear-gradient(90deg,var(--cc-field) 1px,transparent 1px),
-      linear-gradient(0deg,var(--cc-field) 1px,transparent 1px),
-      repeating-linear-gradient(90deg,var(--cc-field) 0 1px,transparent 1px calc(var(--cc-pattern-unit) / 4)),
-      repeating-linear-gradient(var(--cc-field) 0 1px,transparent 1px calc(var(--cc-pattern-unit) / 4));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="carbon"] body {
-    --cc-pattern-unit: calc(14px * var(--cc-ambient-scale));
-    --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
-    --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, #0003 90deg 180deg);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="stars"] body {
-    --cc-pattern-unit: calc(295px * var(--cc-ambient-scale));
-    --cc-texture-size: var(--cc-pattern-unit) calc(var(--cc-pattern-unit) * .8);
-    --cc-atmosphere: radial-gradient(circle at 18% 22%, var(--crimson-core-muted) .45px, transparent 1.5px),
-      radial-gradient(circle at 85% 74%, var(--crimson-core-border) .8px, transparent 1.6px),
-      radial-gradient(circle at 13% 83%, var(--crimson-core-soft) .5px, transparent 1px),
-      radial-gradient(circle at 58% 56%, var(--crimson-core-border) 1px, transparent 2px),
-      radial-gradient(circle at 28% 74%, var(--crimson-core-soft) .5px, transparent 1px),
-      radial-gradient(circle at 90% 12%, var(--crimson-core-muted) .5px, transparent 1px);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="mesh"] body {
-    --cc-atmosphere: radial-gradient(ellipse calc(57% * var(--cc-ambient-scale)) 56% at 76% 35%, var(--cc-field), transparent 85%),
-      radial-gradient(ellipse at 40% 84%, color-mix(in srgb,var(--crimson-core-soft) 12%, transparent), transparent 40%),
-      radial-gradient(ellipse at 25% 20%, var(--cc-field), transparent 56%);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="lines"] body {
-    --cc-atmosphere: repeating-linear-gradient(transparent 0 calc(3px * var(--cc-ambient-scale)),
-        #0006 calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="shade"] body {
-    --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-field), #000a);
-  }
-  html[data-crimson-core][data-crimson-core-ambient="aurora"] body {
-    --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--cc-field), transparent calc(55% * var(--cc-ambient-scale))),
-      radial-gradient(ellipse at 95% 90%, var(--cc-field), transparent calc(50% * var(--cc-ambient-scale)));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body {
-    --cc-texture-size: calc(293px * var(--cc-ambient-scale)) calc(153px * var(--cc-ambient-scale));
-  }
-  html[data-crimson-core][data-crimson-core-ambient="dust"] body::before {
-    opacity: var(--cc-ambient-opacity,1);
-  }
-  html[data-crimson-core][data-crimson-core-ambient-motion="false"][data-crimson-core-ambient="dust"] body::before,
-  html[data-crimson-core][data-crimson-core-ambient-opacity="0"][data-crimson-core-ambient="dust"] body::before {
-    animation: none;
-  }
-  html[data-crimson-core][data-crimson-core-ambient="circuit"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gY2lyY3VpdDwvdGl0bGU+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMCA1aDZsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNDQiIGN5PSIxOSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMTdoMTdsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNTUiIGN5PSIzMSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMjloMjhsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNjYiIGN5PSI0MyIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgNDFoMzlsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNzciIGN5PSI1NSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgNTNoNTBsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iODgiIGN5PSI2NyIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTkgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iMjgiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMjUgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNDQiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNNDEgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNjAiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNNTcgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNzYiIGN5PSI4MyIgcj0iMS43Ii8+PC9zdmc+Cg=="); }
-  html[data-crimson-core][data-crimson-core-ambient="hex"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iOTYiPjx0aXRsZT5Dcmltc29uIENvcmUgLyBoZXg8L3RpdGxlPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMTYgMjggMCA1NiAxNlY0OEwyOCA2NCAwIDQ4Wk01NiAxNiA4NCAwIDExMiAxNlY0OEw4NCA2NCA1NiA0OFpNMjggNjRWOTZNODQgNjRWOTZNMCAxMTIgMjggOTYgNTYgMTEyIDg0IDk2IDExMiAxMTIiLz48L3N2Zz4K"); }
-  html[data-crimson-core][data-crimson-core-ambient="terrain"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gdGVycmFpbjwvdGl0bGU+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDBxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDhxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDE2cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCAyNHExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgMzJxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDQwcTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA0OHExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgNTZxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDY0cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA3MnExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgODBxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDg4cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA5NnExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgMTA0cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjwvc3ZnPgo="); }
-  html[data-crimson-core][data-crimson-core-ambient="rain"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gcmFpbjwvdGl0bGU+PGcgb3BhY2l0eT0iMC4zIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxMykgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDIzKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDU1KSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA3OSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDkwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjQiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMTMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMjMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNjcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMTAwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjUiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNDQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNjcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNzgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjYwMDAwMDAwMDAwMDAwMDEiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQyIDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMjIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNDQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNTYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNzcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjMiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU2IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNDYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNjYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjQiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcwIDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMTEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMjIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNTUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMTAwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjUiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg0IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMTEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNzgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgODgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgOTkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PC9nPjxnIG9wYWNpdHk9IjAuNjAwMDAwMDAwMDAwMDAwMSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTggMCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAxMSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAyMikgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAzNCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA0NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA1NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA2Nikgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA3OCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA4OCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAxMDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PC9nPjwvc3ZnPgo="); }
-  html[data-crimson-core]:is([data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
-    [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body {
-    isolation: isolate;
-    --cc-tile: calc(168px * var(--cc-ambient-scale,1));
-  }
-  html[data-crimson-core]:is([data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
-    [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before {
-    content: "";
-    pointer-events: none;
-    position: fixed;
-    inset: calc(-1 * var(--cc-tile)) 0 0;
-    z-index: -1;
-    background: var(--crimson-core-accent);
-    opacity: calc(.16 * var(--cc-ambient-opacity,1));
-    mask: var(--cc-pattern) 0 0 / var(--cc-tile) auto repeat;
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    html[data-crimson-core][data-crimson-core-ambient="rain"][data-crimson-core-reduce="false"]:not(
-        [data-crimson-core-ambient-motion="false"],[data-crimson-core-ambient-opacity="0"]) body::before {
-      animation: cc-data-rain 12s linear infinite;
-      animation-play-state: var(--crimson-core-play,running);
+  :is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-ambient]:not(
+      [data-crimson-core-ambient="off"], [data-crimson-core-ambient="oled"],
+      [data-crimson-core-contrast="true"], [data-crimson-core-ambient-opacity="0"]) {
+    & > :is(body, .cc-background-canvas) {
+      --cc-field: color-mix(in srgb, var(--crimson-core-accent) 13%, transparent);
+      --cc-dim: color-mix(in srgb, var(--crimson-core-bg) calc((1 - var(--cc-ambient-opacity, 1)) * 100%), transparent);
+      background-image: linear-gradient(var(--cc-dim), var(--cc-dim)), var(--cc-atmosphere, none);
+      /* A single size repeats across every gradient, including the flat dimmer. */
+      background-size: var(--cc-texture-size, cover);
+      background-repeat: repeat;
     }
-    @keyframes cc-data-rain { to { transform: translateY(var(--cc-tile)); } }
+    &:not([data-crimson-core-ambient="dust"]) > body { background-attachment: fixed; }
+    &[data-crimson-core-ambient="grid"] > :is(body, .cc-background-canvas) {
+      --cc-texture-size: calc(32px * var(--cc-ambient-scale)) calc(32px * var(--cc-ambient-scale));
+      --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
+        linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
+    }
+    &[data-crimson-core-ambient="grain"] > :is(body, .cc-background-canvas) {
+      --cc-texture-size: calc(160px * var(--cc-ambient-scale)) calc(160px * var(--cc-ambient-scale));
+      --cc-atmosphere: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxNjAiIGhlaWdodD0iMTYwIj4KICA8dGl0bGU+Q3JpbXNvbiBDb3JlIGZpbG0gZ3JhaW48L3RpdGxlPgogIDxmaWx0ZXIgaWQ9Im5vaXNlIj48ZmVUdXJidWxlbmNlIHR5cGU9ImZyYWN0YWxOb2lzZSIgYmFzZUZyZXF1ZW5jeT0iLjg3IiBudW1PY3RhdmVzPSIzIiBzdGl0Y2hUaWxlcz0ic3RpdGNoIi8+CiAgICA8ZmVDb2xvck1hdHJpeCB0eXBlPSJzYXR1cmF0ZSIgdmFsdWVzPSIwIi8+CiAgPC9maWx0ZXI+CiAgPHJlY3Qgd2lkdGg9IjE2MCIgaGVpZ2h0PSIxNjAiIG9wYWNpdHk9Ii4wOSIgZmlsdGVyPSJ1cmwoI25vaXNlKSIvPgo8L3N2Zz4K");
+    }
+    &[data-crimson-core-ambient="blueprint"] > :is(body, .cc-background-canvas) {
+      --cc-pattern-unit: calc(72px * var(--cc-ambient-scale));
+      --cc-minor: calc(var(--cc-pattern-unit) / 4);
+      --cc-major-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
+      --cc-minor-size: var(--cc-minor) var(--cc-minor);
+      --cc-texture-size: auto, var(--cc-major-size), var(--cc-major-size), var(--cc-minor-size), var(--cc-minor-size);
+      --cc-grid: linear-gradient(90deg, var(--cc-field) 1px, transparent 1px),
+        linear-gradient(var(--cc-field) 1px, transparent 1px);
+      --cc-atmosphere: var(--cc-grid), var(--cc-grid);
+    }
+    &[data-crimson-core-ambient="carbon"] > :is(body, .cc-background-canvas) {
+      --cc-pattern-unit: calc(14px * var(--cc-ambient-scale));
+      --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
+      --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, #0003 90deg 180deg);
+    }
+    &[data-crimson-core-ambient="stars"] > :is(body, .cc-background-canvas) {
+      --cc-pattern-unit: calc(295px * var(--cc-ambient-scale));
+      --cc-texture-size: var(--cc-pattern-unit) calc(var(--cc-pattern-unit) * .8);
+      --cc-atmosphere: radial-gradient(circle at 18% 22%, var(--crimson-core-muted) .45px, transparent 1.5px),
+        radial-gradient(circle at 85% 74%, var(--crimson-core-border) .8px, transparent 1.6px),
+        radial-gradient(circle at 13% 83%, var(--crimson-core-soft) .5px, transparent 1px),
+        radial-gradient(circle at 58% 56%, var(--crimson-core-border) 1px, transparent 2px),
+        radial-gradient(circle at 28% 74%, var(--crimson-core-soft) .5px, transparent 1px),
+        radial-gradient(circle at 90% 12%, var(--crimson-core-muted) .5px, transparent 1px);
+    }
+    &[data-crimson-core-ambient="mesh"] > :is(body, .cc-background-canvas) {
+      --cc-atmosphere: radial-gradient(ellipse calc(57% * var(--cc-ambient-scale)) 56% at 76% 35%, var(--cc-field), transparent 85%),
+        radial-gradient(ellipse at 40% 84%, color-mix(in srgb,var(--crimson-core-soft) 12%, transparent), transparent 40%),
+        radial-gradient(ellipse at 25% 20%, var(--cc-field), transparent 56%);
+    }
+    &[data-crimson-core-ambient="lines"] > :is(body, .cc-background-canvas) {
+      --cc-atmosphere: repeating-linear-gradient(transparent 0 calc(3px * var(--cc-ambient-scale)),
+          #0006 calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
+    }
+    &[data-crimson-core-ambient="shade"] > :is(body, .cc-background-canvas) {
+      --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-field), #000a);
+    }
+    &[data-crimson-core-ambient="aurora"] > :is(body, .cc-background-canvas) {
+      --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--cc-field), transparent calc(55% * var(--cc-ambient-scale))),
+        radial-gradient(ellipse at 95% 90%, var(--cc-field), transparent calc(50% * var(--cc-ambient-scale)));
+    }
+    &[data-crimson-core-ambient="dust"] > :is(body, .cc-background-canvas) {
+      isolation: isolate;
+      --cc-texture-size: calc(293px * var(--cc-ambient-scale)) calc(153px * var(--cc-ambient-scale));
+      --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
+      --cc-drift: calc(257px * var(--cc-ambient-scale));
+      &::before {
+        content: "";
+        pointer-events: none;
+        position: var(--cc-layer-position, fixed);
+        inset: 0 0 calc(-1 * var(--cc-drift));
+        z-index: -1;
+        opacity: var(--cc-ambient-opacity, 1);
+        background:
+          radial-gradient(circle at 40% 80%, var(--crimson-core-light) 2px, transparent 3px) 0 0 / calc(231px * var(--cc-ambient-scale)) var(--cc-drift),
+          radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / calc(157px * var(--cc-ambient-scale)) var(--cc-drift);
+      }
+    }
+    &[data-crimson-core-ambient="circuit"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gY2lyY3VpdDwvdGl0bGU+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMCA1aDZsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNDQiIGN5PSIxOSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMTdoMTdsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNTUiIGN5PSIzMSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMjloMjhsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNjYiIGN5PSI0MyIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgNDFoMzlsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNzciIGN5PSI1NSIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgNTNoNTBsMTUgMTRoMjMiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iODgiIGN5PSI2NyIgcj0iMiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTkgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iMjgiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMjUgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNDQiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNNDEgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNjAiIGN5PSI4MyIgcj0iMS43Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNNTcgMTEydi0yMWw4LThoMTEiLz48Y2lyY2xlIGZpbGw9IndoaXRlIiBjeD0iNzYiIGN5PSI4MyIgcj0iMS43Ii8+PC9zdmc+Cg=="); }
+    &[data-crimson-core-ambient="hex"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iOTYiPjx0aXRsZT5Dcmltc29uIENvcmUgLyBoZXg8L3RpdGxlPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTAgMTYgMjggMCA1NiAxNlY0OEwyOCA2NCAwIDQ4Wk01NiAxNiA4NCAwIDExMiAxNlY0OEw4NCA2NCA1NiA0OFpNMjggNjRWOTZNODQgNjRWOTZNMCAxMTIgMjggOTYgNTYgMTEyIDg0IDk2IDExMiAxMTIiLz48L3N2Zz4K"); }
+    &[data-crimson-core-ambient="terrain"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gdGVycmFpbjwvdGl0bGU+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDBxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDhxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDE2cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCAyNHExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgMzJxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDQwcTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA0OHExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgNTZxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDY0cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA3MnExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgODBxMTYgLTIwIDI4IC02dDI4IDB0MjggMHQyOCA2Ii8+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIwLjciIGZpbGw9Im5vbmUiIGQ9Ik0wIDg4cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMC43IiBmaWxsPSJub25lIiBkPSJNMCA5NnExNiAtMjAgMjggLTZ0MjggMHQyOCAwdDI4IDYiLz48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjAuNyIgZmlsbD0ibm9uZSIgZD0iTTAgMTA0cTE2IC0yMCAyOCAtNnQyOCAwdDI4IDB0MjggNiIvPjwvc3ZnPgo="); }
+    &[data-crimson-core-ambient="rain"] { --cc-pattern: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMTIiIGhlaWdodD0iMTEyIj48dGl0bGU+Q3JpbXNvbiBDb3JlIC8gcmFpbjwvdGl0bGU+PGcgb3BhY2l0eT0iMC4zIj48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCAxMykgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDIzKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA0NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDU1KSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgNjYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMCA3OSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSgwIDkwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDAgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjQiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE0IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMTMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMjMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNjcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMTQgMTAwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjUiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDI4IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNDQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNjcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggNzgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoMjggMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjYwMDAwMDAwMDAwMDAwMDEiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDQyIDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMjIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNDQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNTYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgNzcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNDIgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjMiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDU2IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMTIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNDYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNjYpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNTYgMTAxKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAyIDMgMFY3TTEgN0g1Ii8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjQiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDcwIDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMTEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMjIpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMzMpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNTUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgNzkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgOTApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoNzAgMTAwKSBzY2FsZSgxKSI+PHBhdGggc3Ryb2tlPSJ3aGl0ZSIgc3Ryb2tlLXdpZHRoPSIxIiBmaWxsPSJub25lIiBkPSJNMSAwSDVWN0gxWk0xIDcgNSAwIi8+PC9nPjwvZz48ZyBvcGFjaXR5PSIwLjUiPjxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDg0IDApIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMTEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMjQpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgMzUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNDUpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNTcpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNjgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgNzgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDIgMyAwVjdNMSA3SDUiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgODgpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoODQgOTkpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PC9nPjxnIG9wYWNpdHk9IjAuNjAwMDAwMDAwMDAwMDAwMSI+PGcgdHJhbnNmb3JtPSJ0cmFuc2xhdGUoOTggMCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAxMSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAyMikgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAzNCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA0NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA1NSkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA2Nikgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA3OCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMEg1VjdIMVpNMSA3IDUgMCIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCA4OCkgc2NhbGUoMSkiPjxwYXRoIHN0cm9rZT0id2hpdGUiIHN0cm9rZS13aWR0aD0iMSIgZmlsbD0ibm9uZSIgZD0iTTEgMiAzIDBWN00xIDdINSIvPjwvZz48ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg5OCAxMDEpIHNjYWxlKDEpIj48cGF0aCBzdHJva2U9IndoaXRlIiBzdHJva2Utd2lkdGg9IjEiIGZpbGw9Im5vbmUiIGQ9Ik0xIDBINVY3SDFaTTEgNyA1IDAiLz48L2c+PC9nPjwvc3ZnPgo="); }
+    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="hex"],
+        [data-crimson-core-ambient="terrain"], [data-crimson-core-ambient="rain"]) > :is(body, .cc-background-canvas) {
+      isolation: isolate;
+      --cc-tile: calc(168px * var(--cc-ambient-scale, 1));
+      &::before {
+        content: "";
+        pointer-events: none;
+        position: var(--cc-layer-position, fixed);
+        inset: calc(-1 * var(--cc-tile)) 0 0;
+        z-index: -1;
+        background: var(--crimson-core-accent);
+        opacity: calc(.16 * var(--cc-ambient-opacity, 1));
+        mask: var(--cc-pattern) 0 0 / var(--cc-tile) auto repeat;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      &[data-crimson-core-reduce="false"]:not([data-crimson-core-ambient-motion="false"]) {
+        &[data-crimson-core-ambient="dust"] > :is(body, .cc-background-canvas)::before {
+          animation: crimson-core-drift 70s linear infinite;
+          animation-play-state: var(--crimson-core-play, running);
+        }
+        &[data-crimson-core-ambient="rain"] > :is(body, .cc-background-canvas)::before {
+          animation: cc-data-rain 12s linear infinite;
+          animation-play-state: var(--crimson-core-play, running);
+        }
+      }
+    }
   }
+  @keyframes crimson-core-drift { to { transform: translateY(calc(-1 * var(--cc-drift))); } }
+  @keyframes cc-data-rain { to { transform: translateY(var(--cc-tile)); } }
 }
 
 @font-face {
@@ -3718,6 +3695,47 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   flex-wrap: wrap;
 }
 #crimson-core-settings .cc-monitor-title { justify-content: space-between; margin-bottom: 10px; }
+#cc-background-slot {
+  overflow: hidden;
+  border: 1px solid var(--crimson-core-border);
+  border-radius: var(--crimson-core-radius);
+  height: clamp(190px, 29vh, 360px);
+}
+#cc-background-renderer, .cc-background-canvas { height: 100%; }
+.cc-background-canvas {
+  --cc-layer-position: absolute;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--crimson-core-bg);
+}
+#crimson-core-settings .cc-background-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#crimson-core-settings .cc-background-tools small { margin: 0; }
+#crimson-core-settings #cc-background-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+#crimson-core-settings #cc-background-dialog button {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  right: 16px;
+  background: var(--crimson-core-panel);
+  color: var(--crimson-core-text);
+}
 #crimson-core-settings .cc-preview-buttons { margin: 10px 0; }
 #crimson-core-settings .cc-preview-buttons button { padding: 7px 12px; }
 #crimson-core-settings #cc-compare { flex: 1; }
@@ -4091,8 +4109,23 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
                                                                         <option>Apps</option>
                                                                         <option>Settings</option>
                                                                         <option>Notifications</option>
+                                                                        <option>Background</option>
                                                                         <option>Login</option>
                                                 </select>
+            </div>
+            <div id="cc-background-monitor" hidden>
+              <div id="cc-background-slot">
+                <div id="cc-background-renderer" role="img" aria-label="Background preview">
+                  <div class="cc-background-canvas"></div>
+                </div>
+              </div>
+              <div class="cc-background-tools">
+                <small id="cc-background-caption" role="status"></small>
+                <button type="button" id="cc-background-expand" aria-haspopup="dialog">Expand preview</button>
+              </div>
+              <dialog id="cc-background-dialog" aria-label="Full background preview">
+                <button type="button" autofocus>Close preview</button>
+              </dialog>
             </div>
             <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
               <div class="crimson-core-brand" aria-hidden="true"></div>
@@ -5327,6 +5360,19 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
         }
       }
     }
+    // Keep preview effects independent of the native comparison and disabled theme.
+    for (const key of ['crimsonCoreAmbient', 'crimsonCoreAmbientOpacity', 'crimsonCoreAmbientMotion',
+                       'crimsonCoreReduce', 'crimsonCoreContrast']) {
+      if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
+    }
+    const pattern = form.elements.ambient.selectedOptions[0].label;
+    const caption = cfg.contrast ? 'High contrast hides background effects.' :
+      ['off', 'oled'].includes(cfg.ambient) ? pattern :
+      pattern + ' · ' + cfg.ambientOpacity + '% opacity · ' + cfg.ambientScale + '% scale';
+    if (backgroundCaption.textContent !== caption) {
+      backgroundCaption.textContent = caption;
+      background.setAttribute('aria-label', caption);
+    }
     const serialized = JSON.stringify(cfg);
     if (!previous || JSON.stringify(previous) !== serialized) {
       previous = cfg;
@@ -5403,6 +5449,17 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   const login = one('#crimson-core-login-options');
   const loginMonitor = one('#cc-login-monitor');
   const view = one('#cc-view');
+  const backgroundMonitor = one('#cc-background-monitor');
+  const background = one('#cc-background-renderer');
+  const backgroundDialog = one('#cc-background-dialog');
+  const backgroundCaption = one('#cc-background-caption');
+  let beforeBackground;
+  one('#cc-background-expand').addEventListener('click', () => {
+    backgroundDialog.append(background);
+    backgroundDialog.showModal();
+  });
+  backgroundDialog.querySelector('button').addEventListener('click', () => backgroundDialog.close());
+  backgroundDialog.addEventListener('close', () => one('#cc-background-slot').append(background));
   const root = document.documentElement;
   const compareButton = one('#cc-compare');
   const undo = one('#cc-undo'), redo = one('#cc-redo');
@@ -5441,6 +5498,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     jump.disabled = !id;
     one('#cc-no-results').hidden = !!id;
     editor.scrollTop = 0;
+    if (id === 'background' && view.value !== 'Background') {
+      beforeBackground = view.value === 'Login' ? 'Dashboard' : view.value;
+      selectView('Background');
+      backgroundMonitor.closest('.cc-monitor').scrollTop = 0;
+    } else if (id !== 'background' && beforeBackground) {
+      if (view.value === 'Background') selectView(beforeBackground);
+      beforeBackground = null;
+    }
     if (id === 'login') login.open = true;
     if (id === 'advanced') {
       const health = one('[data-health-src]');
@@ -5542,7 +5607,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     const id = sessionStorage.getItem(lastSection);
     if (sections.has(id)) selected = id;
   } catch { /* Storage may be disabled. */ }
-  showSection(selected);
 
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.
@@ -5599,12 +5663,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     const showLogin = name === 'Login' && !!loginMonitor;
     view.value = name;
     if (loginMonitor) loginMonitor.hidden = !showLogin;
-    sample.hidden = showLogin;
+    backgroundMonitor.hidden = name !== 'Background';
+    sample.hidden = showLogin || !backgroundMonitor.hidden;
     if (showLogin) {
       login.open = true;
       return;
     }
     if (loginMonitor && login.open) login.open = false;
+    if (!backgroundMonitor.hidden) return;
     for (const child of [...sample.children].slice(1)) child.remove();
     sample.dataset.preview = name;
     if (!displays[name]) {
@@ -5630,6 +5696,9 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     if (login.open) selectView('Login');
     else if (view.value === 'Login') selectView('Dashboard');
   });
+
+  // Restoring the Background tab needs the initialized preview components.
+  showSection(selected);
 
   // Capture complete changes, never every frame of a range or color drag.
   const history = [JSON.parse(initial)];

@@ -181,12 +181,26 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
             <div class="cc-monitor-title">
               <strong>Live preview</strong>
               <select aria-label="Preview page" id="cc-view">
-                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Login'] as $view): ?>
+                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background', 'Login'] as $view): ?>
                   <?php if ($view !== 'Login' || $previewAvailable): ?>
                     <option><?= $view ?></option>
                   <?php endif; ?>
                 <?php endforeach; ?>
               </select>
+            </div>
+            <div id="cc-background-monitor" hidden>
+              <div id="cc-background-slot">
+                <div id="cc-background-renderer" role="img" aria-label="Background preview">
+                  <div class="cc-background-canvas"></div>
+                </div>
+              </div>
+              <div class="cc-background-tools">
+                <small id="cc-background-caption" role="status"></small>
+                <button type="button" id="cc-background-expand" aria-haspopup="dialog">Expand preview</button>
+              </div>
+              <dialog id="cc-background-dialog" aria-label="Full background preview">
+                <button type="button" autofocus>Close preview</button>
+              </dialog>
             </div>
             <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
               <div class="crimson-core-brand" aria-hidden="true"></div>
