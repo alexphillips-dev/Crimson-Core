@@ -101,6 +101,42 @@ def check_grading(page):
         'items=>items.every((e,i)=>i===0 || e.getBoundingClientRect().top>=items[i-1].getBoundingClientRect().bottom)')
 
 
+def check_health_layout(page):
+    # Unraid's desktop definition lists are spaced like forms.
+    style = page.add_style_tag(content="""
+      dl { padding:1rem 0; gap:1.5rem 2rem; align-items:baseline }
+      dt { text-align:right }
+      dd { display:flex; flex-direction:column }
+    """)
+    rows = page.locator('#crimson-core-health > dl')
+    expect(rows).to_be_visible()
+    assert rows.evaluate("""list => {
+      const labels = [...list.querySelectorAll('dt')];
+      const first = list.getBoundingClientRect().left;
+      const values = labels[0].nextElementSibling.getBoundingClientRect().left;
+      const aligned = (x, y) => Math.abs(x - y) < 0.5;
+      return values - first < list.clientWidth * 0.4 && labels.every(label => {
+        const value = label.nextElementSibling;
+        const a = label.getBoundingClientRect(), b = value.getBoundingClientRect();
+        return getComputedStyle(label).textAlign === 'left' && getComputedStyle(value).textAlign === 'left'
+          && aligned(a.left, first) && aligned(b.left, values) && aligned(a.top, b.top) && aligned(a.bottom, b.bottom)
+          && a.height < 40 && (!value.nextElementSibling || aligned(value.nextElementSibling.getBoundingClientRect().top, a.bottom));
+      });
+    }""")
+    # Long missing-file reports should wrap within the value column.
+    size = page.viewport_size
+    page.set_viewport_size(dict(width=320, height=800))
+    assert rows.evaluate("""list => {
+      const value = list.querySelector('dd'), saved = value.textContent;
+      value.textContent = 'Missing ' + 'filename'.repeat(20) + '.svg';
+      const fits = list.scrollWidth <= list.clientWidth + 1 && value.scrollWidth <= value.clientWidth + 1;
+      value.textContent = saved;
+      return fits;
+    }""")
+    style.evaluate('el => el.remove()')
+    page.set_viewport_size(size)
+
+
 def check(browser, origin, tmp):
     config, _ = seed(tmp)
     initial = config.read_bytes()
@@ -111,6 +147,7 @@ def check(browser, origin, tmp):
     page.goto(origin+SETTINGS)
     assert not page.locator('script[src*="/health.js"]').count()
     open_section(page, 'advanced')
+    check_health_layout(page)
     page.evaluate("""sessionStorage.setItem('cc-timing-Docker',JSON.stringify({
       listStartMs:1,downloadMs:2,processingMs:3,frameMs:4,renderMs:10}))""")
     for name in ('Docker','VMs'):

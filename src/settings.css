@@ -586,8 +586,26 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-exclusions label { display: flex; align-items: center; min-height: 38px; gap: 8px; }
 #crimson-core-settings .cc-exclusions input[type=checkbox] { appearance: auto; flex: 0 0 18px; height: 18px; accent-color: var(--crimson-core-accent); }
 #crimson-core-settings .cc-exclusions input[type=checkbox]::before { display: none; }
-#crimson-core-settings #crimson-core-health dl { display: grid; grid-template-columns: 45% minmax(0,1fr); }
-#crimson-core-settings #crimson-core-health :is(dd,dt) { padding: 8px; margin: 0; border-bottom: 1px solid var(--crimson-core-line); }
+/* Unraid's form layout adds wide gaps and right-aligns desktop terms. */
+#crimson-core-settings #crimson-core-health > h3:first-child { margin-bottom: 8px; }
+#crimson-core-settings #crimson-core-health > dl {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+#crimson-core-settings #crimson-core-health > dl > :is(dt, dd) {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--crimson-core-line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#crimson-core-settings #crimson-core-health > dl > dt { padding-right: 14px; }
 #crimson-core-settings #crimson-core-health button { margin-block: 4px; }
 #crimson-core-settings .cc-compare-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 #crimson-core-settings .cc-compare-buttons button { flex: 1 1 135px; }

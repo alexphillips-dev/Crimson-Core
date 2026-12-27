@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.26.11
+
+- Align Theme health labels and values to the left, reduce row spacing and wrap long diagnostic messages on narrow screens.
+
 ## 2026.12.26.10
 
 - Keep the settings dialog check off Docker and VM pages. Narrow background and table rules to reduce repeated style calculation during native switch setup and folder creation.
