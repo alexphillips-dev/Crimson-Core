@@ -71,6 +71,28 @@ html[data-crimson-core] {
   --dynamix-tooltipster-sidetip-content-text-color: var(--crimson-core-text);
   --dynamix-tooltipster-sidetip-box-border-color: var(--crimson-core-soft);
 }
+/* Host declarations use .Theme--*:root even on light base themes. */
+@media (forced-colors: none) {
+  html:root[data-crimson-core] {
+    --dynamix-tooltipster-sidetip-arrow-bg-color: var(--crimson-core-panel);
+    --dynamix-tooltipster-sidetip-arrow-border-color: var(--crimson-core-soft);
+    --dynamix-jquery-ui-button-text-color: var(--crimson-core-soft);
+    --dynamix-jquery-ui-button-background-start: var(--crimson-core-soft);
+    --dynamix-jquery-ui-button-background-end: color-mix(in srgb, var(--crimson-core-soft), var(--crimson-core-text));
+    --dynamix-jquery-ui-button-hover-color: var(--crimson-core-bg);
+    --dynamix-jquery-ui-border-color: var(--crimson-core-border);
+    --dynamix-jquery-ui-header-background: var(--crimson-core-raised);
+    --dynamix-jquery-ui-header-color: var(--crimson-core-text);
+    --dynamix-jquery-ui-content-background: var(--crimson-core-panel);
+    --dynamix-jquery-ui-content-color: var(--crimson-core-text);
+    --dynamix-jquery-ui-active-background: var(--crimson-core-hover);
+    --dynamix-jquery-ui-dropcontainer-background: var(--crimson-core-bg);
+    --dynamix-jquery-ui-disabled-background: var(--disabled-input-background-color);
+    --dynamix-jquery-ui-disabled-border-color: var(--disabled-input-border-color);
+    --dynamix-jquery-ui-disabled-color: var(--disabled-text-color);
+    --dynamix-jquery-ui-text-color: var(--crimson-core-text);
+  }
+}
 html[data-crimson-core].Theme--sidebar { --button-border: var(--crimson-core-soft); }
 html[data-crimson-core] body {
   background-color: var(--crimson-core-bg);
@@ -127,6 +149,26 @@ html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimso
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
   background-color: var(--crimson-core-bg);
 }
+/* The native banner owns its URL and geometry. Keep these colors scoped to
+   the effective artwork so a holiday or profile can take over and restore it. */
+html[data-crimson-core][data-crimson-core-art="none"] #header {
+  --header-background-color: var(--cc-banner-bg, var(--crimson-core-bg));
+  --header-text-primary: var(--cc-banner-text, var(--crimson-core-text));
+  --header-text-secondary: var(--cc-banner-meta, var(--crimson-core-muted));
+  --header-text-color: var(--header-text-primary);
+  --color-header-text-primary: var(--header-text-primary);
+  --color-header-text-secondary: var(--header-text-secondary);
+  background-color: var(--header-background-color);
+  color: var(--header-text-primary);
+}
+html[data-crimson-core][data-crimson-core-art="none"] #header :is(.block, .text-right a) {
+  color: var(--header-text-primary);
+}
+/* The consolidated component aliases these secondary labels to the
+   primary color on compact screens. Keep the native metadata preference. */
+html[data-crimson-core][data-crimson-core-art="none"] #header :is(.uh-meta-right,.uh-array-usage,.uh-version) {
+  --color-header-text-secondary: var(--cc-banner-meta, var(--header-text-secondary));
+}
 html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-border); }
 @media (min-width: 851px) {
   /* Unraid's banner gradient otherwise turns opaque behind the server details. */
@@ -170,6 +212,25 @@ html[data-crimson-core].Theme--nav-top #menu .nav-item.active a {
   box-shadow: inset 0 -3px var(--crimson-core-accent);
 }
 html[data-crimson-core] #menu .nav-item::after { background: transparent; }
+html[data-crimson-core].Theme--nav-top #menu > .nav-tile:not(.right) {
+  position: relative;
+  min-width: 0;
+  & > .nav-item { flex: none; }
+  & > .nav-item > a:focus-visible { outline-offset: -3px; }
+}
+/* Older headers let the server name push action buttons beyond the banner. */
+html[data-crimson-core] #header #UserProfile > .flex-row,
+html[data-crimson-core] #header #UserProfile .text-header-text-primary,
+html[data-crimson-core] #header .uh-name {
+  max-width: 100%;
+  min-width: 0;
+  & > span, & > button {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
 html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
   box-shadow: inset 3px 0 var(--crimson-core-accent);
   color: var(--crimson-core-soft);
@@ -277,6 +338,21 @@ html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a:
   background: var(--crimson-core-hover);
   color: var(--crimson-core-soft);
 }
+html[data-crimson-core] :is(.dropdown-context,.dropdown-menu,.ui-menu) {
+  & .divider { background: var(--crimson-core-border); height: 1px; }
+  & li:not(.disabled,.ui-state-disabled,[aria-disabled="true"]) > a:not([aria-disabled="true"]):is(:hover,:focus):has(.fa-trash) {
+    color: var(--crimson-core-danger);
+    background: color-mix(in srgb, var(--crimson-core-danger) 10%, var(--crimson-core-panel));
+    text-decoration: underline;
+    text-underline-offset: .2em;
+  }
+  & li:is(.disabled,.ui-state-disabled,[aria-disabled="true"]) > a,
+  & li > a[aria-disabled="true"] {
+    color: var(--disabled-text-color);
+    background: transparent;
+    cursor: not-allowed;
+  }
+}
 html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-header {
   color: var(--crimson-core-text);
   border-color: var(--crimson-core-border);
@@ -331,6 +407,58 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
           .ca_display_area > .mainArea[tabindex="-1"], .sidebar[role="dialog"] > .sidenav[tabindex="-1"])) {
       outline: 3px solid white;
       outline-offset: 2px;
+    }
+  }
+}
+/* Keep the host's display toggles, task consoles and fullscreen dialogs.
+   Give prose a scroll area and let the outer sheet scroll on very short screens. */
+html[data-crimson-core] {
+  & .sweet-alert:not(.nchan,[class*="acp-"]), & .swal2-popup:not(.swal2-toast,.swal2-fullscreen),
+  & .ui-dialog:not(.ui-dialog-content-full) {
+    box-sizing: border-box;
+    max-height: calc(100dvh - 1.6rem);
+    overflow: auto;
+    & > p, & > pre#swalbody, & > .swal2-html-container, & > .ui-dialog-content {
+      overflow: auto;
+      overflow-wrap: anywhere;
+      max-height: min(60dvh, max(8rem, 100dvh - 21rem)) !important;
+    }
+    & .sa-button-container, & .swal2-actions, & .ui-dialog-buttonset {
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      & button { white-space: normal; overflow-wrap: anywhere; max-width: 100%; }
+    }
+  }
+  & .ui-dialog:not(.ui-dialog-content-full) {
+    max-width: min(100rem, 100vw - 1.6rem);
+    & .ui-dialog-buttonpane .ui-dialog-buttonset { display: flex; }
+    & .ui-dialog-buttonpane .ui-dialog-buttonset button { margin: .4rem; }
+  }
+}
+/* A sticky, zero-footprint cue follows only the horizontal scroller. Keep
+   native scrollbars as the fallback without observers or idle animation. */
+@supports (container-type: scroll-state) {
+  @media (forced-colors: none) {
+    html[data-crimson-core] .TableContainer {
+      container-type: scroll-state;
+      &::before {
+        display: block;
+        position: sticky;
+        left: 0;
+        pointer-events: none;
+        height: 2px;
+        margin-bottom: -2px;
+        z-index: 1;
+        background: linear-gradient(90deg,var(--cc-left-edge,transparent),transparent 12% 88%,var(--cc-right-edge,transparent));
+      }
+      @container scroll-state(scrollable: right) {
+        &::before { content: ""; --cc-right-edge: var(--crimson-core-soft); }
+      }
+      @container scroll-state(scrollable: left) {
+        &::before { content: ""; --cc-left-edge: var(--crimson-core-soft); }
+      }
     }
   }
 }

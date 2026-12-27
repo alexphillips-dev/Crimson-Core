@@ -100,6 +100,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         profiles='[]', colors='{}', schedule='off', clockDay='07:00', clockNight='19:00',
                         dayProfile='', nightProfile='', rotation='off', rotationList='', rotateLogin=False,
                         imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
+        expected['linkdisklocation'] = False
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
             'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})

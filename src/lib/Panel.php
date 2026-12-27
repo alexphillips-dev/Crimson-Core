@@ -47,7 +47,7 @@ function slider(array $config, string $name, string $title): void
     <?php
 }
 
-function panel(array $state, array $query, string $dir = DIRECTORY): void
+function panel(array $state, array $query, string $dir = DIRECTORY, array $display = []): void
 {
     [$config, $invalid] = pageConfig($dir);
     $revision = configRevision($config, $invalid, $dir);
@@ -62,6 +62,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         (function_exists(__NAMESPACE__ . '\\loginHealthWarning') && loginHealthWarning($dir));
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
     $active = $config['enabled'] && !$reason && !$blocked;
+    if (!$active) bannerColors($display);
     $status = match (true) {
         (bool)$missing => 'Repair needed',
         (bool)$conflicts => 'Paused',
@@ -203,7 +204,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
               </dialog>
             </div>
             <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
-              <div class="crimson-core-brand" aria-hidden="true"></div>
+              <div class="crimson-core-brand" aria-hidden="true">
+                <div class="cc-banner-copy"><span>Uptime 24 days</span>Media server</div>
+              </div>
               <div class="crimson-core-sample-row"><b>Array</b><span>Sample data</span></div>
               <div class="crimson-core-sample-row"><span>Disk 1</span><span class="crimson-core-ok">● Online</span><span>31 °C</span></div>
               <div class="crimson-core-sample-row"><span>Disk 2</span><span class="crimson-core-check">▲ Check</span><span>46 °C</span></div>
@@ -239,10 +242,10 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                 <div class="crimson-core-picker">
                   <input type="color" name="custom" aria-label="Custom accent" value="<?= esc($config['custom']) ?>">
                   <input type="text" aria-label="Custom hex color" aria-describedby="cc-hex-help" id="crimson-core-hex" maxlength="7"
-                         spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?[0-9a-fA-F]{6}">
+                         spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?([0-9a-fA-F]{3}){1,2}">
                 </div>
               </fieldset>
-              <small id="cc-hex-help">Choose a swatch or enter a six-digit hex color.</small>
+              <small id="cc-hex-help">Choose a swatch or enter a three- or six-digit hex color.</small>
             </div>
             <small id="crimson-core-holiday-status" role="status" hidden></small>
           </div>

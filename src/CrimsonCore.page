@@ -10,7 +10,7 @@ ResponsiveLayout="true"
 try {
     @require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
     @require_once $docroot . '/plugins/crimson-core/lib/Panel.php';
-    \CrimsonCore\panel($var ?? [], $_GET);
+    \CrimsonCore\panel($var ?? [], $_GET, display: is_array($display ?? null) ? $display : []);
 } catch (\Throwable) {
     // Keep these instructions independent of all runtime helpers.
     echo '<div role="alert">Crimson Core settings could not load. Reinstall Crimson Core from ',

@@ -62,10 +62,12 @@ def main():
     run(sys.executable, 'tests/browser.py')
     run(sys.executable, 'tests/ports.py')
     run(sys.executable, 'tests/docker_performance.py')
+    run(sys.executable, 'tests/folderview_matrix.py')
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
     run(sys.executable, 'tests/profiles_ui.py')
     run(sys.executable, 'tests/interactions.py')
+    run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
 
 

@@ -22,3 +22,17 @@ All four editions expose `folderEvents` through `scripts/include/customEvents.js
 Run `node --test tests/integration.test.cjs` for identity, notification and opt-out behavior. Run `python3 -B tests/page_timing.py` for browser fixtures covering the three legacy editions, native lists and Plus. The [FolderView Plus benchmark](PERFORMANCE.md#docker-and-folderview-plus-benchmarks) uses the adjacent Plus checkout with simulated services. The legacy tests reproduce the upstream markup, naming and event contracts. A live installation remains the check for local themes, custom scripts and plugin version differences.
 
 For an additional check, put trusted local checkouts named `folder.view`, `folder.view2` and `folder.view3` in one directory. Run `python3 -B tests/page_timing.py --legacy-sources /path/to/directory`. Chromium, Firefox and WebKit load each edition's own `customEvents.js` and list styles into an isolated fixture. The test moves rows into and out of storage, verifies the graph colors and opt-out, and checks the timing export. Folder settings and the Unraid list response are simulated.
+
+## Paired interaction checks
+
+Run `python3 -B tests/folderview_matrix.py` for the offline Chromium matrix. Each Docker and VM fixture runs twice with the same delayed list, once with Crimson Core bypassed and once enabled. The test checks pointer targets, clipping, keyboard focus, expansion, autostart state across reloads, duplicate requests and theme notifications. Only the disposable fixture stores state. A printed sample reports insertion and frame time, long tasks, long animation frames and the forced layout time attributed to scripts in those frames.
+
+Run `python3 -B tests/folderview_matrix.py --edition folderview.plus --idle-seconds 5` to add equal foreground and simulated hidden-tab windows with the animated header enabled. The fixture exercises the visibility handler while the browser remains foregrounded. GPU process CPU time measures CPU work in that process. Hardware utilization and actual tab throttling require live measurements. Use repeated runs and the larger [performance benchmarks](PERFORMANCE.md#docker-and-vm-regression-checks) before drawing conclusions from timings.
+
+## Upstream compatibility
+
+The [scheduled compatibility workflow](../.github/workflows/folderview-compat.yml) runs weekly on the default branch and supports manual dispatch. Each edition has an independent job. The first step checks the pinned revision above. The second checks the upstream default branch and records its exact commit. When only the second step fails, compare the two revisions and distinguish a fetch failure from a changed contract before updating a pin.
+
+For local reproduction use `python3 -B tests/folderview_matrix.py --edition folder.view3 --repo /path/to/folder.view3`. Supply `--revision` with a full commit SHA to test another revision available in that repository. Valid editions are `folder.view`, `folder.view2`, `folder.view3` and `folderview.plus`.
+
+The workflow reads upstream Git blobs and checks event names, membership classes and theme inputs. It applies the upstream list styles to the simulated host with external requests blocked. Upstream scripts remain inert. The optional local Plus benchmark runs the actual trusted Plus scripts, checks nested folders and native switches, and reports forced layout and the longest animation frame during startup.

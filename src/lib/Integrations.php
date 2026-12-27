@@ -12,6 +12,7 @@ const COMPANION_SHEETS = [
         'linktemps' => ['Dashboard', 'DashStats'],
         'linkts' => ['Dashboard', 'Tailscale_dashboard'],
         'linkgpu' => ['Dashboard', 'gpustatus', 'gpustatusmovablemulti'],
+        'linkdisklocation' => ['Dashboard', 'disklocation_dashboard'],
     ],
     'integration-tables.css' => [
         'linkzfs' => ['Main', 'ZFSMaster'],
@@ -45,7 +46,7 @@ const INTEGRATION_DEFAULTS = [
     'linkud' => true, 'linkfcp' => true, 'linkscripts' => true, 'linkupdates' => true,
     'linktemps' => true, 'linkinfo' => true, 'linkstreams' => true, 'linkfiles' => true,
     'linkgpu' => true, 'linknvidia' => true, 'linkcompose' => true, 'linkts' => true,
-    'linkconnect' => true, 'linkzfs' => true,
+    'linkconnect' => true, 'linkzfs' => true, 'linkdisklocation' => false,
 ];
 const INTEGRATION_CHOICES = [
     'widgetgap' => ['auto' => 'Match spacing', 'tight' => 'Compact', 'relaxed' => 'Roomy'],
@@ -80,6 +81,7 @@ function integrationControls(array $config): void
         'linkstreams' => ['Dynamix Active Streams', 'Stream table headings and rows.'],
         'linkfiles'   => ['Dynamix File Manager', 'File list and upload progress.'],
         'linkgpu'     => ['GPU Statistics', 'GPU readings and usage labels.'],
+        'linkdisklocation' => ['Disk Location', 'Adapt Dashboard tray labels to the bay colors and fit narrow drive maps.'],
         'linknvidia'  => ['NVIDIA Driver', 'Driver branch and update selectors.'],
         'linkcompose' => ['Docker Compose Manager', 'Stack menus and project path.'],
         'linkts'      => ['Tailscale', 'Connection, route and status tables.'],

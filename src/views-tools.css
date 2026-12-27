@@ -1,0 +1,34 @@
+@media (forced-colors: none) {
+  /* Syslog, Processes and Vars size their output to the available height.
+     Keep native visibility, copyable indentation and long-line scrolling. */
+  html[data-crimson-core] pre.js-fill-available-height.up {
+    overflow: auto;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-text);
+    border-color: var(--crimson-core-border);
+  }
+  html[data-crimson-core] :is(.js-syslog-controls, .js-syslog-controls + pre.up) {
+    & span.error { --cc-log: var(--crimson-core-danger); }
+    & span.warn { --cc-log: var(--crimson-core-warning); }
+    & span.system { --cc-log: var(--crimson-core-info); }
+    & span.array { --cc-log: var(--crimson-core-success); }
+    & span.login { --cc-log: var(--crimson-core-soft); }
+    & span:is(.error,.warn,.system,.array,.login) {
+      color: var(--cc-log);
+      background-color: color-mix(in srgb, var(--cc-log) 8%, var(--crimson-core-bg));
+    }
+    & span.label:is(.error,.warn,.system,.array,.login) { box-shadow: inset 3px 0 currentColor; }
+  }
+  html[data-crimson-core] :is(.js-syslog-actions, .js-syslog-controls > div > div) { flex-wrap: wrap; }
+  html[data-crimson-core] pre.pre:has(~ div #anonymize) {
+    border-inline-start: 3px solid var(--crimson-core-info);
+    padding-inline: 1em;
+    background-color: var(--crimson-core-panel);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    & em { color: var(--crimson-core-soft); }
+  }
+}

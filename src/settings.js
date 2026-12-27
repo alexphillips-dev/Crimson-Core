@@ -102,8 +102,9 @@
   form.addEventListener('input', ({target}) => {
     if (target.type === 'range') return queuePreview();
     if (target === hex) {
-      if (!/^#?[a-f0-9]{6}$/i.test(hex.value)) return;
-      picker.value = '#' + hex.value.replace('#', '');
+      if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
+      const digits = hex.value.replace('#', '');
+      picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
     } else if (target === picker) {
       hex.value = picker.value;
     } else return;

@@ -75,13 +75,13 @@ All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimso
 
 | Option | Effect |
 | --- | --- |
-| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
+| Color palette | Choose Crimson, Obsidian, Amber, Emerald, Teal, Cobalt, Violet, Rose, Frost or Custom. Use the picker or type a three- or six-digit hex value. Very dark accents automatically lighten. The original selection stays saved. The settings panel and sample update immediately. When the theme is active, the page and its banner also preview the selected colors. |
 | Surface style | Classic keeps familiar edges. Modern adds rounded panels and shadows. Glass uses translucent surfaces and limits live blur to overlays, menus and dialogs. Terminal uses sharp corners and outlined panels. |
 | Background | Plain by default. Choose radial lighting, a grid, film grain, floating particles, scanlines, a vignette, OLED black, Blueprint, Circuit board, Topography, Hexagons, Carbon fiber, Starfield, Gradient mesh or Data rain. The Background tab previews changes immediately. Use **Expand preview** to see the pattern across the window before saving. |
 | App Store cards | With plugin integration on, choose Classic, Enhanced (default), Compact or Glass. Community Applications (stable and beta) and Modern App Store automatically use the same palette and fonts. |
 | Advanced typography | Choose separate heading, number and code fonts. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
 | Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. Unraid controls meter movement even with Interactive effects on. |
-| Header artwork | Choose from 16 panoramic scenes, rotate favorites, upload an image or select **Use Custom banner**. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. |
+| Header artwork | Choose from 16 panoramic scenes, rotate favorites, upload an image or select **Use Custom banner**. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. The theme also respects your header text, secondary text and background colors. |
 | Holidays | Off by default. Automatically use a special palette, panorama and themed login background on the holiday itself. Your everyday selections stay saved. |
 | Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
 | Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |
@@ -91,7 +91,7 @@ All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimso
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI, Serif, Inter, IBM Plex Sans, IBM Plex Mono, Fira Code, Rajdhani, Orbitron, Source Sans 3 or Exo 2. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
 | Glow, scanlines and signal flicker | All three effects start on. The operating system's reduced-motion setting takes priority. |
-| Plugin integration | Use native FolderView Plus integration, apply graph colors to FolderView 1–3 and style selected companion plugins. See [FolderView compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#folderview-plus). |
+| Plugin integration | Use native FolderView Plus integration, apply graph colors to FolderView 1–3 and style selected companion plugins. Enable **Disk Location** for automatic label contrast on Dashboard bays. See [FolderView compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#folderview-plus). |
 
 You can keep **Interactive effects** enabled while using the native Dashboard meter animations. See the [performance comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) for the measured changes and test conditions.
 

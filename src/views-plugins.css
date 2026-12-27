@@ -5,6 +5,8 @@
     & > tr:not(.warn,.alert):is(:hover,:focus-within) { background-color: var(--crimson-core-hover); }
     & img.list { object-fit: contain; aspect-ratio: 1; border-radius: min(6px,var(--crimson-core-radius)); }
     & .desc_readmore { overflow-wrap: anywhere; }
+    & .desc_readmore pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+    & td[id^="vid-"], & td[id^="sid-"] { overflow-wrap: anywhere; }
     & .desc_readmore h4 { font-family: var(--crimson-core-heading); color: var(--crimson-core-text); }
     & .desc_readmore + a { color: var(--crimson-core-soft); }
     & td[id^="vid-"] { font-family: var(--crimson-core-numbers); font-variant-numeric: tabular-nums; }

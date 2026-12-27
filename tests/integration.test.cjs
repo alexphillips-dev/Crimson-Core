@@ -136,6 +136,19 @@ test('legacy 1–3 use separate color inputs while preserving native events and 
   }
 });
 
+test('a broken optional resolver preserves the other adapters and the generic signal', () => {
+  const assets = ['3', '', '2'].map(v => ({src:'/plugins/folder.view'+v+'/scripts/docker.js'}));
+  const f = fixture({assets});
+  let changes = 0;
+  f.window.addEventListener('crimson-core:theme-change', () => changes++);
+  Object.defineProperty(f.window, 'FolderViewPlusThemeResolver', {get() { throw Error('unavailable'); }});
+  f.run();
+  assert.equal(f.root.getAttribute('data-cc-folderview'), '3');
+  assert.equal(changes, 1);
+  f.document.dispatchEvent(new Event('crimson-core:appearance'));
+  assert.equal(changes, 2);
+});
+
 test('Plus wins over legacy assets in either order without duplicate notifications', () => {
   const assets = [{src:'/plugins/folder.view2/scripts/docker.js'}, {src:asset}];
   for (const order of [assets, [...assets].reverse()]) {

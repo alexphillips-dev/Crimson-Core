@@ -244,6 +244,26 @@ def check_unraid_banner(browser, origin, tmp):
         cfg = json.loads(saved) | dict(enabled=True, art='none', holidays=False, animated=True,
                                       scan=True, wordmark=True, reduce=False)
         file.write_text(json.dumps(cfg))
+        colors = tmp / 'banner-colors.json'
+        colors.write_text(json.dumps(dict(header='aBc', headermetacolor='ffdd33', background='123456')))
+        p.goto(origin + SETTINGS)
+        for el in (header, sample):
+            expect(el).to_have_css('background-color', 'rgb(18, 52, 86)')
+        expect(header).to_have_css('color', 'rgb(170, 187, 204)')
+        p.add_style_tag(content='.uh-version{--color-header-text-secondary:var(--color-header-text-primary);color:var(--color-header-text-secondary)}')
+        header.evaluate('h=>h.append(Object.assign(document.createElement("span"),{className:"uh-version",textContent:"Version"}))')
+        expect(header.locator('.uh-version')).to_have_css('color','rgb(255, 221, 51)')
+        expect(sample.locator('.cc-banner-copy')).to_have_css('color','rgb(170, 187, 204)')
+        expect(sample.locator('.cc-banner-copy span')).to_have_css('color', 'rgb(255, 221, 51)')
+        open_section(p, 'header')
+        art.select_option('tower')
+        expect(sample.locator('.cc-banner-copy')).to_be_hidden()
+        expect(header).not_to_have_css('color','rgb(170, 187, 204)')
+        colors.write_text(json.dumps(dict(header=['abc'],background='fff;}body{display:none',headermetacolor='abc')))
+        p.reload()
+        assert header.evaluate("h=>getComputedStyle(h).getPropertyValue('--cc-banner-bg')") == ''
+        assert header.evaluate("h=>getComputedStyle(h).getPropertyValue('--header-text-secondary').trim()") == '#abc'
+        colors.unlink()
         for route, width in [('/Dashboard?base=gray', 1600), (SETTINGS, 1440), (SETTINGS, 375)]:
             p.set_viewport_size({'width': width, 'height': 920})
             p.goto(origin + route)
@@ -279,6 +299,7 @@ def check_unraid_banner(browser, origin, tmp):
     finally:
         p.close()
         banner.unlink(missing_ok=True)
+        (tmp/'banner-colors.json').unlink(missing_ok=True)
         file.write_bytes(saved)
     print('PASS  Custom banner, native sizing, scene switching and Show banner preference')
 
@@ -720,6 +741,11 @@ def check_settings_safety(browser, origin, tmp):
         old.goto(origin + SETTINGS)
         p.goto(origin + SETTINGS)
         field = p.locator('#crimson-core-hex')
+        for short in ('#e1D','e1d'):
+            field.fill(short)
+            expect(p.locator('[name=custom]')).to_have_value('#ee11dd')
+            field.blur()
+            expect(field).to_have_value('#ee11dd')
         field.fill('#19b6ce')
         with p.expect_navigation(wait_until='load'):
             field.press('Enter')
@@ -821,7 +847,7 @@ def check_runtime_recovery(browser, origin, tmp):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        optional = ('scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
+        optional = ('dashboard.js', 'scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
         for name in ('theme.css', 'appearance.js', 'tokens.css', *optional,
                      'settings.css', 'settings.js', 'save.php'):
@@ -1826,6 +1852,12 @@ def main():
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
+                from devices_tools import check_devices_tools
+                import native_widgets
+                from dashboard_widgets import check_dashboard_widgets
+                native_widgets.run(browser)
+                check_dashboard_widgets(browser)
+                check_devices_tools(browser, origin, tmp)
                 check_performance(browser, origin, tmp)
                 check_landscapes(browser, origin, tmp)
                 check_theme_conflicts(browser, origin, tmp, args.screenshots)

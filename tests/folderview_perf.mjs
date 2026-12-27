@@ -116,6 +116,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
     try {
         const page = await context.newPage();
         const errors = [];
+        const themeAssets = new Set();
         page.on('pageerror', error => errors.push(error.message));
         page.on('response', res => { if (!res.ok()) errors.push(res.status() + ' ' + new URL(res.url()).pathname); });
         await page.route('**/*', async route => {
@@ -126,6 +127,9 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             }
             if (url.pathname.startsWith(prefix)) {
                 if (!html) errors.push('Unexpected theme request in bypass mode');
+                const resource = route.request().resourceType() + ' ' + url.pathname;
+                if (themeAssets.has(resource)) errors.push('Duplicate theme request ' + resource);
+                themeAssets.add(resource);
                 const file = path.resolve(plugin, url.pathname.slice(prefix.length));
                 assert(file.startsWith(plugin + path.sep));
                 if (probe?.omit === path.basename(file)) {
@@ -165,10 +169,13 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         await cdp.send('Performance.enable');
         await page.addInitScript(() => {
             window.fixtureLongTasks = [];
+            window.fixtureLongFrames = [];
             window.fixtureThemeChanges = 0;
             window.addEventListener('folderviewplus:theme-change', () => window.fixtureThemeChanges++);
             new PerformanceObserver(batch => window.fixtureLongTasks.push(...batch.getEntries()))
                 .observe({type: 'longtask', buffered: true});
+            new PerformanceObserver(batch => window.fixtureLongFrames.push(...batch.getEntries()))
+                .observe({type: 'long-animation-frame', buffered: true});
         });
         const stopTrace = probe?.trace && await traceSelectors(cdp);
         await page.goto(origin + '/' + surface);
@@ -195,7 +202,13 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         const busy = await page.evaluate(frame => {
             const tasks = window.fixtureLongTasks.filter(t => t.startTime < frame)
                 .map(t => Math.min(t.duration, frame - t.startTime));
-            return { longest: Math.max(0, ...tasks), blocking: tasks.reduce((n, ms) => n + Math.max(0, ms - 50), 0) };
+            const frames = window.fixtureLongFrames.filter(entry => entry.startTime < frame);
+            // Count full script attributions only when they end before our cutoff.
+            const forcedLayout = frames.flatMap(entry => entry.scripts)
+                .filter(script => script.startTime + script.duration <= frame)
+                .reduce((sum, script) => sum + script.forcedStyleAndLayoutDuration, 0);
+            return { longest: Math.max(0, ...tasks), blocking: tasks.reduce((n, ms) => n + Math.max(0, ms - 50), 0),
+                forcedLayout, longestFrame: Math.max(0, ...frames.map(entry => Math.min(entry.duration, frame - entry.startTime))) };
         }, timing.frame);
         const stats = { ...timing, ...busy, style: duration('RecalcStyleDuration'), layout: duration('LayoutDuration') };
         stats.folderFrame = await page.evaluate(() => performance.getEntriesByName('fixture-folder-frame')[0].startTime

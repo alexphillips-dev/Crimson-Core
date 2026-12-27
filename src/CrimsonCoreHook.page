@@ -14,6 +14,7 @@ if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '
             containerEditor: ($myPage['name'] ?? '') === 'AddContainer' && !$_POST,
             pageName: $myPage['name'] ?? '',
             subpages: array_column($pages ?? [], 'name'),
+            display: is_array($display ?? null) ? $display : [],
             listing: isset($display['resize']) ? ($display['resize'] ? 'fixed' : 'automatic') : 'unknown');
     } catch (\Throwable) {
         // Do not interrupt the host page. Settings provides the recovery instructions.

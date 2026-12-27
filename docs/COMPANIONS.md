@@ -6,7 +6,7 @@ The selector audit found that the nested header styling beneath a generic `table
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Integrations**. Leave **Plugin integration** on and choose the entries under **Companion plugins**. Save, then reload the affected plugin. The list includes every supported plugin regardless of what is installed. Each switch controls only the extra styling or host declaration for that entry. Unraid's shared controls can still inherit the palette.
 
-The table records the source revisions reviewed for all 21 switches. Community Applications stable and Try Beta share one switch. Dynamix has four. See the [integration guide](INTEGRATION.md) for the CSS API and troubleshooting and the [compatibility wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for conflicts with other WebGUI themes.
+The table records the source revisions reviewed for all 22 switches. Community Applications stable and Try Beta share one switch. Dynamix has four. See the [integration guide](INTEGRATION.md) for the CSS API and troubleshooting and the [compatibility wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for conflicts with other WebGUI themes.
 
 | Source revision reviewed | Visual checks |
 | --- | --- |
@@ -21,6 +21,7 @@ The table records the source revisions reviewed for all 21 switches. Community A
 | [Fix Common Problems](https://github.com/Squidly271/fix.common.problems/tree/afef68e64ffdfdcaf1a51f779715fa84d385a5f4) | Folder exclusions and current scan text |
 | [User Scripts](https://github.com/Squidly271/user.scripts/tree/dd67cec2a2aacb6c681002a2f2b8b51712b36b66) | Script title and editor frame, including focus |
 | [Auto Update Applications](https://github.com/Squidly271/ca.update.applications/tree/020dadc1a93f7273f7ea40a08f9502e7fd024b87) | Plugin and container selection lists |
+| [Disk Location](https://github.com/olehj/disklocation/tree/5a30f507c433b53ef6e8eec30bb3379a8d615e80) | Optional Dashboard bay label contrast and horizontal overflow handling. Off by default. Original bay colors and numbering stay intact. |
 | [Dynamix](https://github.com/unraid/dynamix/tree/275bd2194ec62c9a78c72c2b19df050ed5421c15/source) | System Temperature sensor selectors and readings, System Information tables, Active Streams rows, File Manager and upload progress |
 | [GPU Statistics](https://github.com/b3rs3rk/gpustat-unraid/tree/ddaac43afb038a88e3688007b4746de09ed0fc64) | Numeric Dashboard readings |
 | [NVIDIA Driver](https://github.com/ich777/unraid-nvidia-driver/tree/278f48af661e597da555acafad98356c599a6875) | Current driver branch and update selector |
@@ -31,7 +32,7 @@ The table records the source revisions reviewed for all 21 switches. Community A
 
 ## What the tests cover
 
-Run `python3 -B tests/surfaces.py` with PHP and Playwright Chromium installed. The test loads the source stylesheets and integration script into small HTML fixtures. It compares computed styles with each of the 21 switches enabled, disabled and enabled again. It also checks the FolderView Plus declaration during native comparison, the public event, Compact cards, high contrast and plugin update controls at phone and tablet widths.
+Run `python3 -B tests/surfaces.py` with PHP and Playwright Chromium installed. The test loads the source stylesheets and integration script into small HTML fixtures. It compares computed styles with each of the 22 switches enabled, disabled and enabled again. It also checks the FolderView Plus declaration during native comparison, the public event, Compact cards, high contrast and plugin update controls at phone and tablet widths.
 
 The WebGUI fixtures use identifiers and nesting checked against these Unraid sources.
 

@@ -134,7 +134,7 @@ The browser falls back to local fonts for other scripts. Each typography role ca
 
 ![Nine presets and a custom color swatch in Settings with Violet selected](../screenshots/palettes.png)
 
-The custom color picker stores a six-digit sRGB value. The [design code](../scripts/design.js) derives a family of dark surfaces and checks foreground contrast against the lightest base surface. It lightens colors as needed, preserving health hues. A holiday uses its own palette until the next local day. Rebuild the scene bundle after editing these calculations.
+The custom color picker accepts three or six hexadecimal digits with an optional leading hash. It stores a six-digit sRGB value. The [design code](../scripts/design.js) derives a family of dark surfaces and checks foreground contrast against the lightest base surface. It lightens colors as needed, preserving health hues. A holiday uses its own palette until the next local day. Rebuild the scene bundle after editing these calculations.
 
 The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
 

@@ -255,7 +255,7 @@
   margin: 25px 0 0;
 }
 .cc-screen #login .form p { margin: 0; }
-.cc-screen #login :is(input[type=text],input[type=password],.cc-field) {
+.cc-screen #login :is(input[type=text],input[type=email],input[type=password],.cc-field) {
   display: block;
   box-sizing: border-box;
   width: 100%;
@@ -292,9 +292,22 @@
   background: linear-gradient(110deg, var(--cc-bright), color-mix(in srgb,var(--cc-accent) 86%, white));
   box-shadow: 0 5px 26px color-mix(in srgb,var(--cc-accent) 16%, transparent);
 }
-.cc-screen #login .button:hover { filter: brightness(1.12); }
+.cc-screen #login .button.button--small {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cc-screen #login .button:disabled { opacity: .65; cursor: not-allowed; }
+.cc-screen #login .button:hover:not(:disabled) { filter: brightness(1.12); }
+.cc-screen #login input:autofill {
+  -webkit-text-fill-color: white;
+  box-shadow: inset 0 0 0 50px #12131d;
+}
+.cc-screen #login .form .error:empty { display: none; }
 .cc-screen #login :is(a,.button):focus-visible { outline: 2px solid white; outline-offset: 4px; }
 .cc-screen #login .form .error {
+  overflow-wrap: anywhere;
   color: #ffb6b3;
   margin: 18px 0 0;
   border-left: 3px solid #ff8888;

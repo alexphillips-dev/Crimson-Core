@@ -341,6 +341,129 @@ def check_badges(page, origin):
     page.emulate_media(forced_colors='none', reduced_motion='reduce')
 
 
+def check_store_geometry(page, origin):
+    """Exercise the Narrow and Modern geometry contracts without loading plugin scripts.
+
+    Snapshot references: CA master 8e8e110, next cae89b5 and Modern e0aac8b.
+    CRIMSON_CORE_CA_CSS substitutes actual package styles for the offline metrics.
+    """
+    directory = os.getenv('CRIMSON_CORE_CA_CSS')
+    shots = os.getenv('CRIMSON_CORE_CA_SHOTS')
+    if shots:
+        Path(shots).mkdir(parents=True, exist_ok=True)
+    page.set_viewport_size({'width': 1024, 'height': 740})
+    for channel in ('stable', 'beta', 'modern'):
+        page.goto(origin + '/Apps')
+        if channel == 'modern':
+            native = Path(directory) / 'modern.css' if directory else None
+            page.add_style_tag(content=native.read_text() if native and native.exists() else """
+              .asga-tile-desc { display:-webkit-box; -webkit-box-orient:vertical;
+                -webkit-line-clamp:3; overflow:hidden; line-height:1.5 }
+              .asga-pager { display:flex; flex-wrap:wrap; gap:6px }
+            """)
+            markup = """<div id="asga-view"><div class="asga-grid" style="--asga-cols:1;width:340px">
+              <div class="asga-tile"><div class="asga-tile-name">Media</div>
+              <div class="asga-tile-desc"></div><div class="asga-tile-btns">Install</div></div>
+              <div class="asga-tile asga-ct"><div class="asga-tile-desc"></div></div>
+              </div><div id="asga-pager" class="asga-pager"></div></div>"""
+        else:
+            if directory:
+                load_css(page, channel, 'black')
+            else:
+                page.add_style_tag(content="""
+                  .ca_holder { width:36rem; height:24rem; overflow:hidden; position:relative;
+                    padding:1.25rem .625rem 1.25rem 1.25rem; font-size:1.2rem }
+                  .ca_bottomLine {position:relative; top:15rem; height:2rem}
+                  .caButton {display:inline-block}
+                  .ca_iconArea {height:6.4rem; margin-top:-2rem}
+                  .ca_backgroundClickable {height:18.5rem}
+                  .cardDescription { position:relative; top:.5rem; overflow:hidden; max-height:6.5rem }
+                  .cardDesc { max-height:7rem; line-height:1.5rem }
+                  .cardDesc::after {content:"..."}
+                  .pageNumber {margin:0 1rem}
+                """)
+            markup = """<div class="ca_holder spotlightHome">
+              <div class="ca_bottomLine ca_bottomLineSpotLight"><div class="caButton infoButton">Details</div>
+              <div class="caButton actionsButton">Install</div></div>
+              <div class="ca_appPopup ca_backgroundClickable"><div class="ca_iconArea"></div>
+              <div class="ca_applicationName ellipsis">Media library</div>
+              <div class="ca_author ellipsis">Local repository</div></div>
+              <div class="cardDescription ca_backgroundClickable"><div class="cardDesc"></div></div></div>"""
+            if channel == 'stable':
+                markup += """<div class="navigationSection"><div class="navigationArea ca_center">
+                  <span class="pageNavigation">Displaying 1–25</span><br><div class="pageNavigation"></div></div></div>"""
+            else:
+                # Beta uses the virtual list, with no legacy page bar.
+                markup += '<div class="caSearchRowMain"></div>'
+        page.evaluate('html=>document.body.innerHTML=html', markup)
+        page.evaluate('document.fonts.ready')
+        if channel != 'modern':
+            card = page.locator('.ca_holder')
+            desc = card.locator('.cardDesc')
+            page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='false'")
+            geometry = card.evaluate("e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility]")
+            page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='true'")
+            for mode, family in [('enhanced', 'monospace'), ('compact', 'serif'), ('glass', 'sans-serif')]:
+                page.evaluate('mode=>document.documentElement.dataset.crimsonCoreApps=mode', mode)
+                for text, lines in [('Short description', 1), ('Descripción muy larga 共有 ' * 40, 3),
+                                    ('x' * 500, 3)]:
+                    layout = desc.evaluate("""(e,args)=>{
+                      e.style.fontFamily=args[0]; e.textContent=args[1];
+                      const box=e.getBoundingClientRect(), card=e.closest('.ca_holder').getBoundingClientRect();
+                      return [box.height/parseFloat(getComputedStyle(e).lineHeight), card.bottom-box.bottom,
+                              getComputedStyle(e,'::after').content, e.scrollWidth <= e.clientWidth+1];
+                    }""", [family, text])
+                    assert abs(layout[0] - lines) < .05 and layout[1] >= 5 and layout[2:] == ['none', True], (
+                        channel, mode, layout)
+                assert card.evaluate("e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility]") == geometry
+            desc.evaluate("e=>e.textContent='Media library description. '.repeat(30)")
+            if shots:
+                card.screenshot(path=str(Path(shots) / (channel + '-card.png')))
+        else:
+            tile = page.locator('.asga-tile:not(.asga-ct) > .asga-tile-desc')
+            tile.evaluate("el=>el.textContent='x'.repeat(500)")
+            custom = page.locator('.asga-ct > .asga-tile-desc')
+            baseline = custom.evaluate("e=>getComputedStyle(e).webkitLineClamp")
+            for mode, lines in [('enhanced', '3'), ('compact', '2')]:
+                page.evaluate("mode=>document.documentElement.dataset.crimsonCoreApps=mode", mode)
+                expect(tile).to_have_css('-webkit-line-clamp', lines)
+                assert tile.evaluate("""(e,n)=>{
+                  const css=getComputedStyle(e), padding=parseFloat(css.paddingTop)+parseFloat(css.paddingBottom);
+                  return e.scrollWidth<=e.clientWidth+1 && Math.abs(e.clientHeight-padding-n*parseFloat(css.lineHeight))<=1;
+                }""", int(lines))
+                assert custom.evaluate("e=>getComputedStyle(e).webkitLineClamp") == baseline
+        if channel == 'beta':
+            continue
+        pager = page.locator('div.pageNavigation, #asga-pager')
+        pager.evaluate("""el=>{
+          const modern=el.id==='asga-pager';
+          el.style.width='280px';
+          for (let n=0;n<=14;n++) {
+            const a=document.createElement(!modern && [0,7,14].includes(n)?'span':'a');
+            a.className=modern?'asga-page'+(n===7?' asga-page-cur':''):
+              'pageNumber '+({0:'pageLeft',7:'pageSelected',14:'pageRight'}[n]||'');
+            a.textContent=n===0?(modern?'‹':''):n===14?(modern?'›':''):String(95+n);
+            a.onclick=()=>el.dataset.clicked=String(n);
+            el.append(a);
+          }
+        }""")
+        assert pager.evaluate("""e=>e.scrollWidth<=e.clientWidth+1 &&
+          e.firstChild.offsetTop < e.lastChild.offsetTop &&
+          [...e.children].every(c=>c.offsetHeight>=32 && c.offsetWidth>=32)""")
+        for n in [0, 14]:
+            pager.locator(':scope > *').nth(n).click()
+            expect(pager).to_have_attribute('data-clicked', str(n))
+        # Both providers can emit bare anchors. Simulate a host that supplies
+        # keyboard stops to ensure the theme keeps focus indicators visible.
+        pager.evaluate('e=>{e.children[1].tabIndex=0;e.children[2].tabIndex=0;e.children[1].focus()}')
+        page.keyboard.press('Tab')
+        current = pager.locator(':scope > *').nth(2)
+        expect(current).to_be_focused()
+        expect(current).to_have_css('outline-style', 'solid')
+        if shots:
+            pager.screenshot(path=str(Path(shots) / (channel + '-pager.png')))
+
+
 def check_ca_store(browser, origin, tmp):
     file = tmp / 'config' / 'settings.json'
     saved = file.read_bytes()
@@ -456,6 +579,7 @@ def check_ca_store(browser, origin, tmp):
             if width >= 768:
                 check_pane_focus(p)
 
+        check_store_geometry(p, origin)
         check_badges(p, origin)
         file.write_text(json.dumps(config | {'integration': False}))
         p.set_viewport_size({'width': 1440, 'height': 850})
@@ -471,4 +595,4 @@ def check_ca_store(browser, origin, tmp):
     finally:
         p.close()
         file.write_bytes(saved)
-    print('PASS  Plugins and CA task dismissal, CA pane focus, badge icons, text centering and stacking, stable ribbons, beta stacks, desktop and mobile search, drawer actions and integration opt-out')
+    print('PASS  Plugins and CA task dismissal, CA pane focus, badges, stable and beta cards, Modern layouts, pagination, search, drawer actions and integration opt-out')

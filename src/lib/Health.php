@@ -158,6 +158,17 @@ function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): arr
     return ['version' => $version[1] ?? 'unknown', 'channel' => $channel[1] ?? 'unknown'];
 }
 
+// Check only the known mounted Docker pages, on Settings visits. A leftover
+// config directory alone is not evidence of a provider. Never export paths.
+function folderProviders(string $plugins): array
+{
+    $found = [];
+    foreach (['folderview.plus'=>'Plus', 'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'] as $slug=>$label) {
+        if (is_file("$plugins/$slug/$slug.Docker.page")) $found[] = $label;
+    }
+    return $found;
+}
+
 function healthReport(array $state, string $dir): array
 {
     [$config, $invalid] = pageConfig($dir);
@@ -184,6 +195,7 @@ function healthReport(array $state, string $dir): array
     }
     return installedBuild() + [
         'unraid' => $unraid,
+        'folderView' => folderProviders(dirname(__DIR__, 2)),
         'preferences' => $invalid ? 'unreadable' : (is_file("$dir/settings.json") ? 'valid' : 'absent'),
         'conflicts' => $official, 'unlistedConflicts' => count(themeConflicts()) - count($official),
         'bypassed' => bypass($state, [], $dir) !== '',
@@ -218,6 +230,11 @@ function healthPanel(array $state, string $dir): void
         'Login schedule file' => $report['scheduleFile'] ? 'Present' : ($expected ? 'Missing' : 'Not needed'),
         'Plugin integration' => $settings['integration'] ? 'Enabled' : 'Disabled',
     ];
+    if ($report['folderView']) {
+        $rows['FolderView'] = implode(', ', $report['folderView']);
+        $rows['Adapter priority'] = !$settings['integration'] || !$settings['linkfv'] ? 'Disabled' :
+            'FolderView ' . $report['folderView'][0] . ' when loaded';
+    }
     $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));
     ?>
     <section id="crimson-core-health" data-report="<?= $json($report) ?>">
@@ -227,6 +244,9 @@ function healthPanel(array $state, string $dir): void
           <dt><strong><?= esc($title) ?></strong></dt><dd><?= esc($value) ?></dd>
         <?php endforeach; ?>
       </dl>
+      <?php if (count($report['folderView']) > 1): ?>
+        <p>Multiple FolderView providers detected. Crimson Core uses one adapter per page, preferring Plus when present.</p>
+      <?php endif; ?>
       <?php if ($report['missingAssets']): ?>
         <p>Reinstall Crimson Core from Plugins to replace missing files.</p>
       <?php endif; ?>

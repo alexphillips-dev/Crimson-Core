@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.27.02
+
+- Match native widgets, tooltip arrows, dialog actions, custom banners and Dashboard charts to the active palette. Support short hex colors and improve login states.
+- Fit App Store descriptions, paging, navigation and Docker and VM editors on narrow screens. Clarify drive health, array activity and logs.
+- Add opt-in Disk Location bay contrast, denser Dashboard metrics and FolderView provider details in Theme health. Keep chart drawing and list ownership with Unraid.
+- Exercise FolderView 1–3 and Plus, App Store layouts, dense widgets, plugin dialogs and artwork upload recovery.
+
 ## 2026.12.27.01
 
 - Reduce active graphics work with adaptive frame pacing for WebGUI artwork and lighter particle layers. Adaptive targets 30 fps or 15 fps on large and high-density screens.

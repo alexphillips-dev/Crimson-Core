@@ -157,10 +157,22 @@
 }
 /* Unraid provides the URL even when Show banner is off. Mirror its image class. */
 body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand {
+  background-color: var(--cc-banner-bg, var(--crimson-core-bg));
   background-image: var(--customer-header-background-image, none);
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
+#crimson-core-sample .cc-banner-copy { display: none; }
+body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .cc-banner-copy {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  height: 100%;
+  padding-inline: 14px;
+  font: 600 14px/1.45 var(--crimson-core-ui);
+  color: var(--cc-banner-text, var(--crimson-core-text));
+}
+#crimson-core-sample .cc-banner-copy span { color: var(--cc-banner-meta, var(--crimson-core-muted)); font-size: 12px; }
 body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::after {
   content: "Enable Show banner in Unraid Display Settings";
   display: grid;

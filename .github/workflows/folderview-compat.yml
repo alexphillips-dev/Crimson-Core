@@ -1,0 +1,59 @@
+name: FolderView upstream compatibility
+
+on:
+  schedule:
+    - cron: '37 9 * * 2'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    name: ${{ matrix.edition }} on Docker and VMs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - edition: folder.view
+            repo: scolcipitato/folder.view
+          - edition: folder.view2
+            repo: VladoPortos/folder.view2
+          - edition: folder.view3
+            repo: chodeus/folder.view3
+          - edition: folderview.plus
+            repo: alexphillips-dev/FolderView-Plus
+    env:
+      EDITION: ${{ matrix.edition }}
+      REPOSITORY: ${{ matrix.repo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare isolated browser tests
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          source "$RUNNER_TEMP/venv/bin/activate"
+          python3 -m pip install -r requirements-dev.txt
+          python3 -m playwright install --with-deps --only-shell chromium
+          OBJECTS="$RUNNER_TEMP/folderview.git"
+          echo "OBJECTS=$OBJECTS" >> "$GITHUB_ENV"
+          git init --bare "$OBJECTS"
+          git -C "$OBJECTS" remote add origin "https://github.com/$REPOSITORY.git"
+      # Read individual blobs. Never check out an upstream tree or run its scripts.
+      - name: Verify pinned source and interaction baseline
+        run: |
+          source "$RUNNER_TEMP/venv/bin/activate"
+          pin=$(python3 -B -c 'import sys; sys.path.insert(0,"tests"); import folderview_matrix as m; print(m.PINS[sys.argv[1]])' "$EDITION")
+          git -C "$OBJECTS" fetch --quiet --no-tags --depth=1 origin "$pin"
+          python3 -B tests/folderview_matrix.py --repo "$OBJECTS" --edition "$EDITION" --revision "$pin"
+          echo "Pinned $EDITION $pin passed" >> "$GITHUB_STEP_SUMMARY"
+      - name: Detect upstream drift on the current default branch
+        run: |
+          source "$RUNNER_TEMP/venv/bin/activate"
+          git -C "$OBJECTS" fetch --quiet --no-tags --depth=1 origin HEAD
+          latest=$(git -C "$OBJECTS" rev-parse FETCH_HEAD)
+          echo "Comparing $REPOSITORY $latest" >> "$GITHUB_STEP_SUMMARY"
+          python3 -B tests/folderview_matrix.py --repo "$OBJECTS" --edition "$EDITION" --revision "$latest"

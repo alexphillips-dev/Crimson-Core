@@ -6,6 +6,12 @@ The maintainer confirmed completion of [live Unraid testing](https://github.com/
 
 Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
+## Interface and transport coverage
+
+Run `python3 scripts/check.py` to exercise native dialogs, editor layouts, navigation, CA cards, Dashboard charts, device status, logs and the FolderView matrix. The Dashboard checks use simulated host readings and verify chart rollback. Compare against real sensors, bay colors and delayed dashboard widgets on Unraid before a stable release.
+
+The upload test starts isolated nginx and PHP-FPM processes on loopback and a private socket. It uses a disposable session and plugin copy. Put both executables on PATH and set `CRIMSON_CORE_REQUIRE_UPLOAD_STACK=1` to require this check locally. CI extracts the binaries into the runner's temporary directory. The test verifies both artwork slots after rejected, interrupted, oversized and stale requests.
+
 ## Audit regressions
 
 Dev 2026.12.25.04 adds checks for missing WebGUI helpers during recovery, installer locks, login workers that outlive an upgrade, redirected preferences and competing repairs of malformed settings. The [performance baseline](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pre-release-baseline) records browser work before and after this revision. These are automated checks, separate from the earlier live review.
@@ -59,7 +65,9 @@ The .17 [performance checks](../tests/performance.py) run inside the browser sui
 
 The .16 browser suite uses [representative store markup](../tests/ca_store.py) with dynamically inserted results. It checks stable ribbons, beta search at 1440 and 375 pixels, stacked badges, layout and pointer behavior, drawer controls, confirmation text, gauges, change comparisons and the integration switch. Local checks used the shipped Community Applications 2026.12.24 and 2026.12.24b stylesheets. A separate beta pass covered Classic, Enhanced and Glass across four base themes in Chromium, Firefox and WebKit. These fixtures do not run a live catalog or install apps.
 
-To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CORE_NATIVE_CSS` and run `python3 tests/browser.py`. Put the CSS files from each package's `skins/Narrow/styles` in the corresponding `stable/` or `beta/` subdirectory under `CRIMSON_CORE_CA_CSS`. Include the stable `skins/Narrow/themes` CSS files directly in `stable/`. Without this variable the tests use minimal local styles.
+To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CORE_NATIVE_CSS` and run `python3 tests/browser.py`. Put the CSS files from each package's `skins/Narrow/styles` in the corresponding `stable/` or `beta/` subdirectory under `CRIMSON_CORE_CA_CSS`. Include the stable `skins/Narrow/themes` CSS files directly in `stable/`. To exercise Modern App Store with its own stylesheet, copy its `inject.css` to `modern.css` beside those directories. Set `CRIMSON_CORE_CA_SHOTS` to a local output directory such as `Archives/Reports/ca` to capture card and pagination screenshots.
+
+The offline fixtures model CA stable `8e8e110`, CA next `cae89b5` and Modern App Store `e0aac8b`. They use local layout metrics when package styles are absent. The checks cover short and translated descriptions, long uninterrupted text, complete lines, unchanged card dimensions, Compact and custom Modern tiles, wrapped pagination, focus and click targets. Beta uses virtual scrolling, so its checks preserve the card's content visibility and geometry. These fixtures do not execute third-party scripts. Verify actual store scrolling, navigation and installs on Unraid.
 
 The .15 regression test holds the animation request during initial navigation, reload and opening Settings. It checks the first palette and artwork assignments, computed header and sample backgrounds, the settings panel, the single active holiday stylesheet and the handoff to the animated layer. The saved custom color and Reactor selection must survive intact and return when Holidays is disabled.
 

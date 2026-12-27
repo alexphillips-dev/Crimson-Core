@@ -10,7 +10,8 @@ $docroot = __DIR__;
 $plugin = __DIR__ . '/plugins/crimson-core';
 $var = parse_ini_file(__DIR__ . '/var.ini');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
-$display = ['resize' => ($_GET['resize'] ?? '') === '1' ? '1' : '0'];
+if (is_file(__DIR__ . '/banner-colors.json')) $bannerColors = json_decode(file_get_contents(__DIR__ . '/banner-colors.json'), true);
+$display = ($bannerColors ?? []) + ['resize' => ($_GET['resize'] ?? '') === '1' ? '1' : '0'];
 if (is_file(__DIR__ . '/cache-assets') && str_starts_with($path, '/plugins/crimson-core/')) {
     $types = ['js'=>'application/javascript','css'=>'text/css','svg'=>'image/svg+xml','woff'=>'font/woff','woff2'=>'font/woff2'];
     $asset = realpath(__DIR__ . $path);
@@ -38,7 +39,7 @@ if ($path === '/plugins/crimson-core/save.php') {
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
 $containerPage = in_array($path, ['/Docker/AddContainer', '/Apps/AddContainer'], true);
 $workloadPage = in_array($path, ['/Docker','/VMs','/Settings/AutoUpdateApps','/Settings/AutoUpdate','/Settings/dockerUpdateApps',
-    '/Main','/Tools/SystemProfiler','/Settings/AppdataCleanupPlus','/Settings/Scheduler','/Compose','/Settings/Tailscale'], true);
+    '/Main','/Tools/SystemProfiler','/Tools/Diagnostics','/Tools/Syslog','/Tools/Vars','/Tools/Processes','/Settings/AppdataCleanupPlus','/Settings/Scheduler','/Compose','/Settings/Tailscale'], true);
 if (!$workloadPage && !$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;
 }

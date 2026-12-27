@@ -170,8 +170,9 @@ function decodeSettings(string|false $raw): ?array
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
-    // Fill only missing motion preferences. Preserve explicit values for strict validation.
-    if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved)];
+    // Fill only preferences added since the last schema. Preserve explicit values for strict validation.
+    if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
+        'linkdisklocation' => DEFAULTS['linkdisklocation']];
     if (is_array($saved) && ($saved['schedule'] ?? '') === 'time'
         && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) return null;
     return validate($saved);
@@ -377,7 +378,9 @@ function sceneScript(): void
 const VIEW_SHEETS = [
     'views-dashboard.css' => ['Dashboard', 'DashStats'],
     'views-lists.css' => ['Docker', 'DockerContainers', 'VMs', 'VMMachines'],
-    'views-devices.css' => ['Main', 'ArrayDevices', 'CacheDevices', 'BootDevice', 'OpenDevices', 'Shares', 'ShareList', 'DiskList'],
+    'views-tools.css' => ['Syslog', 'Processes', 'Diagnostics', 'Vars'],
+    'views-editors.css' => ['AddVM', 'UpdateVM', 'AddContainer', 'UpdateContainer'],
+    'views-devices.css' => ['Main', 'ArrayOperation', 'ArrayDevices', 'CacheDevices', 'BootDevice', 'OpenDevices', 'Shares', 'ShareList', 'DiskList'],
     'views-plugins.css' => ['Plugins', 'PluginInstall', 'PluginsStale', 'PluginsError'],
 ];
 
@@ -393,6 +396,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         if ($selected) $views[] = $file;
         if ($settingsPage || $selected) $optional[] = $file;
     }
+    if ($settingsPage || in_array('views-dashboard.css', $views, true)) $optional[] = 'dashboard.js';
     $dynamic = $settingsPage || $config['schedule'] !== 'off';
     // Avoid sibling counting while the native list is assembled. A scheduled
     // profile or the editor may enable striping without another page load.
@@ -504,9 +508,23 @@ function measureList(string $page, string $listing, string $comparison, array $c
         '" data-comparison="', $comparison, '" data-hook-us="', $us, '" src="', asset('timing.js'), '"></script>', "\n";
 }
 
+// Custom banner mode can also be entered after a schedule or holiday ends.
+// Only expose validated color values, never the full Display Settings array.
+function bannerColors(array $display): void
+{
+    $vars = '';
+    foreach (['header'=>'text', 'headermetacolor'=>'meta', 'background'=>'bg'] as $key => $role) {
+        $color = $display[$key] ?? '';
+        if (is_string($color) && preg_match('/^(?:[a-f0-9]{3}){1,2}$/iD', $color)) {
+            $vars .= "--cc-banner-$role:#$color;";
+        }
+    }
+    if ($vars !== '') echo '<style>:root{', $vars, '}</style>', "\n";
+}
+
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
               bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
-              string $listing = 'unknown'): void
+              string $listing = 'unknown', array $display = []): void
 {
     $listPage = in_array($pageName, ['Docker', 'VMs'], true);
     $comparison = $query['crimson-core-compare'] ?? '';
@@ -526,7 +544,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         return;
     }
     if ($timed) $clock[] = hrtime(true);
-    [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
+    [$css, $scenes, $missing, $unavailable] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
     if ($timed) $clock[] = hrtime(true);
     if ($missing) {
         return;
@@ -555,6 +573,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     foreach ($css as $file) {
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
     }
+    if ($settingsPage || $config['art'] === 'none' || $config['schedule'] !== 'off') bannerColors($display);
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;
     if ($timed) $attributes['ccTiming'] = true;
     extraHead($config, $dir, $base);
@@ -569,6 +588,9 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if (in_array('apps.css', $css, true) && ($config['linkca'] || $config['schedule'] !== 'off')) {
         echo '<script defer src="', asset('apps.js'), '"></script>', "\n";
+    }
+    if (in_array('views-dashboard.css', $css, true) && !in_array('dashboard.js', $unavailable, true)) {
+        echo '<script defer src="', asset('dashboard.js'), '"></script>', "\n";
     }
     if ($scenes && !$target) {
         sceneScript();

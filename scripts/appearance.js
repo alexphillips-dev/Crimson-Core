@@ -97,13 +97,13 @@ function setupAppearance(start, createCalendar) {
     const dataset = (sample || root).dataset;
     configure(dataset.crimsonCoreIdleMotion);
     apply(dataset, theme, panel);
-    const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
-    const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
-    if (root.style.getPropertyValue('--cc-ambient-opacity') !== String(opacity))
-      root.style.setProperty('--cc-ambient-opacity', opacity);
-    if (root.style.getPropertyValue('--cc-ambient-scale') !== String(scale))
-      root.style.setProperty('--cc-ambient-scale', scale);
+    ambient('--cc-ambient-opacity', dataset.crimsonCoreAmbientOpacity);
+    ambient('--cc-ambient-scale', dataset.crimsonCoreAmbientScale);
     if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
+  }
+  function ambient(key, value) {
+    const percent = String((value ?? 100) / 100);
+    if (root.style.getPropertyValue(key) !== percent) root.style.setProperty(key, percent);
   }
   document.addEventListener('crimson-core:appearance', () => update());
   function visibility() {
@@ -113,7 +113,14 @@ function setupAppearance(start, createCalendar) {
   }
   document.addEventListener('visibilitychange', visibility);
   window.addEventListener('pagehide', suspend);
-  window.addEventListener('pageshow', event => { if (event.persisted) visibility(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) return visibility();
+    // Reveal a clipped task once, never moving the document or overriding an existing scroll.
+    const tab = document.querySelector('.Theme--nav-top[data-crimson-core] #menu>.nav-tile:not(.right)>.active');
+    const row = tab?.parentNode;
+    if (row && !row.scrollLeft && tab.offsetLeft + tab.offsetWidth > row.clientWidth)
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  });
   if (later) setTimeout(refresh, Math.max(0, midnight - Date.now() - offset) + 10);
   update();
   if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);

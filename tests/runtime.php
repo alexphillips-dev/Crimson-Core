@@ -120,7 +120,7 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
-    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true]));
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true]));
     file_put_contents($file, $previousSettings);
     expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
         'Existing settings and profiles inherit a one-minute idle pause');
@@ -264,7 +264,11 @@ function testBadConfig(string $dir, array $active): void
 
 function testHead(string $dir, array $active): void
 {
-    $dashboard = render($dir);
+    ob_start();
+    head([], [], $dir, pageName: 'Dashboard');
+    $dashboard = ob_get_clean();
+    expect(str_contains($dashboard, 'dashboard.js'), 'Only the Dashboard gets the chart adapter');
+    expect(!str_contains(render($dir), 'dashboard.js'), 'No chart adapter on unrelated pages');
     expect(!str_contains($dashboard, 'apps.css') && !str_contains($dashboard, 'apps.js') && str_contains($dashboard, 'integration.css') &&
         str_contains($dashboard, 'integration.js'), 'Other pages retain integrations without loading store styles');
     $html = render($dir, appsPage: true);

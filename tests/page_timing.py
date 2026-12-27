@@ -27,6 +27,7 @@ def check_assets(page, origin, tmp):
         assert not page.locator('script[src*="timing.js"]').count()
         assert not page.evaluate("!!document.getElementById('crimson-core-start')?.ccTimings")
         assert page.locator('script[src*="/apps.js"]').count() == int(route == '/Apps')
+        assert page.locator('script[src*="/dashboard.js"]').count() == int(route == '/Dashboard')
         if sheet == 'updates':
             assert page.evaluate("""() => {
                 const bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;

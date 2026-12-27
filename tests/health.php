@@ -89,6 +89,18 @@ try {
         'Extract version and channel from plugin manifest');
     $report = healthReport(['csrf_token' => 'hidden-token', 'name' => 'hidden-server',
         'version' => 'hidden-version', 'address' => '192.168.1.33'], $dir);
+    $providers = [];
+    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.plus'=>'Plus'] as $slug=>$edition) {
+        mkdir("$dir/$slug");
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore empty plugin directories');
+        touch("$dir/$slug/$slug.Docker.page");
+        array_unshift($providers, $edition);
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Prefer Plus then newest loaded legacy provider');
+    }
+    foreach (glob("$dir/folder*") as $folder) {
+        unlink("$folder/" . basename($folder) . '.Docker.page');
+        rmdir($folder);
+    }
     $json = json_encode($report, JSON_THROW_ON_ERROR);
     foreach (['hidden-', $dir, '192.168', 'profiles', 'csrf_token', 'image/png', 'settings.json'] as $private) {
         check(!str_contains($json, $private), 'Private data present in diagnostic report');

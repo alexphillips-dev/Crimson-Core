@@ -5,7 +5,8 @@
   let stopBadges;
   function sync() {
     if (root.hasAttribute('data-crimson-core') && root.dataset.crimsonCoreLinkca !== 'false') {
-      stopBadges ??= classifyBadges();
+      try { stopBadges ??= classifyBadges(); }
+      catch { root.dataset.ccStoreError = 'unavailable'; }
     } else if (stopBadges) {
       stopBadges();
       stopBadges = null;

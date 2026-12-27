@@ -26,7 +26,7 @@ tar --touch -xJf "$stage/payload.tar.xz" -C "$stage/new" --no-same-owner
 [[ -s "$stage/new/CrimsonCore.page" && -s "$stage/new/CrimsonCoreHook.page" &&
    -s "$stage/new/appearance.js" && -s "$stage/new/scenes.js" &&
    -s "$stage/new/appearance-base.js" && -s "$stage/new/lib/AssetVersions.php" &&
-   -s "$stage/new/apps.js" && -s "$stage/new/integration.js" &&
+   -s "$stage/new/dashboard.js" && -s "$stage/new/apps.js" && -s "$stage/new/integration.js" &&
    -s "$stage/new/crimson-core.png" && -s "$stage/new/README.md" ]] ||
     fail "Missing WebGUI assets."
 # Plugin Manager reads the installed README for the Plugins row.

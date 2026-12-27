@@ -4,9 +4,55 @@
     font-variant-numeric: tabular-nums;
   }
   html[data-crimson-core][data-crimson-core-linktemps="true"] table.dashboard :is(#cpu-temp,#mb-temp,[id^="cpu-temp"]),
-  html[data-crimson-core][data-crimson-core-linkgpu="true"] table.dashboard :is([class^="gpu-temp"], [class^="gpu-util"], [class^="gpu-memutil"], [class^="gpu-sessions"]):not([class*="bar"]) {
+  html[data-crimson-core][data-crimson-core-linkgpu="true"] table.dashboard :is([class^="gpu-temp"], [class^="gpu-util"], [class^="gpu-memutil"], [class^="gpu-sessions"], [class^="gpu-clock"], [class^="gpu-memclock"], [class^="gpu-fan"], [class^="gpu-power"]):not([class*="bar"]) {
     font-family: var(--crimson-core-numbers);
     font-variant-numeric: tabular-nums;
     letter-spacing: .02em;
+  }
+  /* Fixed-width native percentages overlap MHz and W readings. Put the
+     meter below these values and let the host keep updating the fill. */
+  html[data-crimson-core][data-crimson-core-linkgpu="true"] table.dashboard td {
+    & span.load:is([class^="gpu-clock"], [class^="gpu-memclock"], [class^="gpu-power"], [class^="gpu-fan"]):not([class*="bar"]) {
+      width: auto;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      vertical-align: baseline;
+      &:empty::after { content: "—"; color: var(--crimson-core-muted); }
+      & + .usage-disk.sys, & + .gpu-powerunit + .usage-disk.sys { margin: .2em .5em .25em 0; }
+    }
+  }
+
+  /* Disk Location owns the map geometry, order, colors, alarms and device
+     links. A narrow column can scroll just the oversized grid, including
+     the first bay when the plugin asks for centered alignment. */
+  html[data-crimson-core][data-crimson-core-linkdisklocation="true"] table.dashboard #tblDiskLocation {
+    --cc-disk-map: 1;
+    & td:has(> .dl-group-wrap) { max-width: 0; }
+    & .dl-group-wrap {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      overflow-x: auto;
+      scrollbar-color: var(--crimson-core-soft) var(--crimson-core-panel);
+    }
+    & .dl-group-wrap .grid-container { min-width: max-content; }
+    & [id^="bg4-"] {
+      border-radius: 3px;
+      border-color: var(--crimson-core-border);
+      min-width: max-content;
+      min-height: max-content;
+    }
+    & [data-cc-bay="light"] { --cc-bay-ink: black; }
+    & [data-cc-bay="dark"] { --cc-bay-ink: white; }
+    & [id^="bg4-"] .flex-container-end {
+      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+      font-variant-numeric: tabular-nums;
+      font-size: 1.1rem;
+      line-height: 1.25;
+      white-space: nowrap;
+      color: var(--cc-bay-ink, inherit);
+    }
+    & a.info:focus-visible { outline: 2px solid var(--cc-bay-ink, currentColor); }
+    & a.info > span { white-space: normal; max-width: min(32rem, 90vw); overflow-wrap: anywhere; }
   }
 }

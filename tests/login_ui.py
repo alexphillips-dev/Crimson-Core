@@ -73,6 +73,32 @@ def check_scene_motion(browser):
     print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
 
 
+def check_gradient(page, name):
+    # Sample the rendered foreground and both CSS gradient stops, including
+    # intermediate colors where two individually legible hues can lose contrast.
+    contrast = page.locator('#login .button').evaluate(r"""button => {
+        const style = getComputedStyle(button);
+        const colors = style.backgroundImage.match(/(?:rgba?|color)\([^()]+\)/g);
+        if (!colors || colors.length !== 2) throw Error(style.backgroundImage);
+        const ctx = document.createElement('canvas').getContext('2d');
+        const ramp = ctx.createLinearGradient(.5,0,20.5,0);
+        colors.forEach((color,i)=>ramp.addColorStop(i,color));
+        ctx.fillStyle = ramp;
+        ctx.fillRect(0,0,21,1);
+        ctx.fillStyle = style.color;
+        ctx.fillRect(21,0,1,1);
+        const pixels = ctx.getImageData(0,0,22,1).data;
+        function lum(i) {
+            return [.2126,.7152,.0722].reduce((sum,w,k)=>{
+                const c=pixels[i*4+k]/255;
+                return sum+w*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+            },0)+.05;
+        }
+        return Math.min(...Array.from({length:21},(_,i)=>lum(i)/lum(21)));
+    }""")
+    assert contrast >= 4.5, (name,contrast)
+
+
 def check_adaptive_login(browser):
     """Every preset and holiday has visible compositor motion over a single still scene."""
     scenes = json.loads(subprocess.check_output(['php', '-r', r'''
@@ -97,6 +123,7 @@ def check_adaptive_login(browser):
         for name, css in scenes.items():
             assert css.count('data:image/svg+xml') == 1, name
             page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+            check_gradient(page, name)
             def frame(time):
                 page.evaluate("""async time => {
                   const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')
@@ -285,6 +312,27 @@ def check_login(browser, origin, tmp, submit, shots=False):
         moving = p.screenshot(clip=crop)
         p.wait_for_timeout(240)
         assert p.screenshot(clip=crop) != moving
+        # Exercise actual server-side correction for dark custom colors.
+        for color in ['#020202','#0000ff','#ff0000','#00bb33','#fafafa']:
+            css = subprocess.check_output(['php','-r',r'''
+                namespace CrimsonCore;
+                require 'src/lib/Login.php';
+                echo loginCss(['palette'=>'custom','custom'=>$argv[1]] + DEFAULTS, new \DateTimeImmutable());
+            ''',color],text=True,cwd=ROOT)
+            p.set_content('<!doctype html><style>' + native_css + css + '</style>' + SAMPLE)
+            check_gradient(p, color)
+        # A native status element may start empty and receive a localized error later.
+        render(SAMPLE.replace('type="text"', 'type="email"'))
+        email = p.locator('input[type=email]')
+        expect(email).to_have_css('box-sizing', 'border-box')
+        assert email.bounding_box()['height'] >= 50
+        p.locator('#error').evaluate("e=>e.replaceChildren()")
+        expect(p.locator('#error')).to_be_hidden()
+        p.locator('#error').evaluate("e=>e.textContent='Invalid'.repeat(40)")
+        expect(p.locator('#error')).to_be_visible()
+        assert p.locator('#error').evaluate('e=>e.scrollWidth<=e.clientWidth')
+        p.locator('.button').evaluate("e=>{e.disabled=true;e.textContent='Login '.repeat(25)}")
+        assert p.locator('.button').evaluate('e=>e.scrollHeight<=e.clientHeight')
         # Only an exact login structure is themed. Other forms and authenticated pages stay native.
         render(SAMPLE.replace('action="/login"', 'action="/setup"'))
         assert p.locator('body').evaluate("b=>getComputedStyle(b,'::before').content") == 'none'

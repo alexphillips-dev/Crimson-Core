@@ -12,8 +12,19 @@
   const announce = () => window.dispatchEvent(new Event('crimson-core:theme-change'));
   const edition = 'data-cc-folderview';
   let folderView;
+  // Third-party globals can be unavailable or throw during upgrades. Keep the
+  // generic theme signal independent of the FolderView adapter.
+  function attach() {
+    if (!folderView) return;
+    try { declare(); }
+    catch {
+      if (root.getAttribute(label) === name) root.removeAttribute(label);
+      folderView = undefined;
+      root.setAttribute('data-cc-adapter-error', 'folderview');
+    }
+  }
   function sync() {
-    if (folderView) declare();
+    attach();
     announce();
   }
   document.addEventListener('crimson-core:calendar', sync);
@@ -61,8 +72,10 @@
   }
 
   function detectFolderView() {
-    if (window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
-        document.getElementById('fv-settings-root')) return 'plus';
+    try {
+      if (window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
+          document.getElementById('fv-settings-root')) return 'plus';
+    } catch { /* Fall back to same-origin resource detection. */ }
     let legacy;
     for (const asset of document.querySelectorAll('script[src*="folder"], link[rel~="stylesheet"][href*="folder"]')) {
       try {
@@ -70,7 +83,7 @@
         if (url.origin !== location.origin) continue;
         if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'plus';
         const match = /^\/plugins\/folder\.view([23]?)\/(?:scripts|styles)\//.exec(url.pathname);
-        if (match) legacy = match[1] || '1';
+        if (match && (!legacy || match[1] > legacy)) legacy = match[1] || '1';
       } catch { /* Ignore malformed links belonging to unrelated plugins. */ }
     }
     return legacy;
@@ -85,13 +98,13 @@
       window.addEventListener('folderviewplus:docker-host-compatibility', () => {
         if (folderView) root.removeAttribute(edition);
         folderView = 'plus';
-        declare();
+        attach();
       }, { once: true });
     }
     if (start?.dataset?.listTarget) {
       // FolderView reads the host identity while creating its rows. Keep it
       // synchronous, but let optional canvas consumers repaint after the list.
-      if (folderView) declare();
+      attach();
       window.addEventListener('crimson-core:list-ready', () => {
         if (root.hasAttribute('data-crimson-core')) announce();
       }, {once: true});

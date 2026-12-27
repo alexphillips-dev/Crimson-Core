@@ -21,7 +21,7 @@ def native(cpu, rank, strip):
     state = '<div id="pluginProgressTitle" class="nchan-state nchan-done"><i class="fa fa-check"></i>Done</div>'
     legacy = ' - <span id="pluginProgressTitle">Finished</span>'
     return f"""
-    <table id="db_box1" class="dashboard"><tbody><tr><td>
+    <table id="db_box1" class="dashboard"><tbody id="tblDiskLocation"><tr><td>Tray</td></tr></tbody><tbody><tr><td>
       <span class="tile-header-left"><i class="icon-cpu f32"></i><h3 class="tile-header-main">CPU</h3></span>
       <span id="{cpu}">40</span><span id="inbound">100</span><span class="gpu-util">25%</span>
     </td></tr></tbody></table>
@@ -108,7 +108,7 @@ def check_view_assets():
         $result = [];
         foreach ([
             'Dashboard', 'Main', 'Shares', 'Plugins', 'Docker', 'VMs', 'Settings', 'CustomTask',
-            'CustomTask,DockerContainers,compose.manager', 'VMs,VMMachines', 'CustomTask,PluginsStale'
+            'CustomTask,DockerContainers,compose.manager', 'VMs,VMMachines', 'CustomTask,PluginsStale', 'AddContainer', 'AddVM', 'UpdateVM', 'Syslog', 'Processes', 'Diagnostics', 'Vars'
         ] as $route) {
             $result[$route] = runtimeAssets(DEFAULTS, false, false, explode(',', $route))[0];
         }
@@ -124,14 +124,18 @@ def check_view_assets():
         'Dashboard':'dashboard', 'Main':'devices', 'Shares':'devices', 'Plugins':'plugins',
         'Docker':'lists', 'VMs':'lists', 'Settings':None, 'CustomTask':None,
         'CustomTask,DockerContainers,compose.manager':'lists', 'VMs,VMMachines':'lists',
-        'CustomTask,PluginsStale':'plugins'
+        'CustomTask,PluginsStale':'plugins', 'AddContainer':'editors', 'AddVM':'editors', 'UpdateVM':'editors',
+        'Syslog':'tools','Processes':'tools','Diagnostics':'tools','Vars':'tools'
     }.items():
         styles = routes[route]
         assert 'views.css' in styles
         selected = [s for s in styles if s.startswith('views-')]
         assert selected == ([f'views-{view}.css'] if view else []), (route, styles)
-        # Hold the shared and current view styles below the pre-split 27 KB.
-        assert sum((ROOT/'src'/s).stat().st_size for s in ['views.css', *selected]) <= 22 * 1024
+        # Keep list routes within 22 KiB. Dense widgets and storage tables
+        # get page-specific rules, still below the former shared 27 KB sheet.
+        limit = {'dashboard':25, 'devices':24}.get(view, 22)
+        size = sum((ROOT/'src'/s).stat().st_size for s in ['views.css', *selected])
+        assert size <= limit * 1024, (route, size, limit)
     assert 'stripes.css' not in routes['off']
     assert all('stripes.css' in routes[r] for r in ['striped', 'scheduled', 'panel'])
     for sheet in ('integration-compose.css', 'integration-tables.css', 'integration-utilities.css'):
@@ -264,11 +268,14 @@ def check_surfaces(browser):
             files:['table.indexer','background-color'], gpu:['.gpu-util','letter-spacing'],
             nvidia:['td > p:has(input[name=drv_version])','box-shadow'], compose:['#PROJECTS_FOLDER','box-shadow'],
             ts:['#connectionTable','background-color'], connect:['#flashbackuptext','font-weight'],
+            disklocation:['#tblDiskLocation','--cc-disk-map'],
             zfs:['#zfs_master','background-color']
           };
           const result={};
           for (const [name,probe] of Object.entries(probes)) {
-            const key='link'+name, before=css(...probe);
+            const key='link'+name;
+            if (name === 'disklocation') attr(key,true);
+            const before=css(...probe);
             attr(key,false);
             document.dispatchEvent(new Event('crimson-core:appearance'));
             result[key]=[before,css(...probe)];

@@ -1,4 +1,10 @@
 @media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linkud="true"] div.title.ud {
+    flex-wrap: wrap;
+    gap: .5em;
+    & > span.left { margin-inline-end: auto; overflow-wrap: anywhere; }
+    & > span.right.ud { flex-shrink: 0; }
+  }
   /* Target only verified plugin hooks. Keep controls, widths, interactive
      rows, inline status colors and any third-party editor themes intact. */
   html[data-crimson-core][data-crimson-core-linkud="true"] :is(#disk-table-body, #remotes-table-body, #historical-table-body),
