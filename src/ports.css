@@ -1,0 +1,55 @@
+/* Keep the native controls and their focus outlines. The icon is decorative,
+   with the result exposed through the field's description as well. */
+html[data-crimson-core] .cc-port {
+  display: inline-flex;
+  align-items: center;
+  position: relative;
+  min-width: 0;
+  width: min(100%, 400px);
+}
+html[data-crimson-core] :is(.cc-port, .cc-port-note) {
+  &[data-state="ok"] { --cc-status: var(--crimson-core-success); }
+  &[data-state="bad"] { --cc-status: var(--crimson-core-danger); }
+  &[data-state="review"] { --cc-status: var(--crimson-core-warning); }
+  &[data-state="local"] { --cc-status: var(--crimson-core-soft); }
+}
+html[data-crimson-core] .cc-port > input[type="text"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  padding-inline-end: 34px;
+  border-color: var(--cc-status, var(--crimson-core-muted));
+}
+html[data-crimson-core] .cc-port > span:not(:empty) {
+  pointer-events: none;
+  position: absolute;
+  inset-inline-end: 8px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  font: bold 14px/1 system-ui, sans-serif;
+  background: var(--cc-status);
+  color: var(--crimson-core-bg);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--cc-status) 15%, transparent);
+}
+html[data-crimson-core] .cc-port-note {
+  display: block;
+  color: var(--cc-status);
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.4;
+  &:empty { display: none; }
+  &:is([data-state="ok"], [data-state="local"]) {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
+@media (forced-colors: active) {
+  html[data-crimson-core] .cc-port > span:not(:empty) { border: 1px solid CanvasText; }
+}

@@ -29,6 +29,14 @@ The [identifier list](../src/lib/Conflicts.php) covers whole-WebGUI themes and s
 
 For unfamiliar identifiers, the checker looks for an explicit WebGUI theme description in the first 512 bytes of the runtime plugin folder’s `README.md`. For example, “A dark theme for the Unraid WebGUI” qualifies. “A widget matching the Unraid theme” and “A theme for the Unraid login page only” leave activation available. Unrecognized wording or a missing description can escape detection. A plugin advertising itself as a global theme can trigger the warning even when its current settings make no visible change. If detection misses a theme or flags an unrelated plugin, report the installer filename and public plugin link.
 
+## Docker port hints
+
+On the native AddContainer page, including the Apps route, the Buttons hook supplies an editor-only snapshot of TCP listeners and unconnected UDP bindings from the local IPv4 and IPv6 socket tables. Only protocol and port numbers reach the browser. There is no new endpoint, polling, port probing or Docker API call. Unreadable or oversized tables yield an incomplete check.
+
+The editor compares port ranges as you type, including advanced settings and the configuration dialog. Bridge networks (including user-defined bridges) and host mode share the server check. Other networks get format and duplicate checks only. Unraid’s allocation list omits protocols and can include stopped containers, so a mapping alone warrants review. The original container identity comes from Unraid’s hidden edit field. Changing the name of a new container cannot exempt another container’s mapping.
+
+To verify, edit an existing mapping, enter a duplicate, switch TCP to UDP and remove the duplicate. Check a new Apps template, an advanced port and the Edit dialog. Compare a custom bridge with an isolated network. Refresh to collect a new snapshot. The indicators never change fields or block Apply.
+
 ## Apps
 
 Plugin Manager and Community Applications share Unraid's task dialog. Crimson Core centers **Dismiss** below the log when a task finishes or fails. The native dialog styling also applies when plugin integration is off. Tasks that Community Applications closes automatically still close on their own.

@@ -60,6 +60,7 @@ def main():
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/browser.py')
+    run(sys.executable, 'tests/ports.py')
     run(sys.executable, 'tests/profiles_ui.py')
     run(sys.executable, 'tests/interactions.py')
     run(sys.executable, 'tests/workloads.py')

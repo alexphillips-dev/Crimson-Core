@@ -22,6 +22,7 @@ SCREENSHOTS = ("dashboard", "settings", "login")
 ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","forest","station","stream")
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
 REQUIRED = ("lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
+            "lib/Ports.php", "ports.js", "ports.css",
             "picture.php", "profiles.js", "health.js", "artwork.css", "extras.css", "assets/fonts/Additional-OFL.txt",
             *(f"assets/fonts/{font}.woff2" for font in ADDED_FONTS),
             *(f"assets/{art}-wide.svg" for art in ADDED_SCENES),

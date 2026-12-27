@@ -109,6 +109,10 @@ Pressing Enter in the custom hex field saves your changes. Controls lock briefly
 
 [![Appearance controls in the offline preview](screenshots/settings.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 
+### Docker port hints (Dev)
+
+When adding or editing a container from Docker or Apps, look for a green check beside a host port when no conflict is detected. A red cross explains what needs attention. Amber means a mapping or an incomplete check needs review. [How port checks work](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference#docker-port-hints) covers networks and timing.
+
 ## Login screen
 
 New installations start with **Theme the login screen** checked and **Signal lake** selected. Updates keep your saved preference. To return to Unraid’s standard sign-in page, open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, clear **Theme the login screen** and save.

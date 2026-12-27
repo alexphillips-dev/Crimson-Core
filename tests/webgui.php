@@ -24,7 +24,8 @@ if ($path === '/plugins/crimson-core/save.php') {
     exit;
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
-if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
+$containerPage = in_array($path, ['/Docker/AddContainer', '/Apps/AddContainer'], true);
+if (!$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;
 }
 session_start();
@@ -101,6 +102,8 @@ unset($button);
 <?php if ($path === '/Settings/CrimsonCore'): ?>
 <div class="title"><?= htmlspecialchars($page['Title']) ?></div>
 <?php eval('?>' . $page['text']); ?>
+<?php elseif ($containerPage): ?>
+<?php require __DIR__ . '/container.html'; ?>
 <?php elseif ($menuPage): ?>
 <div class="Panels">
   <?php foreach (['NFS', 'Automatic Application Updates', $page['Title'], 'Disk Settings', 'VPN Manager'] as $label): ?>

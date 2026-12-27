@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.26.03
+
+- Show inline Docker port checks in Add Container, Edit and Apps, with feedback for invalid values, duplicate ranges, active listeners and uncertain mappings.
+- Check TCP and UDP separately using an editor-only local snapshot. Keep Unraid in control of all values and Apply.
+
 ## 2026.12.26.02
 
 - Resume development after 2026.12.26.01. This build has the same theme features and settings as the stable release and follows the Dev update channel.

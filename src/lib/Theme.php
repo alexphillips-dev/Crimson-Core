@@ -416,7 +416,8 @@ function missingLoginAssets(array $config): array
     return $missing;
 }
 
-function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false, bool $settingsPage = false): void
+function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
+              bool $settingsPage = false, bool $containerEditor = false): void
 {
     if (bypass($state, $query, $dir) !== '') {
         return;
@@ -454,5 +455,9 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if ($scenes) {
         sceneScript();
+    }
+    if ($containerEditor && !missingAssets(['lib/Ports.php', 'ports.js', 'ports.css'])) {
+        require_once __DIR__ . '/Ports.php';
+        portHints();
     }
 }
