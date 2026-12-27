@@ -23,6 +23,7 @@ def check_assets(page, origin, tmp):
             "nodes=>nodes.map(n=>new URL(n.href).pathname.split('/').pop())")
         assert assets == (['integration-' + sheet + '.css'] if sheet else []), (route, assets)
         assert not page.locator('script[src*="timing.js"]').count()
+        assert page.locator('script[src*="/apps.js"]').count() == int(route == '/Apps')
         if sheet == 'updates':
             assert page.evaluate("""() => {
                 const bg=s=>getComputedStyle(document.querySelector(s)).backgroundColor;
@@ -40,6 +41,25 @@ def check_assets(page, origin, tmp):
         assert not page.locator('script[src*="timing.js"]').count()
 
 
+def check_art_start(page, origin, tmp):
+    page.emulate_media(reduced_motion='no-preference')
+    for route, target, cell in [('Docker', 'docker_list', 'ct-name'), ('VMs', 'kvm_list', 'vm-name')]:
+        (tmp/'workload.html').write_text(f'<table><tbody id="{target}"><tr><td colspan="10"></td></tr></tbody></table>')
+        page.goto(origin + '/' + route)
+        table = page.locator('#' + target)
+        table.evaluate("""body => {
+            body.innerHTML = '<tr class="fv-runtime-loading-row"><td>Loading</td></tr>';
+            return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))));
+        }""")
+        assert not page.locator('script[src*="/scenes.js"]').count()
+        assert 'signal-tower.svg' in page.locator('#header').evaluate("h=>getComputedStyle(h,'::before').backgroundImage")
+        table.evaluate("""(body, cell) => { body.innerHTML = '<tr><td class="' + cell + '">Ready</td></tr>'; }""", cell)
+        expect(page.locator('#header .crimson-core-live')).to_have_count(1)
+        table.evaluate('body => body.insertRow()')
+        expect(page.locator('script[src*="/scenes.js"]')).to_have_count(1)
+    page.emulate_media(reduced_motion='reduce')
+
+
 def report(page):
     with page.expect_download() as output:
         page.locator('[data-report-action=download]').click()
@@ -53,6 +73,7 @@ def run(browser, origin, tmp):
     page.on('pageerror', lambda e: errors.append(str(e)))
     if browser.browser_type.name == 'chromium':
         check_assets(page, origin, tmp)
+        check_art_start(page, origin, tmp)
         file.write_text(json.dumps(defaults | {'linkupdates': False, 'linkcompose': False}))
         for path in ['/Settings/AutoUpdateApps', '/Compose']:
             page.goto(origin + path)
@@ -66,39 +87,94 @@ def run(browser, origin, tmp):
             ('VMs','kvm_list','dynamix.vm.manager/include/VMMachines.php')):
         path = tmp/'plugins'/endpoint
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text('<?php usleep(80000); ?><tr><td>private-host</td></tr>')
+        cell = 'ct-name' if task == 'Docker' else 'vm-name'
+        path.write_text(f'<?php usleep(80000); ?><tr class="sortable"><td class="{cell}">private-host</td></tr>'
+                        '<tr><td>private-detail</td></tr>')
         (tmp/'workload.html').write_text("""<table><tbody id="%s"><tr><td></td></tr></tbody></table>
-        <script>document.addEventListener('DOMContentLoaded', () => {
+        <script>const folderEvents = new EventTarget();
+        document.addEventListener('DOMContentLoaded', () => {
+          const body = document.querySelector('tbody');
+          body.insertRow();
           const xhr = new XMLHttpRequest();
           xhr.open('GET', '/plugins/%s?show=private-query');
           xhr.onload = () => {
-            document.getElementById('%s').innerHTML = xhr.responseText;
-            const stop=performance.now()+22;
+            body.innerHTML = xhr.responseText;
+            const stop=performance.now()+75;
             while(performance.now()<stop) {}
+            if (folderEvents) setTimeout(() => {
+              const folder = body.insertRow();
+              folder.className='sortable folder';
+              folder.insertCell().className='%s folder-name';
+              folderEvents.dispatchEvent(new CustomEvent('%s-post-folders-creation', {detail:'private-folder'}));
+            }, 100);
           };
           xhr.send();
-        })</script>""" % (table,endpoint,table))
+        })</script>""" % (table,endpoint,cell,'docker' if task == 'Docker' else 'vm'))
         page.get_by_text('Measure ' + task, exact=True).click()
         expect(page.locator('#cc-list-result')).to_contain_text('List wait')
+        assert not page.locator('script[src*="/scenes.js"]').count()
+        page.emulate_media(reduced_motion='no-preference')
+        expect(page.locator('#header .crimson-core-live')).to_have_count(1)
+        page.emulate_media(reduced_motion='reduce')
+        expect(page.locator('#header .crimson-core-live')).to_have_count(0)
         assert not page.locator('[href*="integration.css"]').count()
+        assert 'private-' not in page.evaluate("sessionStorage.getItem('cc-timing-%s')" % task)
         page.get_by_text('Return to Crimson Core', exact=True).click()
         expect(page.locator('#cc-timings')).to_contain_text(task)
+        page.locator('#cc-timings summary').filter(has_text=task).click()
+        expect(page.locator('#cc-timings')).to_contain_text('Listing height · Automatic')
     page.evaluate("""() => {
         const data=JSON.parse(sessionStorage.getItem('cc-timing-Docker'));
         data.name='private-injection';
+        data.resources.theme.url='private-url';
+        data.resources['private-group']=data.resources.theme;
+        data.resources.folderView={count:1, bytes:'private-string', slowestMs:5};
         sessionStorage.setItem('cc-timing-Docker',JSON.stringify(data));
     }""")
     saved = report(page)
     assert 'private-' not in json.dumps(saved)
     assert set(saved['timings']) == {'Docker','VMs'}
     for sample in saved['timings'].values():
-        assert set(sample) == {'pageWaitMs','listStartMs','listWaitMs','downloadMs','processingMs','frameMs'}
-        assert sample['listWaitMs'] >= 60 and sample['processingMs'] >= 15, sample
+        assert {'pageWaitMs','listStartMs','listWaitMs','downloadMs','processingMs','frameMs',
+                'pageRequestMs','dnsMs','connectMs','htmlDownloadMs','domInteractiveMs','domContentLoadedMs',
+                'listQueueMs','renderMs','networkCount','cachedCount','folderReadyMs'} <= sample.keys(), sample
+        assert sample['listWaitMs'] >= 60 and sample['processingMs'] >= 55, sample
+        assert sample['listingFixed'] == 0 and sample['rowCount'] == sample['folderCount'] == 1, sample
+        assert sample['domInteractiveMs'] <= sample['domContentLoadedMs'] <= sample['renderMs']
+        assert sample['folderReadyMs'] > sample['listStartMs']
+        delta = sum(sample[k] for k in ('listStartMs','listQueueMs','listWaitMs','downloadMs','processingMs','frameMs'))
+        assert abs(delta - sample['renderMs']) <= 4, sample
+        assert sample['resources']['theme']['count'] and sample['resources']['unraid']['slowestMs'] >= 60
+        assert 'folderView' not in sample['resources']
+        if browser.browser_type.name == 'chromium':
+            assert sample['longTaskCount'] and sample['longestTaskMs'] >= 60 and sample['blockingMs'] >= 10, sample
     page.evaluate("sessionStorage.setItem('cc-timing-VMs','{}')")
     assert set(report(page)['timings']) == {'Docker'}
+    legacy = dict(pageWaitMs=794, listStartMs=2405, listWaitMs=268, downloadMs=150, processingMs=883, frameMs=111)
+    page.evaluate("data=>sessionStorage.setItem('cc-timing-Docker',JSON.stringify(data))", legacy)
+    assert report(page)['timings'] == {'Docker': legacy}
     page.get_by_text('Clear timings', exact=True).click()
     expect(page.locator('#cc-timings')).to_be_hidden()
     assert 'timings' not in report(page)
+    if browser.browser_type.name == 'chromium':
+        # Browsers may hide requestStart. No FolderView Plus or timer detail
+        # should be required to store the remaining measurement.
+        workload = tmp/'workload.html'
+        workload.write_text(workload.read_text().replace('const folderEvents = new EventTarget();',
+            "const folderEvents = null; Object.defineProperty(PerformanceResourceTiming.prototype, 'requestStart', {get:()=>0});"))
+        cache = tmp/'cache-assets'
+        cache.touch()
+        try:
+            for _ in range(2):
+                page.goto(origin + '/VMs?crimson-core-timing=1&resize=1')
+                expect(page.locator('#cc-list-result')).to_contain_text('List wait unavailable')
+            page.get_by_text('Return to Crimson Core', exact=True).click()
+            sample = report(page)['timings']['VMs']
+            assert sample['listingFixed'] == 1 and sample['cachedCount'] >= 1, sample
+            assert sample['folderCount'] == 0 and 'folderReadyMs' not in sample
+            assert 'listWaitMs' not in sample and 'listQueueMs' not in sample and sample['listFirstByteMs']
+        finally:
+            cache.unlink()
     assert not errors, errors
     print('PASS', browser.browser_type.name, 'opt-in list timing and private data filtering')
     page.close()

@@ -1,13 +1,13 @@
 // Browser preferences and scheduled appearances.
-(() => {
-  const start = document.getElementById('crimson-core-start');
-  if (!start?.dataset.config) return;
-  const source = JSON.parse(start.dataset.config);
-  const options = JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
+function setupProfiles(start, saved, offset) {
+  if (!saved || saved.crimsonCoreEditor) return;
+  const source = {...saved};
+  const rotation = source.crimsonCoreRotation, schedule = source.crimsonCoreSchedule;
+  const options = schedule === 'off' && rotation === 'off' ? {} :
+    JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
   const localKey = 'crimson-core-device-1';
-  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const dark = schedule === 'system' && matchMedia('(prefers-color-scheme: dark)');
   const flags = ['animated','compact','glow','motion','wordmark','particles','scan'];
-  const offset = Number(start.dataset.clock) - Date.now();
   const dispatch = () => document.dispatchEvent(new Event('crimson-core:appearance'));
   let timer, format, session, last;
   function sessionScene(order) {
@@ -25,11 +25,7 @@
     } catch { session = order[0]; }
     return session;
   }
-  window.CrimsonProfile = {resolve(saved, panel) {
-    if (panel || !saved || source.crimsonCoreEditor) return null;
-    const root = document.documentElement;
-    const d = {...source};
-    const rotation = d.crimsonCoreRotation, schedule = d.crimsonCoreSchedule;
+  function period() {
     const now = Date.now()+offset;
     let date, time;
     if (schedule==='time' || rotation==='daily') {
@@ -41,10 +37,29 @@
         time = parts.hour+':'+parts.minute;
       } catch { /* Retain server values when its time zone isn't supported. */ }
     }
-    const a=d.crimsonCoreClockDay, b=d.crimsonCoreClockNight;
+    const a=source.crimsonCoreClockDay, b=source.crimsonCoreClockNight;
     const day = schedule==='system' ? !dark.matches : a<b ? time>=a && time<b : time>=a || time<b;
-    const profile = options[day?'dayProfile':'nightProfile'];
-    if (profile && (schedule==='system' || time)) {
+    const profile = (schedule==='system' || time) && options[day?'dayProfile':'nightProfile'];
+    const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
+    const art = rotation !== 'off' && options.order?.length && (rotation==='session' ?
+      sessionScene(options.order) : Number.isFinite(slot) && options.order[slot%options.order.length]);
+    if (schedule==='time' || ['hour','quarter','daily'].includes(rotation)) {
+      clearTimeout(timer);
+      timer=setTimeout(() => {
+        // Check the server clock each minute (including DST). Only notify
+        // companions and rebuild the design when a boundary actually passes.
+        const next = period();
+        if (next.art !== art || next.profile !== profile) dispatch();
+      },60010-now%60000);
+    }
+    return {profile, art};
+  }
+  window.CrimsonProfile = {resolve(saved, panel) {
+    if (panel || !saved) return null;
+    const root = document.documentElement;
+    const d = {...source};
+    const {profile, art} = period();
+    if (profile) {
       for (const [k,v] of Object.entries(profile)) {
         if (k.startsWith('login')) continue;
         const name = k==='palette'?'crimsonCore':'crimsonCore'+k[0].toUpperCase()+k.slice(1);
@@ -53,16 +68,7 @@
         else delete d[name];
       }
     }
-    if (rotation!=='off' && options.order?.length) {
-      const order=options.order;
-      const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
-      if (rotation==='session') d.crimsonCoreArt=sessionScene(order);
-      else if (Number.isFinite(slot)) d.crimsonCoreArt=order[slot%order.length];
-    }
-    if (schedule==='time' || ['hour','quarter','daily'].includes(rotation)) {
-      clearTimeout(timer);
-      timer=setTimeout(dispatch,60010-now%60000);
-    }
+    if (art) d.crimsonCoreArt=art;
     try {
       const device=JSON.parse(localStorage.getItem(localKey)||'{}');
       if (['crimson','obsidian','amber','teal','cobalt','frost','violet','rose','emerald'].includes(device.palette)) {
@@ -88,4 +94,4 @@
   window.addEventListener('storage',e=>{if (e.key===localKey) dispatch();});
   if (source.crimsonCoreSchedule==='time' || source.crimsonCoreRotation!=='off')
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) dispatch();});
-})();
+}

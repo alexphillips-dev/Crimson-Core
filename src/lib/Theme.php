@@ -7,6 +7,7 @@ require_once __DIR__ . '/Conflicts.php';
 require_once __DIR__ . '/Profiles.php';
 require_once __DIR__ . '/Integrations.php';
 require_once __DIR__ . '/Calendar.php';
+if (is_readable(__DIR__.'/AssetVersions.php')) require_once __DIR__.'/AssetVersions.php';
 if (is_readable(__DIR__.'/Uploads.php')) require_once __DIR__.'/Uploads.php';
 
 const DIRECTORY = '/boot/config/plugins/crimson-core';
@@ -312,6 +313,9 @@ function bypass(array $state, array $query, string $dir = DIRECTORY): string
 
 function asset(string $file): string
 {
+    if (defined(__NAMESPACE__ . '\\ASSET_VERSIONS') && isset(ASSET_VERSIONS[$file])) {
+        return URL . $file . '?v=' . ASSET_VERSIONS[$file];
+    }
     $path = dirname(__DIR__) . '/' . $file;
     return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
 }
@@ -323,16 +327,20 @@ function calendarClock(): string
     return ' data-zone="' . $zone . '" data-clock="' . (int)(microtime(true) * 1000) . '"';
 }
 
-function appearanceScript(?array $attributes = null): void
+function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = ''): void
 {
     $config = '';
     if ($attributes !== null) {
         $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
         $config = ' data-config="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '"';
     }
+    if ($listTarget !== '') {
+        $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') .
+                   '" data-scenes="' . asset('scenes.js') . '"';
+    }
     // Resolve the effective design in the head, before any page content.
     echo '<script id="crimson-core-start"', calendarClock(), $config,
-        ' src="', asset('appearance.js'), '"></script>', "\n";
+        ' src="', asset($base ? 'appearance-base.js' : 'appearance.js'), '"></script>', "\n";
 }
 
 function sceneScript(): void
@@ -359,7 +367,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $companions = [];
     if ($config['integration']) {
         array_push($optional, 'integration.css', 'integration.js');
-        if ($appsPage || $settingsPage) $optional[] = 'apps.css';
+        if ($appsPage || $settingsPage) array_push($optional, 'apps.css', 'apps.js');
         foreach (COMPANION_SHEETS as $file => $owners) {
             if (!$settingsPage && (($file === 'integration-updates.css' && !$config['linkupdates']) ||
                 ($file === 'integration-compose.css' && !$config['linkcompose']))) continue;
@@ -376,7 +384,8 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php');
-        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js');
+        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js',
+            'appearance-base.js', 'lib/AssetVersions.php');
     }
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
@@ -388,7 +397,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     if ($config['integration'] && !array_intersect(['integration.css', 'integration.js'], $unavailable)) {
         $css[] = 'integration.css';
         array_push($css, ...array_diff($companions, $unavailable));
-        if ($appsPage && !in_array('apps.css', $unavailable, true)) $css[] = 'apps.css';
+        if ($appsPage && !array_intersect(['apps.css', 'apps.js'], $unavailable)) $css[] = 'apps.css';
     }
     return [$css, $scenes && !in_array('scenes.js', $unavailable, true), $missing, $unavailable];
 }
@@ -426,7 +435,8 @@ function missingLoginAssets(array $config): array
 }
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
-              bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = []): void
+              bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
+              string $listing = 'unknown'): void
 {
     if (bypass($state, $query, $dir) !== '') {
         return;
@@ -458,11 +468,17 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;
     extraHead($config, $dir, $base);
-    appearanceScript($attributes);
+    $target = ['Docker' => 'docker_list', 'VMs' => 'kvm_list'][$pageName] ?? '';
+    $simple = !$settingsPage && !$config['holidays'] && $config['schedule'] === 'off'
+        && !missingAssets(['appearance-base.js']);
+    appearanceScript($attributes, $simple, $scenes ? $target : '');
     if (in_array('integration.css', $css, true)) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
-    if ($scenes) {
+    if (in_array('apps.css', $css, true)) {
+        echo '<script defer src="', asset('apps.js'), '"></script>', "\n";
+    }
+    if ($scenes && !$target) {
         sceneScript();
     }
     if ($containerEditor && !missingAssets(['lib/Ports.php', 'ports.js', 'ports.css'])) {
@@ -471,6 +487,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if (($query['crimson-core-timing'] ?? '') === '1' && in_array($pageName, ['Docker', 'VMs'], true)
         && !missingAssets(['timing.js'])) {
-        echo '<script defer data-list="', $pageName, '" src="', asset('timing.js'), '"></script>', "\n";
+        echo '<script defer data-list="', $pageName, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
+            '" src="', asset('timing.js'), '"></script>', "\n";
     }
 }

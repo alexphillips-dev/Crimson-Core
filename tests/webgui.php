@@ -10,6 +10,18 @@ $docroot = __DIR__;
 $plugin = __DIR__ . '/plugins/crimson-core';
 $var = parse_ini_file(__DIR__ . '/var.ini');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$display = ['resize' => ($_GET['resize'] ?? '') === '1' ? '1' : '0'];
+if (is_file(__DIR__ . '/cache-assets') && str_starts_with($path, '/plugins/crimson-core/')) {
+    $types = ['js'=>'application/javascript','css'=>'text/css','svg'=>'image/svg+xml','woff'=>'font/woff','woff2'=>'font/woff2'];
+    $asset = realpath(__DIR__ . $path);
+    $type = $types[pathinfo($path, PATHINFO_EXTENSION)] ?? null;
+    if ($type && $asset && str_starts_with($asset, $plugin . '/') && is_file($asset)) {
+        header('Content-Type: ' . $type);
+        header('Cache-Control: public, max-age=3600');
+        readfile($asset);
+        exit;
+    }
+}
 session_name('crimsoncorefixture');
 if ($path === '/plugins/crimson-core/save.php') {
     // Model the WebGUI auto-prepend hook including its consumption of csrf_token.

@@ -143,9 +143,15 @@ def run(browser, engine, origin, tmp):
         page.clock.install()
         page.goto(origin+'/Dashboard')
         expect(root).to_have_attribute('data-crimson-core','emerald')
+        page.evaluate("""() => {
+            window.profileEvents=0;
+            document.addEventListener('crimson-core:appearance', () => window.profileEvents++);
+        }""")
         page.clock.fast_forward(7100)
         expect(root).to_have_attribute('data-crimson-core','crimson')
         expect(root).to_have_attribute('data-crimson-core-art','tower')
+        page.clock.fast_forward(61000)
+        assert page.evaluate('window.profileEvents') == 1
         page.unroute('**/Dashboard')
         page.clock.resume()
     config.write_text(json.dumps(saved|dict(art='none',rotation='session',rotationList='forest,storm')))

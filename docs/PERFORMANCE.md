@@ -6,20 +6,32 @@
 
 Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Save any pending edits. Under **Page load timing**, choose **Measure Docker** or **Measure VMs**. Keep the tab visible until the result appears above the list. Use **Return to Crimson Core** to review it in Advanced.
 
-| Timing | What it tells you |
+Use **List frame at** for elapsed time from navigation to the second animation frame after native rows appear in the DOM. This estimates when the list is visible. A browser can still be painting, loading icons or arranging folders. Times marked **at** share the navigation clock. Avoid adding overlapping timings.
+
+| Measurement | How to read it |
 | --- | --- |
-| Page wait | Time from the page request to the first byte. Includes server and network delays. |
-| List requested at | Elapsed time since navigation when the browser started fetching the list. This includes the initial page wait. |
-| List wait | Time from sending the list request to its first byte. A large value points to server or network delay. |
-| Download | Time from first to last byte of the list response. |
-| Processing | Time from response completion until the browser observes inserted rows. Includes main thread scheduling, synchronous widget setup and style calculations. |
-| Frame wait | Time until the second animation frame after insertion. This estimates when the browser had a chance to paint. |
+| DNS, connect, TLS, page requested at | Connection preparation. TLS is included in connect. A reused connection can show zero. |
+| Page wait, page first byte at, HTML download | Wait from sending the request to the first byte includes both server and network time. Download ends at the last HTML byte. |
+| Interactive at, DOMContentLoaded at | Document parsing and readiness milestones. Scripts can still be running. |
+| List requested at, list request setup, list wait | Start of the native fetch, time until it is sent (including browser queueing), then time to the first byte. Some browsers hide the send time. |
+| Download, processing, frame wait | Receiving the list, time from its last byte to observed row insertion, then the interval to the measured frame. Native code, plugins and scheduling can all contribute. |
+| Listing height, rows, folders | Unraid's mode and the observed counts. Detail and folder rows are excluded from the container or VM count. |
+| Folders created at | First FolderView Plus post-creation signal when available. The report can wait up to 1.5 seconds for this signal without extending the frame time. |
+| Long tasks and blocking | Where supported, tasks over 50 ms, the longest duration and the total time beyond the first 50 ms of each. These cover the page as a whole. |
+| Resources | Counts, transfer bytes and slowest duration by source through the measured frame. Likely cache hits use browser delivery and size hints. A zero or missing value may reflect browser restrictions. |
 
-These are browser observations. Later icon loads, folder refreshes and background work can continue. Avoid adding all six numbers together because some overlap. For intermittent delays, repeat the measurement and compare runs with the same workload.
+If processing dominates with **Fixed** enabled, compare the same list using **Settings → Display Settings → Listing height → Automatic**. Unraid measures individual cells in Fixed mode. Crimson Core only reads this preference. Keep the container count and other plugins the same, then repeat the measurement to compare a first visit with a cached one.
 
-The measurement uses Unraid’s existing request. It stops after the first result, when the tab is hidden or after 30 seconds. Ordinary page visits skip the measurement script. With browser storage available, **Copy diagnostics** and **Download diagnostics** include the latest timings for each list in that tab. **Clear timings** removes them. No container or VM names, URLs, query strings or response contents are collected by the timing tool.
+The tool observes the existing request once. It stops in a hidden tab or after 30 seconds. Ordinary visits skip the timing script. With session storage available, **Copy diagnostics** and **Download diagnostics** include the latest results for Docker and VMs in that tab. **Clear timings** removes both. Only approved numeric measurements are exported from timing storage. Row names, request URLs, response contents and event payloads stay out of the report.
 
 ### Docker and FolderView Plus benchmarks
+
+- The static header appears immediately. On Docker and VMs, animation waits for native rows and two animation frames, with a three-second fallback for empty or unavailable lists. Narrow screens and reduced motion keep the static image.
+- CSS and JavaScript URLs use content hashes. The animation loader reuses cached illustrations and verifies their integrity before mounting them. A browser with caching disabled can transfer both the static and animated copies.
+- Local Chromium tests exercise 25, 50, 100 and 200 rows with Automatic and Fixed height, cold and warm caches. They compare startup, switch creation, column sizing, processing and rendering against the same fixture with the theme bypassed. The cache-enabled test checks for duplicate transfers and requires zero theme transfers on repeat navigation.
+- The optional FolderView Plus test compares Docker and VM navigation, style recalculation, folder membership and expand/collapse using the production scripts and simulated APIs. In five paired Chrome 159 runs with 100 entries, style work above bypass fell from 180 to 79 ms on Docker and 120 to 56 ms on VMs compared with Dev 2026.12.26.04. Docker readiness above bypass stayed near 115 ms. These figures describe the fixture. A live server can behave differently.
+
+### Earlier baseline and reproduction commands
 
 On a local Chrome 159 fixture at 1920 × 911, the median time to build 100 Docker rows and controls went from 2,195 ms with the previous integration CSS to 226 ms with the scoped rules. Style recalculation fell from 2,001 ms to 77 ms. The comparison used Unraid 7.4.1 row markup, native autostart switches and readmore, Obsidian, the Relay header and grid. Five timed runs followed a warmup. This excludes the server request.
 
@@ -110,4 +122,4 @@ The tests ran in headless Chromium 151 on Ubuntu 24.04 under WSL, at 1920 × 108
 
 Run `python3 scripts/check.py` as described in [the build instructions](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow). [Browser checks](../tests/performance.py) exercise the actual CSS transitions, artwork keyframes, preview scheduling and resource selection. They avoid timing thresholds that fluctuate with CI load. The [store checks](../tests/ca_store.py) cover stable and beta layouts. See [validation](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing) for optional local stylesheets and the live server checklist.
 
-When changing the design system, regenerate both JavaScript bundles with `python3 scripts/scenes.py`. The first derives the preset table from `src/tokens.css`, handles startup and reuses the effective design for the settings preview. The second contains the local animations. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.
+After editing CSS or JavaScript, run `python3 scripts/scenes.py` to refresh the content versions, both startup variants and the local animations. The startup variants share the preset table from `src/tokens.css` and the same controller. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.

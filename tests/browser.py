@@ -788,7 +788,7 @@ def check_runtime_recovery(browser, origin, tmp):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        optional = ('scenes.js', 'integration.js', 'integration.css', 'apps.css', 'extras.css', 'artwork.css',
+        optional = ('scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
         for name in ('theme.css', 'appearance.js', 'tokens.css', *optional,
                      'settings.css', 'settings.js', 'save.php'):
@@ -807,7 +807,7 @@ def check_runtime_recovery(browser, origin, tmp):
                     expect(p.locator('script[src*="/' + name + '"],link[href*="/' + name + '"]')).to_have_count(0)
                     if name == 'scenes.js':
                         expect(p.locator('.crimson-core-live')).to_have_count(0)
-                    if name in ('integration.js', 'integration.css', 'apps.css'):
+                    if name in ('integration.js', 'integration.css', 'apps.css', 'apps.js'):
                         p.goto(origin + '/Apps')
                         assert p.locator('html').get_attribute('data-crimson-core')
                         expect(p.locator('link[href*="/apps.css"]')).to_have_count(0)

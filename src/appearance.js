@@ -2,15 +2,15 @@
 (() => {
 'use strict';
 // Browser preferences and scheduled appearances.
-(() => {
-  const start = document.getElementById('crimson-core-start');
-  if (!start?.dataset.config) return;
-  const source = JSON.parse(start.dataset.config);
-  const options = JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
+function setupProfiles(start, saved, offset) {
+  if (!saved || saved.crimsonCoreEditor) return;
+  const source = {...saved};
+  const rotation = source.crimsonCoreRotation, schedule = source.crimsonCoreSchedule;
+  const options = schedule === 'off' && rotation === 'off' ? {} :
+    JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
   const localKey = 'crimson-core-device-1';
-  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const dark = schedule === 'system' && matchMedia('(prefers-color-scheme: dark)');
   const flags = ['animated','compact','glow','motion','wordmark','particles','scan'];
-  const offset = Number(start.dataset.clock) - Date.now();
   const dispatch = () => document.dispatchEvent(new Event('crimson-core:appearance'));
   let timer, format, session, last;
   function sessionScene(order) {
@@ -28,11 +28,7 @@
     } catch { session = order[0]; }
     return session;
   }
-  window.CrimsonProfile = {resolve(saved, panel) {
-    if (panel || !saved || source.crimsonCoreEditor) return null;
-    const root = document.documentElement;
-    const d = {...source};
-    const rotation = d.crimsonCoreRotation, schedule = d.crimsonCoreSchedule;
+  function period() {
     const now = Date.now()+offset;
     let date, time;
     if (schedule==='time' || rotation==='daily') {
@@ -44,10 +40,29 @@
         time = parts.hour+':'+parts.minute;
       } catch { /* Retain server values when its time zone isn't supported. */ }
     }
-    const a=d.crimsonCoreClockDay, b=d.crimsonCoreClockNight;
+    const a=source.crimsonCoreClockDay, b=source.crimsonCoreClockNight;
     const day = schedule==='system' ? !dark.matches : a<b ? time>=a && time<b : time>=a || time<b;
-    const profile = options[day?'dayProfile':'nightProfile'];
-    if (profile && (schedule==='system' || time)) {
+    const profile = (schedule==='system' || time) && options[day?'dayProfile':'nightProfile'];
+    const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
+    const art = rotation !== 'off' && options.order?.length && (rotation==='session' ?
+      sessionScene(options.order) : Number.isFinite(slot) && options.order[slot%options.order.length]);
+    if (schedule==='time' || ['hour','quarter','daily'].includes(rotation)) {
+      clearTimeout(timer);
+      timer=setTimeout(() => {
+        // Check the server clock each minute (including DST). Only notify
+        // companions and rebuild the design when a boundary actually passes.
+        const next = period();
+        if (next.art !== art || next.profile !== profile) dispatch();
+      },60010-now%60000);
+    }
+    return {profile, art};
+  }
+  window.CrimsonProfile = {resolve(saved, panel) {
+    if (panel || !saved) return null;
+    const root = document.documentElement;
+    const d = {...source};
+    const {profile, art} = period();
+    if (profile) {
       for (const [k,v] of Object.entries(profile)) {
         if (k.startsWith('login')) continue;
         const name = k==='palette'?'crimsonCore':'crimsonCore'+k[0].toUpperCase()+k.slice(1);
@@ -56,16 +71,7 @@
         else delete d[name];
       }
     }
-    if (rotation!=='off' && options.order?.length) {
-      const order=options.order;
-      const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
-      if (rotation==='session') d.crimsonCoreArt=sessionScene(order);
-      else if (Number.isFinite(slot)) d.crimsonCoreArt=order[slot%order.length];
-    }
-    if (schedule==='time' || ['hour','quarter','daily'].includes(rotation)) {
-      clearTimeout(timer);
-      timer=setTimeout(dispatch,60010-now%60000);
-    }
+    if (art) d.crimsonCoreArt=art;
     try {
       const device=JSON.parse(localStorage.getItem(localKey)||'{}');
       if (['crimson','obsidian','amber','teal','cobalt','frost','violet','rose','emerald'].includes(device.palette)) {
@@ -91,7 +97,7 @@
   window.addEventListener('storage',e=>{if (e.key===localKey) dispatch();});
   if (source.crimsonCoreSchedule==='time' || source.crimsonCoreRotation!=='off')
     document.addEventListener('visibilitychange',()=>{if(!document.hidden) dispatch();});
-})();
+}
 
 // Shared by installed pages and the standalone preview. Color math uses sRGB.
 function rgb(hex) {
@@ -309,117 +315,6 @@ function installHoliday(key, theme) {
   document.head.append(style);
   return style;
 }
-
-// Resolve the server date before exposing either the palette or the artwork.
-// Settings and midnight changes use this same controller after the page loads.
-function setupAppearance(start) {
-  const root = document.documentElement;
-  const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
-  const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
-  const apply = setupDesign();
-  let formatter, timer, enabled, current, theme, season;
-  let calendarKey;
-  function schedule(on, region, skip) {
-    enabled = on;
-    clearTimeout(timer);
-    if (!on) return null;
-    try {
-      formatter ??= calendarFormat(start?.dataset.zone);
-    } catch (error) {
-      if (error instanceof RangeError) return null;
-      throw error;
-    }
-    const now = Date.now() + offset;
-    const today = formatter.format(now);
-    // Find the next local midnight, including 23- and 25-hour days.
-    let low = now, high = now + 27 * 3600000;
-    while (high - low > 1) {
-      const mid = Math.floor((low + high) / 2);
-      if (formatter.format(mid) === today) low = mid;
-      else high = mid;
-    }
-    timer = setTimeout(refresh, high - now + 10);
-    return holidayAt(formatter, now, region, skip);
-  }
-  function refresh() {
-    if (enabled) update(true);
-  }
-  function update(checkDate = false) {
-    const panel = document.getElementById('crimson-core-settings');
-    const sample = document.getElementById('crimson-core-sample');
-    const controls = panel?.elements;
-    const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
-    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
-    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
-    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
-    const on = allow === 'on' || allow === true;
-    const settingsKey = region + '/' + skip;
-    const id = checkDate || on !== enabled || calendarKey !== settingsKey ? schedule(on, region, skip) : current;
-    calendarKey = settingsKey;
-    const changed = id !== current;
-    const key = id && 'holiday-' + id;
-    if (changed) {
-      season?.remove();
-      current = id;
-      theme = id ? holidayArt(id) : null;
-      season = id ? installHoliday(key, theme) : null;
-    }
-    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
-      const initial = {...saved, ...resolved};
-      if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
-      Object.assign(root.dataset, initial);
-    }
-    if (!panel && !saved) return;
-    const palette = key || resolved?.crimsonCore || controls?.palette.value || saved.crimsonCore;
-    const art = key || resolved?.crimsonCoreArt || controls?.art.value || saved.crimsonCoreArt;
-    const targets = panel ? [panel, sample] : [];
-    if (root.hasAttribute('data-crimson-core')) targets.push(root);
-    for (const target of targets) {
-      if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
-      if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
-    }
-    if (panel) {
-      const note = document.getElementById('crimson-core-holiday-status');
-      const menu = document.getElementById('demo-palette');
-      const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
-      setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
-      setDisabled(controls.art, !!id);
-      setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
-      setDisabled(menu, !!id);
-      if (note.hidden !== !id || changed) {
-        note.hidden = !id;
-        note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
-      }
-      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
-        setDisabled(controls[name], art === 'none');
-      }
-      for (const name of ['intensity','speed','particles']) {
-        setDisabled(controls[name], art === 'none' || !controls.animated.checked);
-      }
-    }
-    const dataset = (sample || root).dataset;
-    apply(dataset, theme, panel);
-    const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
-    const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
-    if (root.style.getPropertyValue('--cc-ambient-opacity') !== String(opacity))
-      root.style.setProperty('--cc-ambient-opacity', opacity);
-    if (root.style.getPropertyValue('--cc-ambient-scale') !== String(scale))
-      root.style.setProperty('--cc-ambient-scale', scale);
-    if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
-  }
-  document.addEventListener('crimson-core:appearance', () => update());
-  document.addEventListener('visibilitychange', () => {
-    const state = document.hidden ? 'paused' : 'running';
-    if (root.style.getPropertyValue('--crimson-core-play') !== state) {
-      root.style.setProperty('--crimson-core-play', state);
-    }
-    if (!document.hidden) refresh();
-  });
-  if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
-  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
-  update();
-}
-
 // Original vector panoramas. Only the current date's artwork is constructed.
 // Each row defines the UI accent, sky light, night ink and landscape.
 function holidayArt(id) {
@@ -606,5 +501,166 @@ function holidayArt(id) {
   return {name, colors, svg};
 }
 
-setupAppearance(document.getElementById('crimson-core-start'));
+// Resolve the server date before exposing either the palette or the artwork.
+// Settings and midnight changes use this same controller after the page loads.
+function setupAppearance(start, calendar) {
+  const root = document.documentElement;
+  const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
+  const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
+  setupProfiles(start, saved, offset);
+  const apply = setupDesign();
+  let formatter, timer, enabled, current, theme, season;
+  let calendarKey, nextMidnight = 0, previousTime = 0;
+  function schedule(on, region, skip) {
+    enabled = on;
+    clearTimeout(timer);
+    if (!on || !calendar) return null;
+    try {
+      formatter ??= calendar.calendarFormat(start?.dataset.zone);
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
+    const now = Date.now() + offset;
+    // Visibility and profile changes within the same day can reuse the
+    // boundary. Recalculate on clock rollback or after a suspended tab wakes.
+    if (now < previousTime || now >= nextMidnight) {
+      const today = formatter.format(now);
+      // Find the next local midnight, including 23- and 25-hour days.
+      let low = now, high = now + 27 * 3600000;
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        if (formatter.format(mid) === today) low = mid;
+        else high = mid;
+      }
+      nextMidnight = high;
+    }
+    previousTime = now;
+    timer = setTimeout(refresh, nextMidnight - now + 10);
+    return calendar.holidayAt(formatter, now, region, skip);
+  }
+  function refresh() {
+    if (enabled) update(true);
+  }
+  function update(checkDate = false) {
+    const panel = document.getElementById('crimson-core-settings');
+    const sample = document.getElementById('crimson-core-sample');
+    const controls = panel?.elements;
+    const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
+    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
+    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
+    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
+    const on = allow === 'on' || allow === true;
+    const settingsKey = region + '/' + skip;
+    const id = checkDate || on !== enabled || calendarKey !== settingsKey ? schedule(on, region, skip) : current;
+    calendarKey = settingsKey;
+    const changed = id !== current;
+    const key = id && 'holiday-' + id;
+    if (changed) {
+      season?.remove();
+      current = id;
+      theme = id ? calendar.holidayArt(id) : null;
+      season = id ? calendar.installHoliday(key, theme) : null;
+    }
+    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
+      const initial = {...saved, ...resolved};
+      if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
+      Object.assign(root.dataset, initial);
+    }
+    if (!panel && !saved) return;
+    const palette = key || resolved?.crimsonCore || controls?.palette.value || saved.crimsonCore;
+    const art = key || resolved?.crimsonCoreArt || controls?.art.value || saved.crimsonCoreArt;
+    const targets = panel ? [panel, sample] : [];
+    if (root.hasAttribute('data-crimson-core')) targets.push(root);
+    for (const target of targets) {
+      if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
+      if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
+    }
+    if (panel) {
+      const note = document.getElementById('crimson-core-holiday-status');
+      const menu = document.getElementById('demo-palette');
+      const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
+      setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
+      setDisabled(controls.art, !!id);
+      setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
+      setDisabled(menu, !!id);
+      if (note.hidden !== !id || changed) {
+        note.hidden = !id;
+        note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
+      }
+      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
+        setDisabled(controls[name], art === 'none');
+      }
+      for (const name of ['intensity','speed','particles']) {
+        setDisabled(controls[name], art === 'none' || !controls.animated.checked);
+      }
+    }
+    const dataset = (sample || root).dataset;
+    apply(dataset, theme, panel);
+    const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
+    const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
+    if (root.style.getPropertyValue('--cc-ambient-opacity') !== String(opacity))
+      root.style.setProperty('--cc-ambient-opacity', opacity);
+    if (root.style.getPropertyValue('--cc-ambient-scale') !== String(scale))
+      root.style.setProperty('--cc-ambient-scale', scale);
+    if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
+  }
+  document.addEventListener('crimson-core:appearance', () => update());
+  document.addEventListener('visibilitychange', () => {
+    const state = document.hidden ? 'paused' : 'running';
+    if (root.style.getPropertyValue('--crimson-core-play') !== state) {
+      root.style.setProperty('--crimson-core-play', state);
+    }
+    if (!document.hidden) refresh();
+  });
+  if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
+  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  update();
+}
+
+// The native jQuery-ready callback starts the first list request. Do not
+// join its blocking script queue or wrap loadlist, AJAX or switch handlers.
+function afterList(start) {
+  const {listTarget, scenes} = start?.dataset || {};
+  if (!listTarget || !scenes) return;
+  document.addEventListener('DOMContentLoaded', () => {
+    let observer, timer, done = false;
+    const list = document.getElementById(listTarget);
+    function loadWhenVisible() {
+      const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
+      function load() {
+        if (!motion.matches) return;
+        motion.removeEventListener('change', load);
+        if (!document.documentElement.hasAttribute('data-crimson-core')) return;
+        const script = document.createElement('script');
+        script.fetchPriority = 'low';
+        script.src = scenes;
+        document.head.append(script);
+      }
+      if (motion.matches) load();
+      else motion.addEventListener('change', load);
+    }
+    function ready() {
+      if (done) return;
+      done = true;
+      observer?.disconnect();
+      clearTimeout(timer);
+      // Leave the first frame for the table and native widgets. The static
+      // illustration remains usable even if the animation script fails.
+      requestAnimationFrame(() => requestAnimationFrame(loadWhenVisible));
+    }
+    // Both native tables start with an empty colspan row. FolderView can
+    // insert its own loading row or clear the table before the reply arrives.
+    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
+      (listTarget === 'docker_list' ? 'ct-name' : 'vm-name');
+    if (!list || list.querySelector(row)) return ready();
+    observer = new MutationObserver(() => { if (list.querySelector(row)) ready(); });
+    observer.observe(list, {childList: true});
+    timer = setTimeout(ready, 3000); // Empty, stopped or unavailable list.
+  }, {once: true});
+}
+
+const start = document.getElementById('crimson-core-start');
+setupAppearance(start, {calendarFormat, holidayAt, holidayArt, installHoliday});
+afterList(start);
 })();

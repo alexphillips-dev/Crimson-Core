@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.05
+
+- Measure Docker and VM loads from navigation to the list frame, including request setup, document readiness, listing height, row counts, long tasks, resource transfers and FolderView Plus milestones.
+- Keep the static header visible while native lists initialize. Load only the needed appearance and App Store code, reuse unchanged assets and avoid redundant schedule events.
+- Reduce style recalculation on large lists and add cold and cached regression checks for 25 to 200 rows, both listing heights and paired FolderView Plus navigation.
+
 ## 2026.12.26.04
 
 - Speed up Docker and VM lists by scoping Auto Update table styling and loading companion styles on their own pages.

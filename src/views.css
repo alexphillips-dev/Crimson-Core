@@ -121,13 +121,13 @@
 
   /* Main, Docker and VM tables. Keep column widths, native horizontal scrolling,
      sort indicators, advanced mode, drag handles and nested expansion rows. */
-  html[data-crimson-core] :is(table.unraid, table#docker_containers, table#kvm_table) {
+  html[data-crimson-core] table:is(.unraid, #docker_containers, #kvm_table) {
     font-variant-numeric: tabular-nums;
     background-color: var(--crimson-core-bg);
   }
 
   html[data-crimson-core] table.unraid > thead > tr:first-child > td,
-  html[data-crimson-core] :is(table#docker_containers, table#kvm_table) > thead > tr > th {
+  html[data-crimson-core] table:is(#docker_containers, #kvm_table) > thead > tr > th {
     color: var(--crimson-core-muted);
     background-color: var(--crimson-core-raised);
     border-bottom: 1px solid var(--crimson-core-border);
@@ -178,13 +178,15 @@
     border-inline-start: 2px solid currentColor;
   }
   /* Native tables already tint raw even rows. Count only parent rows and
-     reset odd ones, so expansions and folders never shift the stronger stripes. */
+     reset odd ones, so expansions and folders never shift the stronger stripes.
+     Keep the subject of the nested rules a tr so switch widgets and other
+     descendants skip these checks during row insertion. */
   html[data-crimson-core][data-crimson-core-stripes="true"] {
     & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
       > tr:not(.tr_last,.pool_header),
     & :is(#docker_list,#kvm_list) > tr.sortable:not(.folder,.folder-storage *),
     & #plugin_list > tr[id] {
-      &:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+      tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
         background-color: var(--crimson-core-bg);
       }
     }
@@ -192,7 +194,7 @@
       > tr:nth-child(even of tr:not(.tr_last,.pool_header)),
     & :is(#docker_list,#kvm_list) > tr:nth-child(even of tr.sortable:not(.folder,.folder-storage *)),
     & #plugin_list > tr:nth-child(even of tr[id]) {
-      &:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+      tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
         background-color: color-mix(in srgb, var(--crimson-core-soft) 9%, var(--crimson-core-panel));
       }
     }
@@ -394,8 +396,10 @@
     --crimson-core-notice: var(--crimson-core-danger);
   }
 
-  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) :is(.bannerDismiss, .bannerInfo, .ca_PluginUpdateDismiss)::before {
-    color: var(--crimson-core-notice);
+  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) {
+    & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
+      color: var(--crimson-core-notice);
+    }
   }
 
   html[data-crimson-core] table > tbody > tr.warn {
@@ -452,25 +456,31 @@
     --ui-radius: var(--crimson-core-radius);
   }
 
-  html[data-crimson-core] :is(div.title, .sweet-alert h2, .ui-dialog-title, table.dashboard .tile-header-main,
-    #displaybox h1, #displaybox h2, #displaybox h3, table.tablesorter thead th) {
-    font-family: var(--crimson-core-heading, var(--crimson-core-font));
-  }
-  html[data-crimson-core] :is(.usage-disk, .usage-bar, .usage-disk span, .usage-bar span,
-    table.dashboard .w18, .demo-values, #statusbar, td.numeric, td[data-sort-value], .disk_status td.text-right) {
-    font-family: var(--crimson-core-numbers, var(--crimson-core-font));
-    font-variant-numeric: tabular-nums;
-  }
-  html[data-crimson-core] :is(pre, code, kbd, #logBody, .logLine, fieldset.CMD) {
-    font-family: var(--crimson-core-code, var(--crimson-core-mono));
+  /* Give the browser a concrete class or tag for each selector. Rightmost
+     mixed :is() groups otherwise get tested against every widget node. */
+  html[data-crimson-core] {
+    & div.title, & .sweet-alert h2, & .ui-dialog-title, & table.dashboard .tile-header-main,
+    & #displaybox h1, & #displaybox h2, & #displaybox h3, & table.tablesorter thead th {
+      font-family: var(--crimson-core-heading, var(--crimson-core-font));
+    }
+    & .usage-disk, & .usage-bar, & :is(.usage-disk, .usage-bar) span,
+    & table.dashboard .w18, & .demo-values, & #statusbar, & td.numeric, & td[data-sort-value], & .disk_status td.text-right {
+      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+      font-variant-numeric: tabular-nums;
+    }
+    & pre, & code, & kbd, & #logBody, & .logLine, & fieldset.CMD {
+      font-family: var(--crimson-core-code, var(--crimson-core-mono));
+    }
   }
   html[data-crimson-core][data-crimson-core-surface="terminal"] :is(div.title, .tile-header-main) {
     letter-spacing: .1em;
     text-transform: uppercase;
   }
   html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
-  html[data-crimson-core]:not([data-crimson-core-size="regular"]) :is(#displaybox, table.dashboard td, table.tablesorter td, .PanelText) {
-    font-size: calc(1.4rem * var(--crimson-core-scale, 1));
+  html[data-crimson-core]:not([data-crimson-core-size="regular"]) {
+    & #displaybox, & table.dashboard td, & table.tablesorter td, & .PanelText {
+      font-size: calc(1.4rem * var(--crimson-core-scale, 1));
+    }
   }
   html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody,
     .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
@@ -488,9 +498,10 @@
   }
   /* Live blur is reserved for transient panels. Dashboard rows and settings
      tiles keep the tinted surface without a separate filter per item. */
-  html[data-crimson-core][data-crimson-core-surface="glass"] :is(.sweet-alert, .swal2-popup,
-    .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
-    backdrop-filter: var(--crimson-core-blur);
+  html[data-crimson-core][data-crimson-core-surface="glass"] {
+    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
+      backdrop-filter: var(--crimson-core-blur);
+    }
   }
   /* Plugin Manager and CA share Unraid's task dialog. Only align its final
      action. The host still controls visibility, including CA auto-dismiss. */

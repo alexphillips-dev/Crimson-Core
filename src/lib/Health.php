@@ -237,8 +237,10 @@ function healthPanel(array $state, string $dir): void
       <?php else: ?>
         <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
           <h3>Page load timing</h3>
-          <small>Open a list to measure it once. Return here in the same tab to see the result.
-            Server wait includes network time. Saved timings stay in this tab and are included in diagnostics.</small>
+          <small>Keep the list visible until the result appears, then return in this tab for details.
+            The second frame after row insertion estimates when the list appears. Wait times include the network.
+            Cache hints, transfer sizes, long tasks and FolderView Plus events depend on browser and plugin support.
+            Diagnostics include this tab’s timings and counts without URLs or row names.</small>
           <p><a href="/Docker?crimson-core-timing=1">Measure Docker</a> ·
              <a href="/VMs?crimson-core-timing=1">Measure VMs</a></p>
         <?php endif; ?>

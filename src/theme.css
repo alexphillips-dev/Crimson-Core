@@ -78,7 +78,9 @@ html[data-crimson-core] body {
   font-family: var(--crimson-core-font);
   accent-color: var(--crimson-core-accent);
 }
-html[data-crimson-core] ::selection { background-color: var(--crimson-core-soft); color: var(--crimson-core-bg); }
+/* Selection colors inherit from the root highlight. Avoid matching a
+   separate highlight rule on every descendant during list construction. */
+html[data-crimson-core]::selection { background-color: var(--crimson-core-soft); color: var(--crimson-core-bg); }
 html[data-crimson-core] a:where(:not(.none, .button, [class*="-text"], .warning, .failed, .passed, .red, .green, .orange, .blue)) {
   color: var(--crimson-core-soft);
 }
@@ -244,25 +246,29 @@ html[data-crimson-core] .tabs button[role="tab"]:is([aria-selected="true"], :hov
 html[data-crimson-core] #displaybox .tabs .tabs-container > button[role="tab"]:focus-visible {
   outline-offset: -3px;
 }
-html[data-crimson-core] :is(input[type="text"], input[type="number"], input[type="password"], input[type="email"], input[type="url"], input[type="search"], textarea, select) {
+html[data-crimson-core] input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="url"], [type="search"]),
+html[data-crimson-core] textarea, html[data-crimson-core] select {
   color: var(--crimson-core-text);
   background-color: var(--crimson-core-bg);
   font-family: var(--crimson-core-font);
   border-color: var(--crimson-core-muted);
 }
 html[data-crimson-core] select option { background: var(--crimson-core-panel); color: var(--crimson-core-text); }
-html[data-crimson-core] :is(input[type="button"], input[type="submit"], input[type="reset"], a.button, button:not([role])) {
+html[data-crimson-core] input:is([type="button"], [type="submit"], [type="reset"]),
+html[data-crimson-core] a.button, html[data-crimson-core] button:not([role]) {
   font-family: var(--crimson-core-font);
   letter-spacing: .06em;
   border-radius: 3px;
 }
-html[data-crimson-core] :is(input, textarea, select, button):disabled { cursor: not-allowed; }
-html[data-crimson-core] :is(.sweet-alert, .dropdown-menu, .dropdown-context, .ui-dialog, .ui-menu, .ui-widget-content) {
-  border: 1px solid var(--crimson-core-border);
-  border-radius: 4px;
-  color: var(--crimson-core-text);
-  background: var(--crimson-core-panel);
-  box-shadow: 0 14px 40px #0009;
+html[data-crimson-core] {
+  & input:disabled, & textarea:disabled, & select:disabled, & button:disabled { cursor: not-allowed; }
+  & .sweet-alert, & .dropdown-menu, & .dropdown-context, & .ui-dialog, & .ui-menu, & .ui-widget-content {
+    border: 1px solid var(--crimson-core-border);
+    border-radius: 4px;
+    color: var(--crimson-core-text);
+    background: var(--crimson-core-panel);
+    box-shadow: 0 14px 40px #0009;
+  }
 }
 html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a { color: var(--crimson-core-text); }
 html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a:is(:hover, :focus) {
@@ -315,7 +321,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core][data-crimson-core-contrast="true"] {
     --disabled-text-color: #aaa;
     --disabled-input-background-color: #222;
-    & :is(input,button,textarea,select):disabled { border-style: dashed; }
+    & input:disabled, & button:disabled, & textarea:disabled, & select:disabled { border-style: dashed; }
     & .nav-item.active > a { text-decoration: underline; text-underline-offset: .3em; }
     & :focus-visible:not(:where(#mobileMenu > .menuItems[tabindex="-1"],
           .ca_display_area > .mainArea[tabindex="-1"], .sidebar[role="dialog"] > .sidenav[tabindex="-1"])) {

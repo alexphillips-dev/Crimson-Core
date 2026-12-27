@@ -1,4 +1,4 @@
-"""Check Docker list rendering, independently of network and server latency.
+"""Compare Docker startup, list processing and rendering on loopback.
 
 By default reproduce the per-control DOM and style reads offline. For the actual
 Unraid switch and readmore implementations pass --plugins /path/to/emhttp/plugins
@@ -15,7 +15,13 @@ from browser import host
 from profiles_ui import seed
 
 
-COUNT = 100
+COUNTS = (25, 50, 100, 200)
+ENDPOINT = '/plugins/dynamix.docker.manager/include/DockerContainers.php'
+CACHES = ('cold', 'warm')
+# Relative to the same browser with the theme bypassed. The initial switch
+# regression cost roughly 10x. Give navigation and frame scheduling more slack.
+BUDGETS = {'startup': (3, 75), 'switches': (4, 25), 'sizing': (4, 25), 'processing': (4, 25),
+           'rendering': (3, 50), 'total': (4, 50)}
 TABLE = """
 <style>
 .advanced { display:none }
@@ -50,8 +56,12 @@ def row(i):
 
 # DOM shape, label placement and sizing follow jquery.switchbutton.js. The widget
 # interleaves writes and style reads per row, which a single final reflow misses.
-RENDER = """([html, native]) => {
+RENDER = """async (endpoint, native) => {
     const list = document.getElementById('docker_list');
+    const fixed = new URLSearchParams(location.search).get('resize') === '1';
+    const response = await fetch(endpoint, {cache:'no-store'});
+    if (!response.ok) throw Error('Docker list failed');
+    const html = await response.text();
     const start = performance.now();
     list.innerHTML = html;
     const inserted = performance.now();
@@ -81,8 +91,25 @@ RENDER = """([html, native]) => {
     }
     const controls = performance.now();
     if (native) $('.docker_readmore').readmore({maxHeight:32});
+    const sizing = performance.now();
+    if (fixed) {
+        // DockerContainers.page reads and writes cell widths one at a time.
+        const table = list.closest('table');
+        table.tHead.classList.remove('fixed');
+        list.classList.remove('fixed');
+        for (const cell of table.querySelectorAll('thead tr th,tbody tr td')) {
+            if (native) $(cell).width($(cell).width());
+            else cell.style.width = getComputedStyle(cell).width;
+        }
+        table.tHead.classList.add('fixed');
+        list.classList.add('fixed');
+    }
     list.offsetHeight;
     const finished = performance.now();
+    // Two frame callbacks approximate the first rendering opportunity after
+    // the synchronous list work. This is not a hardware paint measurement.
+    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    const frame = performance.now();
     for (const row of list.rows) {
         const input = row.querySelector('input.autostart');
         const track = row.querySelector('.switch-button-background');
@@ -90,21 +117,22 @@ RENDER = """([html, native]) => {
             track.classList.contains('checked') !== input.checked)
             throw Error('Missing switch or incorrect autostart value at row ' + row.rowIndex);
     }
-    return {switches: controls - inserted, total: finished - start};
+    window.sample = {switches: controls - inserted, sizing: fixed ? finished - sizing : 0,
+        processing: finished - start, rendering: frame - finished, total: frame - start};
 }"""
 
 
-def add_native(page, args):
+def native_assets(tmp, args):
     dyn = args.plugins / 'dynamix'
-    page.add_style_tag(path=dyn / 'styles/jquery.switchbutton.css')
-    page.add_style_tag(path=args.plugins / 'dynamix.docker.manager/sheets/DockerContainers.css')
-    for path in [args.jquery, args.jquery_ui, dyn / 'javascript/jquery.switchbutton.js']:
-        page.add_script_tag(path=path)
+    css = [dyn / 'styles/jquery.switchbutton.css', args.plugins / 'dynamix.docker.manager/sheets/DockerContainers.css']
+    js = [args.jquery, args.jquery_ui, dyn / 'javascript/jquery.switchbutton.js']
     # Load only the standalone plugin. The rest of dynamix.js needs a real host.
     source = (dyn / 'javascript/dynamix.js').read_text().splitlines()
     widget = next((line for line in source if 'plugin_' in line and 'readmore' in line and ')(jQuery)' in line), None)
     assert widget, 'Expected Unraid 7.4.1 readmore implementation in dynamix.js'
-    page.add_script_tag(content=widget)
+    (tmp / 'widgets.css').write_text('\n'.join(path.read_text() for path in css))
+    (tmp / 'widgets.js').write_text(';\n'.join(path.read_text() for path in js) + ';\n' + widget)
+    return '<link rel="stylesheet" href="/widgets.css"><script src="/widgets.js"></script>'
 
 
 def check_route(page):
@@ -116,47 +144,107 @@ def check_route(page):
         'Auto Update Applications rules leaked into a workload page'
 
 
+def measure(page, url, count, theme, cache):
+    page.goto(url)
+    page.wait_for_function('window.sample || window.failure', timeout=60000)
+    failure = page.evaluate('window.failure')
+    assert not failure, failure
+    actual = page.locator('#docker_list > tr.sortable').count()
+    assert actual == count, (actual, count, url)
+    if theme:
+        check_route(page)
+        page.locator('#header .crimson-core-live').wait_for(state='attached')
+    else:
+        assert page.locator('html').get_attribute('data-crimson-core') is None
+    page.evaluate('document.fonts.ready.then(() => true)')
+    resources = page.evaluate("""() => performance.getEntriesByType('resource').map(r => ({
+        path:new URL(r.name).pathname, start:r.startTime, transfer:r.transferSize, size:r.encodedBodySize
+    }))""")
+    requests = [r for r in resources if r['path'] == ENDPOINT]
+    assert len(requests) == 1, requests
+    assets = [r for r in resources if r['path'].startswith('/plugins/crimson-core/')]
+    paths = [r['path'].removeprefix('/plugins/crimson-core/') for r in assets]
+    transfers = [path for path, r in zip(paths, assets) if r['transfer']]
+    size = sum(r['transfer'] for r in assets)
+    if theme:
+        # CSS fallback and live artwork may both resolve an SVG. A second
+        # network transfer or a duplicate stylesheet/script is a regression.
+        assert {'assets/relay.svg', 'assets/relay-wide.svg', 'integration.css'} <= set(paths), assets
+        assert 'apps.js' not in paths and 'timing.js' not in paths
+        scene = assets[paths.index('scenes.js')]
+        assert scene['start'] >= requests[0]['start'], (scene, requests)
+        assert all(r['size'] for r in assets), assets
+        assert all(paths.count(path) == 1 for path in paths if path.endswith(('.js', '.css'))), paths
+        assert sorted(transfers) == (sorted(set(paths)) if cache == 'cold' else []), (cache, assets)
+        assert len(assets) <= 16 and size <= 180 * 1024, assets
+    else:
+        assert not assets, assets
+    return dict(page.evaluate('window.sample'), startup=requests[0]['start'],
+                entries=len(paths), transfers=len(transfers), transferred=size)
+
+
+def compare(samples, label):
+    failures = []
+    for cache in CACHES:
+        timings = []
+        for key, (factor, slack) in BUDGETS.items():
+            baseline, themed = [median(r[key] for r in samples[cache][mode]) for mode in (False, True)]
+            timings.append(f'{key} {baseline:.1f}/{themed:.1f}')
+            if themed > factor * baseline + slack:
+                failures.append((label, cache, key, baseline, themed))
+        resource = samples[cache][True][-1]
+        print(label, cache, *timings, f"entries {resource['entries']}, transfers {resource['transfers']}, "
+              f"{resource['transferred']} B", flush=True)
+    return failures
+
+
 def run(browser, origin, tmp, args):
     file, cfg = seed(tmp)
     cfg.update(palette='obsidian', art='relay', holidays=False, integration=True, linkupdates=True, ambient='grid')
     file.write_text(json.dumps(cfg))
+    (tmp / 'cache-assets').touch()
     page = browser.new_page(viewport={'width': 1920, 'height': 911})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin + '/VMs')
     check_route(page)
-    (tmp / 'workload.html').write_text(TABLE)
-    rows = ''.join(row(i) for i in range(COUNT))
-    samples = {'bypass': [], 'theme': []}
-    # Pair runs on this machine and reverse order to reduce cache and scheduling bias.
-    for cycle in range(6):
-        for mode in (samples if cycle % 2 else reversed(samples)):
-            page.goto(origin + '/Docker' + ('?crimson-core=off' if mode == 'bypass' else ''))
-            if mode == 'theme':
-                check_route(page)
-            else:
-                assert page.locator('html').get_attribute('data-crimson-core') is None
-            if args.plugins:
-                add_native(page, args)
-            page.evaluate('document.fonts.ready.then(() => true)')
-            result = page.evaluate(RENDER, [rows, bool(args.plugins)])
-            assert page.locator('#docker_list > tr.sortable').count() == COUNT
-            if args.plugins and cycle == 0:
-                # Check a real click outside the measured interval. The fixture
-                # never registers Unraid's POST handler or writes any settings.
-                page.locator('.switch-button-background').first.click()
-                assert page.locator('input.autostart').first.is_checked()
-            if cycle:
-                samples[mode].append(result)
-    assert not errors, errors
+    client = page.context.new_cdp_session(page)
+    client.send('Network.enable')
+    endpoint = tmp / ENDPOINT.lstrip('/')
+    endpoint.parent.mkdir(parents=True, exist_ok=True)
+    endpoint.write_text("<?php readfile(__DIR__ . '/rows.html');")
+    assets = native_assets(tmp, args) if args.plugins else ''
+    render = f'({RENDER})("{ENDPOINT}", {json.dumps(bool(args.plugins))}).catch(e => window.failure = String(e))'
+    script = f'<script>document.addEventListener("DOMContentLoaded", () => {render})</script>'
+    (tmp / 'workload.html').write_text(TABLE + assets + script)
+    print('Docker', 'native widgets' if args.plugins else 'offline switch layout', 'bypass/theme (ms)')
+    for index, count in enumerate(COUNTS):
+        endpoint.with_name('rows.html').write_text(''.join(row(i) for i in range(count)))
+        for fixed in (0, 1):
+            label = f"{count} {'fixed' if fixed else 'auto'}"
+            samples = {cache: {False: [], True: []} for cache in CACHES}
+            # Repeat the original 100-row scenario and confirm timing outliers
+            # with three paired runs. Structural and resource checks fail at once.
+            repeat = count == 100 and not fixed
+            for cycle in range(3):
+                first = bool((index + fixed + cycle) % 2)
+                for theme in (first, not first):
+                    client.send('Network.clearBrowserCache')
+                    for cache in CACHES:
+                        url = f'{origin}/Docker?resize={fixed}&cache={cache}' + ('' if theme else '&crimson-core=off')
+                        samples[cache][theme].append(measure(page, url, count, theme, cache))
+                        if args.plugins and index == 0 and cycle == 0:
+                            # Outside the timed interval. No POST handler is registered.
+                            page.locator('.switch-button-background').first.click()
+                            assert page.locator('input.autostart').first.is_checked()
+                        assert not errors, errors
+                if cycle == 1 or (cycle == 0 and repeat):
+                    continue
+                failures = compare(samples, label)
+                if not failures:
+                    break
+            assert not failures, failures
     page.close()
-    print('Docker rows', COUNT, 'native widget' if args.plugins else 'offline switch layout')
-    for key in ['switches', 'total']:
-        baseline, themed = [median(r[key] for r in values) for values in samples.values()]
-        print(key, f'bypass {baseline:.1f} ms, themed {themed:.1f} ms')
-        # The original cascading style regression multiplied startup cost by
-        # roughly ten. Allow jitter on shared workers and very fast baselines.
-        assert themed < 4 * baseline + 25, (key, samples)
 
 
 if __name__ == '__main__':

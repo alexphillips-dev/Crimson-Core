@@ -214,7 +214,7 @@ function testBadConfig(string $dir, array $active): void
 function testHead(string $dir, array $active): void
 {
     $dashboard = render($dir);
-    expect(!str_contains($dashboard, 'apps.css') && str_contains($dashboard, 'integration.css') &&
+    expect(!str_contains($dashboard, 'apps.css') && !str_contains($dashboard, 'apps.js') && str_contains($dashboard, 'integration.css') &&
         str_contains($dashboard, 'integration.js'), 'Other pages retain integrations without loading store styles');
     $html = render($dir, appsPage: true);
     expect(preg_match('/data-config="([^"]+)"/', $html, $m) === 1,
@@ -230,11 +230,12 @@ function testHead(string $dir, array $active): void
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
-    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'appearance.js', 'integration.js', 'scenes.js'];
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'appearance-base.js', 'integration.js', 'apps.js', 'scenes.js'];
     expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
     foreach ($urls[1] as $url) {
-        expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),
-            'Use local versioned resources');
+        $path = basename(parse_url($url, PHP_URL_PATH));
+        $hash = substr(hash_file('sha256', __DIR__ . '/../src/' . $path), 0, 16);
+        expect($url === '/plugins/crimson-core/' . $path . '?v=' . $hash, 'Stable content version for ' . $path);
     }
     expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
     $standalone = render($dir, appsPage: true);

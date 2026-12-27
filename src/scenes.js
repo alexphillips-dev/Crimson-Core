@@ -21,7 +21,18 @@
       // including on plain HTTP hosts where subtle.digest is unavailable.
       const parts = scenes[art].map(async ([file, hash], index) => {
         const url = '/plugins/crimson-core/assets/' + file + '.svg';
-        const response = await fetch(url, {mode:'same-origin', redirect:'error', integrity:'sha256-' + hash});
+        // Reuse the still image already requested by CSS, even on a server
+        // that requires revalidation. Never mount stale or modified SVG.
+        const options = {mode:'same-origin', redirect:'error', integrity:'sha256-' + hash, priority:'low'};
+        let response;
+        try {
+          response = await fetch(url, {...options, cache:'force-cache'});
+        } catch (error) {
+          // A cached, older illustration may no longer match after an update.
+          // Retry once with the new digest, never without integrity.
+          if (!navigator.onLine) throw error;
+          response = await fetch(url, {...options, cache:'reload'});
+        }
         if (!response.ok) throw new Error('Unavailable artwork');
         const role = index ? 'subject' : 'wide';
         return (await response.text()).trim().replace('<svg ', '<svg class="' + role + '" ');

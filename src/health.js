@@ -8,6 +8,14 @@
   const pages = ['Docker', 'VMs'];
   const fields = {pageWaitMs: 'Page wait', listStartMs: 'List requested at', listWaitMs: 'List wait', downloadMs: 'Download',
     processingMs: 'Processing', frameMs: 'Frame wait'};
+  const phases = {pageRequestMs: 'Page requested at', dnsMs: 'DNS', connectMs: 'Connect', tlsMs: 'TLS within connect',
+    pageFirstByteMs: 'Page first byte at', listFirstByteMs: 'List first byte at', htmlDownloadMs: 'HTML download',
+    domInteractiveMs: 'Interactive at', domContentLoadedMs: 'DOMContentLoaded at', listQueueMs: 'List request setup',
+    folderReadyMs: 'Folders created at', longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task'};
+  const counts = {rowCount: 'Rows', folderCount: 'Folders', longTaskCount: 'Long tasks',
+    networkCount: 'Network transfers', cachedCount: 'Likely cached'};
+  const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', unraid: 'Unraid', other: 'Other'};
+  const valid = (value, max = 300000) => Number.isSafeInteger(value) && value >= 0 && value <= max;
   // Storage is shared with other scripts on this origin. Never export arbitrary
   // keys or strings from it, even if the user has edited session storage.
   function readTimings() {
@@ -15,11 +23,20 @@
     for (const page of pages) {
       try {
         const raw = sessionStorage.getItem('cc-timing-' + page);
-        if (!raw || raw.length > 512) continue;
+        if (!raw || raw.length > 4096) continue;
         const entry = JSON.parse(raw);
-        const names = Object.keys(fields);
-        if (names.every(k => Number.isSafeInteger(entry?.[k]) && entry[k] >= 0 && entry[k] <= 300000)) {
-          samples[page] = Object.fromEntries(names.map(k => [k, entry[k]]));
+        const names = valid(entry?.renderMs) ? ['listStartMs','downloadMs','processingMs','frameMs'] : Object.keys(fields);
+        if (!names.every(k => valid(entry?.[k]))) continue;
+        const sample = samples[page] = {};
+        for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts)]) {
+          if (valid(entry[k])) sample[k] = entry[k];
+        }
+        if (valid(entry.listingFixed, 1)) sample.listingFixed = entry.listingFixed;
+        for (const group of Object.keys(groups)) {
+          const item = entry.resources?.[group];
+          if (!valid(item?.count) || !valid(item.bytes, Number.MAX_SAFE_INTEGER) || !valid(item.slowestMs)) continue;
+          sample.resources ??= {};
+          sample.resources[group] = {count: item.count, bytes: item.bytes, slowestMs: item.slowestMs};
         }
       } catch { /* Storage can be blocked or malformed. */ }
     }
@@ -30,9 +47,23 @@
     const samples = Object.entries(readTimings());
     timings.hidden = !samples.length;
     timings.firstElementChild.replaceChildren(...samples.map(([page, entry]) => {
-      const line = document.createElement('p');
-      line.textContent = page + ' · ' + Object.entries(fields).map(([k, label]) => label + ' ' + entry[k] + ' ms').join(' · ');
-      return line;
+      const details = document.createElement('details');
+      const add = (tag, text) => {
+        const line = document.createElement(tag);
+        line.textContent = text;
+        details.append(line);
+      };
+      add('summary', page + (entry.renderMs === undefined ? '' : ' · List frame at ' + entry.renderMs + ' ms'));
+      for (const labels of [fields, phases, counts]) {
+        const values = Object.entries(labels).filter(([k]) => k in entry)
+          .map(([k, label]) => label + ' ' + entry[k] + (labels === counts ? '' : ' ms'));
+        if (values.length) add('p', values.join(' · '));
+      }
+      if ('listingFixed' in entry) add('p', 'Listing height · ' + (entry.listingFixed ? 'Fixed' : 'Automatic'));
+      for (const [group, item] of Object.entries(entry.resources || {})) {
+        add('p', groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');
+      }
+      return details;
     }));
   }
   showTimings();
