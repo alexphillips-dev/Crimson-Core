@@ -1,6 +1,7 @@
 // Settings only. The real sign-in page receives CSS and one embedded illustration.
 (() => {
   'use strict';
+  const t = window.crimsonCoreText || (s => s);
   const options = document.getElementById('crimson-core-login-options');
   if (!options) return;
   const fields = options.closest('form').elements;
@@ -51,6 +52,8 @@
           <span class="cc-link">Password recovery</span>
         </div>
       </section></div>`;
+    // Keep translated copy out of the static login sample markup.
+    for (const node of shadow.querySelectorAll('h2,.cc-field,.button,.cc-link')) node.textContent = t(node.textContent);
     const screen = shadow.querySelector('.cc-screen');
     const sheet = shadow.querySelector('style');
     new ResizeObserver(([entry]) => {
@@ -122,8 +125,8 @@
       set('radius', style === 'terminal' ? '0px' : '18px');
       set('opacity', style === 'glass' ? '86%' : '100%');
       set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
-      const message = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
-        fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
+      const message = holiday ? t('Holiday artwork is active today. Your usual selection is saved.') :
+        fields.login.checked ? t('Sample login screen') : t('Preview only. Turn on login styling to apply this design.');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
       const key = uploaded ? custom : [file, accent, timeline, side === 'right'].join('/');
@@ -164,7 +167,7 @@
         if (ticket !== serial) return;
         clearScene();
         delete view.dataset.scene;
-        caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
+        caption.textContent = t('Preview unavailable. Reload and check the installed artwork.');
       }
     }
     // SVG timelines inside a background image ignore animation-play-state.

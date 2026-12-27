@@ -45,6 +45,7 @@ if (!$workloadPage && !$menuPage && !$containerPage && !in_array($path, ['/Setti
 }
 session_start();
 $_SESSION['unraid_user'] = 'fixture';
+$_SESSION['locale'] = is_file(__DIR__ . '/locale') ? trim(file_get_contents(__DIR__ . '/locale')) : '';
 $_SESSION['unraid_login'] = time();
 session_write_close();
 

@@ -133,7 +133,7 @@ function setupAppearance(start, createCalendar) {
       notice.id = 'cc-opening';
       notice.setAttribute('role', 'status');
       document.body.append(notice);
-      notice.textContent = 'Opening ' + link.textContent.trim() + '…';
+      notice.textContent = (start?.dataset.opening || 'Opening') + ' ' + link.textContent.trim() + '…';
       // Some WebKit releases omit the abort event on browser Stop.
       wait = setTimeout(clearNotice, 4000);
     }, 250);

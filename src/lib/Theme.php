@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace CrimsonCore;
 
 require_once __DIR__ . '/Conflicts.php';
+require_once __DIR__ . '/Locale.php';
 require_once __DIR__ . '/Profiles.php';
 require_once __DIR__ . '/Integrations.php';
 require_once __DIR__ . '/Calendar.php';
@@ -369,6 +370,12 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') . '"';
         if ($scenes) $config .= ' data-scenes="' . asset('scenes.js') . '"';
     }
+    $opening = match (uiLocale()) {
+        'es' => 'Abriendo',
+        'zh-CN' => '正在打开',
+        default => '',
+    };
+    if ($opening !== '') $config .= ' data-opening="' . $opening . '"';
     // Resolve the effective design in the head, before any page content.
     echo '<script id="crimson-core-start" fetchpriority="high"', calendarClock($now), $config,
         ' src="', asset($base ? 'appearance-base.js' : 'appearance.js'), '"></script>', "\n";
@@ -392,7 +399,7 @@ const VIEW_SHEETS = [
 
 // Only verified native routes receive these enhancements. A mounted page
 // may be the only match on a third-party task.
-const PANEL_PAGES = ['Settings', 'Tools', 'Users', 'UserList'];
+const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
 
 // The hook and panel must agree on whether the WebGUI can load this design.
@@ -513,6 +520,7 @@ function missingLoginAssets(array $config): array
 
 function measureList(string $page, string $listing, string $comparison, array $clock): void
 {
+    localeScript('timing');
     // Monotonic deltas only. Never expose paths, settings or server timestamps.
     $parts = [$clock[2]-$clock[1], $clock[3]-$clock[2], $clock[4]-$clock[3], hrtime(true)-$clock[0]];
     if (isset($clock[6])) $parts[] = $clock[6] - $clock[5]; // No appearance step on the native leg.
@@ -603,12 +611,14 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
     if (in_array('apps.css', $css, true) && ($config['linkca'] || $config['schedule'] !== 'off')) {
+        localeScript('apps');
         echo '<script defer src="', asset('apps.js'), '"></script>', "\n";
     }
     if (in_array('views-dashboard.css', $css, true) && !in_array('dashboard.js', $unavailable, true)) {
         echo '<script defer src="', asset('dashboard.js'), '"></script>', "\n";
     }
     if (in_array('panels.css', $css, true)) {
+        localeScript('panels');
         $owners = array_intersect([$pageName, ...$subpages], PANEL_PAGES);
         echo '<script defer data-cc-page="', reset($owners), '" src="', asset('panels.js'), '"></script>', "\n";
     }
@@ -621,6 +631,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     if ($containerEditor && !missingAssets(['lib/Ports.php', 'ports.js', 'ports.css'])) {
         require_once __DIR__ . '/Ports.php';
+        localeScript('ports');
         portHints();
     }
     if ($timed) {

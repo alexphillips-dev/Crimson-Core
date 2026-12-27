@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.27.04
+
+- Use Unraid’s Spanish or Simplified Chinese selection for theme settings, live previews, health checks, Docker port feedback and navigation. Keep saved preferences and diagnostic keys stable.
+- Remove the extra search bar from the native Settings index. Retain optional Tools and Users filtering and the theme editor’s own search.
+- Improve extended Latin, italic and Chinese font coverage. Load the login preview only when opened.
+
 ## 2026.12.27.03
 
 - Search and sort Docker port allocations by container, network, address and port range. Review possible overlaps alongside existing port hints.

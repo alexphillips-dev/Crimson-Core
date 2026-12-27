@@ -19,10 +19,15 @@
   // Only the ambiguous badges signal insertion, including virtualized results.
   // Never replace the store's text, title, ordering or event handlers.
   function classifyBadges() {
+    const t = window.crimsonCoreText || (s => s);
+    const spotlight = t('Spotlight');
+    if (spotlight !== 'Spotlight') root.style.setProperty('--cc-spotlight-label', JSON.stringify(spotlight));
     const states = new Map();
     for (const [key, kind] of [['RUNNING', 'running'], ['INSTALLED', 'installed'],
       ['BETA', 'beta'], ['UPDATE AVAILABLE', 'update'], ['UPDATED', 'update']]) {
       states.set(key, kind);
+      // Keep CA's original label even when it and Unraid's JS dictionary differ.
+      states.set(t(key).trim().toUpperCase(), kind);
       if (typeof window._ === 'function') {
         try {
           const local = window._(key);
@@ -79,6 +84,7 @@
     return () => {
       labels.disconnect();
       document.removeEventListener('animationstart', inserted);
+      if (spotlight !== 'Spotlight') root.style.removeProperty('--cc-spotlight-label');
     };
   }
 })();

@@ -130,7 +130,7 @@ def check(browser, origin, tmp):
         for route in ('Settings', 'Tools', 'Favorites', 'Docker', 'VMs', 'Users', 'Settings/CrimsonCore'):
             (tmp / 'workload.html').write_text(USERS if route == 'Users' else '')
             page.goto(origin + '/' + route)
-            index = enabled and route in ('Settings', 'Tools', 'Users')
+            index = enabled and route in ('Tools', 'Users')
             if route == 'Users':
                 expect(page.locator('.cc-initials')).to_have_count(2)
             expect(page.locator('script[src*="/panels.js"]')).to_have_count(int(index or route == 'Users'))

@@ -14,6 +14,12 @@ The upload test starts isolated nginx and PHP-FPM processes on loopback and a pr
 
 The three-browser checks in `tests/ports.py`, `tests/panels.py`, `tests/navigation_feedback.py` and `tests/session_release.py` cover port ranges, native search, user portraits, VM detail state, navigation cancellation, release notes and session recovery. On Unraid, open the WebGUI in two separate signed-in browser sessions. Pause the first, refresh a tab in each session, verify the second remains themed and sign out of the first. Check the login screen and sign back in. Verify that the original appearance returns.
 
+## Languages and typefaces
+
+Run `python3 tests/locales.py`, `python3 tests/local_surfaces.py` and `python3 tests/fonts.py` for the editor, native pages and character coverage. These checks run in Chromium, Firefox and WebKit. The catalog checks verify matching keys across languages, duplicate entries and named placeholders. Chromium inspects the rendered faces for extended Latin and italic samples.
+
+On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings has no extra search field, that Tools and Users still filter locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Switch back to English and check saved values and profile names.
+
 ## Audit regressions
 
 Dev 2026.12.25.04 adds checks for missing WebGUI helpers during recovery, installer locks, login workers that outlive an upgrade, redirected preferences and competing repairs of malformed settings. The [performance baseline](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pre-release-baseline) records browser work before and after this revision. These are automated checks, separate from the earlier live review.

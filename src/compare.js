@@ -2,6 +2,7 @@
 // never a destination. The observer in timing.js uses the host's own request.
 (() => {
   'use strict';
+  const t = window.crimsonCoreText || ((s, values) => s.replace(/\{(\w+)\}/g, (_, key) => values[key]));
   const key = 'cc-compare-run';
   const settings = '/Settings/CrimsonCore';
   const query = new URLSearchParams(location.search);
@@ -22,9 +23,9 @@
     'background:var(--crimson-core-panel,#202124);color:var(--crimson-core-text,#fff);font:14px/1.5 system-ui';
   document.body.append(status);
   function stopped(reason) {
-    status.textContent = reason + ' ';
+    status.textContent = t(reason) + ' ';
     const back = document.createElement('a');
-    back.textContent = 'Return to Crimson Core';
+    back.textContent = t('Return to Crimson Core');
     back.href = settings;
     back.style.color = 'inherit';
     status.append(back);
@@ -46,11 +47,11 @@
     try { sessionStorage.removeItem(key); } catch { /* No continuation. */ }
     stopped(reason);
   }
-  status.textContent = page + ' · ' + (mode === 'theme' ? 'Crimson Core' : 'Native') +
-    ' · Visit ' + (step + 1) + ' of ' + order.length + ' ';
+  status.textContent = t(page) + ' · ' + (mode === 'theme' ? 'Crimson Core' : t('Native')) +
+    ' · ' + t('Visit {visit} of {total}', {visit:step + 1, total:order.length}) + ' ';
   const cancel = document.createElement('button');
   cancel.type = 'button';
-  cancel.textContent = 'Cancel comparison';
+  cancel.textContent = t('Cancel comparison');
   cancel.addEventListener('click', () => stop('Comparison cancelled.'));
   status.append(cancel);
   const timeout = setTimeout(() => stop('Comparison timed out.'), 35000);

@@ -6,6 +6,7 @@
   const network = document.querySelector('select[name="contNetwork"]');
   if (!lists.length || !network || !document.documentElement.hasAttribute('data-crimson-core')) return;
 
+  const t = window.crimsonCoreText || ((s, fields) => s.replace(/\{(\w+)\}/g, (_, key) => fields[key]));
   const sockets = JSON.parse(document.currentScript.dataset.ports);
   const dialog = document.getElementById('dialogAddConfig');
   const existing = document.querySelector('input[name="existingContainer"]')?.value;
@@ -53,12 +54,13 @@
 
   function check(item, others) {
     const {field, proto, span, required} = item;
-    if (!field.value.trim()) return required ? ['bad', 'Enter a host port.', true] : ['', ''];
-    if (!span) return ['bad', 'Use 1–65535 or an ascending range such as 8000-8010.', true];
+    if (!field.value.trim()) return required ? ['bad', t('Enter a host port.'), true] : ['', ''];
+    if (!span) return ['bad', t('Use 1–65535 or an ascending range such as 8000-8010.'), true];
     const label = proto.toUpperCase();
     const twin = others.find(other => other !== item && other.proto === proto && other.span && overlaps(span, other.span));
-    if (twin) return ['bad', label + ' port ' + Math.max(span.start, twin.span.start) + ' is repeated in this container.', true];
-    if (!shared(network.value)) return ['local', 'Valid format. Host ports aren’t checked on this network.'];
+    if (twin) return ['bad', t('{protocol} port {port} is repeated in this container.',
+      {protocol:label, port:Math.max(span.start, twin.span.start)}), true];
+    if (!shared(network.value)) return ['local', t('Valid format. Host ports aren’t checked on this network.')];
 
     const taken = mappings.find(m => m.name !== existing && m.ports.some(p => overlaps(span, p)));
     const busy = sockets[proto]?.find(port => contains(span, port) &&
@@ -66,14 +68,16 @@
         (window.Settings.Network === 'host' || mappings.some(m => m.name === existing && m.ports.some(p => contains(p, port))))));
     if (busy) {
       const owner = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));
-      return ['bad', label + ' port ' + busy + ' is in use.' + (owner ? ' Mapped by ' + owner.name + '.' : '')];
+      return ['bad', owner
+        ? t('{protocol} port {port} is in use. Mapped by {name}.', {protocol:label, port:busy, name:owner.name})
+        : t('{protocol} port {port} is in use.', {protocol:label, port:busy})];
     }
     if (taken) {
       const port = Math.max(span.start, taken.ports.find(p => overlaps(span, p)).start);
-      return ['review', 'Port ' + port + ' is mapped by ' + taken.name + '. Check its protocol and running state.'];
+      return ['review', t('Port {port} is mapped by {name}. Check its protocol and running state.', {port, name:taken.name})];
     }
-    if (!complete || !Array.isArray(sockets[proto])) return ['review', 'Port availability could not be fully checked.'];
-    return ['ok', label + ' · No conflict detected when the editor opened.'];
+    if (!complete || !Array.isArray(sockets[proto])) return ['review', t('Port availability could not be fully checked.')];
+    return ['ok', t('{protocol} · No conflict detected when the editor opened.', {protocol:label})];
   }
 
   function display(field, state, text, invalid = false) {
@@ -137,14 +141,17 @@
     const tools = document.createElement('div');
     tools.className = 'cc-allocations';
     // No named controls or form association. Enter must never submit Docker.
-    tools.innerHTML = '<input type="search" form="" aria-label="Filter Docker allocations" ' +
-      'placeholder="Container, network, IP or port" autocomplete="off" spellcheck="false">' +
-      '<select form="" aria-label="Sort allocations by"><option value="">Unraid order</option>' +
-      '<option value="name">Container</option><option value="net">Network</option>' +
-      '<option value="address">IP address</option><option value="ports">Port</option></select>' +
-      '<button type="button" form="" aria-label="Descending order" aria-pressed="false" disabled>↑</button>' +
-      '<span role="status"></span><small>Grouped ports from this page load. ! marks a possible overlap. Check protocol and running state.</small>';
-    const [query, sort, reverse, count] = tools.children;
+    tools.innerHTML = '<input type="search" form="" autocomplete="off" spellcheck="false">' +
+      '<select form=""></select><button type="button" form="" aria-pressed="false" disabled>↑</button>' +
+      '<span role="status"></span><small></small>';
+    const [query, sort, reverse, count, help] = tools.children;
+    query.setAttribute('aria-label', t('Filter Docker allocations'));
+    query.placeholder = t('Container, network, IP or port');
+    sort.setAttribute('aria-label', t('Sort allocations by'));
+    sort.append(new Option(t('Unraid order'), ''), new Option(t('Container'), 'name'), new Option(t('Network'), 'net'),
+      new Option(t('IP address'), 'address'), new Option(t('Port'), 'ports'));
+    reverse.setAttribute('aria-label', t('Descending order'));
+    help.textContent = t('Grouped ports from this page load. ! marks a possible overlap. Check protocol and running state.');
     const collator = new Intl.Collator(undefined, {numeric:true, sensitivity:'base'});
     function reorder() {
       const key = sort.value;
@@ -170,7 +177,7 @@
         if (match) matches++;
         if (item.element.hidden === match) item.element.hidden = !match;
       }
-      count.textContent = matches + ' of ' + rows.length;
+      count.textContent = t('{shown} of {total}', {shown:matches, total:rows.length});
     }
     query.addEventListener('input', filter);
     query.addEventListener('keydown', event => {
@@ -208,7 +215,7 @@
       for (const {chip,span} of chips) {
         const hit = host && fields.some(field => overlaps(field, span));
         chip.classList.toggle('cc-overlap', hit);
-        if (hit) chip.title = 'Overlaps a port in this form. Check protocol and running state.';
+        if (hit) chip.title = t('Overlaps a port in this form. Check protocol and running state.');
         else if (chip.hasAttribute('title')) chip.removeAttribute('title');
       }
     };

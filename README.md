@@ -59,7 +59,9 @@ The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appe
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
 - Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. On Dev, [measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See the performance grade, percentage changes and largest delay alongside row counts, long tasks and FolderView activity. Download the comparison without exporting your theme preferences.
 
-On Dev, expand **What’s new** in Overview to read bundled changes. On Settings, Tools and Users, press `/` to search the native tiles and Escape to clear the filter. Turn off **Layout → Search native panels** to hide the search box.
+On Dev, expand **What’s new** in Overview to read bundled changes. On Tools and Users, press `/` to search the native tiles and Escape to clear the filter. Turn off **Layout → Search native panels** to hide the search box.
+
+On Dev, Crimson Core follows Unraid’s Spanish or Simplified Chinese language selection. Other languages use English. The editor understands translated labels and English control names from the guides. Switching languages leaves saved profiles and theme choices intact. The standalone offline preview is in English.
 
 Crimson Core checks for stale edits and image replacements, shows when recovery snapshots were saved and reuses scenery in animated headers. See the [performance checks](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) and the [live server checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist).
 

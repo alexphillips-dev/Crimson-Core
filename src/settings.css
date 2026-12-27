@@ -2,7 +2,7 @@
 #crimson-core-settings {
   container: crimson-core-panel / inline-size;
   --crimson-core-control-border: color-mix(in srgb, var(--crimson-core-muted) 60%, var(--crimson-core-panel));
-  --crimson-core-ui: clear-sans, system-ui, sans-serif;
+  --crimson-core-ui: var(--crimson-core-face-native, clear-sans, system-ui, sans-serif);
   width: 100%;
   max-width: none;
   margin: 16px 0 42px;
@@ -193,8 +193,10 @@ body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .cc
   color: var(--cc-banner-text, var(--crimson-core-text));
 }
 #crimson-core-sample .cc-banner-copy span { color: var(--cc-banner-meta, var(--crimson-core-muted)); font-size: 12px; }
+#crimson-core-settings:lang(es) { --cc-banner-tip: "Activa Mostrar banner en los ajustes de pantalla de Unraid"; }
+#crimson-core-settings:lang(zh) { --cc-banner-tip: "请在 Unraid 显示设置中启用横幅"; }
 body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::after {
-  content: "Enable Show banner in Unraid Display Settings";
+  content: var(--cc-banner-tip, "Enable Show banner in Unraid Display Settings");
   display: grid;
   place-items: center;
   height: 100%;

@@ -1,5 +1,7 @@
 (() => {
   'use strict';
+  // Preserve dynamic English labels even if the separate locale script fails.
+  const t = window.crimsonCoreText || ((s, values) => values ? s.replace(/\{(\w+)\}/g, (part, key) => values[key] ?? part) : s);
   const form = document.getElementById('crimson-core-settings');
   if (!form || form.dataset.bound) return;
   form.dataset.bound = '1';
@@ -17,11 +19,11 @@
     try {
       const previous = localStorage.getItem(key);
       if (/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/.test(previous) && previous !== current) {
-        if (previous > current) marker.textContent = 'Earlier version';
+        if (previous > current) marker.textContent = t('Earlier version');
         else {
           const entries = [...news.querySelectorAll('[data-release]')];
           for (const entry of entries) entry.hidden = entry.dataset.release <= previous;
-          marker.textContent = entries.at(-1).dataset.release > previous ? 'Recent updates' : 'Since ' + previous;
+          marker.textContent = entries.at(-1).dataset.release > previous ? t('Recent updates') : t('Since {version}', {version:previous});
         }
       }
     } catch { /* Storage is optional. The current notes still work. */ }
@@ -89,9 +91,9 @@
       if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
     }
     const pattern = form.elements.ambient.selectedOptions[0].label;
-    const caption = cfg.contrast ? 'High contrast hides background effects.' :
+    const caption = cfg.contrast ? t('High contrast hides background effects.') :
       ['off', 'oled'].includes(cfg.ambient) ? pattern :
-      pattern + ' · ' + cfg.ambientOpacity + '% opacity · ' + cfg.ambientScale + '% scale';
+      t('{pattern} · {opacity}% opacity · {scale}% scale', {pattern, opacity:cfg.ambientOpacity, scale:cfg.ambientScale});
     if (backgroundCaption.textContent !== caption) {
       backgroundCaption.textContent = caption;
       background.setAttribute('aria-label', caption);
@@ -112,7 +114,7 @@
     if (discard.disabled !== disabled) discard.disabled = disabled;
     if (restore.disabled !== busy) restore.disabled = busy;
     feedback.removeAttribute('data-error');
-    const message = busy ? 'Saving…' : uploading ? 'Updating image…' : changed ? 'Unsaved changes' : 'No changes';
+    const message = busy ? t('Saving…') : uploading ? t('Updating image…') : changed ? t('Unsaved changes') : t('No changes');
     if (feedback.textContent !== message) feedback.textContent = message;
   }
   form.addEventListener('crimson-core:upload-busy', event => {
@@ -198,6 +200,9 @@
   const labels = new Map();
   let selected = 'overview';
   let beforeSearch;
+  const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const englishLabels = el => form.lang === 'en' ? '' : [el, ...el.querySelectorAll('[data-cc-english]')]
+    .map(node => node.dataset.ccEnglish).filter(Boolean).join('|');
   function indexSections() {
     for (const [id, el] of sections) {
       // A shortcut describes its destination, not an Overview setting.
@@ -208,8 +213,12 @@
       }
       if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent + ' ' +
         (one('#cc-colors')?.dataset.keywords || '');
-      keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
-      labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
+      // Keep English control names from support guides searchable in every language.
+      const english = englishLabels(el);
+      if (id === 'profiles') text += ' ' + (one('#cc-presets')?.dataset.keywords || '');
+      keywords.set(id, normalize(text + ' ' + english));
+      labels.set(id, new Set([...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent)
+        .concat(english.split('|')).map(normalize)));
     }
   }
 
@@ -247,7 +256,7 @@
         script.onerror = () => {
           delete health.dataset.loading;
           health.querySelector('#crimson-core-health-message').textContent =
-            'Diagnostics could not load. Reopen Advanced to retry.';
+            t('Diagnostics could not load. Reopen Advanced to retry.');
         };
         document.head.append(script);
       }
@@ -298,7 +307,7 @@
   jump.addEventListener('change', () => goTo(jump.value));
 
   function filterSections() {
-    const q = search.value.trim().toLowerCase();
+    const q = normalize(search.value);
     if (q && !beforeSearch) {
       // Index only when searching, after lazy tools and custom profile names
       // have had a chance to appear. Reuse the index as the user types.
@@ -315,12 +324,12 @@
     for (const detail of all('.cc-editor details')) {
       // The login disclosure also controls the independent preview.
       if (detail === login || detail === news) continue;
-      if (q) detail.toggleAttribute('open', detail.textContent.toLowerCase().includes(q));
+      if (q) detail.toggleAttribute('open', normalize(detail.textContent + ' ' + englishLabels(detail)).includes(q));
       else if (beforeSearch) detail.toggleAttribute('open', beforeSearch.has(detail));
     }
     if (!q) beforeSearch = null;
     // Prefer the control itself over incidental matches in another tab's help.
-    const exact = q && matches.find(option => labels.get(option.value).includes(q));
+    const exact = q && matches.find(option => labels.get(option.value).has(q));
     showSection(q ? (exact || matches[0])?.value || '' : selected);
   }
   search.addEventListener('input', filterSections);
@@ -354,7 +363,7 @@
     comparing = !comparing;
     form.toggleAttribute('data-cc-comparing', comparing);
     compareButton.setAttribute('aria-pressed', String(comparing));
-    compareButton.textContent = comparing ? 'Return to theme' : 'Compare with Unraid';
+    compareButton.textContent = comparing ? t('Return to theme') : t('Compare with Unraid');
     if (comparing) {
       root.removeAttribute('data-crimson-core');
     } else if (!form.elements.enabled.disabled) {
@@ -397,6 +406,23 @@
     el.textContent = text;
     return el;
   };
+  // The offline demo embeds the renderer. Installed pages load it once on
+  // demand and let the user retry a failed request by reopening the preview.
+  function loadLoginPreview() {
+    if (!login.dataset.previewSrc || login.dataset.loading) return;
+    login.dataset.loading = '1';
+    const caption = one('#crimson-core-login-caption');
+    caption.textContent = t('Loading login preview…');
+    one('#crimson-core-login-expand').disabled = true;
+    const script = document.createElement('script');
+    script.src = login.dataset.previewSrc;
+    script.onerror = () => {
+      script.remove();
+      delete login.dataset.loading;
+      caption.textContent = t('Preview could not load. Close and reopen the login preview to retry.');
+    };
+    document.head.append(script);
+  }
   function selectView(name) {
     const showLogin = name === 'Login' && !!loginMonitor;
     view.value = name;
@@ -405,6 +431,7 @@
     sample.hidden = showLogin || !backgroundMonitor.hidden;
     if (showLogin) {
       login.open = true;
+      loadLoginPreview();
       return;
     }
     if (loginMonitor && login.open) login.open = false;
@@ -416,14 +443,14 @@
       return;
     }
     const title = originalSample[0].cloneNode(true);
-    title.firstElementChild.textContent = name;
+    title.firstElementChild.textContent = view.selectedOptions[0].label;
     sample.append(title);
     for (const [label, status, value] of displays[name]) {
       const row = document.createElement('div');
       row.className = 'crimson-core-sample-row';
       const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
         ['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
-      row.append(span('', label), span('crimson-core-' + kind, status));
+      row.append(span('', t(label)), span('crimson-core-' + kind, t(status)));
       if (value) row.append(span('', value));
       sample.append(row);
     }
@@ -480,7 +507,7 @@
   }
   undo.addEventListener('click', () => step(-1));
   redo.addEventListener('click', () => step(1));
-  form.crimsonCoreEditor = {read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
+  form.crimsonCoreEditor = {t, read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
@@ -491,7 +518,7 @@
     number.min = range.min;
     number.max = range.max;
     number.step = range.step || '1';
-    number.setAttribute('aria-label', range.closest('label').querySelector('strong').textContent + ' percent');
+    number.setAttribute('aria-label', t('{label} percent', {label:range.closest('label').querySelector('strong').textContent}));
     number.addEventListener('input', () => {
       if (!number.value || !number.validity.valid) return;
       range.value = number.value;
@@ -533,14 +560,14 @@
     if (numeric.has(input)) row.append(numeric.get(input));
     const title = label.querySelector('strong').textContent;
     if (['art','loginArt','surface','ambient','font','apps','intensity'].includes(input.name)) {
-      const gallery = makeButton('▦', 'Browse ' + title);
+      const gallery = makeButton('▦', t('Browse {title}', {title}));
       gallery.className = 'cc-gallery-button';
       gallery.setAttribute('aria-haspopup', 'dialog');
       gallery.addEventListener('click', () => galleryFor(input, title));
       row.append(gallery);
       galleries.set(input, gallery);
     }
-    const reset = makeButton('↺', 'Reset ' + title);
+    const reset = makeButton('↺', t('Reset {title}', {title}));
     reset.className = 'cc-reset';
     reset.addEventListener('click', () => apply({[input.name]:defaults[input.name]}));
     row.append(reset);
@@ -574,7 +601,7 @@
     note.id = 'cc-help-' + controls[0].name;
     note.className = 'cc-dependency';
     note.hidden = true;
-    note.textContent = message;
+    note.textContent = t(message);
     controls[0].closest('.cc-row,.cc-tools').before(note);
     const targets = controls.flatMap(input => [input, numeric.get(input), galleries.get(input)]).filter(Boolean);
     dependencies.push(cfg => {
@@ -632,8 +659,9 @@
     const skipped = (cfg.holidaySkip || '').split(',');
     for (const option of exclusions) option.checked = skipped.includes(option.dataset.ccSkip);
     const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
-    const message = count ? count + (count === 1 ? ' setting differs' : ' settings differ') +
-      ' from defaults. Use ↺ to reset.' : 'Using the default appearance.';
+    const message = !count ? t('Using the default appearance.') : count === 1
+      ? t('{count} setting differs from defaults. Use ↺ to reset.', {count})
+      : t('{count} settings differ from defaults. Use ↺ to reset.', {count});
     if (message !== deviation.textContent) deviation.textContent = message;
   }
   document.addEventListener('crimson-core:calendar', () => { if (previous) updateEditor(previous); });
@@ -683,7 +711,7 @@
         const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
         for (let i = 0; i < count; i++) preview.append(span('', ''));
       } else if (select.name !== 'ambient') {
-        preview.append(span('', '▣'), span('', select.name === 'apps' ? 'Media' : 'Array'));
+        preview.append(span('', '▣'), span('', select.name === 'apps' ? t('Media') : t('Array')));
       }
       button.append(preview, span('', option.label));
       button.addEventListener('click', () => {
@@ -770,13 +798,13 @@
         toggle.disabled = true;
         toggle.setAttribute('aria-describedby', banner.id);
         document.documentElement.removeAttribute('data-crimson-core');
-        document.getElementById('crimson-core-state').textContent = 'Paused';
+        document.getElementById('crimson-core-state').textContent = t('Paused');
         banner.querySelector('b').textContent = data.conflicts.join(', ');
         banner.hidden = false;
         banner.scrollIntoView({block: 'center'});
       }
       if (!response.ok || data.ok !== true) {
-        throw new Error(data.message || 'Could not save. Check the server and try again.');
+        throw new Error(data.message || t('Could not save. Check the server and try again.'));
       }
       feedback.textContent = data.message;
       unsaved = false;
@@ -791,7 +819,7 @@
       form.removeAttribute('aria-busy');
       update();
       feedback.dataset.error = 'true';
-      feedback.textContent = error.name === 'Error' ? error.message : 'Save unconfirmed. Refresh and check your session.';
+      feedback.textContent = error.name === 'Error' ? error.message : t('Save unconfirmed. Refresh and check your session.');
     } finally {
       clearTimeout(timeout);
     }

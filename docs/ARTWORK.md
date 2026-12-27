@@ -128,7 +128,9 @@ Monospace, Unraid default, System UI and Serif use local font stacks. The first 
 
 The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every Dev installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
 
-The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
+On Dev, Oxanium, Space Grotesk, JetBrains Mono and Inter include extended Latin subsets. Inter and JetBrains Mono also have dedicated italic files for both Latin subsets. These unmodified WOFF2 files come from the matching Fontsource variable packages (5.3.1 for the first three families and 6.0.0 for Inter). The installer and portable preview include all eight files. The installed WebGUI loads the appropriate files as text requires them.
+
+Chinese characters use system fonts installed on the viewing device. The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
 
 ## Color palettes
 

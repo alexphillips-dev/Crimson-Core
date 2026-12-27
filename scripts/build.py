@@ -22,7 +22,13 @@ CA = "ca/crimson-core.xml"
 SCREENSHOTS = ("dashboard", "settings", "login")
 ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","forest","station","stream")
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
-REQUIRED = ("lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
+LANGUAGES = ("es", "zh-CN")
+CATALOGS = ("panel", "editor", "timing", "ports", "panels", "apps")
+REQUIRED = ("lib/Locale.php", "locale.js",
+            *(f"lang/{locale}/{group}.json" for locale in LANGUAGES for group in CATALOGS),
+            *(f"assets/fonts/{face}-ext.woff2" for face in ("oxanium", "space-grotesk", "jetbrains-mono", "inter")),
+            *(f"assets/fonts/{face}-{suffix}.woff2" for face in ("jetbrains-mono", "inter") for suffix in ("italic", "ext-italic")),
+            "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
             "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "timing.js", "compare.js", "apps.js", "appearance-base.js", "lib/AssetVersions.php",
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",

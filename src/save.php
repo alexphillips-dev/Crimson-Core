@@ -10,7 +10,7 @@ header('Cache-Control: no-store');
 function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false, ?string $imageRevision = null): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts,
+    echo json_encode(['ok' => $code === 200, 'message' => tr($message), 'conflicts' => $conflicts,
                       'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision]));
     exit;
 }

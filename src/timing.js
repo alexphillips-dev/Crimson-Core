@@ -1,6 +1,7 @@
 // One opt-in load. No polling, extra requests or changes to host callbacks.
 (() => {
   'use strict';
+  const t = window.crimsonCoreText || (s => s);
   const {list: page, listing, comparison, hookUs} = document.currentScript.dataset;
   const comparing = comparison === 'native' || comparison === 'theme';
   const docker = page === 'Docker';
@@ -49,14 +50,14 @@
     result.textContent = text + ' ';
     const back = document.createElement('a');
     back.href = '/Settings/CrimsonCore';
-    back.textContent = 'Return to Crimson Core';
+    back.textContent = t('Return to Crimson Core');
     result.append(back);
     (document.getElementById('displaybox') || document.body).prepend(result);
   }
 
   const nav = performance.getEntriesByType('navigation')[0];
   if (!list || !window.PerformanceObserver || !nav || !nav.responseStart) {
-    notice('List timing is unavailable on this page.');
+    notice(t('List timing is unavailable on this page.'));
     comparisonResult(null);
     return;
   }
@@ -217,7 +218,7 @@
   function complete() {
     if (finished || sample || !response) return;
     if (response.responseStatus >= 400 || !response.responseStart || response.responseEnd < response.responseStart) {
-      finish('Could not measure the list response.');
+      finish(t('Could not measure the list response.'));
       return;
     }
     if (!painted || inserted < response.responseEnd) return;
@@ -291,11 +292,11 @@
       sessionStorage.setItem(key, JSON.stringify(sample));
       saved = true;
     } catch { /* Private browsing can deny storage. */ }
-    const wait = n => n === undefined ? 'unavailable' : n + ' ms';
-    finish(page + ' · List frame at ' + sample.renderMs + ' ms · Page wait ' + wait(sample.pageWaitMs) +
-      ' · List requested at ' + sample.listStartMs + ' ms · List wait ' + wait(sample.listWaitMs) +
-      ' · Download ' + sample.downloadMs + ' ms · Processing ' + sample.processingMs +
-      ' ms · Frame wait ' + sample.frameMs + ' ms.' + (saved ? '' : ' Storage unavailable.'));
+    const reading = (label, n) => t(label) + ' ' + (n === undefined ? t('unavailable') : n + ' ms');
+    finish([t(page), reading('List frame at', sample.renderMs), reading('Page wait', sample.pageWaitMs),
+      reading('List requested at', sample.listStartMs), reading('List wait', sample.listWaitMs),
+      reading('Download', sample.downloadMs), reading('Processing', sample.processingMs),
+      reading('Frame wait', sample.frameMs)].join(' · ') + (saved ? '' : ' · ' + t('Storage unavailable.')));
   }
   function finish(text, detail = null) {
     if (finished) return;
@@ -319,12 +320,12 @@
   }
   const stop = () => finish();
   const onVisibility = () => {
-    if (document.hidden) finish('Measurement stopped in the background. Reload in the foreground to retry.');
+    if (document.hidden) finish(t('Measurement stopped in the background. Reload in the foreground to retry.'));
   };
   let folderTimeout, artTimeout;
   const timeout = setTimeout(() => {
     if (sample) save();
-    else finish('No matching list update within 30 seconds.');
+    else finish(t('No matching list update within 30 seconds.'));
   }, 30000);
   window.addEventListener('pagehide', stop);
   if (comparing) window.addEventListener('crimson-core:cancel-measurement', stop, {once:true});

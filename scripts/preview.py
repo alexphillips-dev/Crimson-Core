@@ -35,6 +35,7 @@ def render():
         }
         """], cwd=ROOT, text=True, encoding="utf-8")
     panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
+    panel = re.sub(r' data-preview-src="[^"]+"', '', panel)
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
     panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
@@ -52,7 +53,7 @@ def render():
     before, mark, _ = settings.partition("  form.addEventListener('submit',")
     if not mark:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
-    scripts += '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
+    scripts += '\n' + (SRC / 'locale.js').read_text('utf8') + '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
     scripts = scripts.replace('null /*OFFLINE_SCENES*/', json.dumps(scenes.layers()).replace('<', r'\u003c'))
     scripts += '\n' + (SRC / 'profiles.js').read_text('utf8')
     assets = [SRC / 'login.css', *(SRC / 'assets').glob('login-*.svg'), *(SRC / 'assets/login-holidays').glob('*.svg')]

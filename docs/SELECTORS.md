@@ -16,9 +16,15 @@ Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. T
 
 ## Native search and navigation feedback
 
-**Layout → Search native panels** starts enabled. On the Settings, Tools and Users indexes, type words in any order. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
+**Layout → Search native panels** starts enabled. On the Tools and Users indexes, type words in any order. The native Settings index keeps its original layout. Crimson Core’s own editor still has a search field. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
 
 For a same-tab menu navigation that takes longer than 250 ms, browsers with compatible navigation events show a temporary status message. The message clears on page changes, cancellation, Escape or a four-second timeout.
+
+## Language selection
+
+The installed theme uses the language Unraid sets for the current session. Spanish and Simplified Chinese cover the editor, live previews, health and recovery controls, timing screens and theme-specific hints. The editor accepts both local and English control names. Searches ignore accents, so typing `tipografia` finds **Tipografía**. Changing languages keeps profile names, saved identifiers and diagnostic fields intact.
+
+English is the fallback for an unsupported locale, an unavailable catalog or a missing translation. Changelog entries, the portable HTML demo and documentation remain in English. Other plugins and Unraid retain control over their own labels and sign-in form.
 
 ## Docker port hints
 

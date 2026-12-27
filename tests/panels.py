@@ -4,15 +4,15 @@ from playwright.sync_api import expect, sync_playwright
 
 SRC = Path(__file__).resolve().parents[1] / 'src'
 INDEX = """
-<div class="title">System Settings</div>
+<div class="title">Unraid OS</div>
 <div class="Panels">
- <div class="Panel"><a href="/Settings/DisplaySettings"><span><i class="favo"></i></span>
-   <div class="PanelText">Écran</div></a></div>
- <div class="Panel"><a href="/Settings/DiskSettings"><div class="PanelText">Disk Settings</div></a></div>
+ <div class="Panel"><a href="/Tools/HardwareProfile"><span><i class="favo"></i></span>
+   <div class="PanelText">Profil matériel</div></a></div>
+ <div class="Panel"><a href="/Tools/Diagnostics"><div class="PanelText">Diagnostics</div></a></div>
 </div>
-<div class="title">User Utilities</div>
-<div class="Panels"><div class="Panel"><a href="/Settings/CrimsonCore">
-  <div class="PanelText">Crimson Core (Theme)</div></a></div></div>
+<div class="title">webGUI</div>
+<div class="Panels"><div class="Panel"><a href="/Tools/Vars">
+  <div class="PanelText">Vars</div></a></div></div>
 <input id="other"><div id="editable" contenteditable="true"></div>
 """
 USERS = """
@@ -51,32 +51,32 @@ def check(browser):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.route('**/*', lambda route: route.abort())
     try:
-        for area in ('Settings','Tools'):
-            show(page, area, INDEX)
-            field = page.get_by_role('searchbox', name='Search ' + area.lower())
-            page.keyboard.press('/')
-            expect(field).to_be_focused()
-            field.fill('System display ecran')
-            expect(page.get_by_role('status')).to_have_text('1 of 3')
-            expect(page.locator('.Panel:visible')).to_have_text('Écran')
-            expect(page.locator('.title:visible')).to_have_text('System Settings')
-            field.fill('no results')
-            expect(page.get_by_role('status')).to_have_text('No matches')
-            assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-            field.press('Escape')
-            expect(page.locator('.Panel:visible')).to_have_count(3)
-            field.fill('Core user')
-            expect(page.locator('.Panel:visible a')).to_have_attribute('href','/Settings/CrimsonCore')
-            page.get_by_role('button', name='Clear').click()
-            expect(field).to_be_focused()
-            expect(page.locator('.favo')).to_have_count(1)
-            for other in ('#other','#editable'):
-                page.locator(other).press('/')
-                expect(page.locator(other)).to_be_focused()
-            page.locator('#other').blur()
-            page.keyboard.press('Control+/')
-            expect(field).not_to_be_focused()
-        for area, markup, state in [('Settings', INDEX, False), ('Favorites', INDEX, True),
+        show(page, 'Tools', INDEX)
+        field = page.get_by_role('searchbox', name='Search tools')
+        page.keyboard.press('/')
+        expect(field).to_be_focused()
+        field.fill('Unraid hardware materiel')
+        expect(page.get_by_role('status')).to_have_text('1 of 3')
+        expect(page.locator('.Panel:visible')).to_have_text('Profil matériel')
+        expect(page.locator('.title:visible')).to_have_text('Unraid OS')
+        field.fill('no results')
+        expect(page.get_by_role('status')).to_have_text('No matches')
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        field.press('Escape')
+        expect(page.locator('.Panel:visible')).to_have_count(3)
+        field.fill('vars webgui')
+        expect(page.locator('.Panel:visible a')).to_have_attribute('href','/Tools/Vars')
+        page.get_by_role('button', name='Clear').click()
+        expect(field).to_be_focused()
+        expect(page.locator('.favo')).to_have_count(1)
+        for other in ('#other','#editable'):
+            page.locator(other).press('/')
+            expect(page.locator(other)).to_be_focused()
+        page.locator('#other').blur()
+        page.keyboard.press('Control+/')
+        expect(field).not_to_be_focused()
+        for area, markup, state in [('Settings', INDEX, True), ('Tools', INDEX, False),
+                                    ('Favorites', INDEX, True),
                                     ('Tools', '<input type="search">' + INDEX, True)]:
             show(page, area, markup, state)
             expect(page.locator('.cc-panel-search')).to_have_count(0)

@@ -2,6 +2,7 @@
   'use strict';
   const panel = document.getElementById('crimson-core-health');
   if (!panel) return;
+  const t = window.crimsonCoreText || ((text, values) => text.replace(/{(\w+)}/g, (_, key) => values[key]));
   const message = panel.querySelector('#crimson-core-health-message');
   const form = panel.closest('form');
   const timings = panel.querySelector('#cc-timings');
@@ -124,13 +125,13 @@
   const percent = (diff, base) => base ? signed(Number((100 * diff / base).toFixed(1))) + '%' : '—';
   function grade(detail, result) {
     const base = result.native.median.renderMs;
-    if (!base) return note(detail,'Ungraded. The native list frame time is zero.');
+    if (!base) return note(detail,t('Ungraded. The native list frame time is zero.'));
     const diff = result.theme.median.renderMs - base;
     const label = 100 * diff <= 5 * base ? 'Good' : 100 * diff <= 10 * base ? 'Review' : 'High overhead';
     const box = add(detail,'div','');
     box.className = 'cc-grade';
     box.dataset.grade = label;
-    add(box,'strong',label + ' · List frame ' + signed(diff) + ' ms (' + percent(diff,base) + ')');
+    add(box,'strong',t(label) + ' · ' + t('List frame') + ' ' + signed(diff) + ' ms (' + percent(diff,base) + ')');
     // Compare exclusive intervals. Folder creation, forced layout and long tasks
     // can straddle several intervals. List wait may be hidden by the browser.
     const intervals = {
@@ -145,47 +146,48 @@
       const delta = median(result.theme) - median(result.native);
       if (delta > largest) { largest = delta; phase = name; }
     }
-    note(box,phase ? 'Largest increase · ' + phase + ' (+' + largest + ' ms)' : 'No phase increased.');
-    note(box,'List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%');
+    note(box,phase ? t('Largest increase') + ' · ' + t(phase) + ' (+' + largest + ' ms)' : t('No phase increased.'));
+    note(box,t('List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%'));
   }
   function comparison(page, result) {
     const detail = document.createElement('details');
-    add(detail, 'summary', page + ' · Three-run medians');
+    add(detail, 'summary', t(page) + ' · ' + t('Three-run medians'));
     detail.open = true;
     const samples = [...result.native.samples,...result.theme.samples];
     const workload = samples[0];
     const dimensions = ['rowCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
     if (dimensions.some(key => new Set(samples.map(s=>s[key])).size > 1)) {
-      note(detail,'Ungraded. The workload or listing height varied between visits. Compare again with the same list.');
+      note(detail,t('Ungraded. The workload or listing height varied between visits. Compare again with the same list.'));
     } else if (!('rowCount' in workload) || !('folderCount' in workload)) {
-      note(detail,'Ungraded. Repeat the comparison to capture row and folder counts.');
+      note(detail,t('Ungraded. Repeat the comparison to capture row and folder counts.'));
     } else {
       const info = [];
-      const quantity = (n,label) => n + ' ' + label + (n === 1 ? '' : 's');
-      if ('rowCount' in workload) info.push(quantity(workload.rowCount, page === 'Docker' ? 'container' : 'VM'));
-      if ('folderCount' in workload) info.push(quantity(workload.folderCount, 'folder'));
-      if ('listingFixed' in workload) info.push(workload.listingFixed ? 'Fixed height' : 'Automatic height');
-      if (workload.collapsedRowCount) info.push(workload.collapsedRowCount + ' collapsed');
+      const quantity = (count, singular, plural) => t(count === 1 ? singular : plural, {count});
+      info.push(page === 'Docker' ? quantity(workload.rowCount, '{count} container', '{count} containers')
+        : quantity(workload.rowCount, '{count} VM', '{count} VMs'));
+      info.push(quantity(workload.folderCount, '{count} folder', '{count} folders'));
+      if ('listingFixed' in workload) info.push(workload.listingFixed ? t('Fixed height') : t('Automatic height'));
+      if (workload.collapsedRowCount) info.push(t('{count} collapsed', {count:workload.collapsedRowCount}));
       note(detail,info.join(' · '));
       grade(detail,result);
     }
     const table = add(detail,'table','');
     table.className = 'cc-medians';
     const header = add(table.createTHead(),'tr','');
-    for (const name of ['Time (ms)','Native','Crimson Core','Change']) add(header,'th',name).scope = 'col';
+    for (const name of ['Time (ms)','Native','Crimson Core','Change']) add(header,'th',t(name)).scope = 'col';
     const body = table.createTBody();
     for (const [key,label] of Object.entries(metricsToCompare)) {
       const a = result.native.median[key], b = result.theme.median[key];
       if (a === undefined && b === undefined) continue;
       const row = body.insertRow();
-      add(row,'th',label).scope = 'row';
+      add(row,'th',t(label)).scope = 'row';
       const diff = b - a;
       for (const v of [a,b]) add(row,'td',v === undefined ? '—' : duration(key,v));
       const cell = add(row,'td',Number.isFinite(diff) ? signed(duration(key,diff)) : '—');
       if (Number.isFinite(diff)) add(cell,'small',' ' + percent(diff,a));
     }
-    note(detail,'Negative changes mean less time with Crimson Core. A dash indicates missing data or a percentage with a zero native baseline.');
-    const download = add(detail,'button','Download ' + page + ' results');
+    note(detail,t('Negative changes mean less time with Crimson Core. A dash indicates missing data or a percentage with a zero native baseline.'));
+    const download = add(detail,'button',t('Download {page} results', {page:t(page)}));
     download.type = 'button';
     download.dataset.downloadList = page;
     return detail;
@@ -199,26 +201,32 @@
     for (const [page, entry] of Object.entries(result.timings)) {
       const detail = document.createElement('details');
       nodes.push(detail);
-      add(detail,'summary',page + (entry.renderMs === undefined ? '' : ' · List frame at ' + entry.renderMs + ' ms'));
+      add(detail,'summary',t(page) + (entry.renderMs === undefined ? '' : ' · ' + t('List frame at') + ' ' + entry.renderMs + ' ms'));
       for (const labels of [fields, startup, phases, counts, sizes]) {
         const values = Object.entries(labels).filter(([k]) => k in entry)
-          .map(([k, label]) => label + ' ' + duration(k,entry[k]) + (labels === counts || labels === sizes ? '' : ' ms'));
-        if (values.length) add(detail,'p',(labels === sizes ? 'HTML bytes · ' : '') + values.join(' · '));
+          .map(([k, label]) => t(label) + ' ' + duration(k,entry[k]) + (labels === counts || labels === sizes ? '' : ' ms'));
+        if (values.length) add(detail,'p',(labels === sizes ? t('HTML bytes') + ' · ' : '') + values.join(' · '));
       }
-      if ('listingFixed' in entry) add(detail,'p','Listing height · ' + (entry.listingFixed ? 'Fixed' : 'Automatic'));
+      if ('listingFixed' in entry) add(detail,'p',t('Listing height') + ' · ' + (entry.listingFixed ? t('Fixed') : t('Automatic')));
       for (const [i,label] of stages.entries()) {
         const tasks = entry.longTasks?.filter(t => t.phase === i);
-        if (tasks?.length) add(detail,'p',label + ' · ' + tasks.map(t=> t.durationMs + ' ms at ' + t.startMs + ' ms').join(' · '));
+        if (tasks?.length) add(detail,'p',t(label) + ' · ' + tasks.map(task =>
+          t('{duration} ms at {start} ms', {duration:task.durationMs, start:task.startMs})).join(' · '));
         for (const item of entry.longFrameScripts || []) {
-          if (item.phase === i) note(detail,label + ' · ' + groups[item.group] + ' scripts in long frames · ' +
-            item.durationMs + ' ms including ' + item.forcedLayoutMs + ' ms forced style and layout');
+          if (item.phase === i) note(detail,t(label) + ' · ' +
+            t('{group} scripts in long frames · {duration} ms including {layout} ms forced style and layout',
+              {group:t(groups[item.group]), duration:item.durationMs, layout:item.forcedLayoutMs}));
         }
       }
       for (const [group, item] of Object.entries(entry.resources || {})) {
-        add(detail,'p',groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');
+        add(detail,'p',t(groups[group]) + ' · ' +
+          t(item.count === 1 ? '{count} resource' : '{count} resources', item) + ' · ' +
+          t('{bytes} bytes transferred · Slowest {slowestMs} ms', item));
         const ordered = Object.entries(item.types || {}).sort((a,b) => b[1].slowestMs - a[1].slowestMs);
         for (const [key, type] of ordered) {
-          note(detail,types[key] + ' · ' + type.count + ' requests · ' + type.bytes + ' bytes · Slowest ' + type.slowestMs + ' ms');
+          note(detail,t(types[key]) + ' · ' +
+            t(type.count === 1 ? '{count} request' : '{count} requests', type) + ' · ' +
+            t('{bytes} bytes · Slowest {slowestMs} ms', type));
         }
       }
     }
@@ -241,14 +249,14 @@
     if (pages.includes(page)) {
       const status = panel.querySelector('#cc-compare-status');
       if (!form?.crimsonCoreEditor?.canNavigate()) {
-        status.textContent = 'Save or discard pending changes before comparing.';
+        status.textContent = t('Save or discard pending changes before comparing.');
         return;
       }
       try {
         sessionStorage.setItem('crimson-core:section','advanced');
         sessionStorage.setItem('cc-compare-run', JSON.stringify({page,started:Date.now(),samples:[]}));
       } catch {
-        status.textContent = 'Allow tab storage to run a comparison.';
+        status.textContent = t('Allow tab storage to run a comparison.');
         return;
       }
       location.assign('/' + page + '?crimson-core-compare=native&cc-step=0');
@@ -257,11 +265,11 @@
     if (button.dataset.snapshot) {
       const editor = form?.crimsonCoreEditor;
       if (!editor) {
-        message.textContent = 'Reload settings to restore the appearance editor.';
+        message.textContent = t('Reload settings to restore the appearance editor.');
         return;
       }
       editor.apply(JSON.parse(button.dataset.snapshot));
-      message.textContent = 'Preview loaded. Save changes to apply or Discard to cancel.';
+      message.textContent = t('Preview loaded. Save changes to apply or Discard to cancel.');
       return;
     }
     if (button.dataset.reportAction === 'clear') {
@@ -272,8 +280,8 @@
         }
         sessionStorage.removeItem('cc-compare-run');
         showTimings();
-        message.textContent = 'Timings cleared.';
-      } catch { message.textContent = 'Browser storage is unavailable.'; }
+        message.textContent = t('Timings cleared.');
+      } catch { message.textContent = t('Browser storage is unavailable.'); }
       return;
     }
     const report = JSON.parse(panel.dataset.report);
@@ -293,9 +301,9 @@
     if (button.dataset.reportAction === 'copy') {
       try {
         await navigator.clipboard.writeText(text);
-        message.textContent = 'Diagnostics copied.';
+        message.textContent = t('Diagnostics copied.');
       } catch {
-        message.textContent = 'Clipboard access is unavailable. Download the report instead.';
+        message.textContent = t('Clipboard access is unavailable. Download the report instead.');
       }
     } else if (comparisonOnly || button.dataset.reportAction === 'download') {
       const link = document.createElement('a');
@@ -303,7 +311,7 @@
       link.download = comparisonOnly ? 'crimson-core-' + list.toLowerCase() + '-comparison.json' : 'crimson-core-diagnostics.json';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-      message.textContent = 'Diagnostic report prepared.';
+      message.textContent = t('Diagnostic report prepared.');
     }
   });
 })();

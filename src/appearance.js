@@ -691,7 +691,7 @@ notice=document.createElement('div');
 notice.id='cc-opening';
 notice.setAttribute('role','status');
 document.body.append(notice);
-notice.textContent='Opening ' + link.textContent.trim()+ '…';
+notice.textContent=(start?.dataset.opening||'Opening')+ ' ' + link.textContent.trim()+ '…';
 wait=setTimeout(clearNotice,4000);
 },250);
 });

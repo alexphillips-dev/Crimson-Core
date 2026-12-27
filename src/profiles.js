@@ -6,6 +6,7 @@
   const form = tools?.closest('form');
   const editor = form?.crimsonCoreEditor;
   if (!editor) return;
+  const {t} = editor;
   const offline = form.getAttribute('action') === '#settings';
   const fields = form.elements;
   const omit = new Set(JSON.parse(tools.dataset.exclude));
@@ -46,17 +47,19 @@
   if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
   function preview(patch, name) {
     if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
-      msg('This look needs a stored image. Upload the matching header or login image first.');
+      msg(t('This look needs a stored image. Upload the matching header or login image first.'));
       return;
     }
     const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
     editor.apply(look);
-    msg(name + ' previewed. Save to apply or undo to go back.');
+    msg(t('{name} previewed. Save to apply or undo to go back.', {name}));
   }
+  byId('presets').dataset.keywords = looks.map(([title]) => title).join(' ');
   for (const [title,palette,surface,art,font,ambient] of looks) {
     const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
-    const b = button(title, () => preview(row,title));
+    const label = t(title);
+    const b = button(label, () => preview(row,label));
     b.dataset.preset = palette;
     const sample = document.createElement('span');
     sample.dataset.crimsonCore = palette;
@@ -70,19 +73,19 @@
   const capture = () => {
     const name = byId('name').value.trim();
     if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
-      msg('Enter a name of 1–36 characters, starting with a letter or digit.');
+      msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));
       return null;
     }
     return name;
   };
   function editList(list, patch={}) {
-    if (list.length>10) return msg('Keep up to ten saved looks.');
-    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg('Choose a different name.');
+    if (list.length>10) return msg(t('Keep up to ten saved looks.'));
+    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg(t('Choose a different name.'));
     const profiles = JSON.stringify(list);
-    if (new TextEncoder().encode(profiles).length>18000) return msg('Profile storage is full. Export or remove a look.');
+    if (new TextEncoder().encode(profiles).length>18000) return msg(t('Profile storage is full. Export or remove a look.'));
     editor.apply({profiles,...patch});
     byId('name').value = '';
-    msg('Profile list changed. Save changes to keep it.');
+    msg(t('Profile list changed. Save changes to keep it.'));
   }
   byId('capture').onclick = () => {
     const name=capture();
@@ -97,23 +100,25 @@
       previous = fields.profiles.value;
       const area = byId('saved');
       area.replaceChildren();
-      if (!list.length) area.textContent = 'No saved looks yet.';
+      if (!list.length) area.textContent = t('No saved looks yet.');
       for (const item of list) {
         const row = document.createElement('div');
         row.className = 'cc-tools';
         const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
         row.append(button(item.name,()=>preview(item.values,item.name)),
-          button('Update',()=>patch({values:values()})),
-          button('Copy',()=>{
-            const name=byId('name').value ? capture() : item.name.slice(0,30)+' copy';
+          button(t('Update'),()=>patch({values:values()})),
+          button(t('Copy'),()=>{
+            const suffix = ' ' + t('copy');
+            const name = byId('name').value ? capture() :
+              Array.from(item.name).slice(0, 36 - Array.from(suffix).length).join('') + suffix;
             if (name) editList([...list,{...item,name,id:id()}]);
           }),
-          button('Rename',()=>{
+          button(t('Rename'),()=>{
             const name=capture();
             if (name) patch({name});
-            else { byId('name').value=item.name; byId('name').select(); msg('Edit the name, then choose Rename again.'); }
+            else { byId('name').value=item.name; byId('name').select(); msg(t('Edit the name, then choose Rename again.')); }
           }),
-          button('Remove',()=>{
+          button(t('Remove'),()=>{
             const reset={};
             for (const k of ['dayProfile','nightProfile']) if (fields[k].value===item.id) reset[k]='';
             if (Object.keys(reset).length) reset.schedule='off';
@@ -122,7 +127,7 @@
         area.append(row);
       }
       for (const key of ['dayProfile','nightProfile']) {
-        byId(key).replaceChildren(new Option('Base appearance',''), ...list.map(p=>new Option(p.name,p.id)));
+        byId(key).replaceChildren(new Option(t('Base appearance'),''), ...list.map(p=>new Option(p.name,p.id)));
       }
     }
     const current = [fields.schedule.value,fields.clockDay.value,fields.clockNight.value,
@@ -136,7 +141,7 @@
         input.required=timed;
       }
       fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
-        'Choose different day and night start times.' : '');
+        t('Choose different day and night start times.') : '');
     }
     if (rotationState !== fields.rotationList.value) {
       rotationState = fields.rotationList.value;
@@ -188,8 +193,8 @@
       if (doc.format!=='crimson-core' || ![0,1].includes(doc.version) || Object.keys(doc).length!==3 ||
           !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
           !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
-      preview(doc.values,'Imported theme');
-    } catch { msg('Invalid or unsupported appearance file. Your settings are unchanged.'); }
+      preview(doc.values,t('Imported theme'));
+    } catch { msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
   };
 
   const presets = {
@@ -222,19 +227,19 @@
     const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
     try {
       localStorage.setItem(device, JSON.stringify(prefs));
-      byId('device-status').textContent='Saved in this browser. Open another WebGUI page to see it.';
-    } catch { byId('device-status').textContent='This browser has disabled local storage.'; }
+      byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');
+    } catch { byId('device-status').textContent=t('This browser has disabled local storage.'); }
   };
   const inputs={};
   const colorPanel = byId('colors').closest('[data-cc-section]');
   const sample = document.getElementById('crimson-core-sample');
   // Keep titles searchable before the user first opens the color picker.
-  byId('colors').dataset.keywords = Object.values(colors).join(' ');
+  byId('colors').dataset.keywords = Object.values(colors).flatMap(title => [title,t(title)]).join(' ');
   function buildColors() {
     const rows = document.createDocumentFragment();
     for (const [key,title] of Object.entries(colors)) {
       const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
-      label.textContent=title;
+      label.textContent=t(title);
       picker.type='color';
       picker.onchange=()=>{
         const color=picker.value;
@@ -244,11 +249,13 @@
         editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
       };
       label.append(picker);
-      row.append(label,button('Reset',()=>{
+      const reset=button(t('Reset'),()=>{
         const map=JSON.parse(fields.colors.value);
         delete map[key];
         editor.apply({colors:JSON.stringify(map)});
-      }));
+      });
+      reset.setAttribute('aria-label',t('Reset {title}', {title:label.textContent}));
+      row.append(label,reset);
       inputs[key]=picker;
       rows.append(row);
     }
@@ -273,7 +280,8 @@
     if (hex(get('text')) && hex(get('panel'))) {
       const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
       const ratio=(lum(get('text'))+.05)/(lum(get('panel'))+.05);
-      byId('contrast').textContent='Text contrast on panel '+ratio.toFixed(1)+'∶1 · '+(ratio>=4.5?'Pass':'Check contrast');
+      byId('contrast').textContent=t('Text contrast on panel {ratio}∶1 · {result}',
+        {ratio:ratio.toFixed(1), result:ratio>=4.5?t('Pass'):t('Check contrast')});
     }
   }
   document.addEventListener('crimson-core:appearance',()=>{ renderProfiles(); refreshColors(); });
@@ -299,11 +307,11 @@
         const file=box.querySelector('input').files[0];
         if (!clear) {
           if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
-            throw Error('Choose PNG, JPEG or WebP up to 1.5 MiB.');
+            throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));
           const bmp=await createImageBitmap(file);
           const ok=bmp.width*bmp.height<=16777216 && Math.max(bmp.width,bmp.height)<=8192;
           bmp.close();
-          if (!ok) throw Error('Use an image up to 16 megapixels with each side at most 8192 pixels.');
+          if (!ok) throw Error(t('Use an image up to 16 megapixels with each side at most 8192 pixels.'));
         }
         if (!offline) {
           const data=new FormData();
@@ -317,7 +325,7 @@
           if (!response.ok || !result.ok) return;
           images[slot] = result.imageRevision;
         } else {
-          status.textContent='Preview only. No image was uploaded.';
+          status.textContent=t('Preview only. No image was uploaded.');
           images[slot]=!clear;
         }
         if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
@@ -327,7 +335,7 @@
         else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
         if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
         document.dispatchEvent(new Event('crimson-core:upload'));
-      } catch (error) { status.textContent=error.message || 'Upload failed.'; }
+      } catch (error) { status.textContent=error.message || t('Upload failed.'); }
       finally {
         controls.forEach(b=>b.disabled=false);
         clearButton.disabled = !images[slot];

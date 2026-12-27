@@ -221,6 +221,6 @@ function handleUpload(): never
         } catch (\Throwable) { $warning = true; }
     }
     $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';
-    if ($warning) $message .= ' Check login styling in Advanced before signing out.';
+    if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');
     reply(200, $message, [], $warning, $revision);
 }

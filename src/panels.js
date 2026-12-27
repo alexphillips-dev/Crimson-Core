@@ -7,7 +7,7 @@
   const scope = document.getElementById('displaybox');
   if (!scope || !root.hasAttribute('data-crimson-core') || scope.querySelector('.cc-panel-search')) return;
   const users = page === 'Users' || page === 'UserList';
-  if (!users && page !== 'Settings' && page !== 'Tools') return;
+  if (!users && page !== 'Tools') return;
   let nextId = 0;
 
   function portrait(link, name) {
@@ -74,7 +74,8 @@
   const input = document.createElement('input');
   const count = document.createElement('div');
   const clear = document.createElement('button');
-  const label = 'Search ' + (users ? 'users' : page.toLowerCase());
+  const t = window.crimsonCoreText || ((s, fields) => s.replace(/\{(\w+)\}/g, (_, key) => fields[key]));
+  const label = users ? t('Search users') : t('Search tools');
   bar.className = 'cc-panel-search';
   bar.setAttribute('role', 'search');
   bar.setAttribute('aria-label', label);
@@ -86,7 +87,7 @@
   count.setAttribute('role', 'status');
   count.setAttribute('aria-atomic', 'true');
   clear.type = 'button';
-  clear.textContent = 'Clear';
+  clear.textContent = t('Clear');
   clear.disabled = true;
   bar.append(input, clear, count);
   (first.title || first.grid).before(bar);
@@ -108,7 +109,7 @@
       shown += visible;
     }
     clear.disabled = !input.value;
-    count.textContent = terms.length ? (shown ? shown + ' of ' + total : 'No matches') : '';
+    count.textContent = terms.length ? (shown ? t('{shown} of {total}', {shown, total}) : t('No matches')) : '';
   }
   function reset() {
     input.value = '';

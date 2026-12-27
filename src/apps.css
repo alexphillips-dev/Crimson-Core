@@ -631,7 +631,7 @@
         overflow: hidden;
         text-overflow: ellipsis;
         &::before {
-          content: "Spotlight";
+          content: var(--cc-spotlight-label, "Spotlight");
           display: inline-block;
           text-box: trim-both cap alphabetic;
           padding-block: .13em;

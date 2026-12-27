@@ -45,3 +45,9 @@ Describe the checks you ran and any gaps. Distinguish local fixtures from [live 
 ## Before submitting
 
 Review the staged diff and [pull request checklist](.github/PULL_REQUEST_TEMPLATE.md). Keep private data, credentials, local dependencies, archives, diagnostics and temporary reports out of commits. Use sample data for screenshots. Maintainers handle stable promotion, release tags and Community Applications submission separately.
+
+## Translations
+
+Use the English source phrase as a key in both language folders under `src/lang/`. Keep placeholder names such as `{count}` unchanged. Use separate singular and plural keys where necessary. Keep messages plain text, escape translated output in PHP and assign browser text through `textContent`. Preserve stored option values, diagnostic keys, profile names and native plugin labels.
+
+The panel catalog supplies PHP text, and the editor catalog supplies dynamic settings and health controls. The remaining dictionaries are specific to Apps, Tools and Users, port hints or performance timing. Run `python3 tests/locales.py` to check key coverage, placeholders, fallback, search and persistence. Run `python3 tests/local_surfaces.py` for the native page enhancements.
