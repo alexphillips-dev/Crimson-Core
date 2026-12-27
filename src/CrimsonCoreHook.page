@@ -11,7 +11,9 @@ if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '
         \CrimsonCore\head($var ?? [], $_GET,
             appsPage: ($myPage['name'] ?? '') === 'Apps',
             settingsPage: ($myPage['name'] ?? '') === 'CrimsonCore',
-            containerEditor: ($myPage['name'] ?? '') === 'AddContainer' && !$_POST);
+            containerEditor: ($myPage['name'] ?? '') === 'AddContainer' && !$_POST,
+            pageName: $myPage['name'] ?? '',
+            subpages: array_column($pages ?? [], 'name'));
     } catch (\Throwable) {
         // Do not interrupt the host page. Settings provides the recovery instructions.
     }

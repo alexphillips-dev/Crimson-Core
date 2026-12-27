@@ -55,7 +55,7 @@ The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appe
 
 - Choose from 16 header scenes, 16 login scenes, seven presentation styles and 15 type choices. [Rotate scenes or upload your own images](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance). Login images are visible before sign-in.
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
-- Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options.
+- Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. On Dev, [measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) to see how much time goes into waiting for the list and displaying it.
 
 Crimson Core checks for stale edits and image replacements, shows when recovery snapshots were saved and reuses scenery in animated headers. See the [performance checks](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) and the [live server checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist).
 

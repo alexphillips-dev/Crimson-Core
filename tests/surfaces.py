@@ -110,7 +110,9 @@ def check_surfaces(browser):
               .asga-ct { background-color: rgb(1, 2, 3) }
               .asga-ct .ct-btn { background-color: rgb(4, 5, 6) }
             """)
-            for name in ('tokens', 'theme', 'views', 'artwork', 'extras', 'integration', 'apps'):
+            for name in ('tokens', 'theme', 'views', 'artwork', 'extras', 'integration',
+                         'integration-dashboard', 'integration-tables', 'integration-compose',
+                         'integration-utilities', 'integration-updates', 'apps'):
                 page.add_style_tag(path=ROOT / 'src' / (name + '.css'))
             page.evaluate("""defaults => {
               window.attr = (k,v) => document.documentElement.setAttribute('data-crimson-core-'+k,v);

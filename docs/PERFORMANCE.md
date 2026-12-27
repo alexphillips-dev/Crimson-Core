@@ -2,6 +2,33 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance)
 
+## Measure Docker and VMs (Dev)
+
+Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Save any pending edits. Under **Page load timing**, choose **Measure Docker** or **Measure VMs**. Keep the tab visible until the result appears above the list. Use **Return to Crimson Core** to review it in Advanced.
+
+| Timing | What it tells you |
+| --- | --- |
+| Page wait | Time from the page request to the first byte. Includes server and network delays. |
+| List requested at | Elapsed time since navigation when the browser started fetching the list. This includes the initial page wait. |
+| List wait | Time from sending the list request to its first byte. A large value points to server or network delay. |
+| Download | Time from first to last byte of the list response. |
+| Processing | Time from response completion until the browser observes inserted rows. Includes main thread scheduling, synchronous widget setup and style calculations. |
+| Frame wait | Time until the second animation frame after insertion. This estimates when the browser had a chance to paint. |
+
+These are browser observations. Later icon loads, folder refreshes and background work can continue. Avoid adding all six numbers together because some overlap. For intermittent delays, repeat the measurement and compare runs with the same workload.
+
+The measurement uses Unraid’s existing request. It stops after the first result, when the tab is hidden or after 30 seconds. Ordinary page visits skip the measurement script. With browser storage available, **Copy diagnostics** and **Download diagnostics** include the latest timings for each list in that tab. **Clear timings** removes them. No container or VM names, URLs, query strings or response contents are collected by the timing tool.
+
+### Docker and FolderView Plus benchmarks
+
+On a local Chrome 159 fixture at 1920 × 911, the median time to build 100 Docker rows and controls went from 2,195 ms with the previous integration CSS to 226 ms with the scoped rules. Style recalculation fell from 2,001 ms to 77 ms. The comparison used Unraid 7.4.1 row markup, native autostart switches and readmore, Obsidian, the Relay header and grid. Five timed runs followed a warmup. This excludes the server request.
+
+The separate FolderView Plus test ran the runtime from `1ee178d7c` with simulated APIs, 100 entries, 10 folders including two nested folders and native switch widgets. The median of five navigation-to-ready samples fell from 2,302 to 799 ms on Docker and from 1,738 to 552 ms on VMs compared with Crimson Core `291cb70`. Each run also checks membership and expand/collapse. Times depend on the host, browser and workload.
+
+- Run `python3 -B tests/docker_performance.py` for the offline regression test. It times per-row switch layout against the same browser with Crimson Core bypassed. For the native widget mode supply trusted local files with `--plugins /path/to/emhttp/plugins --jquery /path/to/jquery.js --jquery-ui /path/to/jquery-ui.js`.
+- Run `python3 -B tests/page_timing.py` for the page routing, measurement and diagnostic privacy checks.
+- With an adjacent trusted FolderView Plus checkout and its Playwright dependencies installed, run `node tests/folderview_perf.mjs "../FolderView Plus"`. Set `CC_BROWSER_CHANNEL=chrome` to use installed Chrome. This optional test runs both production scripts with simulated services.
+
 ## Theme performance and effects
 
 Choose **Lightweight** under **Performance** to turn off animated illustrations, particles, background movement, login movement and interactive effects. **Balanced** uses Subtle intensity and **Maximum** uses Dynamic intensity. The switches remain editable. The operating system's motion preference still applies. For a single browser, enable **Static** under **This browser only** and select **Apply locally**.

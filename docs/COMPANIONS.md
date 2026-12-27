@@ -1,5 +1,9 @@
 # Companion styling and compatibility
 
+The Buttons hook chooses companion styles by Unraid page name and the subpages mounted under a task. FolderView Plus keeps the shared host colors and events. Dashboard, utility, table, Compose and Auto Update rules load separately. Compose can appear as a Docker subpage or a separate task. Auto Update styles only load on its own pages with the companion enabled.
+
+The selector audit found that the nested header styling beneath a generic `table:has(...)` selector made Chrome revisit unrelated Docker and VM tables during switch initialization. Check the parent container before matching descendant switches. The other shared relational selectors target disk sections, parity controls, plugin status icons and table wrappers. Removing those checks in a temporary comparison gave no further speedup. Keep the [Docker regression test](PERFORMANCE.md#docker-and-folderview-plus-benchmarks) when changing shared rules.
+
 Open **Settings → User Utilities → Crimson Core (Theme) → Integrations**. Leave **Plugin integration** on and choose the entries under **Companion plugins**. Save, then reload the affected plugin. The list includes every supported plugin regardless of what is installed. Each switch controls only the extra styling or host declaration for that entry. Unraid's shared controls can still inherit the palette.
 
 The table records the source revisions reviewed for all 21 switches. Community Applications stable and Try Beta share one switch. Dynamix has four. See the [integration guide](INTEGRATION.md) for the CSS API and troubleshooting and the [compatibility wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for conflicts with other WebGUI themes.

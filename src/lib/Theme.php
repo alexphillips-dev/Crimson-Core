@@ -341,7 +341,7 @@ function sceneScript(): void
 }
 
 // The hook and panel must agree on whether the WebGUI can load this design.
-function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
+function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = []): array
 {
     $css = ['tokens.css', 'theme.css', 'views.css'];
     $required = ['appearance.js'];
@@ -356,9 +356,17 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
         array_diff($faces,['mono','native','system','inherit','oxanium','space-grotesk','jetbrains-mono','serif'])) {
         $optional[] = 'extras.css';
     }
+    $companions = [];
     if ($config['integration']) {
         array_push($optional, 'integration.css', 'integration.js');
         if ($appsPage || $settingsPage) $optional[] = 'apps.css';
+        foreach (COMPANION_SHEETS as $file => $owners) {
+            if (!$settingsPage && (($file === 'integration-updates.css' && !$config['linkupdates']) ||
+                ($file === 'integration-compose.css' && !$config['linkcompose']))) continue;
+            if (!$settingsPage && !array_intersect($owners, $pages)) continue;
+            $optional[] = $file;
+            if (!$settingsPage) $companions[] = $file;
+        }
     }
     // The sample can turn animation on without a navigation.
     $scenes = $settingsPage || $config['schedule'] !== 'off' || ($config['animated'] && !$config['reduce'] && $config['opacity'] > 0
@@ -368,7 +376,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php');
-        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php');
+        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js');
     }
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
@@ -379,6 +387,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage): array
     // overlays can fail independently of the native WebGUI's base styling.
     if ($config['integration'] && !array_intersect(['integration.css', 'integration.js'], $unavailable)) {
         $css[] = 'integration.css';
+        array_push($css, ...array_diff($companions, $unavailable));
         if ($appsPage && !in_array('apps.css', $unavailable, true)) $css[] = 'apps.css';
     }
     return [$css, $scenes && !in_array('scenes.js', $unavailable, true), $missing, $unavailable];
@@ -417,7 +426,7 @@ function missingLoginAssets(array $config): array
 }
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
-              bool $settingsPage = false, bool $containerEditor = false): void
+              bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = []): void
 {
     if (bypass($state, $query, $dir) !== '') {
         return;
@@ -428,7 +437,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if (!$config['enabled'] || themeConflicts()) {
         return;
     }
-    [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage);
+    [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
     if ($missing) {
         return;
     }
@@ -459,5 +468,9 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($containerEditor && !missingAssets(['lib/Ports.php', 'ports.js', 'ports.css'])) {
         require_once __DIR__ . '/Ports.php';
         portHints();
+    }
+    if (($query['crimson-core-timing'] ?? '') === '1' && in_array($pageName, ['Docker', 'VMs'], true)
+        && !missingAssets(['timing.js'])) {
+        echo '<script defer data-list="', $pageName, '" src="', asset('timing.js'), '"></script>', "\n";
     }
 }

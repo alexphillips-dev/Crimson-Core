@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.04
+
+- Speed up Docker and VM lists by scoping Auto Update table styling and loading companion styles on their own pages.
+- Add opt-in Docker and VM timing to Advanced, with separate request, processing and frame measurements in diagnostics.
+- Exercise 100-row Docker switch setup, companion routing and FolderView Plus interaction on Docker and VMs.
+
 ## 2026.12.26.03
 
 - Show inline Docker port checks in Add Container, Edit and Apps, with feedback for invalid values, duplicate ranges, active listeners and uncertain mappings.

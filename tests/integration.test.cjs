@@ -7,7 +7,8 @@ const test = require('node:test');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
 const script = new vm.Script(read('integration.js'));
-const css = read('integration.css');
+const css = ['integration', 'integration-dashboard', 'integration-tables', 'integration-compose',
+  'integration-utilities', 'integration-updates'].map(name => read(name + '.css')).join('\n');
 const label = 'data-fvplus-theme-name';
 const eventName = 'folderviewplus:docker-host-compatibility';
 const asset = '/plugins/folderview.plus/scripts/docker.js?v=17';

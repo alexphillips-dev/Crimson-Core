@@ -235,6 +235,17 @@ function healthPanel(array $state, string $dir): void
       <?php if (missingAssets(['health.js'])): ?>
         <p>Reinstall to restore the diagnostic and recovery controls.</p>
       <?php else: ?>
+        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
+          <h3>Page load timing</h3>
+          <small>Open a list to measure it once. Return here in the same tab to see the result.
+            Server wait includes network time. Saved timings stay in this tab and are included in diagnostics.</small>
+          <p><a href="/Docker?crimson-core-timing=1">Measure Docker</a> ·
+             <a href="/VMs?crimson-core-timing=1">Measure VMs</a></p>
+        <?php endif; ?>
+        <div id="cc-timings" hidden>
+          <div></div>
+          <button type="button" data-report-action="clear">Clear timings</button>
+        </div>
         <button type="button" data-report-action="copy">Copy diagnostics</button>
         <button type="button" data-report-action="download">Download diagnostics</button>
         <small>Includes versions, browser family, viewport, theme options and check results.

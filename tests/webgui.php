@@ -25,7 +25,9 @@ if ($path === '/plugins/crimson-core/save.php') {
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
 $containerPage = in_array($path, ['/Docker/AddContainer', '/Apps/AddContainer'], true);
-if (!$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
+$workloadPage = in_array($path, ['/Docker','/VMs','/Settings/AutoUpdateApps','/Settings/AutoUpdate','/Settings/dockerUpdateApps',
+    '/Main','/Tools/SystemProfiler','/Settings/AppdataCleanupPlus','/Settings/Scheduler','/Compose','/Settings/Tailscale'], true);
+if (!$workloadPage && !$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;
 }
 session_start();
@@ -41,6 +43,8 @@ function fixture_page(string $name): array
 }
 // Mirror dynamix/template.php's selected page during the Buttons hook.
 $myPage = ['name' => basename($path)];
+$pages = $path === '/Docker' && is_file(__DIR__ . '/compose-tab')
+    ? ['2compose.manager' => ['name' => 'compose.manager']] : [];
 $button = fixture_page('CrimsonCoreHook');
 $page = fixture_page('CrimsonCore');
 if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||
@@ -104,6 +108,8 @@ unset($button);
 <?php eval('?>' . $page['text']); ?>
 <?php elseif ($containerPage): ?>
 <?php require __DIR__ . '/container.html'; ?>
+<?php elseif ($workloadPage): ?>
+<?php if (is_file(__DIR__ . '/workload.html')) require __DIR__ . '/workload.html'; ?>
 <?php elseif ($menuPage): ?>
 <div class="Panels">
   <?php foreach (['NFS', 'Automatic Application Updates', $page['Title'], 'Disk Settings', 'VPN Manager'] as $label): ?>

@@ -1,0 +1,12 @@
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linkts="true"] #tailscale-dashboard-card .section {
+    color: var(--crimson-core-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linktemps="true"] table.dashboard :is(#cpu-temp,#mb-temp,[id^="cpu-temp"]),
+  html[data-crimson-core][data-crimson-core-linkgpu="true"] table.dashboard :is([class^="gpu-temp"], [class^="gpu-util"], [class^="gpu-memutil"], [class^="gpu-sessions"]):not([class*="bar"]) {
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: .02em;
+  }
+}

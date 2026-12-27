@@ -1,0 +1,12 @@
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linkcompose="true"] .combo-btn-group .combo-btn-subgroup .dropdown-content {
+    background-color: var(--crimson-core-panel);
+    color: var(--crimson-core-text);
+    box-shadow: 0 0 0 1px var(--crimson-core-border), 0 8px 20px #0007;
+    border-radius: var(--crimson-core-radius);
+    & a:is(:focus-visible,:hover) {
+      background-color: var(--crimson-core-hover);
+      color: var(--crimson-core-soft);
+    }
+  }
+}
