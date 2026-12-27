@@ -654,8 +654,15 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),#000); }
 #crimson-core-settings [data-choice=oled] .cc-card-image { background: black; }
 #crimson-core-settings [data-choice=blueprint] .cc-card-image { background-image: repeating-linear-gradient(35deg,var(--cc-dot) 0 1px,transparent 1px 12px),repeating-linear-gradient(-35deg,var(--cc-dot) 0 1px,transparent 1px 12px); }
-#crimson-core-settings [data-choice=circuit] .cc-card-image { background-image: repeating-conic-gradient(from 45deg,var(--cc-ink) 0 2deg,transparent 2deg 45deg); background-size: 32px 32px; }
-#crimson-core-settings [data-choice=terrain] .cc-card-image { background-image: repeating-radial-gradient(ellipse at 70% 35%,var(--cc-ink) 0 1px,transparent 1px 6px); }
+#crimson-core-settings [data-choice=circuit] .cc-card-image { --cc-map: var(--cc-circuit-map); }
+#crimson-core-settings [data-choice=terrain] .cc-card-image { --cc-map: var(--cc-terrain-map); }
+#crimson-core-settings :is([data-choice=circuit],[data-choice=terrain]) .cc-card-image::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  background: var(--cc-ink);
+  mask: var(--cc-map) 12% 20% / 280px auto repeat;
+}
 #crimson-core-settings [data-choice=hex] .cc-card-image { background-image: repeating-conic-gradient(from 30deg,var(--cc-ink) 0 60deg,transparent 60deg 120deg); background-size: 24px 24px; }
 #crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(#181818 0 25%,#111 25% 50%) 0 0/10px 10px; }
 #crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,white 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,black; }

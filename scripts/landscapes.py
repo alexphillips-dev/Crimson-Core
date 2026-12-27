@@ -4,7 +4,7 @@ Header geometry is normalized to 100 units tall with scenery extending past
 ultrawide viewports. Login scenes use a taller composition and heavier detail
 beside the panel. Only sign-in files contain an autonomous SVG timeline.
 """
-from math import sin
+from math import sin, tau
 from random import Random
 
 CREATIONS = {
@@ -325,16 +325,155 @@ def generate(name, login):
     return (f'<svg xmlns="http://www.w3.org/2000/svg" {spec}>\n<title>Crimson Core / {title}</title>\n'
             + '<defs>\n' + '\n'.join(defs) + '\n</defs>\n' + scene + '\n</svg>\n')
 
+def circuit_board():
+    """Route a board on a wrapping grid. Reserve diagonals as well as pads."""
+    rng = Random('Crimson Core / PCB')
+    size = 48
+    occupied, diagonals = set(), set()
+    tracks, parts, pins = [], [], []
+    directions = [(1,0),(1,1),(0,1),(-1,1),(-1,0),(-1,-1),(0,-1),(1,-1)]
+
+    def point(x, y):
+        return (x % size, y % size)
+
+    def route(start, direction, length, pin=False):
+        x, y = start
+        line = [start]
+        cells, cuts = {start}, set()
+        for i in range(length):
+            turn = rng.choice([-1, 1])
+            choices = [0, turn, -turn] if rng.random() < .79 else [turn, 0, -turn]
+            for delta in ([0] if i < 2 else choices):
+                d = (direction + delta) % 8
+                dx, dy = directions[d]
+                target = point(x + dx, y + dy)
+                if target in occupied or target in cells:
+                    continue
+                if dx and dy:
+                    square = point(min(x, x+dx), min(y, y+dy))
+                    if square in diagonals or square in cuts:
+                        continue
+                    cuts.add(square)
+                if delta:
+                    line.append((x, y))
+                direction = d
+                cells.add(target)
+                x, y = x + dx, y + dy
+                break
+            else:
+                break
+        if len(cells) < 6 and not pin:
+            return
+        occupied.update(cells)
+        diagonals.update(cuts)
+        line.append((x,y))
+        # Continue any crossing trace on the opposite edge, including corners.
+        xs, ys = zip(*line)
+        for ox in (-size, 0, size):
+            for oy in (-size, 0, size):
+                if max(xs)+ox < 0 or min(xs)+ox >= size or max(ys)+oy < 0 or min(ys)+oy >= size:
+                    continue
+                tracks.append('M' + ' '.join(f'{10*(a+ox)+5} {10*(b+oy)+5}' for a,b in line))
+        for a,b in ([(x,y)] if pin else [start,(x,y)]):
+            cx, cy = point(a,b)
+            parts.append(f'<circle cx="{10*cx+5}" cy="{10*cy+5}" r="2.5"/>')
+
+    # Small packages with parallel exits. Start each run two pitches out
+    # so that a neighbouring track cannot obstruct a pin.
+    for x,y,r in [(10,12,3),(35,32,2),(30,7,2),(15,37,2)]:
+        for i in range(-r-1,r+2):
+            for j in range(-r-1,r+2):
+                occupied.add((x+i,y+j))
+        left, top, side = 10*(x-r)+5, 10*(y-r)+5, 20*r
+        parts.append(f'<rect x="{left}" y="{top}" width="{side}" height="{side}" rx="4" stroke-width="2"/>')
+        parts.append(f'<circle cx="{left+9}" cy="{top+9}" r="2.5" fill="white"/>')
+        for d in range(0,8,2):
+            dx,dy = directions[d]
+            for i in range(1-r,r):
+                a,b = x+r*dx+i*dy, y+r*dy+i*dx
+                tracks.append(f'M{10*a+5} {10*b+5}l{20*dx} {20*dy}')
+                pin = a+2*dx,b+2*dy
+                occupied.add(pin)
+                pins.append((pin,d))
+    rng.shuffle(pins)
+    for pin,d in pins:
+        route(pin,d,rng.randrange(5,19),True)
+    for _ in range(220):
+        start = rng.randrange(size),rng.randrange(size)
+        if start not in occupied:
+            route(start,rng.randrange(8),rng.randrange(7,23))
+    return group('<path d="' + ''.join(tracks) + '"/>' + ''.join(parts),
+                 'stroke="white" stroke-width="1.4" stroke-linejoin="round" fill="none"')
+
+
+def topography():
+    """Trace evenly spaced elevations on a periodic height field."""
+    n = 40
+    def height(x, y):
+        u, v = x * tau/n, y * tau/n
+        return (sin(u + .7*sin(2*v)) + .84*sin(v - .8*sin(u+v)) +
+                .48*sin(2*u + v + .5) + .34*sin(2*v-u) + .22*sin(3*u-2*v+1) +
+                .13*sin(4*u+3*v) + .08*sin(5*v-u))
+
+    heights = [[height(x,y) for x in range(n)] for y in range(n)]
+    paths = []
+    for level in range(-12,13):
+        # March one extra cell on each side. Shared edge intersections are
+        # identical across adjacent cells, even across the tile boundary.
+        links = {}
+        for y in range(-1,n+1):
+            for x in range(-1,n+1):
+                corners = [(x,y),(x+1,y),(x+1,y+1),(x,y+1)]
+                values = [heights[b%n][a%n] - level*.26 for a,b in corners]
+                edges = []
+                for i,(a,b) in enumerate(corners):
+                    c,d = corners[i-1]
+                    h,k = values[i],values[i-1]
+                    if (h > 0) != (k > 0):
+                        t = h/(h-k)
+                        edges.append((round(120*(a+(c-a)*t)),round(120*(b+(d-b)*t))))
+                if len(edges)==4 and (sum(values)>0) == (values[0]>0):
+                    edges = edges[1:]+edges[:1]
+                for a,b in zip(edges[::2],edges[1::2]):
+                    if a != b:
+                        links.setdefault(a,[]).append(b)
+                        links.setdefault(b,[]).append(a)
+        # Join crossings into smooth contours, including closed hilltops.
+        lines = []
+        starts = [p for p in links if len(links[p])==1] + list(links)
+        for start in starts:
+            if start not in links:
+                continue
+            chain = [start]
+            while chain[-1] in links:
+                prev = chain[-2] if len(chain)>1 else None
+                dest = next((p for p in links.pop(chain[-1]) if p!=prev),None)
+                if dest is None:
+                    break
+                chain.append(dest)
+            if len(chain)<3:
+                continue
+            if chain[0]==chain[-1]:
+                chain.append(chain[1])
+            def middle(a,b):
+                return f'{(a[0]+b[0])//2} {(a[1]+b[1])//2}'
+            lines.append('M'+middle(*chain[:2])+'Q'+' '.join(
+                f'{a[0]} {a[1]} {middle(a,b)}' for a,b in zip(chain[1:],chain[2:])))
+        if lines:
+            paths.append(path('white',''.join(lines),16 if level%5==0 else 10))
+    return group(''.join(paths),'transform="scale(.1)"')
+
+
 def textures():
+    for key, shape in [('circuit',circuit_board()),('terrain',topography())]:
+        yield 'texture-' + key + '.svg', (
+            '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="480" viewBox="0 0 480 480">'
+            f'<title>Crimson Core / {key}</title>{shape}</svg>\n')
     rng = Random('Crimson Core')
-    circuit = repeat(5, lambda i: path('white', f'M0 {12*i+5}h{11*i+6}l15 14h23',1)+dot(11*i+44,12*i+19,2,'white'))
-    circuit += repeat(4, lambda i: path('white', f'M{16*i+9} 112v-21l8-8h11',1)+dot(16*i+28,83,1.7,'white'))
-    contours = repeat(14, lambda i: path('white',
-        f'M0 {i*8}q16 -20 28 -6t28 0t28 0t28 6',.7))
     hexes = path('white','M0 16 28 0 56 16V48L28 64 0 48ZM56 16 84 0 112 16V48L84 64 56 48ZM28 64V96M84 64V96M0 112 28 96 56 112 84 96 112 112',1)
     rain = repeat(8,lambda x:fade(.3+.1*(x%4),repeat(10,lambda y:at(x*14,y*11+rng.randrange(3),
         path('white','M1 0H5V7H1ZM1 7 5 0' if rng.randrange(2) else 'M1 2 3 0V7M1 7H5',1)))))
-    for key, shape in [('circuit',circuit),('terrain',contours),('hex',hexes),('rain',rain)]:
+    for key, shape in [('hex',hexes),('rain',rain)]:
         height = 96 if key == 'hex' else 112
         yield 'texture-' + key + '.svg', (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="112" height="{height}">'

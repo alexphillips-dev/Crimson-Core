@@ -49,7 +49,7 @@ def main():
         css = sheet.read_text(encoding="utf-8")
         assert css.count('{') == css.count('}') and '@import' not in css, sheet
         for url in re.findall(r'url\([\'"]?([^\'")]+)', css):
-            url = url.removeprefix('/plugins/crimson-core/')
+            url = re.sub(r'\?v=\d+$', '', url.removeprefix('/plugins/crimson-core/'))
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
     run('php', '-d', 'error_reporting=-1', 'tests/health.php')

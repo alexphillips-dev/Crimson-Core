@@ -68,6 +68,10 @@
 /* Both surfaces use the same paint rules. The preview clips positioned
    layers to its own bounds and never inherits the page's fixed attachment. */
 @media (forced-colors: none) {
+  :is(html[data-crimson-core], #crimson-core-settings) {
+    --cc-circuit-map: url("assets/texture-circuit.svg?v=2");
+    --cc-terrain-map: url("assets/texture-terrain.svg?v=2");
+  }
   :is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-ambient]:not(
       [data-crimson-core-ambient="off"], [data-crimson-core-ambient="oled"],
       [data-crimson-core-contrast="true"], [data-crimson-core-ambient-opacity="0"]) {
@@ -147,9 +151,9 @@
           radial-gradient(circle at 70% 15%, var(--crimson-core-light) 1px, transparent 2px) 0 0 / calc(157px * var(--cc-ambient-scale)) var(--cc-drift);
       }
     }
-    &[data-crimson-core-ambient="circuit"] { --cc-pattern: url("assets/texture-circuit.svg"); }
+    &[data-crimson-core-ambient="circuit"] { --cc-pattern: var(--cc-circuit-map); }
     &[data-crimson-core-ambient="hex"] { --cc-pattern: url("assets/texture-hex.svg"); }
-    &[data-crimson-core-ambient="terrain"] { --cc-pattern: url("assets/texture-terrain.svg"); }
+    &[data-crimson-core-ambient="terrain"] { --cc-pattern: var(--cc-terrain-map); }
     &[data-crimson-core-ambient="rain"] { --cc-pattern: url("assets/texture-rain.svg"); }
     &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="hex"],
         [data-crimson-core-ambient="terrain"], [data-crimson-core-ambient="rain"]) > :is(body, .cc-background-canvas) {
@@ -165,6 +169,10 @@
         opacity: calc(.16 * var(--cc-ambient-opacity, 1));
         mask: var(--cc-pattern) 0 0 / var(--cc-tile) auto repeat;
       }
+    }
+    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="terrain"]) > :is(body, .cc-background-canvas) {
+      --cc-tile: calc(480px * var(--cc-ambient-scale, 1));
+      &::before { inset: 0; }
     }
     @media (prefers-reduced-motion: no-preference) {
       &[data-crimson-core-reduce="false"]:not([data-crimson-core-ambient-motion="false"]) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.26.08
+
+- Replace broken Circuit board tiles with connected traces, chips and contact pads. Draw continuous Topography contours across tile boundaries.
+- Use the same artwork in the background picker, live preview, expanded preview and WebGUI. Refresh cached copies of both patterns.
+
 ## 2026.12.26.07
 
 - Open Background for a live preview of all 16 options. Expand it to see the pattern at window size before saving.

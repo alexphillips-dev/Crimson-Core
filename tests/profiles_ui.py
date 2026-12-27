@@ -50,6 +50,37 @@ def check_backgrounds(browser, origin, tmp):
     assert count == 16
     def apply(**patch):
         page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
+    for pattern in ('circuit','terrain'):
+        apply(contrast=False, ambient=pattern)
+        # Rasterize the actual mask. A correct URL and tile size alone cannot
+        # detect missing tracks or the blank strip between contour rows.
+        edges = canvas.evaluate("""async el => {
+          const layer = getComputedStyle(el, '::before');
+          const image = new Image();
+          image.src = layer.maskImage.slice(4,-1).replaceAll('"','');
+          await image.decode();
+          const size = image.naturalWidth;
+          if (size !== 480 || parseFloat(layer.maskSize) !== size) throw Error('Unexpected tile size');
+          const c = document.createElement('canvas');
+          c.width = c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(image,0,0);
+          const pixels = ctx.getImageData(0,0,size,size).data;
+          const alpha = (x,y) => pixels[4*(y*size+x)+3];
+          const sides = [i=>alpha(0,i), i=>alpha(size-1,i), i=>alpha(i,0), i=>alpha(i,size-1)];
+          return sides.map((side,k) => {
+            let crossings = 0;
+            const opposite = sides[k ^ 1];
+            for (let i=0; i<size; i++) {
+              if (side(i) <= 75) continue;
+              // Allow for slopes and antialiasing between adjacent pixel centers.
+              if (![-3,-2,-1,0,1,2,3].some(d => opposite((i+d+size)%size) >= 32)) return false;
+              crossings++;
+            }
+            return crossings > 0;
+          });
+        }""")
+        assert all(edges), (pattern, edges)
     apply(contrast=False, ambient='rain')
     page.emulate_media(reduced_motion='reduce')
     assert canvas.evaluate("n=>getComputedStyle(n,'::before').animationName") == 'none'
