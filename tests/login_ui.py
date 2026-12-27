@@ -33,11 +33,11 @@ def check_scene_motion(browser):
         require 'src/lib/Login.php';
         $start = new \DateTimeImmutable('2033-01-01');
         foreach (['tower', 'relay', 'orbit'] as $id) {
-            $styles[$id] = loginCss(['loginArt' => $id] + DEFAULTS, $start);
+            $styles[$id] = loginCss(['loginArt' => $id, 'motionRate'=>'full'] + DEFAULTS, $start);
         }
         foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
             $id = loginHoliday($day);
-            if ($id) $styles[$id] = loginCss(['holidays' => true] + DEFAULTS, $day);
+            if ($id) $styles[$id] = loginCss(['holidays' => true, 'motionRate'=>'full'] + DEFAULTS, $day);
         }
         foreach ($styles as $id => $css) {
             preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);
@@ -73,6 +73,45 @@ def check_scene_motion(browser):
     print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
 
 
+def check_adaptive_login(browser):
+    """Every preset and holiday has visible compositor motion over a single still scene."""
+    scenes = json.loads(subprocess.check_output(['php', '-r', r'''
+        namespace CrimsonCore;
+        require 'src/lib/Login.php';
+        $start = new \DateTimeImmutable('2033-01-01');
+        foreach (CHOICES['loginArt'] as $art => $_) {
+            if ($art !== 'upload') $scenes[$art] = loginCss(['loginArt'=>$art] + DEFAULTS, $start);
+        }
+        foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
+            foreach (['us','ca','au'] as $region) {
+                $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
+                $id = loginHoliday($day, $cfg);
+                if ($id) $scenes[$id] ??= loginCss($cfg, $day);
+            }
+        }
+        echo json_encode($scenes);
+    '''], cwd=ROOT))
+    assert len(scenes) == 38
+    page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
+    try:
+        for name, css in scenes.items():
+            assert css.count('data:image/svg+xml') == 1, name
+            page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+            def frame(time):
+                page.evaluate("""async time => {
+                  const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')
+                    && a.animationName !== 'cc-login-rest');
+                  effect.pause();
+                  effect.currentTime = time;
+                  await effect.ready;
+                }""", time)
+                return page.screenshot(clip=dict(x=570, y=0, width=530, height=680))
+            assert frame(250) != frame(3250), name
+    finally:
+        page.close()
+    print('PASS  All 38 adaptive login scenes move without an embedded SVG clock')
+
+
 def check_idle_login(browser):
     with tempfile.TemporaryDirectory() as tmp:
         (Path(tmp) / 'login.image').write_bytes((ROOT / 'src/crimson-core.png').read_bytes())
@@ -91,17 +130,27 @@ def check_idle_login(browser):
             foreach ([['loginMotion'=>false]+DEFAULTS, ['reduce'=>true]+DEFAULTS, ['holidayMotion'=>'still']+$holiday] as $cfg) {
                 if (str_contains(loginCss($cfg,$date),'cc-login-rest')) exit(2);
             }
+            foreach (['full','15','30'] as $rate) {
+                if (loginRenderKey(['motionRate'=>$rate]+DEFAULTS,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])) exit(3);
+            }
             echo json_encode([
                 'tower'=>loginCss(DEFAULTS,$date),
                 'holiday'=>loginCss($holiday,$date),
-                'upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true]+DEFAULTS,$date,$argv[1])
+                'full'=>loginCss(['motionRate'=>'full']+DEFAULTS,$date),
+                '15'=>loginCss(['motionRate'=>'15']+DEFAULTS,$date),
+                '30'=>loginCss(['motionRate'=>'30']+DEFAULTS,$date),
+                'upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true]+DEFAULTS,$date,$argv[1]),
+                'full-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true,'motionRate'=>'full']+DEFAULTS,$date,$argv[1]),
+                'fixed-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>false]+DEFAULTS,$date,$argv[1])
             ]);
         ''', tmp], cwd=ROOT))
     p = browser.new_page(viewport={'width': 800, 'height': 480}, reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
             images = re.findall('base64,([a-zA-Z0-9+/=]+)', css)
-            assert len(images) == (1 if name == 'upload' else 2)
+            assert len(images) == (2 if name == 'full' else 1)
+            if 'upload' not in name and name != 'full':
+                assert b'<animate' not in base64.b64decode(images[0])
             # Accelerate only the delay in the compiled native stylesheet.
             css = css.replace('cc-login-rest 0s 60s forwards', 'cc-login-rest 0s 1s forwards')
             p.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
@@ -111,8 +160,19 @@ def check_idle_login(browser):
                     && scene.animationName === (pan ? 'cc-upload-pan' : 'none')
                     && (getComputedStyle(document.body, '::after').content !== 'none') === moving;
             }"""
-            moving = [images[0], True, name == 'upload']
+            moving = [images[0], True, name in ('upload','full-upload')]
             assert p.evaluate(state, moving), name
+            timing = "()=>getComputedStyle(document.body,'::after').animationTimingFunction"
+            assert p.evaluate(timing) == ('ease-in-out' if name.startswith('full') else
+                                         'steps(60)' if name == '15' else 'steps(120)'), name
+            if name in ('tower','30'):
+                p.set_viewport_size(dict(width=2560,height=700))
+                assert p.evaluate(timing) == ('steps(60)' if name=='tower' else 'steps(120)')
+                p.set_viewport_size(dict(width=800,height=480))
+            if name == 'upload':
+                assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'steps(660)'
+            if name == 'full-upload':
+                assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'ease-in-out'
             p.wait_for_function(state, arg=[images[-1], False, False], timeout=5000)
             p.wait_for_timeout(100)
             frame = p.screenshot()
@@ -153,10 +213,12 @@ def check_login(browser, origin, tmp, submit, shots=False):
     from browser import open_section
 
     check_scene_motion(browser)
+    check_adaptive_login(browser)
     check_idle_login(browser)
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
-    initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False, reduce=False)
+    initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False,
+                                          reduce=False, motionRate='full')
     config.write_text(json.dumps(initial))
     styles = tmp / 'plugins/dynamix/styles'
     styles.mkdir(parents=True, exist_ok=True)
@@ -247,6 +309,16 @@ def check_login(browser, origin, tmp, submit, shots=False):
             render()
             assert p.locator('#login').bounding_box()['x'] > 720
             assert config.read_bytes() == saved
+        # The portrait focal point is off-centre. Mirroring it must still
+        # cover the whole viewport and leave the native form scrollable.
+        p.set_viewport_size(dict(width=375, height=812))
+        assert p.evaluate("""() => {
+            const s = getComputedStyle(document.body, '::before');
+            const m = new DOMMatrix(s.transform);
+            const left = parseFloat(s.transformOrigin) * (1 - m.a) + m.e + m.a * parseFloat(s.width);
+            return m.a === -1 && Math.abs(left) < 1 && document.documentElement.scrollWidth === innerWidth;
+        }""")
+        p.set_viewport_size(dict(width=1440, height=810))
         p.goto(origin + '/Settings/CrimsonCore')
         submit(p, 'restore')
         assert cases.read_text() == base and not (config.parent / 'login.cron').exists()
@@ -268,6 +340,12 @@ def check_login(browser, origin, tmp, submit, shots=False):
         p.emulate_media(reduced_motion='no-preference')
         timeline = """() => decodeURIComponent(document.querySelector('#crimson-core-login-preview')
             .shadowRoot.querySelector('.cc-screen').style.getPropertyValue('--cc-image')).includes('<animateTransform')"""
+        assert not p.evaluate(timeline)
+        assert screen.evaluate("""el=>getComputedStyle(el.shadowRoot.querySelector('.cc-screen'),'::after')
+            .animationName""") == 'cc-login-fall'
+        open_section(p, 'performance')
+        p.locator('[name=motionRate]').select_option('full')
+        open_section(p, 'login')
         p.wait_for_function(timeline)
         p.locator('[name=loginMotion]').uncheck()
         p.wait_for_function('() => !(' + timeline + ')()')

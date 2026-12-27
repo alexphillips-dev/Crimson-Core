@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.27.01
+
+- Reduce active graphics work with adaptive frame pacing for WebGUI artwork and lighter particle layers. Adaptive targets 30 fps or 15 fps on large and high-density screens.
+- Keep login illustrations sharp with localized moving effects, including holidays. Choose Display rate to keep the original animated SVG scenes.
+- Choose Adaptive, 15 fps, 30 fps or Display rate under Performance. The effects presets, previews, shared looks and schedules carry the selection.
+
 ## 2026.12.26.13
 
 - Pause header artwork, ambient effects and the login preview after one minute of inactivity. Choose 30 seconds, 1, 5 or 15 minutes, or Never under Performance.

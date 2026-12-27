@@ -161,10 +161,10 @@ def check_new_login_art(browser):
         require 'src/lib/Login.php';
         $settings = [];
         foreach (NEW_ART as $name => $label) {
-            $settings[$name] = loginCss(['loginArt'=>$name] + DEFAULTS, new \DateTimeImmutable('2026-04-20'));
+            $settings[$name] = loginCss(['loginArt'=>$name,'motionRate'=>'full'] + DEFAULTS, new \DateTimeImmutable('2026-04-20'));
         }
         foreach (['ca'=>'2026-07-01', 'au'=>'2026-01-26'] as $region=>$date) {
-            $settings[$region] = loginCss(['region'=>$region, 'holidays'=>true] + DEFAULTS, new \DateTimeImmutable($date));
+            $settings[$region] = loginCss(['region'=>$region, 'holidays'=>true,'motionRate'=>'full'] + DEFAULTS, new \DateTimeImmutable($date));
         }
         foreach ($settings as $key=>$css) {
             preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);

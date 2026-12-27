@@ -70,9 +70,10 @@ def measure(page, session, client, seconds):
                 nodesDelta=after['nodes']-mem['nodes'], listenerDelta=after['listeners']-mem['listeners'])
 
 
-def exercise(browser, origin, tmp, cases, repeats, seconds, warmup=1):
+def exercise(browser, origin, tmp, cases, repeats, seconds, warmup=1, motion_rate='auto', viewport=(1440, 900)):
     file, config = seed(tmp)
-    page = browser.new_page(viewport=dict(width=1440,height=900), reduced_motion='no-preference')
+    config['motionRate'] = motion_rate
+    page = browser.new_page(viewport=dict(width=viewport[0], height=viewport[1]), reduced_motion='no-preference')
     page.set_default_timeout(7000)
     # Never let the editor restore the last sample's tab or animated preview.
     page.add_init_script("sessionStorage.clear()")
@@ -130,16 +131,21 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--channel', help='Optional installed Chromium channel, e.g. chrome')
     parser.add_argument('--seconds', type=float, default=5)
+    parser.add_argument('--motion-rate', choices=['auto', '15', '30', 'full'], default='auto')
+    parser.add_argument('--viewport', nargs=2, type=int, metavar=('WIDTH','HEIGHT'), default=(1440, 900))
     parser.add_argument('--warmup', type=float, default=1,
                         help='Seconds to wait before sampling. Use 65 to measure after the default idle pause.')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--cases', nargs='+', choices=CASES, default=list(CASES))
     args = parser.parse_args()
+    if not 851 <= args.viewport[0] <= 8192 or not 480 <= args.viewport[1] <= 4320:
+        parser.error('Use a desktop viewport between 851 × 480 and 8192 × 4320 for animated headers')
     if not 1 <= args.seconds <= 3600 or not 1 <= args.warmup <= 3600 or args.repeats < 1:
         parser.error('Use 1 to 3600 seconds for measurement and warmup, and at least one repetition')
     with sync_playwright() as pw, host() as (origin,tmp):
         browser = pw.chromium.launch(channel=args.channel)
         try:
-            exercise(browser, origin, tmp, args.cases, args.repeats, args.seconds, args.warmup)
+            exercise(browser, origin, tmp, args.cases, args.repeats, args.seconds, args.warmup,
+                     args.motion_rate, args.viewport)
         finally:
             browser.close()

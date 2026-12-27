@@ -53,6 +53,9 @@ def render():
 
     scenes = {key: [[asset, digest(asset)] for asset in assets] for key, assets in manifest().items()}
     css = (SCRIPTS / 'scenes.css').read_text(encoding='utf-8')
+    # Compact the private scene stylesheet without removing descendant spaces.
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    css = re.sub(r'\s*([{};,])\s*', r'\1', css).strip()
     js = module_source('scenes.js')
     calendar = module_source('holidays.js') + module_source('calendar-control.js')
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')

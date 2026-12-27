@@ -80,6 +80,9 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $style = $config['loginStyle'];
     if ($side === 'right') $svg = str_replace('<svg ', '<svg class="mirrored" ', $svg);
     $moving = $config['loginMotion'] && !$config['reduce'] && (!$day || $config['holidayMotion'] !== 'still');
+    $rate = $config['motionRate'];
+    $timeline = $moving && $rate === 'full' && !$upload;
+    $scene = $rate === 'full' ? 'full' : ($day ?: $config['loginArt']);
     $uploadVars = '';
     if ($upload) {
         require_once __DIR__ . '/Uploads.php';
@@ -98,11 +101,15 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $still = str_replace('</svg>', '<style>*{animation:none!important}</style></svg>', $still);
     // Every selector is constrained to the native login form, including on shared case styles.
     $scope = 'body:has(>section#login > .content > .form > form[action="/login"])';
-    if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($moving ? $svg : $still);
+    // Embedded SVG animations run on their own clock. At limited rates the
+    // scene stays sharp and a small independent layer carries its motion.
+    if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($timeline ? $svg : $still);
     $css = strtr(loginFile('login.css'), [
         '.cc-screen' => $scope,
         '/*login-vars*/' => "--cc-accent:$accent;--cc-dim:{$config['loginDim']}%;"
             . ($moving ? '--cc-sparks:"";' : '')
+            . "--cc-fps:var(--cc-fps-$rate);--cc-sky:var(--cc-sky-$scene,var(--cc-stars));"
+            . "--cc-sky-path:var(--cc-path-$scene,cc-login-drift);--cc-sky-top:var(--cc-top-$scene,10%);"
             . '--cc-align:' . ['left'=>'flex-start', 'right'=>'flex-end', 'center'=>'center'][$side] . ';'
             . '--cc-flip:' . ($side === 'right' ? '-1' : '1') . ';'
             . '--cc-radius:' . ($style === 'terminal' ? '0px' : '18px') . ';'
@@ -111,7 +118,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
             . $uploadVars . '--cc-image:url("' . $image . '");',
     ]);
     // Embedded SVG images do not consistently inherit the page's motion preference.
-    if ($moving && !$upload) {
+    if ($timeline) {
         $css .= $scope . '{--cc-login-still:url("data:image/svg+xml;base64,' . base64_encode($still) . '")}'
             . '@media (prefers-reduced-motion:reduce){' . $scope . '{--cc-image:var(--cc-login-still)}}';
     }
@@ -121,7 +128,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     if ($moving && $idle !== 'off') {
         $css .= '@media (forced-colors:none) and (prefers-reduced-motion:no-preference){'
             . '@keyframes cc-login-rest{to{--cc-sparks:none;'
-            . ($upload ? '--cc-upload-move:none' : '--cc-image:var(--cc-login-still)') . '}}'
+            . ($upload ? '--cc-upload-move:none' : ($timeline ? '--cc-image:var(--cc-login-still)' : '')) . '}}'
             . $scope . ':not(:active){animation:cc-login-rest 0s ' . $idle . 's forwards}}';
     }
     return $css;
@@ -170,7 +177,7 @@ const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core
 function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): string
 {
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
-    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion']))];
+    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {

@@ -200,6 +200,16 @@ def run(browser, engine, origin, tmp):
     search.clear()
     assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
     open_section(page, 'performance')
+    rate = field('motionRate')
+    expect(rate).to_have_value('auto')
+    assert rate.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['auto','15','30','full']
+    for preset,choice in [('maximum','full'), ('light','15'), ('balanced','auto')]:
+        field('performance').select_option(preset)
+        expect(rate).to_have_value(choice)
+        assert read()['animated']==read()['loginMotion']==(preset!='light')
+        for target in [root, page.locator('#crimson-core-settings'), page.locator('#crimson-core-sample'),
+                       page.locator('#cc-background-renderer')]:
+            expect(target).to_have_attribute('data-crimson-core-motion-rate',choice)
     timeout = field('idleMotion')
     expect(timeout).to_have_value('60')
     assert timeout.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['30','60','300','900','off']
@@ -210,6 +220,14 @@ def run(browser, engine, origin, tmp):
     open_section(page, 'profiles')
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'
+    open_section(page, 'performance')
+    rate.select_option('30')
+    expect(field('performance')).to_have_value('custom')
+    open_section(page, 'effects')
+    field('particles').uncheck()
+    expect(rate).to_have_value('30')
+    field('particles').check()
+    open_section(page, 'profiles')
     page.locator('#cc-name').fill('Blue server')
     page.locator('#cc-capture').click()
     page.locator('#cc-saved button:text-is("Copy")').click()
@@ -217,11 +235,16 @@ def run(browser, engine, origin, tmp):
     page.locator('#cc-name').fill('Evening')
     page.locator('#cc-saved button:text-is("Rename")').last.click()
     page.locator('[data-preset=emerald]').click()
+    open_section(page, 'performance')
+    rate.select_option('15')
+    open_section(page, 'profiles')
     page.locator('#cc-saved button:text-is("Update")').last.click()
     page.locator('#cc-saved button:text-is("Blue server")').click()
     submit(page,'save')
     assert read()==json.loads(config.read_text())
     saved=read()
+    assert saved['motionRate']=='30' and saved['performance']=='custom'
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','30')
     assert saved['idleMotion']=='300'
     expect(root).to_have_attribute('data-crimson-core-idle-motion','300')
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
@@ -234,12 +257,24 @@ def run(browser, engine, origin, tmp):
         buffer=b'{"format":"crimson-core","version":1,"values":{"enabled":false}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
+    import_file(dict(name='legacy.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"maximum"}}'))
+    expect(rate).to_have_value('full')
+    open_section(page, 'performance')
+    rate.select_option('auto')
+    open_section(page, 'profiles')
+    page.locator('#cc-name').fill('Adaptive custom')
+    page.locator('#cc-capture').click()
+    assert json.loads(read()['profiles'])[-1]['values']['motionRate']=='auto'
+    page.locator('button[type=reset]').click()
+    assert read()==saved
     if engine=='chromium':
         with page.expect_download() as download:
             page.locator('#cc-export').click()
         exported=json.loads(download.value.path().read_text())
         assert exported['values']['palette']=='cobalt' and 'enabled' not in exported['values']
         assert 'idleMotion' not in exported['values']
+        assert exported['values']['motionRate']=='30'
         page.locator('[data-preset=rose]').click()
         import_file(download.value.path())
         expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
@@ -308,8 +343,10 @@ def run(browser, engine, origin, tmp):
     page.emulate_media(color_scheme='dark')
     page.reload()
     expect(root).to_have_attribute('data-crimson-core','emerald')
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','15')
     page.emulate_media(color_scheme='light')
     expect(root).to_have_attribute('data-crimson-core','cobalt')
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','30')
     if engine=='chromium':
         from datetime import datetime,timezone
         fixed = int(datetime(2026,10,30,17,59,55,tzinfo=timezone.utc).timestamp()*1000)
@@ -324,12 +361,14 @@ def run(browser, engine, origin, tmp):
         page.clock.install()
         page.goto(origin+'/Dashboard')
         expect(root).to_have_attribute('data-crimson-core','emerald')
+        expect(root).to_have_attribute('data-crimson-core-motion-rate','15')
         page.evaluate("""() => {
             window.profileEvents=0;
             document.addEventListener('crimson-core:appearance', () => window.profileEvents++);
         }""")
         page.clock.fast_forward(7100)
         expect(root).to_have_attribute('data-crimson-core','crimson')
+        expect(root).to_have_attribute('data-crimson-core-motion-rate','auto')
         expect(root).to_have_attribute('data-crimson-core-art','tower')
         page.clock.fast_forward(61000)
         assert page.evaluate('window.profileEvents') == 1

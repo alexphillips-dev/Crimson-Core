@@ -170,8 +170,8 @@ function decodeSettings(string|false $raw): ?array
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
-    // Earlier profiles have no idle timeout. Preserve explicit values for strict validation.
-    if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion']];
+    // Fill only missing motion preferences. Preserve explicit values for strict validation.
+    if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved)];
     if (is_array($saved) && ($saved['schedule'] ?? '') === 'time'
         && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) return null;
     return validate($saved);

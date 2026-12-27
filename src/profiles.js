@@ -11,6 +11,7 @@
   const omit = new Set(JSON.parse(tools.dataset.exclude));
   const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
   const colors = JSON.parse(tools.dataset.colors);
+  const rates = JSON.parse(tools.dataset.motionRates);
   const msg = text => byId('profile-message').textContent = text;
   const button = (label, handler) => {
     const b = document.createElement('button');
@@ -33,7 +34,14 @@
   ];
   const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
   const profiles = () => JSON.parse(fields.profiles.value);
-  const values = () => Object.fromEntries(Object.entries(editor.read()).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+  function values() {
+    const cfg = editor.read();
+    const patch = Object.fromEntries(Object.entries(cfg).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+    // Save an explicit Adaptive choice even when older looks with this preset
+    // would have used the display rate.
+    if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
+    return patch;
+  }
   const images=JSON.parse(tools.dataset.images);
   if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
   function preview(patch, name) {
@@ -41,7 +49,7 @@
       msg('This look needs a stored image. Upload the matching header or login image first.');
       return;
     }
-    const look = {...defaults, ...patch};
+    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
     editor.apply(look);
     msg(name + ' previewed. Save to apply or undo to go back.');
@@ -191,9 +199,9 @@
   };
   fields.performance.addEventListener('change',()=>{
     const patch=presets[fields.performance.value];
-    if (patch) editor.apply(patch);
+    if (patch) editor.apply({...patch, motionRate:rates[fields.performance.value]});
   });
-  for (const name of Object.keys({...presets.maximum,...presets.light})) fields[name].addEventListener('change',()=>{
+  for (const name of Object.keys({...presets.maximum,...presets.light,motionRate:true})) fields[name].addEventListener('change',()=>{
     fields.performance.value='custom';
   });
   const device='crimson-core-device-1';

@@ -103,6 +103,8 @@ The Apps preview includes a searchable sample catalog and local details dialog. 
 
 For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs. Setting artwork opacity to zero stops the animation and flicker and hides the header glow. Raising opacity brings back your selected effects.
 
+On Dev, **Performance → [Artwork frame rate](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#artwork-frame-rate-dev)** lets you choose Adaptive, 15 fps, 30 fps or Display rate. Adaptive targets 30 fps on typical screens and 15 fps on large or high-density displays. Limited modes animate smaller details on the login screen. Display rate restores the original animated scenes.
+
 On Dev, **Performance → Pause motion when idle** pauses decorative motion after one minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. Move the pointer, scroll, tap or press a key to resume in the WebGUI. Click or tap the login screen to restart its timed animation. See the [performance guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pause-motion-when-idle-dev).
 
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette unless you select Original colors for the artwork. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.

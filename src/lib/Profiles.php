@@ -7,8 +7,11 @@ const MAX_SETTINGS = 32768;
 const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>'Event Horizon',
     'ghost'=>'Ghost Station', 'divide'=>'Midnight Divide', 'iron'=>'Iron Cathedral', 'grid'=>'The Grid',
     'forest'=>'Silent Forest', 'station'=>'Orbital Station', 'stream'=>'Data Stream'];
+// Older settings and saved looks used the display rate for custom effects.
+const PRESET_RATES = ['balanced'=>'auto','light'=>'15','maximum'=>'full','custom'=>'full'];
 const EXTRA_DEFAULTS = [
-    'performance'=>'balanced', 'idleMotion'=>'60', 'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
+    'performance'=>'balanced', 'motionRate'=>PRESET_RATES['balanced'], 'idleMotion'=>'60',
+    'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
     'ambientMotion'=>true, 'region'=>'us', 'holidaySkip'=>'', 'holidayMotion'=>'normal',
     'profiles'=>'[]', 'colors'=>'{}', 'schedule'=>'off', 'clockDay'=>'07:00', 'clockNight'=>'19:00',
     'dayProfile'=>'', 'nightProfile'=>'', 'rotation'=>'off', 'rotationList'=>'', 'rotateLogin'=>false,
@@ -16,6 +19,7 @@ const EXTRA_DEFAULTS = [
 ];
 const EXTRA_CHOICES = [
     'performance'=>['maximum'=>'Maximum', 'balanced'=>'Balanced', 'light'=>'Lightweight','custom'=>'Custom'],
+    'motionRate'=>['auto'=>'Adaptive', 15=>'15 fps', 30=>'30 fps', 'full'=>'Display rate'],
     'idleMotion'=>[30=>'30 seconds', 60=>'1 minute', 300=>'5 minutes', 900=>'15 minutes', 'off'=>'Never'],
     'schedule'=>['off'=>'Off', 'time'=>'Server clock','system'=>'Device light and dark mode'],
     'rotation'=>['off'=>'Off', 'daily'=>'Daily', 'session'=>'Browser session', 'hour'=>'Hourly', 'quarter'=>'Every 15 minutes'],
@@ -109,11 +113,17 @@ function rotationOrder(array $cfg): array
     return $ids;
 }
 
+function legacyMotionRate(array $values): string
+{
+    $preset = $values['performance'] ?? DEFAULTS['performance'];
+    return is_string($preset) ? (PRESET_RATES[$preset] ?? DEFAULTS['motionRate']) : DEFAULTS['motionRate'];
+}
+
 // A stored look can request less motion or stronger contrast, but should
 // never silently turn off an accessibility preference on the server.
 function profileAppearance(array $values, array $base): array
 {
-    $look = $values + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
+    $look = $values + ['motionRate'=>legacyMotionRate($values)] + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
     foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
     return $look;
 }
@@ -171,6 +181,7 @@ function panelExtras(string $section, array $config, string $dir): void
                'header'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('header', $dir) : '',
                'login'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('login', $dir) : ''
              ])) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
+             data-motion-rates="<?= esc(json_encode(PRESET_RATES)) ?>"
              data-colors="<?= esc(json_encode(COLOR_LABELS)) ?>">
           <small>Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.</small>
           <div class="cc-presets" id="cc-presets"></div>
@@ -234,7 +245,9 @@ function panelExtras(string $section, array $config, string $dir): void
     } elseif ($section === 'performance') {
         dropdown($config,'performance','Effects preset');
         ?>
-        <small>Choosing a preset adjusts the effects switches. Customize them individually at any time. Operating system motion preferences take priority.</small>
+        <small>Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.</small>
+        <?php dropdown($config,'motionRate','Artwork frame rate'); ?>
+        <small>Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.</small>
         <?php dropdown($config,'idleMotion','Pause motion when idle'); ?>
         <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.</small>
         <h4>This browser only</h4>

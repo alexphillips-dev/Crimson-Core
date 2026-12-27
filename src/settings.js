@@ -63,7 +63,7 @@
     }
     // Keep preview effects independent of the native comparison and disabled theme.
     for (const key of ['crimsonCoreAmbient', 'crimsonCoreAmbientOpacity', 'crimsonCoreAmbientMotion',
-                       'crimsonCoreReduce', 'crimsonCoreContrast']) {
+                       'crimsonCoreMotionRate', 'crimsonCoreReduce', 'crimsonCoreContrast']) {
       if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
     }
     const pattern = form.elements.ambient.selectedOptions[0].label;

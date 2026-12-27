@@ -90,13 +90,16 @@
         document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
         !(holiday && fields.holidayMotion.value==='still');
       const uploaded = !holiday && fields.loginArt.value==='upload';
+      const rate = fields.motionRate.value;
+      const timeline = motion && rate === 'full';
+      const scene = rate === 'full' ? 'full' : holiday || fields.loginArt.value;
       const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
       // Header effects and typography edits also dispatch appearance events. Skip
       // unrelated edits before reading computed style or touching the live region.
       const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
-        side, style, motion, fields.login.checked, fields.loginDim.value].join('/');
+        side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
       const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
@@ -105,6 +108,10 @@
       set('flip', side === 'right' ? '-1' : '1');
       set('accent', accent);
       set('sparks', motion ? '""' : 'none');
+      set('fps', 'var(--cc-fps-' + rate + ')');
+      set('sky', 'var(--cc-sky-' + scene + ',var(--cc-stars))');
+      set('sky-path', 'var(--cc-path-' + scene + ',cc-login-drift)');
+      set('sky-top', 'var(--cc-top-' + scene + ',10%)');
       set('dim', fields.loginDim.value + '%');
       for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {
         if (uploaded) set(key,fields[name].value+'%');
@@ -119,7 +126,7 @@
         fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
-      const key = uploaded ? custom : [file, accent, motion, side === 'right'].join('/');
+      const key = uploaded ? custom : [file, accent, timeline, side === 'right'].join('/');
       if (key === last) return;
       last = key;
       const ticket = ++serial;
@@ -129,7 +136,8 @@
         if (ticket !== serial) return;
         if (!css || !svg) throw new Error('Empty login asset');
         if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
-          '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px}';
+          // The preview frame is always 16:9, independent of browser width.
+          '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px;--cc-top-tower:62.5%}';
         if (uploaded) {
           const image=new Image();
           image.src=custom;
@@ -146,7 +154,7 @@
           svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
         }
         // Match loginCss() for SVG timelines as well as CSS keyframes.
-        if (!motion) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+        if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
           .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
         if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
         set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');

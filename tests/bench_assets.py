@@ -14,10 +14,20 @@ def inventory():
     result = json.loads(subprocess.check_output(['php', '-r', r"""
         namespace CrimsonCore;
         require 'src/lib/Login.php';
+        function measureScene($config, $date) {
+            $adaptive = loginCss($config, $date);
+            $full = loginCss(['motionRate'=>'full'] + $config, $date);
+            if (!$adaptive || strlen($adaptive) >= strlen($full)
+                || substr_count($adaptive, 'data:image/svg+xml;base64,') !== 1
+                || substr_count($full, 'data:image/svg+xml;base64,') !== 2) {
+                throw new \RuntimeException('Unexpected login artwork payload');
+            }
+            return strlen($full);
+        }
         $day = new \DateTimeImmutable('2026-01-01', new \DateTimeZone('UTC'));
         foreach (CHOICES['loginArt'] as $key => $_) {
             if ($key === 'upload') continue;
-            $styles[$key] = strlen(loginCss(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day));
+            $styles[$key] = measureScene(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day);
         }
         $overlap = new \DateTimeImmutable('2033-06-19',new \DateTimeZone('UTC'));
         foreach ([...new \DatePeriod($day,new \DateInterval('P1D'),364),$overlap] as $date) {
@@ -26,7 +36,7 @@ def inventory():
                 $key = loginHoliday($date,$cfg);
                 if (!$key || isset($dates[$key])) continue;
                 $dates[$key] = [$region, $date->getTimestamp()*1000];
-                $styles['holiday-'.$key] = strlen(loginCss($cfg,$date));
+                $styles['holiday-'.$key] = measureScene($cfg, $date);
             }
         }
         echo json_encode(['dates'=>$dates,'styles'=>$styles,

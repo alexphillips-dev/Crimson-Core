@@ -94,6 +94,8 @@ try {
         check(!str_contains($json, $private), 'Private data present in diagnostic report');
     }
     check($report['preferences'] === 'valid' && $report['settings']['enabled'] === false, 'Report saved state');
+    check($report['settings']['performance']==='balanced' && $report['settings']['motionRate']==='auto',
+        'Report the saved effects preset and artwork frame rate');
     echo "Health checks passed for recovery history, redirects, diagnostics and privacy.\n";
 } finally {
     if (is_dir($dir)) {

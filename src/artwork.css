@@ -193,12 +193,12 @@
       &[data-crimson-core-reduce="false"]:not([data-crimson-core-ambient-motion="false"]) {
         &[data-crimson-core-ambient="dust"] > body::before,
         &[data-crimson-core-ambient="dust"] > .cc-background-canvas::before {
-          animation: crimson-core-drift 70s linear infinite;
+          animation: crimson-core-drift 70s var(--cc-dust-easing, linear) infinite;
           animation-play-state: var(--crimson-core-play, running);
         }
         &[data-crimson-core-ambient="rain"] > body::before,
         &[data-crimson-core-ambient="rain"] > .cc-background-canvas::before {
-          animation: cc-data-rain 12s linear infinite;
+          animation: cc-data-rain 12s var(--cc-rain-easing, linear) infinite;
           animation-play-state: var(--crimson-core-play, running);
         }
       }

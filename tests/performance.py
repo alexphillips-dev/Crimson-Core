@@ -29,6 +29,7 @@ def check_performance(browser, origin, tmp):
             new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))""")
         p.goto(origin + '/Dashboard')
         check_startup(p)
+        check_motion_rate(browser, origin, file, cfg)
         check_idle_motion(browser, origin, file, cfg)
         check_list_startup(browser, origin, tmp, file, cfg)
         assert p.evaluate('window.firstDesign')
@@ -93,6 +94,66 @@ def check_performance(browser, origin, tmp):
     print('PASS  Native meter widths, early design, motion cost, asset selection and batched previews')
 
 
+def check_motion_rate(browser, origin, file, cfg):
+    """Check effective frame pacing, independent of the test machine's refresh rate."""
+    from browser import SETTINGS, open_section
+
+    p = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        base = cfg | dict(motionRate='auto', ambient='rain', ambientMotion=True, particles=True,
+                          speed='normal', intensity='subtle', contrast=False, ambientOpacity=100)
+        file.write_text(json.dumps(base))
+        p.goto(origin + SETTINGS)
+        layers = p.locator('.crimson-core-live')
+        rate = p.locator('[name=motionRate]')
+        def check(fps, rain):
+            expect(layers).to_have_count(2)
+            p.wait_for_function("""fps => [...document.querySelectorAll('.crimson-core-live')].every(el=>{
+                const animations=el.shadowRoot.getAnimations();
+                const particles=animations.filter(a=>a.effect.target.closest('.particles'));
+                return el.dataset.rate===String(fps || 'full') && particles.length===(fps===15?1:2) &&
+                  animations.every(a=>{
+                    const t=a.effect.getTiming();
+                    if (!fps) return a.playbackRate===1 && t.easing==='linear';
+                    const target=particles.includes(a)?15:fps;
+                    const steps=Math.round(target*t.duration/1000);
+                    return t.easing==='steps('+steps+')' &&
+                      Math.abs(steps*a.playbackRate*1000/t.duration-target)<.001;
+                  });
+            })""", arg=fps, timeout=5000)
+            assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == rain
+
+        check(30, 'steps(180)')
+        p.set_viewport_size(dict(width=2560,height=1000))
+        check(15, 'steps(180)')
+        open_section(p,'effects')
+        p.locator('[name=speed]').select_option('fast')
+        check(15, 'steps(180)')
+        open_section(p,'performance')
+        rate.select_option('30')
+        check(30, 'steps(360)')
+        rate.select_option('full')
+        check(0, 'linear')
+        rate.select_option('15')
+        p.set_viewport_size(dict(width=1440,height=900))
+        check(15, 'steps(180)')
+        open_section(p,'background')
+        expect(p.locator('#crimson-core-sample')).to_be_hidden()
+        p.locator('#cc-view').select_option('Dashboard')
+        check(15, 'steps(180)')
+        p.emulate_media(reduced_motion='reduce')
+        expect(layers).to_have_count(0)
+        p.emulate_media(reduced_motion='no-preference')
+        check(15, 'steps(180)')
+        assert not errors, errors
+        print('PASS  Adaptive and manual artwork rates, particle layers, background and preview resume')
+    finally:
+        p.close()
+        file.write_text(json.dumps(cfg))
+
+
 def check_idle_motion(browser, origin, file, cfg):
     """Exercise both startup bundles and the independent login SVG timeline."""
     from browser import SETTINGS, open_section
@@ -102,7 +163,7 @@ def check_idle_motion(browser, origin, file, cfg):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower')))
+        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower', motionRate='full')))
         p.goto(origin + '/Dashboard')
         layer = p.locator('#header .crimson-core-live')
         expect(layer).to_have_attribute('data-scene', 'tower')

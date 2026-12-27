@@ -212,6 +212,20 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-scan] {
   --crimson-core-scan: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px);
 }
+/* Large ambient layers and gentle upload movement need fewer samples than
+   foreground artwork. One step covers a complete frame of the original loop. */
+:is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-motion-rate] {
+  --cc-dust-easing: linear;
+  --cc-rain-easing: linear;
+  --cc-pan-easing: ease-in-out;
+  &:not([data-crimson-core-motion-rate="full"]) {
+    --cc-fps: 15;
+    --cc-dust-easing: steps(calc(70 * var(--cc-fps)));
+    --cc-rain-easing: steps(calc(12 * var(--cc-fps)));
+    --cc-pan-easing: steps(calc(18 * var(--cc-fps)));
+    &[data-crimson-core-motion-rate="30"] { --cc-fps: 30; }
+  }
+}
 /* No animation unless both the user and the operating system allow it. */
 @media (prefers-reduced-motion: no-preference) {
   html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header > .crimson-core-live,

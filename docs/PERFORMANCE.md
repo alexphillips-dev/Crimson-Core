@@ -89,6 +89,35 @@ The separate FolderView Plus test ran the runtime from `1ee178d7c` with simulate
 
 Choose **Lightweight** under **Performance** to turn off animated illustrations, particles, background movement, login movement and interactive effects. **Balanced** uses Subtle intensity and **Maximum** uses Dynamic intensity. The switches remain editable. The operating system's motion preference still applies. For a single browser, enable **Static** under **This browser only** and select **Apply locally**.
 
+### Artwork frame rate (Dev)
+
+Choose **Performance → Artwork frame rate** to adjust decorative motion independently of animation speed and the idle timeout. This setting leaves list refreshes, charts, native controls and other plugins alone.
+
+| Effects preset | Frame rate | What changes |
+| --- | --- | --- |
+| Balanced | Adaptive | Subtle motion. Targets 30 fps for the header and login effects, or 15 fps on large or high-density displays. |
+| Lightweight | 15 fps if re-enabled | Turns off motion, particles and interactive effects. Individual options can be switched back on. |
+| Maximum | Display rate | Dynamic motion, original animated login SVGs and uncapped header timelines. |
+
+Adaptive switches to 15 fps at a viewport width of 2560 CSS pixels, a height of 1440 CSS pixels or a pixel ratio of 2 or higher. This includes many high-density laptops. It adjusts when the window moves or resizes. Ambient effects, uploaded header movement and header particles target 15 fps in Adaptive. At 15 fps some repeated particle layers become static or use a single pass. The illustrations stay at full resolution.
+
+Choose **15 fps** or **30 fps** for a fixed target. Browsers decide when to present frames, so actual rates vary. Limited modes keep the detailed login illustration still and animate a smaller effect such as water reflections, drifting stars or falling snow. Choose **Display rate** to restore the original internal scene movements. Reduced motion and the idle timeout apply in every mode.
+
+New installations and existing Balanced settings use Adaptive. Older Maximum and Custom settings keep Display rate. Changing the rate directly switches the preset label to Custom and preserves other controls. Saved looks, shared profiles and schedules carry the rate. Reload other open pages after saving.
+
+### Measuring resource use
+
+With animation active, the following measurements compare Dev 2026.12.26.13 with Adaptive in Dev 2026.12.27.01. These percentages measure the Windows 3D engine for Chrome's GPU process. Each value is the median of three three-second samples after warmup, using Chrome 159 on an RTX 3090 and local sample pages. The control and candidate ran in separate batches. GPU clocks, other plugins and live data can change the results. These readings do not measure electrical power or the server's GPU.
+
+| Surface | Viewport | Previous | Adaptive |
+| --- | --- | ---: | ---: |
+| Dashboard | 1440 × 900 | 10.10% | 1.78% |
+| Login | 1440 × 900 | 12.79% | 2.21% |
+| Login preview | 1440 × 900 | 11.12% | 3.88% |
+| Deep Orbit header | 3440 × 1440 | 8.06% | 1.05% |
+| Dashboard | 3840 × 2160 | 7.98% | 1.03% |
+| Login | 3840 × 2160 | 21.67% | 1.29% |
+
 The automated Dashboard check limits decoded JavaScript to **64 KiB**. In an earlier local Chromium comparison with build `39e6e39`, decoded script size dropped from 96,788 to 56,575 bytes. The cold plugin resource transfer rose from 154,465 to 161,243 bytes, including styles and art. These are different measures. The default Dashboard skips optional stylesheets, and animated panoramas load on demand.
 
 Run `python3 -B tests/workloads.py` to record cold and repeat loads, first theme, frame intervals, settings edits, task time and listener and DOM counts after four cycles of adding and removing 500 synthetic Docker rows. Use `--gpu` to leave backend selection to Chromium. Timing samples from the local PHP fixture do not measure physical GPU performance, network latency or live Unraid responsiveness.
@@ -99,7 +128,7 @@ Run `python3 -B tests/idle.py --channel chrome --seconds 5 --repeats 3` from the
 
 The test reports medians after a one-second warmup per visit. CPU percentages use one logical core as 100%. Browser CPU includes the GPU process. GPU process CPU measures driver and browser work on the processor. To measure graphics hardware separately, sample the graphics engine for the browser GPU process with an operating system performance counter. The renderer busy percentage covers main-thread tasks only. Layout and style counts are per second. Post-collection JavaScript heap, node and listener changes describe the sampled interval. Use the repeated workload checks for retention across navigations.
 
-Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview login` to sample after the default one-minute pause. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
+Compare active artwork with `--motion-rate auto` and `--motion-rate full`, then try `--viewport 3840 2160` to exercise the large-screen threshold. Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview login` to sample after the default one-minute pause. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
 
 **Performance → Pause motion when idle** controls the visible header, background effects and login preview. The default is one minute, including for existing installations. Select 30 seconds, 5 minutes, 15 minutes or Never to change it. A single timer checks elapsed time since keyboard, pointer, touch or wheel input. List refreshes and scheduled updates do not count as activity. Returning to the tab restarts the delay. Hidden tabs, reduced motion and open galleries keep their independent motion limits. Presets, shared profiles and schedules leave the delay unchanged.
 

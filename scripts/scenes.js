@@ -3,6 +3,7 @@
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = matchMedia('(min-width: 851px)');
+  const large = matchMedia('(min-width:2560px),(min-height:1440px),(min-resolution:2dppx)');
   const scenes = {} /*SCENES*/;
   const css = '' /*CSS*/;
 
@@ -93,8 +94,34 @@
     return host;
   }
 
+  // Quantize whole iterations. Keyframe easing and the mechanical relationships
+  // between layers stay intact. Align phases so overlapping effects change on
+  // the same ticks, without running a JavaScript frame loop.
+  const delays = new WeakMap();
+  function pace(layer, rate) {
+    const items = layer.shadowRoot.getAnimations?.() || [];
+    const timings = items.map(a => a.effect.getTiming());
+    items.forEach((a, i) => {
+      const effect = a.effect;
+      if (!effect.updateTiming) return;
+      const {duration, delay} = timings[i];
+      if (!delays.has(a)) delays.set(a, delay);
+      const original = delays.get(a);
+      if (rate === 'full') {
+        a.playbackRate = 1;
+        effect.updateTiming({delay:original, easing:'linear'});
+        return;
+      }
+      const fps = effect.target.closest('.particles') ? 15 : Number(rate);
+      const frames = Math.max(1, Math.round(duration * fps / 1000));
+      a.playbackRate = duration * fps / (frames * 1000);
+      effect.updateTiming({easing:'steps(' + frames + ')',
+        delay:Math.round(original * fps / 1000) * duration / frames});
+    });
+  }
+
   function watch(source, container) {
-    let layer, waiting;
+    let layer, waiting, resume = false;
     if (!container) return;
     let visible = !('IntersectionObserver' in window);
     const canMount = () => visible && !document.hidden && !source.hidden && container.isConnected;
@@ -113,9 +140,19 @@
     function configure() {
       const holiday = layer.dataset.scene.startsWith('holiday-') && source.dataset.crimsonCoreHolidayMotion;
       const intensity = holiday && holiday !== 'normal' ? holiday : source.dataset.crimsonCoreIntensity;
+      const request = source.dataset.crimsonCoreMotionRate || 'auto';
+      const rate = request === 'auto' ? (large.matches ? '15' : '30') : request;
+      const particles = source.hasAttribute('data-crimson-core-particles');
+      const speed = source.dataset.crimsonCoreSpeed;
+      if (!resume && layer.dataset.rate === rate && layer.dataset.intensity === intensity &&
+          layer.dataset.speed === speed && layer.hasAttribute('data-particles') === particles) return;
+      resume = false;
+      const previous = layer.dataset.rate;
+      layer.dataset.rate = rate;
       if (layer.dataset.intensity !== intensity) layer.dataset.intensity = intensity;
-      if (layer.dataset.speed !== source.dataset.crimsonCoreSpeed) layer.dataset.speed = source.dataset.crimsonCoreSpeed;
-      layer.toggleAttribute('data-particles', source.hasAttribute('data-crimson-core-particles'));
+      if (layer.dataset.speed !== speed) layer.dataset.speed = speed;
+      layer.toggleAttribute('data-particles', particles);
+      if (rate !== 'full' || (previous && previous !== rate)) pace(layer, rate);
     }
     function update() {
       const art = source.dataset.crimsonCoreArt;
@@ -138,6 +175,9 @@
       // While hidden skip fetch, SVG parsing and construction. A changed scene
       // still releases its old tree above, even in a background tab.
       if (!active || !canMount()) {
+        // A display:none ancestor cancels CSS animations. Browsers create
+        // fresh animation objects when the Settings preview becomes visible.
+        resume = true;
         waiting = null;
         return;
       }
@@ -162,10 +202,12 @@
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
       'hidden',
+      'data-crimson-core-motion-rate',
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-holiday-motion', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);
+    large.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);
     if (source === root) desktop.addEventListener('change', update);
     if (visible) update();

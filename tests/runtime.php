@@ -120,23 +120,39 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
-    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true]));
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true]));
     file_put_contents($file, $previousSettings);
     expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
         'Existing settings and profiles inherit a one-minute idle pause');
     expect(file_get_contents($file)===$previousSettings, 'Idle pause migration is read-only');
+    foreach (['maximum'=>'full', 'custom'=>'full', 'light'=>'15', 'balanced'=>'auto'] as $preset=>$rate) {
+        $legacy = ['performance'=>$preset] + array_diff_key($cfg, ['motionRate'=>true]);
+        file_put_contents($file, json_encode($legacy));
+        expect(readConfig($dir) === [validate(['motionRate'=>$rate] + $legacy),false], "Upgrade $preset preset");
+        expect(file_get_contents($file) === json_encode($legacy), 'Rate migration remains read-only');
+        $look = \CrimsonCore\profileAppearance(['performance'=>$preset], $cfg);
+        expect($look['motionRate']===$rate, "Restore legacy $preset look");
+    }
+    foreach ([null, 15, 30, '0', '015', '60', 'system'] as $badRate) {
+        file_put_contents($file, json_encode(['motionRate'=>$badRate] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Do not migrate invalid frame rates');
+    }
     foreach ([null, 60, '0', '1', '060', 'never'] as $badIdle) {
         file_put_contents($file, json_encode(['idleMotion'=>$badIdle] + $cfg));
         expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Do not migrate invalid idle settings');
     }
     $cfg['idleMotion'] = '300';
+    $cfg['motionRate'] = '30';
+    $profile['values'] += ['performance'=>'custom','motionRate'=>'15'];
+    $cfg['profiles'] = json_encode([$profile]);
     foreach (['06:14'=>'violet','06:15'=>'amber','19:29'=>'amber','19:30'=>'violet'] as $time=>$palette) {
         $resolved = \CrimsonCore\effectiveTheme($cfg,$dir,new \DateTimeImmutable("2026-10-01 $time UTC"));
         expect($resolved['idleMotion']==='300', 'The idle pause survives scheduled profile changes');
+        expect($resolved['motionRate']===($palette==='violet'?'15':'30'), 'A schedule applies only the active rate');
         expect($resolved['palette']===$palette && !$resolved['login'], 'Overnight schedule and opt-out at '.$time);
     }
     foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['idleMotion'=>'off'], ['profiles'=>'[]'],
-              ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
+              ['motionRate'=>'120'], ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
         $invalid = ['profiles'=>json_encode([['values'=>$patch]+$profile])] + $cfg;
         expect(validate($invalid)===null,'Reject invalid or nested imported settings');
     }
