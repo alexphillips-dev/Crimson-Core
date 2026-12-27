@@ -45,6 +45,7 @@ def render():
     css = (SCRIPTS / 'scenes.css').read_text(encoding='utf-8')
     js = (SCRIPTS / 'scenes.js').read_text(encoding='utf-8')
     calendar = (SCRIPTS / 'holidays.js').read_text(encoding='utf-8')
+    calendar += (SCRIPTS / 'calendar-control.js').read_text(encoding='utf-8')
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')
     calendar = calendar.replace("'' /*WORDMARK*/", json.dumps(title))
     artwork = (SCRIPTS / 'holiday-art.js').read_text(encoding='utf-8')
@@ -65,7 +66,7 @@ def render():
     controller = (SCRIPTS / 'appearance.js').read_text(encoding='utf-8')
     lists = (SCRIPTS / 'list-start.js').read_text(encoding='utf-8')
     def appearance(seasons):
-        helpers = '{calendarFormat, holidayAt, holidayArt, installHoliday}' if seasons else 'null'
+        helpers = 'calendarController' if seasons else 'null'
         return "\n".join(["(() => {", "'use strict';", design, calendar + artwork if seasons else '',
                           controller, lists, "const start = document.getElementById('crimson-core-start');",
                           f"setupAppearance(start, {helpers});", "afterList(start);", "})();", ""])

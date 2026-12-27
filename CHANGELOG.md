@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.06
+
+- Compare Docker or VMs across three native and three themed visits. Review medians, download the six samples or cancel without changing preferences.
+- Count visible, collapsed and nested FolderView Plus members accurately. Inspect HTML sizes, paint timings, long tasks by phase, slow resource types and folder and animation milestones.
+- Reduce startup work, delay optional animation and repaint notifications during folder creation, and guard list performance with 24-folder navigation, toggle and long-task checks.
+
 ## 2026.12.26.05
 
 - Measure Docker and VM loads from navigation to the list frame, including request setup, document readiness, listing height, row counts, long tasks, resource transfers and FolderView Plus milestones.

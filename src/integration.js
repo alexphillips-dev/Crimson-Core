@@ -74,7 +74,15 @@
         declare();
       }, { once: true });
     }
-    sync();
+    const start = document.getElementById('crimson-core-start');
+    if (start?.dataset?.listTarget) {
+      // FolderView reads the host identity while creating its rows. Keep it
+      // synchronous, but let optional canvas consumers repaint after the list.
+      if (folderViewPresent) declare();
+      window.addEventListener('crimson-core:list-ready', () => {
+        if (root.hasAttribute('data-crimson-core')) announce();
+      }, {once: true});
+    } else sync();
   }
 
   if (document.readyState === 'loading') {

@@ -1,0 +1,136 @@
+"""Real foreground navigation through the opt-in, same-tab comparison."""
+import json
+from statistics import median
+from urllib.parse import urlsplit, parse_qs
+
+from playwright.sync_api import expect, sync_playwright
+from browser import host, SETTINGS, open_section
+from profiles_ui import seed
+from page_timing import report
+
+
+def setup(tmp, page, delay=40000):
+    docker = page == 'Docker'
+    table, cell = ('docker_list', 'ct-name') if docker else ('kvm_list', 'vm-name')
+    endpoint = 'dynamix.docker.manager/include/DockerContainers.php' if docker else 'dynamix.vm.manager/include/VMMachines.php'
+    path = tmp/'plugins'/endpoint
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(f'<?php usleep({delay}); ?><tr class="sortable"><td class="{cell}">private-host</td></tr>')
+    (tmp/'workload.html').write_text(f"""<table><tbody id="{table}"><tr><td></td></tr></tbody></table>
+      <script>
+        const folderEvents = new EventTarget();
+        document.addEventListener('DOMContentLoaded', async () => {{
+          const observed = JSON.parse(sessionStorage.getItem('observed') || '[]');
+          observed.push({{theme:document.documentElement.hasAttribute('data-crimson-core'),
+            css:!!document.querySelector('link[href*="/theme.css"]'),
+            plugin:!!document.querySelector('script[src*="/integration.js"]')}});
+          sessionStorage.setItem('observed',JSON.stringify(observed));
+          document.getElementById('{table}').innerHTML = await (await fetch('/plugins/{endpoint}?private-query')).text();
+          setTimeout(() => {{
+            for (const when of ['pre','post'])
+              folderEvents.dispatchEvent(new Event('{'docker' if docker else 'vm'}-' + when + '-folders-creation'));
+          }},30);
+        }});
+      </script>""")
+    return endpoint
+
+
+def check(browser, origin, tmp):
+    config, _ = seed(tmp)
+    initial = config.read_bytes()
+    page = browser.new_page(viewport={'width':1440,'height':900})
+    errors, requests = [], []
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.on('request', lambda request: requests.append(request.url))
+    page.goto(origin+SETTINGS)
+    assert not page.locator('script[src*="/health.js"]').count()
+    open_section(page, 'advanced')
+    page.evaluate("""sessionStorage.setItem('cc-timing-Docker',JSON.stringify({
+      listStartMs:1,downloadMs:2,processingMs:3,frameMs:4,renderMs:10}))""")
+    for name in ('Docker','VMs'):
+        endpoint = setup(tmp, name)
+        page.evaluate("sessionStorage.removeItem('observed')")
+        requests.clear()
+        page.get_by_text('Compare '+name, exact=True).click()
+        page.wait_for_url(origin+SETTINGS+'#cc-timings-'+name,timeout=40000)
+        summary = page.locator('#cc-timings summary').filter(has_text=name+' · Three-run medians')
+        expect(summary).to_be_visible()
+        urls = [urlsplit(url) for url in requests]
+        modes = [parse_qs(u.query)['crimson-core-compare'][0] for u in urls if u.path == '/'+name]
+        assert modes == ['native','theme','theme','native','native','theme'], modes
+        assert sum(u.path.endswith(endpoint) for u in urls) == 6
+        visit = page.evaluate("JSON.parse(sessionStorage.getItem('observed'))")
+        assert visit == [dict(theme=m=='theme',css=m=='theme',plugin=m=='theme') for m in modes], visit
+        assert config.read_bytes() == initial
+        assert page.evaluate("sessionStorage.getItem('cc-compare-run')") is None
+        page.evaluate("""name => {
+          const key='cc-compare-'+name, data=JSON.parse(sessionStorage.getItem(key));
+          data.native[0].label = 'private-label';
+          data.native[0].resources.theme.types = {other:{bytes:10,count:1,slowestMs:1,url:'private-url'}};
+          data.native[0].longTasks = [{phase:2,startMs:10,durationMs:120,detail:'private-body'}];
+          sessionStorage.setItem(key, JSON.stringify(data));
+        }""",name)
+        data = report(page)
+        assert 'private-' not in json.dumps(data)
+        assert data['timings']['Docker']['renderMs'] == 10
+        pair = data['comparisons'][name]
+        with page.expect_download() as output:
+            page.get_by_text('Download '+name+' results',exact=True).click()
+        focused = json.loads(output.value.path().read_text())
+        assert focused['comparisons'] == {name:pair} and 'settings' not in focused
+        for mode in ['native','theme']:
+            samples = pair[mode]['samples']
+            assert len(samples) == 3
+            assert all(sample['rowCount'] == 1 for sample in samples)
+            assert all(sample['observationEndMs'] >= sample['renderMs'] + 475 for sample in samples)
+            for metric in ('renderMs','listStartMs','frameMs','folderBuildMs'):
+                assert pair[mode]['median'][metric] == median(s[metric] for s in samples)
+        if browser.browser_type.name == 'chromium':
+            for width in (390, 1440):
+                page.set_viewport_size(dict(width=width,height=900))
+                assert page.locator('.cc-medians').first.evaluate('el=>el.scrollWidth <= el.clientWidth+2')
+    expect(page.locator('.cc-medians')).to_have_count(2)
+    if browser.browser_type.name == 'chromium':
+        setup(tmp,'Docker',700000)
+        page.get_by_text('Compare Docker', exact=True).click()
+        page.get_by_text('Cancel comparison', exact=True).click()
+        expect(page.locator('#cc-comparison')).to_contain_text('cancelled')
+        page.wait_for_timeout(1000)
+        assert 'cc-step=0' in page.url
+        page.locator('#cc-comparison a').click()
+        expect(page.locator('.cc-medians')).to_have_count(2)
+        page.evaluate("document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply({compact:true})")
+        page.get_by_text('Compare Docker', exact=True).click()
+        expect(page.locator('#cc-compare-status')).to_contain_text('Save or discard')
+        page.locator('button[type=reset]').click()
+        page.evaluate("() => { Storage.prototype.setItem=()=>{throw new Error('blocked')}; }")
+        page.get_by_text('Compare Docker', exact=True).click()
+        expect(page.locator('#cc-compare-status')).to_contain_text('Allow tab storage')
+    page.get_by_text('Clear timings',exact=True).click()
+    expect(page.locator('#cc-timings')).to_be_hidden()
+    data = report(page)
+    assert 'comparisons' not in data and 'timings' not in data
+    # Route-only probes must not start a pending fixture fetch on navigation.
+    (tmp/'workload.html').write_text('<table><tbody id="docker_list"></tbody></table>')
+    page.goto(origin+'/Docker?crimson-core-compare=native&cc-step=0')
+    expect(page.locator('#cc-comparison')).to_contain_text('inactive')
+    for path in ['/Apps?crimson-core-compare=theme','/Docker?crimson-core=off&crimson-core-compare=native',
+                 '/VMs?crimson-core-compare=unknown']:
+        page.goto(origin+path)
+        assert not page.locator('script[src*="/compare.js"],script[src*="/timing.js"]').count()
+    assert not errors, errors
+    assert config.read_bytes()==initial
+    page.close()
+    print('PASS',browser.browser_type.name,'paired Docker and VM navigation, medians and privacy')
+
+
+if __name__ == '__main__':
+    import sys
+    with sync_playwright() as pw:
+        for name in sys.argv[1:] or ['chromium','firefox','webkit']:
+            browser = getattr(pw,name).launch()
+            try:
+                with host() as (origin,tmp):
+                    check(browser,origin,tmp)
+            finally:
+                browser.close()

@@ -1,9 +1,8 @@
 """Measure the actual login stylesheet and installed browser scene inventory."""
 import json
-import re
 import subprocess
 
-from browser import ROOT
+from browser import ROOT, replace_server_clock
 
 
 def inventory():
@@ -42,9 +41,7 @@ def check_seasons(page, origin, file, cfg, dates):
     # Alter the fixture clock only, and let installed appearance.js select its art.
     def set_clock(route):
         response = route.fetch()
-        body, count = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
-                              f'data-zone="UTC" data-clock="{stamp}"', response.text())
-        assert count == 1
+        body = replace_server_clock(response.text(), stamp)
         route.fulfill(response=response, body=body)
 
     page.route('**/Dashboard', set_clock)

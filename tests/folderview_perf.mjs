@@ -18,7 +18,12 @@ const { createProductionPerfFixture, runtimeFixtureReady, readRuntimeFixture, ex
     await load('scripts/lib/production-perf-fixture.mjs');
 const { checkDockerMembership, median } = await load('scripts/lib/production-perf-metrics.mjs');
 const { nativeSwitchHost, nativeSwitchSource, nativeSwitchCss } = await load('tests/browser/helpers/docker-native-switch.mjs');
-const scenario = { folders: 10, nestedFolders: 2, members: 100 };
+const scenario = { folders: 24, nestedFolders: 6, members: 100 };
+// The production fixture already uses the real FolderView scripts. Run the
+// installed counter on its actual DOM, outside the timed part of each sample.
+const counter = fs.readFileSync(path.join(project, 'src/timing.js'), 'utf8')
+    .match(/^  function countRows\(list, docker\) \{[\s\S]*?^  \}/m)?.[0];
+assert(counter, 'Expected the installed row counter');
 const fixture = createProductionPerfFixture(fv, scenario);
 const reports = path.join(project, 'Archives/Reports');
 fs.mkdirSync(reports, { recursive: true });
@@ -75,14 +80,20 @@ async function sample(browser, origin, surface, html) {
             if (host === '/' + surface) {
                 body = body.replace('</head>', '<style>' + nativeSwitchCss + '</style>' + html + '</head>');
             } else if (host === '/fixture-host.js') {
-                body = surface === 'docker' ? nativeSwitchHost(body) : body + '\n' + nativeSwitchSource;
+                body = surface === 'docker' ? nativeSwitchHost(body).replace('html(nativeRows);',
+                    'html(nativeRows); performance.mark("fixture-inserted");') : body + '\n' + nativeSwitchSource;
             } else {
-                body = body.replace('innerHTML = rows;', "innerHTML = rows; jQuery('#kvm_list .autostart').switchButton({labels_placement:'right'});");
+                body = body.replace('innerHTML = rows;', "innerHTML = rows; performance.mark('fixture-inserted'); jQuery('#kvm_list .autostart').switchButton({labels_placement:'right'});");
             }
             return route.fulfill({ response, body });
         });
         const cdp = await context.newCDPSession(page);
         await cdp.send('Performance.enable');
+        await page.addInitScript(() => {
+            window.fixtureLongTasks = [];
+            new PerformanceObserver(batch => window.fixtureLongTasks.push(...batch.getEntries()))
+                .observe({type: 'longtask', buffered: true});
+        });
         await page.goto(origin + '/' + surface);
         const vm = surface === 'vm';
         if (vm) await page.waitForFunction(runtimeFixtureReady, fixture.expected.vm);
@@ -92,12 +103,21 @@ async function sample(browser, origin, surface, html) {
             const ready = performance.now();
             const nav = performance.getEntriesByType('navigation')[0];
             await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-            return { dom: nav.domContentLoadedEventEnd, ready, frame: performance.now() };
+            const frame = performance.now();
+            const inserted = performance.getEntriesByName('fixture-inserted')[0]?.startTime;
+            return { dom: nav.domContentLoadedEventEnd, ready, frame, inserted, postInsertion: frame - inserted };
         });
+        assert(timing.inserted > 0 && timing.inserted <= timing.ready, 'Missing native row insertion');
         await page.waitForTimeout(500);
         const { metrics } = await cdp.send('Performance.getMetrics');
         const duration = key => metrics.find(m => m.name === key).value * 1000;
-        const stats = { ...timing, style: duration('RecalcStyleDuration'), layout: duration('LayoutDuration') };
+        // Allow the observer to flush, but exclude tasks after the ready frame.
+        const busy = await page.evaluate(frame => {
+            const tasks = window.fixtureLongTasks.filter(t => t.startTime < frame)
+                .map(t => Math.min(t.duration, frame - t.startTime));
+            return { longest: Math.max(0, ...tasks), blocking: tasks.reduce((n, ms) => n + Math.max(0, ms - 50), 0) };
+        }, timing.frame);
+        const stats = { ...timing, ...busy, style: duration('RecalcStyleDuration'), layout: duration('LayoutDuration') };
         assert.equal(await page.locator('html').getAttribute('data-fvplus-theme-name'), html ? 'Crimson Core' : null);
         assert.equal(await page.locator('html').getAttribute('data-crimson-core'), html ? 'obsidian' : null);
         if (html) {
@@ -119,6 +139,32 @@ async function sample(browser, origin, surface, html) {
             return checkDockerMembership(rows, fixture.folders, fixture.names);
         };
         assert(await membership(), 'Incorrect folder membership');
+        await page.addScriptTag({content: counter});
+        const styleTime = async () => (await cdp.send('Performance.getMetrics')).metrics
+            .find(m => m.name === 'RecalcStyleDuration').value * 1000;
+        const counts = async (visible, index) => {
+            const observed = await page.evaluate(async ({vm, index}) => {
+                if (index !== undefined) {
+                    window.dropDownButton((vm ? 'fixture-vm-folder-' : 'fixture-folder-') + index, false);
+                    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                }
+                return window.countRows(document.getElementById(vm ? 'kvm_list' : 'docker_list'), !vm);
+            }, {vm, index});
+            assert.deepEqual(observed, { rowCount: scenario.members, visibleRowCount: visible,
+                collapsedRowCount: scenario.members - visible, folderCount: scenario.folders,
+                nestedFolderCount: scenario.nestedFolders });
+        };
+        // Members are distributed in round-robin order. The last folder is
+        // nested under the first, and starts collapsed independently.
+        const first = Math.ceil(scenario.members / scenario.folders);
+        const child = scenario.folders - 1;
+        await counts(0);
+        const before = await styleTime();
+        await counts(first, 0);
+        await counts(first + Math.floor(scenario.members / scenario.folders), child);
+        await counts(first, child);
+        await counts(0, 0);
+        stats.toggleStyle = await styleTime() - before;
         const toggled = vm ? await page.evaluate(exerciseRuntimeFixture, fixture.expected.vm) : await page.evaluate(() => {
             const button = document.querySelector('.dropDown-fixture-folder-0');
             window.dropDownButton('fixture-folder-0', false);
@@ -165,6 +211,10 @@ try {
         // plus headroom for noise, but reject second-scale style invalidation.
         assert(theme.ready <= 2 * bypass.ready + 250, surface + ' navigation-to-ready regression');
         assert(theme.style <= 4 * bypass.style + 120, surface + ' style recalculation regression');
+        assert(theme.toggleStyle <= 4 * bypass.toggleStyle + 30, surface + ' expand/collapse style regression');
+        assert(theme.postInsertion <= 2 * bypass.postInsertion + 150, surface + ' post-insertion regression');
+        assert(theme.longest <= 2 * bypass.longest + 100, surface + ' longest task regression');
+        assert(theme.blocking <= 2 * bypass.blocking + 150, surface + ' blocking regression');
     }
 } finally {
     await browser?.close();

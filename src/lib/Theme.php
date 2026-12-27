@@ -324,10 +324,14 @@ function calendarClock(): string
 {
     // Unraid sets the PHP timezone from /etc/localtime in local_prepend.php.
     $zone = htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8');
-    return ' data-zone="' . $zone . '" data-clock="' . (int)(microtime(true) * 1000) . '"';
+    $now = new \DateTimeImmutable();
+    $today = $now->setTime(0, 0);
+    return ' data-zone="' . $zone . '" data-clock="' . $now->format('Uv') .
+        '" data-day="' . $today->format('Y-m-d') . '" data-day-start="' . $today->format('Uv') .
+        '" data-midnight="' . $today->modify('tomorrow')->format('Uv') . '"';
 }
 
-function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = ''): void
+function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = '', bool $scenes = false): void
 {
     $config = '';
     if ($attributes !== null) {
@@ -335,8 +339,8 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         $config = ' data-config="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '"';
     }
     if ($listTarget !== '') {
-        $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') .
-                   '" data-scenes="' . asset('scenes.js') . '"';
+        $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') . '"';
+        if ($scenes) $config .= ' data-scenes="' . asset('scenes.js') . '"';
     }
     // Resolve the effective design in the head, before any page content.
     echo '<script id="crimson-core-start"', calendarClock(), $config,
@@ -384,7 +388,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php');
-        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js',
+        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
             'appearance-base.js', 'lib/AssetVersions.php');
     }
     $missing = missingAssets(array_merge($css, $required));
@@ -434,6 +438,15 @@ function missingLoginAssets(array $config): array
     return $missing;
 }
 
+function measureList(string $page, string $listing, string $comparison = ''): void
+{
+    if ($comparison !== '') {
+        echo '<script defer src="', asset('compare.js'), '"></script>', "\n";
+    }
+    echo '<script defer data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
+        '" data-comparison="', $comparison, '" src="', asset('timing.js'), '"></script>', "\n";
+}
+
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
               bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
               string $listing = 'unknown'): void
@@ -449,6 +462,16 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     }
     [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
     if ($missing) {
+        return;
+    }
+    $listPage = in_array($pageName, ['Docker', 'VMs'], true);
+    $comparison = $query['crimson-core-compare'] ?? '';
+    if (!$listPage || !in_array($comparison, ['native', 'theme'], true) ||
+        missingAssets(['timing.js', 'compare.js'])) $comparison = '';
+    // Only the two measuring scripts participate in the native leg. Never
+    // change stored settings, the global hook or the normal recovery bypass.
+    if ($comparison === 'native') {
+        measureList($pageName, $listing, $comparison);
         return;
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
@@ -471,7 +494,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $target = ['Docker' => 'docker_list', 'VMs' => 'kvm_list'][$pageName] ?? '';
     $simple = !$settingsPage && !$config['holidays'] && $config['schedule'] === 'off'
         && !missingAssets(['appearance-base.js']);
-    appearanceScript($attributes, $simple, $scenes ? $target : '');
+    appearanceScript($attributes, $simple, ($scenes || in_array('integration.css', $css, true)) ? $target : '', $scenes);
     if (in_array('integration.css', $css, true)) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
@@ -485,9 +508,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         require_once __DIR__ . '/Ports.php';
         portHints();
     }
-    if (($query['crimson-core-timing'] ?? '') === '1' && in_array($pageName, ['Docker', 'VMs'], true)
-        && !missingAssets(['timing.js'])) {
-        echo '<script defer data-list="', $pageName, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
-            '" src="', asset('timing.js'), '"></script>', "\n";
+    if ($comparison || ($listPage && ($query['crimson-core-timing'] ?? '') === '1' && !missingAssets(['timing.js']))) {
+        measureList($pageName, $listing, $comparison);
     }
 }

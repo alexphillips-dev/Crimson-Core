@@ -3,7 +3,7 @@ import json
 
 from playwright.sync_api import expect, sync_playwright
 from surfaces import check_surfaces
-from browser import fresh_defaults, host, open_section, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
+from browser import fresh_defaults, host, open_section, replace_server_clock, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
 
 
 def seed(tmp):
@@ -128,13 +128,11 @@ def run(browser, engine, origin, tmp):
     page.emulate_media(color_scheme='light')
     expect(root).to_have_attribute('data-crimson-core','cobalt')
     if engine=='chromium':
-        import re
         from datetime import datetime,timezone
         fixed = int(datetime(2026,10,30,17,59,55,tzinfo=timezone.utc).timestamp()*1000)
         def server_clock(route):
             reply=route.fetch()
-            body=re.sub(r'data-zone="[^"]+" data-clock="\d+"',
-                        f'data-zone="UTC" data-clock="{fixed}"',reply.text())
+            body=replace_server_clock(reply.text(),fixed)
             route.fulfill(response=reply,body=body)
         page.route('**/Dashboard',server_clock)
         cfg=defaults|dict(schedule='time',clockDay='07:00',clockNight='18:00',

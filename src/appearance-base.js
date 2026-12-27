@@ -229,65 +229,22 @@ function setupDesign() {
 
 // Resolve the server date before exposing either the palette or the artwork.
 // Settings and midnight changes use this same controller after the page loads.
-function setupAppearance(start, calendar) {
+function setupAppearance(start, createCalendar) {
   const root = document.documentElement;
   const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
   const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
   setupProfiles(start, saved, offset);
   const apply = setupDesign();
-  let formatter, timer, enabled, current, theme, season;
-  let calendarKey, nextMidnight = 0, previousTime = 0;
-  function schedule(on, region, skip) {
-    enabled = on;
-    clearTimeout(timer);
-    if (!on || !calendar) return null;
-    try {
-      formatter ??= calendar.calendarFormat(start?.dataset.zone);
-    } catch (error) {
-      if (error instanceof RangeError) return null;
-      throw error;
-    }
-    const now = Date.now() + offset;
-    // Visibility and profile changes within the same day can reuse the
-    // boundary. Recalculate on clock rollback or after a suspended tab wakes.
-    if (now < previousTime || now >= nextMidnight) {
-      const today = formatter.format(now);
-      // Find the next local midnight, including 23- and 25-hour days.
-      let low = now, high = now + 27 * 3600000;
-      while (high - low > 1) {
-        const mid = Math.floor((low + high) / 2);
-        if (formatter.format(mid) === today) low = mid;
-        else high = mid;
-      }
-      nextMidnight = high;
-    }
-    previousTime = now;
-    timer = setTimeout(refresh, nextMidnight - now + 10);
-    return calendar.holidayAt(formatter, now, region, skip);
-  }
+  const calendar = createCalendar?.(start, offset, refresh);
   function refresh() {
-    if (enabled) update(true);
+    if (calendar?.enabled) update(true);
   }
   function update(checkDate = false) {
-    const panel = document.getElementById('crimson-core-settings');
-    const sample = document.getElementById('crimson-core-sample');
+    const panel = calendar && document.getElementById('crimson-core-settings');
+    const sample = panel && document.getElementById('crimson-core-sample');
     const controls = panel?.elements;
     const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
-    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
-    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
-    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
-    const on = allow === 'on' || allow === true;
-    const settingsKey = region + '/' + skip;
-    const id = checkDate || on !== enabled || calendarKey !== settingsKey ? schedule(on, region, skip) : current;
-    calendarKey = settingsKey;
-    const changed = id !== current;
-    const key = id && 'holiday-' + id;
-    if (changed) {
-      season?.remove();
-      current = id;
-      theme = id ? calendar.holidayArt(id) : null;
-      season = id ? calendar.installHoliday(key, theme) : null;
-    }
+    const {id, key, theme, changed} = calendar?.resolve(saved, resolved, controls, checkDate) || {};
     if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
       const initial = {...saved, ...resolved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
@@ -302,25 +259,7 @@ function setupAppearance(start, calendar) {
       if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
       if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
     }
-    if (panel) {
-      const note = document.getElementById('crimson-core-holiday-status');
-      const menu = document.getElementById('demo-palette');
-      const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
-      setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
-      setDisabled(controls.art, !!id);
-      setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
-      setDisabled(menu, !!id);
-      if (note.hidden !== !id || changed) {
-        note.hidden = !id;
-        note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
-      }
-      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
-        setDisabled(controls[name], art === 'none');
-      }
-      for (const name of ['intensity','speed','particles']) {
-        setDisabled(controls[name], art === 'none' || !controls.animated.checked);
-      }
-    }
+    if (panel) calendar?.updateControls(panel, art, id, theme, changed);
     const dataset = (sample || root).dataset;
     apply(dataset, theme, panel);
     const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
@@ -340,7 +279,7 @@ function setupAppearance(start, calendar) {
     if (!document.hidden) refresh();
   });
   if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
-  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  if (calendar) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   update();
 }
 
@@ -348,11 +287,15 @@ function setupAppearance(start, calendar) {
 // join its blocking script queue or wrap loadlist, AJAX or switch handlers.
 function afterList(start) {
   const {listTarget, scenes} = start?.dataset || {};
-  if (!listTarget || !scenes) return;
+  if (!listTarget) return;
   document.addEventListener('DOMContentLoaded', () => {
-    let observer, timer, done = false;
+    let observer, timer, folderTimer, events, done = false;
     const list = document.getElementById(listTarget);
+    const docker = listTarget === 'docker_list';
+    const created = (docker ? 'docker' : 'vm') + '-post-folders-creation';
     function loadWhenVisible() {
+      window.dispatchEvent(new Event('crimson-core:list-ready'));
+      if (!scenes) return;
       const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
       function load() {
         if (!motion.matches) return;
@@ -371,18 +314,31 @@ function afterList(start) {
       done = true;
       observer?.disconnect();
       clearTimeout(timer);
+      clearTimeout(folderTimer);
+      events?.removeEventListener(created, ready);
       // Leave the first frame for the table and native widgets. The static
       // illustration remains usable even if the animation script fails.
       requestAnimationFrame(() => requestAnimationFrame(loadWhenVisible));
     }
     // Both native tables start with an empty colspan row. FolderView can
     // insert its own loading row or clear the table before the reply arrives.
-    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
-      (listTarget === 'docker_list' ? 'ct-name' : 'vm-name');
-    if (!list || list.querySelector(row)) return ready();
-    observer = new MutationObserver(() => { if (list.querySelector(row)) ready(); });
-    observer.observe(list, {childList: true});
+    if (!list) return ready();
+    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' + (docker ? 'ct-name' : 'vm-name');
+    // FolderView Plus exposes a lexical EventTarget. Listen before native
+    // rows appear because all of them may move into collapsed folders in
+    // the same task. Its post event precedes some synchronous hierarchy work.
+    try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
+    catch { /* Optional plugin still loading. */ }
+    function rowsReady() {
+      observer?.disconnect();
+      if (!events) return ready();
+      folderTimer = setTimeout(ready, 1200); // Installed but inactive, or no creation event.
+    }
+    events?.addEventListener(created, ready, {once: true});
     timer = setTimeout(ready, 3000); // Empty, stopped or unavailable list.
+    if (list.querySelector(row)) return rowsReady();
+    observer = new MutationObserver(() => { if (list.querySelector(row)) rowsReady(); });
+    observer.observe(list, {childList: true});
   }, {once: true});
 }
 

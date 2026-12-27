@@ -275,7 +275,7 @@ html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a:
   background: var(--crimson-core-hover);
   color: var(--crimson-core-soft);
 }
-html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
+html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-header {
   color: var(--crimson-core-text);
   border-color: var(--crimson-core-border);
   background: var(--crimson-core-raised);
@@ -314,7 +314,8 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core] :is(.sweet-alert:not(.nchan) h2, .swal2-title, .ui-dialog-title, .upgrade_notice) {
     overflow-wrap: anywhere;
   }
-  html[data-crimson-core] :is(.sweet-alert,.swal2-popup,.ui-dialog,.dropdown-menu,.ui-menu) {
+  html[data-crimson-core] .sweet-alert, html[data-crimson-core] .swal2-popup, html[data-crimson-core] .ui-dialog,
+  html[data-crimson-core] .dropdown-menu, html[data-crimson-core] .ui-menu {
     & code { color: var(--crimson-core-soft); }
     & :is(input,textarea,select)[aria-invalid="true"] { border-color: var(--crimson-core-danger); }
   }

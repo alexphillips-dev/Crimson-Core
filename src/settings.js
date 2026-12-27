@@ -172,6 +172,21 @@
     one('#cc-no-results').hidden = !!id;
     editor.scrollTop = 0;
     if (id === 'login') login.open = true;
+    if (id === 'advanced') {
+      const health = one('[data-health-src]');
+      if (health && !health.dataset.loading) {
+        health.dataset.loading = '1';
+        const script = document.createElement('script');
+        script.src = health.dataset.healthSrc;
+        script.onload = () => { health.inert = false; };
+        script.onerror = () => {
+          delete health.dataset.loading;
+          health.querySelector('#crimson-core-health-message').textContent =
+            'Diagnostics could not load. Reopen Advanced to retry.';
+        };
+        document.head.append(script);
+      }
+    }
     if (view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
   }
   function goTo(id) {
@@ -388,7 +403,7 @@
   }
   undo.addEventListener('click', () => step(-1));
   redo.addEventListener('click', () => step(1));
-  form.crimsonCoreEditor = {read, apply, goTo};
+  form.crimsonCoreEditor = {read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {

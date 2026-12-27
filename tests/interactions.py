@@ -3,13 +3,12 @@ from base64 import b64decode, b64encode
 from datetime import datetime
 import hashlib
 import json
-import re
 import struct
 import subprocess
 import zlib
 
 from playwright.sync_api import expect, sync_playwright
-from browser import BASIC, ROOT, SAVE, SETTINGS, host, open_section
+from browser import BASIC, ROOT, SAVE, SETTINGS, host, open_section, replace_server_clock
 from profiles_ui import seed
 
 PICTURE = '/plugins/crimson-core/picture.php?slot='
@@ -132,7 +131,7 @@ def check_overrides(browser, origin, tmp):
         stamp=int(datetime.fromisoformat('2026-10-31T23:59:55+00:00').timestamp()*1000)
         def clock(route):
             reply=route.fetch()
-            body=re.sub(r'data-zone="[^"]+" data-clock="\d+"',f'data-zone="UTC" data-clock="{stamp}"',reply.text())
+            body=replace_server_clock(reply.text(),stamp)
             route.fulfill(response=reply,body=body)
         page.route('**/Dashboard',clock)
         page.clock.install()

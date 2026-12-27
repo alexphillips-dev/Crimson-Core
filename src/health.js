@@ -10,67 +10,191 @@
     processingMs: 'Processing', frameMs: 'Frame wait'};
   const phases = {pageRequestMs: 'Page requested at', dnsMs: 'DNS', connectMs: 'Connect', tlsMs: 'TLS within connect',
     pageFirstByteMs: 'Page first byte at', listFirstByteMs: 'List first byte at', htmlDownloadMs: 'HTML download',
-    domInteractiveMs: 'Interactive at', domContentLoadedMs: 'DOMContentLoaded at', listQueueMs: 'List request setup',
-    folderReadyMs: 'Folders created at', longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task'};
-  const counts = {rowCount: 'Rows', folderCount: 'Folders', longTaskCount: 'Long tasks',
+    htmlToInteractiveMs: 'HTML complete to interactive', domInteractiveMs: 'Interactive at',
+    domContentLoadedMs: 'DOMContentLoaded at', listQueueMs: 'List request setup',
+    firstPaintMs: 'First paint at', firstContentfulPaintMs: 'First contentful paint at',
+    folderStartMs: 'Folder creation started at', folderReadyMs: 'Folders created at',
+    folderBuildMs: 'Folder creation', folderFrameMs: 'Frame wait after folders', artReadyMs: 'Live header mounted at',
+    longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task', observationEndMs: 'Observation ended at'};
+  const counts = {rowCount: 'Rows', visibleRowCount: 'Visible', collapsedRowCount: 'Collapsed',
+    folderCount: 'Folders', nestedFolderCount: 'Nested folders', longTaskCount: 'Long tasks',
     networkCount: 'Network transfers', cachedCount: 'Likely cached'};
+  const sizes = {htmlTransferBytes:'Transferred', htmlEncodedBytes:'Encoded', htmlDecodedBytes:'Decoded'};
   const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', unraid: 'Unraid', other: 'Other'};
+  const types = {script:'Scripts', style:'Stylesheets', image:'Images', font:'Fonts', other:'Other'};
+  const stages = ['Before list response', 'List processing', 'After row insertion'];
   const valid = (value, max = 300000) => Number.isSafeInteger(value) && value >= 0 && value <= max;
-  // Storage is shared with other scripts on this origin. Never export arbitrary
-  // keys or strings from it, even if the user has edited session storage.
-  function readTimings() {
-    const samples = {};
-    for (const page of pages) {
-      try {
-        const raw = sessionStorage.getItem('cc-timing-' + page);
-        if (!raw || raw.length > 4096) continue;
-        const entry = JSON.parse(raw);
-        const names = valid(entry?.renderMs) ? ['listStartMs','downloadMs','processingMs','frameMs'] : Object.keys(fields);
-        if (!names.every(k => valid(entry?.[k]))) continue;
-        const sample = samples[page] = {};
-        for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts)]) {
-          if (valid(entry[k])) sample[k] = entry[k];
-        }
-        if (valid(entry.listingFixed, 1)) sample.listingFixed = entry.listingFixed;
-        for (const group of Object.keys(groups)) {
-          const item = entry.resources?.[group];
-          if (!valid(item?.count) || !valid(item.bytes, Number.MAX_SAFE_INTEGER) || !valid(item.slowestMs)) continue;
-          sample.resources ??= {};
-          sample.resources[group] = {count: item.count, bytes: item.bytes, slowestMs: item.slowestMs};
-        }
-      } catch { /* Storage can be blocked or malformed. */ }
+  const metrics = value => valid(value?.count) && valid(value.bytes, Number.MAX_SAFE_INTEGER) && valid(value.slowestMs)
+    ? {count:value.count, bytes:value.bytes, slowestMs:value.slowestMs} : null;
+
+  // Tab storage shares the origin with other plugins. Rebuild each report from
+  // allowlisted numbers, including every nested sample in comparison results.
+  function clean(entry) {
+    const names = valid(entry?.renderMs) ? ['listStartMs','downloadMs','processingMs','frameMs'] : Object.keys(fields);
+    if (!names.every(k => valid(entry?.[k]))) return null;
+    const sample = {};
+    for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts)]) {
+      if (valid(entry[k])) sample[k] = entry[k];
     }
-    return samples;
+    for (const k of Object.keys(sizes)) {
+      if (valid(entry[k], Number.MAX_SAFE_INTEGER)) sample[k] = entry[k];
+    }
+    if (valid(entry.listingFixed, 1)) sample.listingFixed = entry.listingFixed;
+    if (Array.isArray(entry.longTasks)) {
+      sample.longTasks = entry.longTasks.slice(0,32)
+        .filter(t => valid(t?.startMs) && valid(t.durationMs) && valid(t.phase,2))
+        .map(({startMs,durationMs,phase}) => ({startMs,durationMs,phase}));
+    }
+    for (const group of Object.keys(groups)) {
+      const item = entry.resources?.[group];
+      const source = metrics(item);
+      if (!source) continue;
+      sample.resources ??= {};
+      sample.resources[group] = source;
+      for (const kind of Object.keys(types)) {
+        const stat = metrics(item.types?.[kind]);
+        if (!stat) continue;
+        source.types ??= {};
+        source.types[kind] = stat;
+      }
+    }
+    return sample;
+  }
+  function read(key, limit) {
+    try {
+      const raw = sessionStorage.getItem(key);
+      if (raw && raw.length <= limit) return JSON.parse(raw);
+    } catch { /* Storage can be blocked or malformed. */ }
+    return null;
+  }
+  const metricsToCompare = {renderMs:'List frame at', pageWaitMs:'Page wait', htmlDownloadMs:'HTML download',
+    htmlToInteractiveMs:'HTML to interactive', firstContentfulPaintMs:'Contentful paint at',
+    listStartMs:'List requested at', listQueueMs:'Request setup', listWaitMs:'List wait', downloadMs:'List download',
+    processingMs:'Processing', frameMs:'Frame wait', folderBuildMs:'Folder creation',
+    folderFrameMs:'Frame after folders', artReadyMs:'Live header at', blockingMs:'Blocking time'};
+  function readResults() {
+    const timings = {}, comparisons = {};
+    for (const page of pages) {
+      const single = clean(read('cc-timing-' + page, 12288));
+      if (single) timings[page] = single;
+      const record = read('cc-compare-' + page, 80000);
+      const modes = {};
+      for (const mode of ['native','theme']) {
+        if (!Array.isArray(record?.[mode]) || record[mode].length !== 3) continue;
+        const samples = record[mode].map(clean);
+        if (!samples.every(s => valid(s?.renderMs))) continue;
+        const median = {};
+        for (const key of Object.keys(metricsToCompare)) {
+          const series = samples.map(s => s[key]);
+          if (series.every(v => valid(v))) median[key] = series.sort((a,b) => a-b)[1];
+        }
+        modes[mode] = {median, samples};
+      }
+      if (modes.native && modes.theme) comparisons[page] = modes;
+    }
+    return {timings, comparisons};
+  }
+  function add(parent, tag, text) {
+    const child = document.createElement(tag);
+    child.textContent = text;
+    parent.append(child);
+    return child;
+  }
+  function comparison(page, result) {
+    const detail = document.createElement('details');
+    add(detail, 'summary', page + ' · Three-run medians');
+    detail.open = true;
+    const samples = [...result.native.samples,...result.theme.samples];
+    const workload = samples[0];
+    if (['rowCount','folderCount','listingFixed'].some(key => new Set(samples.map(s=>s[key])).size > 1)) {
+      add(detail, 'p', 'The workload or listing height varied between visits. Compare again with the same list.');
+    } else {
+      const info = [];
+      const quantity = (n,label) => n + ' ' + label + (n === 1 ? '' : 's');
+      if ('rowCount' in workload) info.push(quantity(workload.rowCount, page === 'Docker' ? 'container' : 'VM'));
+      if ('folderCount' in workload) info.push(quantity(workload.folderCount, 'folder'));
+      if ('listingFixed' in workload) info.push(workload.listingFixed ? 'Fixed height' : 'Automatic height');
+      if (info.length) add(detail,'small',info.join(' · '));
+    }
+    const table = add(detail,'table','');
+    table.className = 'cc-medians';
+    const header = add(table.createTHead(),'tr','');
+    for (const name of ['Time (ms)','Native','Crimson Core','Change']) add(header,'th',name).scope = 'col';
+    const body = table.createTBody();
+    for (const [key,label] of Object.entries(metricsToCompare)) {
+      const a = result.native.median[key], b = result.theme.median[key];
+      if (a === undefined && b === undefined) continue;
+      const row = body.insertRow();
+      add(row,'th',label).scope = 'row';
+      const diff = b - a;
+      for (const v of [a,b,Number.isFinite(diff) ? (diff > 0 ? '+' : '') + diff : null]) add(row,'td',v ?? '—');
+    }
+    add(detail,'small','Negative changes mean less time with Crimson Core. A dash means a measurement was unavailable on at least one visit.');
+    const download = add(detail,'button','Download ' + page + ' results');
+    download.type = 'button';
+    download.dataset.downloadList = page;
+    return detail;
   }
   function showTimings() {
     if (!timings) return;
-    const samples = Object.entries(readTimings());
-    timings.hidden = !samples.length;
-    timings.firstElementChild.replaceChildren(...samples.map(([page, entry]) => {
-      const details = document.createElement('details');
-      const add = (tag, text) => {
-        const line = document.createElement(tag);
-        line.textContent = text;
-        details.append(line);
-      };
-      add('summary', page + (entry.renderMs === undefined ? '' : ' · List frame at ' + entry.renderMs + ' ms'));
-      for (const labels of [fields, phases, counts]) {
+    const result = readResults();
+    const pairs = Object.entries(result.comparisons);
+    if (location.hash === '#cc-timings-VMs') pairs.reverse();
+    const nodes = pairs.map(([page,data]) => comparison(page,data));
+    for (const [page, entry] of Object.entries(result.timings)) {
+      const detail = document.createElement('details');
+      nodes.push(detail);
+      add(detail,'summary',page + (entry.renderMs === undefined ? '' : ' · List frame at ' + entry.renderMs + ' ms'));
+      for (const labels of [fields, phases, counts, sizes]) {
         const values = Object.entries(labels).filter(([k]) => k in entry)
-          .map(([k, label]) => label + ' ' + entry[k] + (labels === counts ? '' : ' ms'));
-        if (values.length) add('p', values.join(' · '));
+          .map(([k, label]) => label + ' ' + entry[k] + (labels === counts || labels === sizes ? '' : ' ms'));
+        if (values.length) add(detail,'p',(labels === sizes ? 'HTML bytes · ' : '') + values.join(' · '));
       }
-      if ('listingFixed' in entry) add('p', 'Listing height · ' + (entry.listingFixed ? 'Fixed' : 'Automatic'));
+      if ('listingFixed' in entry) add(detail,'p','Listing height · ' + (entry.listingFixed ? 'Fixed' : 'Automatic'));
+      for (const [i,label] of stages.entries()) {
+        const tasks = entry.longTasks?.filter(t => t.phase === i);
+        if (tasks?.length) add(detail,'p',label + ' · ' + tasks.map(t=> t.durationMs + ' ms at ' + t.startMs + ' ms').join(' · '));
+      }
       for (const [group, item] of Object.entries(entry.resources || {})) {
-        add('p', groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');
+        add(detail,'p',groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');
+        const ordered = Object.entries(item.types || {}).sort((a,b) => b[1].slowestMs - a[1].slowestMs);
+        for (const [key, type] of ordered) {
+          add(detail,'small',types[key] + ' · ' + type.count + ' requests · ' + type.bytes + ' bytes · Slowest ' + type.slowestMs + ' ms');
+        }
       }
-      return details;
-    }));
+    }
+    timings.hidden = !nodes.length;
+    timings.firstElementChild.replaceChildren(...nodes);
   }
   showTimings();
-  window.addEventListener('pageshow', showTimings);
+  window.addEventListener('pageshow', event => { if (event.persisted) showTimings(); });
+  if (location.hash.startsWith('#cc-timings-') && !timings.hidden) {
+    timings.querySelector('summary')?.focus({preventScroll:true});
+    const editor = panel.closest('.cc-editor');
+    if (editor && editor.scrollHeight > editor.clientHeight) {
+      editor.scrollTop += timings.getBoundingClientRect().top - editor.getBoundingClientRect().top;
+    } else timings.scrollIntoView({block:'start'});
+  }
   panel.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
+    const page = button.dataset.compareList;
+    if (pages.includes(page)) {
+      const status = panel.querySelector('#cc-compare-status');
+      if (!form?.crimsonCoreEditor?.canNavigate()) {
+        status.textContent = 'Save or discard pending changes before comparing.';
+        return;
+      }
+      try {
+        sessionStorage.setItem('crimson-core:section','advanced');
+        sessionStorage.setItem('cc-compare-run', JSON.stringify({page,started:Date.now(),samples:[]}));
+      } catch {
+        status.textContent = 'Allow tab storage to run a comparison.';
+        return;
+      }
+      location.assign('/' + page + '?crimson-core-compare=native&cc-step=0');
+      return;
+    }
     if (button.dataset.snapshot) {
       const editor = form?.crimsonCoreEditor;
       if (!editor) {
@@ -83,22 +207,30 @@
     }
     if (button.dataset.reportAction === 'clear') {
       try {
-        for (const page of pages) sessionStorage.removeItem('cc-timing-' + page);
+        for (const name of pages) {
+          sessionStorage.removeItem('cc-timing-' + name);
+          sessionStorage.removeItem('cc-compare-' + name);
+        }
+        sessionStorage.removeItem('cc-compare-run');
         showTimings();
         message.textContent = 'Timings cleared.';
       } catch { message.textContent = 'Browser storage is unavailable.'; }
       return;
     }
     const report = JSON.parse(panel.dataset.report);
-    const samples = readTimings();
-    if (Object.keys(samples).length) report.timings = samples;
+    const samples = readResults();
+    if (Object.keys(samples.timings).length) report.timings = samples.timings;
+    if (Object.keys(samples.comparisons).length) report.comparisons = samples.comparisons;
     const ua = navigator.userAgent;
     const match = ua.match(/(?:Edg|Firefox|FxiOS|CriOS)\/\d+/) ||
       ua.match(/Chrome\/\d+/) || ua.match(/Version\/\d+(?=.*Safari)/);
     report.browser = match ? match[0].replace('Version', 'Safari') : 'unknown';
     report.viewport = [window.innerWidth, window.innerHeight];
     report.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const text = JSON.stringify(report, null, 2);
+    const list = button.dataset.downloadList;
+    const comparisonOnly = pages.includes(list) && samples.comparisons[list];
+    const text = JSON.stringify(comparisonOnly ? {version:report.version, channel:report.channel,
+      unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly}} : report, null, 2);
     if (button.dataset.reportAction === 'copy') {
       try {
         await navigator.clipboard.writeText(text);
@@ -106,10 +238,10 @@
       } catch {
         message.textContent = 'Clipboard access is unavailable. Download the report instead.';
       }
-    } else if (button.dataset.reportAction === 'download') {
+    } else if (comparisonOnly || button.dataset.reportAction === 'download') {
       const link = document.createElement('a');
       link.href = URL.createObjectURL(new Blob([text], {type: 'application/json'}));
-      link.download = 'crimson-core-diagnostics.json';
+      link.download = comparisonOnly ? 'crimson-core-' + list.toLowerCase() + '-comparison.json' : 'crimson-core-diagnostics.json';
       link.click();
       setTimeout(() => URL.revokeObjectURL(link.href), 1000);
       message.textContent = 'Diagnostic report prepared.';

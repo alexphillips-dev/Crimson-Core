@@ -1,13 +1,44 @@
 // One opt-in load. No polling, extra requests or changes to host callbacks.
 (() => {
   'use strict';
-  const {list: page, listing} = document.currentScript.dataset;
+  const {list: page, listing, comparison} = document.currentScript.dataset;
+  const comparing = comparison === 'native' || comparison === 'theme';
   const docker = page === 'Docker';
   const path = docker ? '/plugins/dynamix.docker.manager/include/DockerContainers.php'
     : '/plugins/dynamix.vm.manager/include/VMMachines.php';
   const list = document.getElementById(docker ? 'docker_list' : 'kvm_list');
   const key = 'cc-timing-' + page;
-  try { sessionStorage.removeItem(key); } catch { /* Still show the result here. */ }
+  if (!comparing) {
+    try { sessionStorage.removeItem(key); } catch { /* Still show the result here. */ }
+  }
+  function comparisonResult(detail) {
+    if (comparing) window.dispatchEvent(new CustomEvent('crimson-core:measurement', {detail}));
+  }
+
+  // FolderView moves real rows into div.folder-storage and may keep hidden
+  // children at the top level. Never count preview copies or VM detail rows.
+  // Check structural state only, without forcing style/layout per member.
+  function countRows(list, docker) {
+    const counts = {rowCount: 0, visibleRowCount: 0, collapsedRowCount: 0, folderCount: 0, nestedFolderCount: 0};
+    const cell = docker ? 'td.ct-name' : 'td.vm-name';
+    for (const item of list.querySelectorAll('tr.folder, tr:not(.folder,.fv-runtime-loading-row) > ' + cell)) {
+      const folder = item.nodeName === 'TR';
+      const row = folder ? item : item.parentElement;
+      const stored = row.parentElement !== list && row.parentElement.closest('.folder-storage');
+      if (row.parentElement !== list && (!stored || row.closest('.folder-preview'))) continue;
+      if (folder) {
+        counts.folderCount++;
+        if (stored || row.matches('.fv-folder-is-child') || Number(row.dataset.folderDepth) > 0) {
+          counts.nestedFolderCount++;
+        }
+      } else {
+        counts.rowCount++;
+        if (stored || row.matches('.fv-nested-hidden,[data-fv-unassigned-collapsed]')) counts.collapsedRowCount++;
+        else if (!row.hidden && row.style.display !== 'none' && !row.matches('.fv-folder-focus-hidden')) counts.visibleRowCount++;
+      }
+    }
+    return counts;
+  }
 
   function notice(text) {
     const result = document.createElement('p');
@@ -24,18 +55,35 @@
   const nav = performance.getEntriesByType('navigation')[0];
   if (!list || !window.PerformanceObserver || !nav || !nav.responseStart) {
     notice('List timing is unavailable on this page.');
+    comparisonResult(null);
     return;
   }
-  let response, inserted, painted, frame, tasks, sample, folderReady, finished = false;
+  let response, inserted, painted, frame, tasks, sample, finished = false;
+  let folderStart, folderReady, folderFrame, folderPainted, artReady, waitingForArt = false;
+  const artSignal = 'crimson-core:art-ready';
   const totals = {networkCount: 0, cachedCount: 0, resources: {}};
-  const busy = {longTaskCount: 0, longestTaskMs: 0, blockingMs: 0};
+  const busy = {longTaskCount: 0, longestTaskMs: 0, blockingMs: 0, longTasks: []};
   const ms = n => Math.max(0, Math.round(n));
   function countTasks(entries) {
     for (const task of entries) {
       busy.longTaskCount++;
       busy.longestTaskMs = Math.max(busy.longestTaskMs, ms(task.duration));
       busy.blockingMs += ms(task.duration - 50);
+      if (busy.longTasks.length < 32) busy.longTasks.push({startMs: task.startTime, durationMs: ms(task.duration)});
     }
+  }
+  function resourceType(r, pathname) {
+    const mime = r.contentType || '';
+    if (r.initiatorType === 'script' || mime.includes('javascript') || /\.m?js$/i.test(pathname)) return 'script';
+    if (mime === 'text/css' || /\.css$/i.test(pathname)) return 'style';
+    if (mime.startsWith('font/') || /\.(?:woff2?|ttf|otf|eot)$/i.test(pathname)) return 'font';
+    if (r.initiatorType === 'img' || mime.startsWith('image/') || /\.(?:png|jpe?g|gif|ico|webp|avif|svg)$/i.test(pathname)) return 'image';
+    return 'other';
+  }
+  function addResource(stats, r) {
+    stats.count++;
+    stats.bytes += r.transferSize || 0;
+    stats.slowestMs = Math.max(stats.slowestMs, ms(r.duration));
   }
   function collect(entries) {
     for (const r of entries) {
@@ -45,10 +93,10 @@
       const group = !local ? 'other' : url.pathname.startsWith('/plugins/crimson-core/') ? 'theme'
         : url.pathname.startsWith('/plugins/folderview.plus/') ? 'folderView'
         : /^\/(?:plugins\/dynamix[./]|webGui\/)/.test(url.pathname) ? 'unraid' : 'other';
-      const stats = totals.resources[group] ??= {count: 0, bytes: 0, slowestMs: 0};
-      stats.count++;
-      stats.bytes += r.transferSize || 0;
-      stats.slowestMs = Math.max(stats.slowestMs, ms(r.duration));
+      const stats = totals.resources[group] ??= {count: 0, bytes: 0, slowestMs: 0, types: {}};
+      const type = resourceType(r, url.pathname);
+      addResource(stats, r);
+      addResource(stats.types[type] ??= {count: 0, bytes: 0, slowestMs: 0}, r);
       // Zero transfer alone can also mean the browser withheld size details.
       if (r.transferSize > 0) totals.networkCount++;
       else if (r.deliveryType === 'cache' || (local && r.decodedBodySize > 0)) totals.cachedCount++;
@@ -85,10 +133,38 @@
   let events;
   try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
   catch { /* Plugin scripts may not have initialized yet. */ }
+  const preSignal = (docker ? 'docker' : 'vm') + '-pre-folders-creation';
   const signal = (docker ? 'docker' : 'vm') + '-post-folders-creation';
+  function onFolderStart() {
+    if (folderReady === undefined) folderStart = performance.now();
+  }
   function onFolders() {
     folderReady = performance.now();
-    if (sample) save();
+    // The post event precedes some hierarchy and layout work.
+    folderFrame = requestAnimationFrame(() => {
+      folderFrame = requestAnimationFrame(() => {
+        folderPainted = performance.now();
+        if (sample) awaitArt();
+      });
+    });
+  }
+  function onArt() {
+    artReady = performance.getEntriesByName(artSignal, 'mark')[0]?.startTime ?? performance.now();
+    if (waitingForArt && !comparing) save();
+  }
+  function awaitArt() {
+    if (finished || waitingForArt) return;
+    const root = document.documentElement.dataset;
+    // Equal observation windows keep post-frame task totals comparable.
+    // The navigation-to-frame timestamps are already frozen.
+    if (comparing || (artReady === undefined &&
+        document.getElementById('crimson-core-start')?.dataset.scenes &&
+        root.crimsonCoreAnimated && root.crimsonCoreReduce !== 'true' &&
+        root.crimsonCoreOpacity !== '0' && !['none','upload'].includes(root.crimsonCoreArt) &&
+        matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)').matches)) {
+      waitingForArt = true;
+      artTimeout = setTimeout(save, 500);
+    } else save();
   }
   function complete() {
     if (finished || sample || !response) return;
@@ -97,12 +173,7 @@
       return;
     }
     if (!painted || inserted < response.responseEnd) return;
-    resources.disconnect();
     rows.disconnect();
-    if (tasks) {
-      countTasks(tasks.takeRecords());
-      tasks.disconnect();
-    }
     sample = {
       dnsMs: ms(nav.domainLookupEnd - nav.domainLookupStart),
       connectMs: ms(nav.connectEnd - nav.connectStart),
@@ -113,10 +184,12 @@
       downloadMs: ms(response.responseEnd - response.responseStart),
       processingMs: ms(inserted - response.responseEnd),
       frameMs: ms(painted - inserted),
-      renderMs: ms(painted),
-      rowCount: list.querySelectorAll(':scope > tr:not(.folder) > td.' + (docker ? 'ct-name' : 'vm-name')).length,
-      ...totals, ...(tasks ? busy : {})
+      renderMs: ms(painted)
     };
+    for (const [from, to] of [['transferSize','htmlTransferBytes'], ['encodedBodySize','htmlEncodedBytes'],
+        ['decodedBodySize','htmlDecodedBytes']]) {
+      if (Number.isFinite(nav[from])) sample[to] = nav[from];
+    }
     if (nav.requestStart > 0 && nav.requestStart <= nav.responseStart) {
       sample.pageRequestMs = ms(nav.requestStart);
       sample.pageWaitMs = ms(nav.responseStart - nav.requestStart);
@@ -128,17 +201,42 @@
       sample.listQueueMs = ms(response.requestStart - response.startTime);
       sample.listWaitMs = ms(response.responseStart - response.requestStart);
     }
-    if (nav.domInteractive) sample.domInteractiveMs = ms(nav.domInteractive);
+    if (nav.domInteractive) {
+      sample.domInteractiveMs = ms(nav.domInteractive);
+      sample.htmlToInteractiveMs = ms(nav.domInteractive - nav.responseEnd);
+    }
     if (nav.domContentLoadedEventEnd) sample.domContentLoadedMs = ms(nav.domContentLoadedEventEnd);
     if (listing === 'fixed' || listing === 'automatic') sample.listingFixed = Number(listing === 'fixed');
     // Allow a late creation signal without extending the measured interval.
-    clearTimeout(timeout);
-    if (events && folderReady === undefined) timeout = setTimeout(save, 1500);
-    else save();
+    if (events && folderPainted === undefined) folderTimeout = setTimeout(awaitArt, 1500);
+    else awaitArt();
   }
   function save() {
-    sample.folderCount = list.querySelectorAll(':scope > tr.folder').length;
-    if (folderReady >= response.responseEnd) sample.folderReadyMs = ms(folderReady);
+    if (finished) return;
+    sample.observationEndMs = ms(performance.now());
+    collect(resources.takeRecords());
+    Object.assign(sample, totals, countRows(list, docker));
+    if (tasks) {
+      countTasks(tasks.takeRecords());
+      for (const task of busy.longTasks) {
+        // Group by start time, without collecting script or frame attribution.
+        task.phase = task.startMs < response.responseEnd ? 0 : task.startMs < inserted ? 1 : 2;
+        task.startMs = ms(task.startMs);
+      }
+      Object.assign(sample, busy);
+    }
+    for (const paint of performance.getEntriesByType('paint')) {
+      if (paint.name === 'first-paint') sample.firstPaintMs = ms(paint.startTime);
+      if (paint.name === 'first-contentful-paint') sample.firstContentfulPaintMs = ms(paint.startTime);
+    }
+    if (artReady !== undefined) sample.artReadyMs = ms(artReady);
+    if (folderStart >= response.responseEnd) sample.folderStartMs = ms(folderStart);
+    if (folderReady >= response.responseEnd) {
+      sample.folderReadyMs = ms(folderReady);
+      if (folderStart >= response.responseEnd) sample.folderBuildMs = ms(folderReady - folderStart);
+      if (folderPainted !== undefined) sample.folderFrameMs = ms(folderPainted - folderReady);
+    }
+    if (comparing) return finish(null, sample);
     let saved = false;
     try {
       sessionStorage.setItem(key, JSON.stringify(sample));
@@ -150,26 +248,41 @@
       ' · Download ' + sample.downloadMs + ' ms · Processing ' + sample.processingMs +
       ' ms · Frame wait ' + sample.frameMs + ' ms.' + (saved ? '' : ' Storage unavailable.'));
   }
-  function finish(text) {
+  function finish(text, detail = null) {
     if (finished) return;
     finished = true;
     clearTimeout(timeout);
+    clearTimeout(folderTimeout);
+    clearTimeout(artTimeout);
     resources.disconnect();
     tasks?.disconnect();
     rows.disconnect();
+    events?.removeEventListener(preSignal, onFolderStart);
     events?.removeEventListener(signal, onFolders);
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(folderFrame);
+    window.removeEventListener(artSignal, onArt);
     window.removeEventListener('pagehide', stop);
+    window.removeEventListener('crimson-core:cancel-measurement', stop);
     document.removeEventListener('visibilitychange', onVisibility);
     if (text) notice(text);
+    comparisonResult(detail);
   }
   const stop = () => finish();
   const onVisibility = () => {
     if (document.hidden) finish('Measurement stopped in the background. Reload in the foreground to retry.');
   };
-  let timeout = setTimeout(() => finish('No matching list update within 30 seconds.'), 30000);
+  let folderTimeout, artTimeout;
+  const timeout = setTimeout(() => {
+    if (sample) save();
+    else finish('No matching list update within 30 seconds.');
+  }, 30000);
   window.addEventListener('pagehide', stop);
+  if (comparing) window.addEventListener('crimson-core:cancel-measurement', stop, {once:true});
   document.addEventListener('visibilitychange', onVisibility);
+  artReady = performance.getEntriesByName(artSignal, 'mark')[0]?.startTime;
+  window.addEventListener(artSignal, onArt, {once: true});
+  events?.addEventListener(preSignal, onFolderStart, {once: true});
   events?.addEventListener(signal, onFolders, {once: true});
   rows.observe(list, {childList: true});
   if (PerformanceObserver.supportedEntryTypes?.includes('longtask')) {

@@ -71,7 +71,7 @@ Run `node --test tests/integration.test.cjs` from the source root to check load 
 
 Version 1 of the public CSS API exposes `--crimson-core-api-version` on `html[data-crimson-core]`. Use `--crimson-core-surface-color` for a solid fill, `--crimson-core-foreground` for text and `--crimson-core-focus` for keyboard outlines. These aliases remain available when plugin integration is off. Keep native fallbacks for disabled or bypassed pages and respect system forced colors.
 
-CSS updates automatically. If your plugin draws a canvas, read computed colors on startup and listen on `window` for `crimson-core:theme-change` when **Plugin integration** is enabled. The event signals that the integration started or an appearance or calendar update ran. It carries no configuration data and can repeat. Read the current tokens before redrawing.
+CSS updates automatically. If your plugin draws a canvas, read computed colors on startup and listen on `window` for `crimson-core:theme-change` when **Plugin integration** is enabled. The event signals that the integration started or an appearance or calendar update ran. On Docker and VMs, the initial canvas notification waits for the native list and optional folder creation with a bounded timeout. The FolderView Plus identity remains available during row construction. It carries no configuration data and can repeat. Read the current tokens before redrawing.
 
 Use the theme's custom properties with native fallbacks. Avoid relying on its private settings file or artwork. A component can use the following pattern.
 

@@ -29,6 +29,7 @@ def check_performance(browser, origin, tmp):
             new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))""")
         p.goto(origin + '/Dashboard')
         check_startup(p)
+        check_list_startup(browser, origin, tmp, file, cfg)
         assert p.evaluate('window.firstDesign')
         expect(p.locator('#header .crimson-core-live')).to_have_css('filter', 'none')
         assert p.evaluate("""()=>{
@@ -98,6 +99,58 @@ def check_startup(p):
     ).map(r=>r.decodedBodySize)""")
     assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 64 * 1024, sizes
     print(f'PASS  Dashboard loaded {len(sizes)} plugin scripts, {sum(sizes)} decoded bytes')
+
+
+def check_list_startup(browser, origin, tmp, file, cfg):
+    """Real hook and startup scripts. Drive FolderView's event contract without AJAX."""
+    page = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    workload = tmp / 'workload.html'
+    backup = workload.read_bytes() if workload.exists() else None
+    try:
+        page.add_init_script("""
+          window.clockReads=0;
+          Intl.DateTimeFormat=new Proxy(Intl.DateTimeFormat, {
+            construct(target,args) {
+              if (document.currentScript?.id==='crimson-core-start') clockReads++;
+              return Reflect.construct(target,args);
+            }
+          });
+        """)
+        for task, table, cell, signal in [('Docker','docker_list','ct-name','docker'),
+                                           ('VMs','kvm_list','vm-name','vm')]:
+            file.write_text(json.dumps(cfg | dict(holidays=True, schedule='off', rotation='off', linkfv=True)))
+            workload.write_text(f"""<table><tbody id="{table}"><tr><td class="{cell}"></td></tr></tbody></table>
+              <script>
+                window.FolderViewPlusThemeResolver = {{}};
+                const folderEvents = new EventTarget();
+                window.repaints=0;
+                window.addEventListener('crimson-core:theme-change',()=>repaints++);
+              </script>""")
+            page.goto(origin + '/' + task)
+            expect(page.locator('html')).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+            page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))))')
+            assert page.evaluate('clockReads===0 && repaints===0')
+            assert not page.locator('script[src*="/scenes.js"]').count()
+            page.evaluate("""event=>{
+                folderEvents.dispatchEvent(new Event(event));
+                folderEvents.dispatchEvent(new Event(event));
+            }""", signal + '-post-folders-creation')
+            expect(page.locator('#header .crimson-core-live')).to_have_count(1)
+            assert page.evaluate("repaints===1 && !performance.getEntriesByName('crimson-core:art-ready').length")
+        # A loaded but inactive FolderView must not strand startup work.
+        page.reload()
+        expect(page.locator('#header .crimson-core-live')).to_have_count(1, timeout=4000)
+        assert page.evaluate('repaints===1')
+        assert not errors, errors
+    finally:
+        page.close()
+        file.write_text(json.dumps(cfg))
+        if backup is None:
+            workload.unlink(missing_ok=True)
+        else:
+            workload.write_bytes(backup)
 
 
 def check_login_edits(p):

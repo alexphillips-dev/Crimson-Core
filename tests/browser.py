@@ -37,6 +37,22 @@ def fresh_defaults():
         r"require 'src/lib/Theme.php'; echo json_encode(\CrimsonCore\DEFAULTS);"], cwd=ROOT))
 
 
+def replace_server_clock(html, stamp, zone='UTC'):
+    """Never mix a simulated clock with today's actual PHP calendar boundaries."""
+    from datetime import datetime, timezone
+    import re
+    fields = f'data-zone="{zone}" data-clock="{stamp}"'
+    if zone == 'UTC':
+        start = stamp - stamp % 86400000
+        day = datetime.fromtimestamp(stamp / 1000, timezone.utc).date()
+        fields += f' data-day="{day}" data-day-start="{start}" data-midnight="{start + 86400000}"'
+    # Non-UTC mocks exercise the time-zone fallback used after server midnight.
+    html, count = re.subn(r'data-zone="[^"]+" data-clock="\d+" data-day="[^"]+" '
+                          r'data-day-start="\d+" data-midnight="\d+"', fields, html)
+    assert count == 1
+    return html
+
+
 @contextmanager
 def host():
     with tempfile.TemporaryDirectory(prefix='crimson-core-browser-') as temp:
@@ -1588,7 +1604,6 @@ def check_design(browser, origin, tmp):
 def check_holidays(browser, origin, tmp):
     """Drive the clock at the fixture boundary. No date override exists in the plugin."""
     import datetime
-    import re
     file = tmp / 'config' / 'settings.json'
     stored = json.loads(file.read_text())
     normal = stored | dict(enabled=True, art='none', palette='violet', animated=True, holidays=False)
@@ -1603,9 +1618,7 @@ def check_holidays(browser, origin, tmp):
     def fake_server_clock(route):
         response = route.fetch()
         stamp = int(datetime.datetime.fromisoformat(server).timestamp() * 1000)
-        body, n = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
-                          f'data-zone="America/New_York" data-clock="{stamp}"', response.text())
-        assert n == 1
+        body = replace_server_clock(response.text(), stamp, 'America/New_York')
         route.fulfill(response=response, body=body)
     p.route('**/Settings/CrimsonCore*', fake_server_clock)
     p.route('**/Dashboard*', fake_server_clock)

@@ -1595,7 +1595,7 @@ html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a:
   background: var(--crimson-core-hover);
   color: var(--crimson-core-soft);
 }
-html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
+html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-header {
   color: var(--crimson-core-text);
   border-color: var(--crimson-core-border);
   background: var(--crimson-core-raised);
@@ -1634,7 +1634,8 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core] :is(.sweet-alert:not(.nchan) h2, .swal2-title, .ui-dialog-title, .upgrade_notice) {
     overflow-wrap: anywhere;
   }
-  html[data-crimson-core] :is(.sweet-alert,.swal2-popup,.ui-dialog,.dropdown-menu,.ui-menu) {
+  html[data-crimson-core] .sweet-alert, html[data-crimson-core] .swal2-popup, html[data-crimson-core] .ui-dialog,
+  html[data-crimson-core] .dropdown-menu, html[data-crimson-core] .ui-menu {
     & code { color: var(--crimson-core-soft); }
     & :is(input,textarea,select)[aria-invalid="true"] { border-color: var(--crimson-core-danger); }
   }
@@ -1829,7 +1830,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   }
 
   html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),
-  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder, .folder-storage *) {
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder) {
     border-bottom: 1px solid var(--crimson-core-line);
   }
 
@@ -1870,7 +1871,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core][data-crimson-core-stripes="true"] {
     & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
       > tr:not(.tr_last,.pool_header),
-    & :is(#docker_list,#kvm_list) > tr.sortable:not(.folder,.folder-storage *),
+    & :is(#docker_list,#kvm_list) > tr.sortable:not(.folder),
     & #plugin_list > tr[id] {
       tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
         background-color: var(--crimson-core-bg);
@@ -1878,7 +1879,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     }
     & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
       > tr:nth-child(even of tr:not(.tr_last,.pool_header)),
-    & :is(#docker_list,#kvm_list) > tr:nth-child(even of tr.sortable:not(.folder,.folder-storage *)),
+    & :is(#docker_list,#kvm_list) > tr:nth-child(even of tr.sortable:not(.folder)),
     & #plugin_list > tr:nth-child(even of tr[id]) {
       tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
         background-color: color-mix(in srgb, var(--crimson-core-soft) 9%, var(--crimson-core-panel));
@@ -1886,15 +1887,18 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     }
   }
 
-  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder, .folder-storage *) > td:not(.folder-name) {
+  /* Only direct rows can be native list members. Moving a row into folder
+     storage breaks the child combinator without an ancestor scan per cell. */
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder) > td:not(.folder-name) {
     text-align: start;
   }
 
-  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.warn, .alert, .folder, .folder-storage *):is(:hover, :focus-within) {
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.warn, .alert, .folder):is(:hover, :focus-within) {
     background-color: var(--crimson-core-hover);
   }
 
-  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:is(:hover, :focus-within) > :is(.vm-name, .ct-name):not(.folder-name, .folder-storage *),
+  html[data-crimson-core] #docker_list > tr.sortable:is(:hover, :focus-within) > .ct-name:not(.folder-name),
+  html[data-crimson-core] #kvm_list > tr.sortable:is(:hover, :focus-within) > .vm-name:not(.folder-name),
   html[data-crimson-core] table.disk_status > tbody > tr:not(.tr_last):is(:hover, :focus-within) > td:first-child {
     box-shadow: inset 2px 0 var(--crimson-core-soft);
   }
@@ -1913,7 +1917,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     font-family: var(--crimson-core-heading);
     background-color: var(--crimson-core-raised);
   }
-  html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder,.folder-storage *) {
+  html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder) {
     & > :is(.ct-name,.vm-name):not(.folder-name) > .outer > .hand > img.img {
       object-fit: contain;
       border-radius: min(6px, var(--crimson-core-radius));
@@ -1952,7 +1956,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core] #plugin_tree { border: 1px solid var(--crimson-core-border); background: var(--crimson-core-panel); }
 
   /* Meter widths, numbers and threshold classes always come from Unraid. */
-  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar) {
+  html[data-crimson-core] .usage-disk:not(.none), html[data-crimson-core] .usage-bar {
     border-radius: 2px;
     background-color: var(--crimson-core-line);
     box-shadow: inset 0 0 0 1px var(--crimson-core-border);
@@ -1979,8 +1983,10 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     --crimson-core-level: var(--crimson-core-danger);
   }
 
-  html[data-crimson-core] :is(.usage-disk, .usage-bar) > :is(.greenbar, .orangebar, .redbar) {
-    background: linear-gradient(90deg, color-mix(in srgb, var(--crimson-core-level) 54%, var(--crimson-core-bg)), var(--crimson-core-level));
+  html[data-crimson-core] :is(.usage-disk, .usage-bar) {
+    & > .greenbar, & > .orangebar, & > .redbar {
+      background: linear-gradient(90deg, color-mix(in srgb, var(--crimson-core-level) 54%, var(--crimson-core-bg)), var(--crimson-core-level));
+    }
   }
 
   /* Some bars put the label on top of the fill. Use a darker tint there. */
@@ -2063,7 +2069,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     box-sizing: border-box;
   }
 
-  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) {
+  html[data-crimson-core] .upgrade_notice, html[data-crimson-core] .ca_element_notice {
     --crimson-core-notice: var(--crimson-core-warning);
     overflow-wrap: anywhere;
     background-color: var(--crimson-core-bg);
@@ -2072,6 +2078,9 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     border-radius: 4px;
     box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px #0008;
     font-family: var(--crimson-core-font);
+    & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
+      color: var(--crimson-core-notice);
+    }
   }
 
   html[data-crimson-core] .upgrade_notice.done {
@@ -2080,12 +2089,6 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 
   html[data-crimson-core] .upgrade_notice.alert {
     --crimson-core-notice: var(--crimson-core-danger);
-  }
-
-  html[data-crimson-core] :is(.upgrade_notice, .ca_element_notice) {
-    & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
-      color: var(--crimson-core-notice);
-    }
   }
 
   html[data-crimson-core] table > tbody > tr.warn {
@@ -2102,7 +2105,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
 /* Keep the component variables local to Unraid's UI. In particular do not
    replace third-party .dark themes or their primary/destructive colors. */
 @media (forced-colors: none) {
-  html[data-crimson-core] :is(.unapi, .unapi.dark, .unapi [data-theme]) {
+  html[data-crimson-core] .unapi, html[data-crimson-core] .unapi.dark, html[data-crimson-core] .unapi [data-theme] {
     --background: var(--crimson-core-hsl-bg);
     --foreground: var(--crimson-core-hsl-text);
     --card: var(--crimson-core-hsl-panel);
@@ -2158,9 +2161,11 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       font-family: var(--crimson-core-code, var(--crimson-core-mono));
     }
   }
-  html[data-crimson-core][data-crimson-core-surface="terminal"] :is(div.title, .tile-header-main) {
-    letter-spacing: .1em;
-    text-transform: uppercase;
+  html[data-crimson-core][data-crimson-core-surface="terminal"] {
+    & div.title, & .tile-header-main {
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
   }
   html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
   html[data-crimson-core]:not([data-crimson-core-size="regular"]) {
@@ -2168,15 +2173,21 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
       font-size: calc(1.4rem * var(--crimson-core-scale, 1));
     }
   }
-  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody,
-    .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
-    background: var(--crimson-core-surface);
-    border-radius: var(--crimson-core-radius);
-    box-shadow: var(--crimson-core-depth);
+  /* Keep a concrete class or tag at the end of each selector. A mixed
+     rightmost :is() is tested on every node in a moving folder subtree. */
+  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) {
+    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody,
+    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
+      background: var(--crimson-core-surface);
+      border-radius: var(--crimson-core-radius);
+      box-shadow: var(--crimson-core-depth);
+    }
   }
-  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"])
-    :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody, .sweet-alert, .swal2-popup, .ui-dialog, .dropdown-menu, .dropdown-context, .ui-menu, .upgrade_notice) {
-    border-radius: var(--crimson-core-radius);
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) {
+    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody,
+    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
+      border-radius: var(--crimson-core-radius);
+    }
   }
   html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
     border-start-start-radius: var(--crimson-core-radius);
@@ -2206,20 +2217,25 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
   html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]) :is(.sweet-overlay,.swal2-backdrop-show) {
     backdrop-filter: blur(5px);
   }
-  html[data-crimson-core] :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody):is(:hover,:focus-within) {
-    box-shadow: var(--crimson-core-glow);
-    border-color: var(--crimson-core-accent);
-  }
-  html[data-crimson-core] :is(input[type=submit], input[type=button], button:not([role]), a.button, select, input[type=text]) {
-    border-radius: var(--crimson-core-radius);
+  html[data-crimson-core] {
+    & .Panels > .Panel:is(:hover,:focus-within), & .Panels > .user-list:is(:hover,:focus-within),
+    & table.dashboard > tbody:is(:hover,:focus-within) {
+      box-shadow: var(--crimson-core-glow);
+      border-color: var(--crimson-core-accent);
+    }
+    & input:is([type=submit],[type=button],[type=text]), & button:not([role]), & a.button, & select {
+      border-radius: var(--crimson-core-radius);
+    }
   }
   html[data-crimson-core] :is(input[type=submit], button[type=submit], button.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *) {
     background-image: var(--crimson-core-action);
     color: var(--crimson-core-bg);
     border-color: var(--crimson-core-accent);
   }
-  html[data-crimson-core] :is(.usage-disk:not(.none), .usage-bar, .usage-disk > span:first-child, .usage-bar > span:first-child) {
-    border-radius: var(--crimson-core-radius);
+  html[data-crimson-core] {
+    & .usage-disk:not(.none), & .usage-bar, & :is(.usage-disk,.usage-bar) > span:first-child {
+      border-radius: var(--crimson-core-radius);
+    }
   }
   html[data-crimson-core] body {
     background-image: var(--cc-atmosphere, none);
@@ -2273,7 +2289,7 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     & body { background-image: none; }
     &:is([data-crimson-core-ambient="dust"],[data-crimson-core-ambient="circuit"],[data-crimson-core-ambient="hex"],
       [data-crimson-core-ambient="terrain"],[data-crimson-core-ambient="rain"]) body::before { content: none; }
-    & :is(.Panels > :is(.Panel,.user-list), table.dashboard > tbody, .ui-dialog, .sweet-alert, .swal2-popup) {
+    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody, & .ui-dialog, & .sweet-alert, & .swal2-popup {
       background: var(--crimson-core-panel);
       border-color: var(--crimson-core-border);
       backdrop-filter: none;
@@ -2286,12 +2302,13 @@ html[data-crimson-core] :is(.ui-dialog-titlebar, .ui-widget-header) {
     animation-play-state: var(--crimson-core-play, running);
   }
   @keyframes crimson-core-drift { to { transform: translateY(-257px); } }
-  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
-    :is(input[type=submit],button:not([role]),.Panels > :is(.Panel,.user-list), table.dashboard > tbody, input[type=text]) {
-    transition: border-color .16s, box-shadow .16s, background-color .16s;
+  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"] {
+    & input:is([type=submit],[type=text]), & button:not([role]),
+    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody {
+      transition: border-color .16s, box-shadow .16s, background-color .16s;
+    }
+    & input[type=submit]:enabled:hover, & button:not([role]):enabled:hover { box-shadow: var(--crimson-core-glow); }
   }
-  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
-    :is(input[type=submit],button:not([role])):enabled:hover { box-shadow: var(--crimson-core-glow); }
   /* DashStats already animates width on every update. Only fade colors. */
   html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
     :is(.usage-disk,.usage-bar) > span:first-child { transition: background-color .2s; }
@@ -3803,6 +3820,20 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings #crimson-core-health dl { display: grid; grid-template-columns: 45% minmax(0,1fr); }
 #crimson-core-settings #crimson-core-health :is(dd,dt) { padding: 8px; margin: 0; border-bottom: 1px solid var(--crimson-core-line); }
 #crimson-core-settings #crimson-core-health button { margin-block: 4px; }
+#crimson-core-settings .cc-compare-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#crimson-core-settings .cc-compare-buttons button { flex: 1 1 135px; }
+#crimson-core-settings #cc-compare-status:empty { display: none; }
+#crimson-core-settings #cc-timings details { margin: 12px 0; overflow-wrap: anywhere; }
+#crimson-core-settings #cc-timings small { display: block; }
+#crimson-core-settings .cc-medians {
+  width: 100%; border-collapse: collapse; margin: 10px 0; table-layout: fixed;
+  color: var(--crimson-core-text); font: 13px/1.4 var(--crimson-core-ui); font-variant-numeric: tabular-nums;
+}
+#crimson-core-settings .cc-medians :is(th,td) {
+  text-align: right; border-bottom: 1px solid var(--crimson-core-line); padding: 6px 4px; white-space: normal;
+}
+#crimson-core-settings .cc-medians thead { background: var(--crimson-core-raised); }
+#crimson-core-settings .cc-medians th:first-child { width: 36%; text-align: left; }
 #crimson-core-settings #cc-factory { margin-bottom: 9px; }
 #crimson-core-settings .crimson-core-actions { padding: 13px 20px; }
 #crimson-core-settings .crimson-core-help { padding: 12px 20px; }
@@ -5411,6 +5442,21 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     one('#cc-no-results').hidden = !!id;
     editor.scrollTop = 0;
     if (id === 'login') login.open = true;
+    if (id === 'advanced') {
+      const health = one('[data-health-src]');
+      if (health && !health.dataset.loading) {
+        health.dataset.loading = '1';
+        const script = document.createElement('script');
+        script.src = health.dataset.healthSrc;
+        script.onload = () => { health.inert = false; };
+        script.onerror = () => {
+          delete health.dataset.loading;
+          health.querySelector('#crimson-core-health-message').textContent =
+            'Diagnostics could not load. Reopen Advanced to retry.';
+        };
+        document.head.append(script);
+      }
+    }
     if (view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
   }
   function goTo(id) {
@@ -5627,7 +5673,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   }
   undo.addEventListener('click', () => step(-1));
   redo.addEventListener('click', () => step(1));
-  form.crimsonCoreEditor = {read, apply, goTo};
+  form.crimsonCoreEditor = {read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
@@ -6177,6 +6223,90 @@ function installHoliday(key, theme) {
   document.head.append(style);
   return style;
 }
+// Shared by the editor, schedules and holiday-enabled pages only.
+function calendarController(start, offset, refresh) {
+  let formatter, timer, enabled, current, theme, season, calendarKey;
+  let nextMidnight = 0, previousTime = 0;
+  function schedule(on, region, skip) {
+    clearTimeout(timer);
+    if (!on) return null;
+    const now = Date.now() + offset;
+    // The head already knows today's exact boundaries in the server's
+    // timezone. Avoid Intl construction and a midnight search on first paint.
+    const {day, dayStart, midnight} = start?.dataset || {};
+    if (day && now >= Number(dayStart) && now < Number(midnight)) {
+      timer = setTimeout(refresh, Number(midnight) - now + 10);
+      const [year, month, date] = day.split('-').map(Number);
+      return holidayOn(year, month, date, region, skip);
+    }
+    // After midnight, and in the offline preview, resolve in the browser.
+    try {
+      formatter ??= calendarFormat(start?.dataset.zone);
+    } catch (error) {
+      if (error instanceof RangeError) return null;
+      throw error;
+    }
+    // Visibility and profile changes within the same day can reuse the
+    // boundary. Recalculate on clock rollback or after a suspended tab wakes.
+    if (now < previousTime || now >= nextMidnight) {
+      const today = formatter.format(now);
+      // Find the next local midnight, including 23- and 25-hour days.
+      let low = now, high = now + 27 * 3600000;
+      while (high - low > 1) {
+        const mid = Math.floor((low + high) / 2);
+        if (formatter.format(mid) === today) low = mid;
+        else high = mid;
+      }
+      nextMidnight = high;
+    }
+    previousTime = now;
+    timer = setTimeout(refresh, nextMidnight - now + 10);
+    return holidayAt(formatter, now, region, skip);
+  }
+
+  function resolve(saved, resolved, controls, checkDate) {
+    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
+    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
+    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
+    const on = allow === 'on' || allow === true;
+    const settingsKey = region + '/' + skip;
+    const id = checkDate || on !== enabled || calendarKey !== settingsKey
+      ? schedule(on, region, skip) : current;
+    enabled = on;
+    calendarKey = settingsKey;
+    const changed = id !== current;
+    const key = id && 'holiday-' + id;
+    if (changed) {
+      season?.remove();
+      current = id;
+      theme = id ? holidayArt(id) : null;
+      season = id ? installHoliday(key, theme) : null;
+    }
+    return {id, key, theme, changed};
+  }
+
+  function updateControls(panel, art, id, theme, changed) {
+    const controls = panel.elements;
+    const note = document.getElementById('crimson-core-holiday-status');
+    const menu = document.getElementById('demo-palette');
+    const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
+    setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
+    setDisabled(controls.art, !!id);
+    setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
+    setDisabled(menu, !!id);
+    if (note.hidden !== !id || changed) {
+      note.hidden = !id;
+      note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
+    }
+    for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
+      setDisabled(controls[name], art === 'none');
+    }
+    for (const name of ['intensity','speed','particles']) {
+      setDisabled(controls[name], art === 'none' || !controls.animated.checked);
+    }
+  }
+  return {resolve, updateControls, get enabled() { return enabled; }};
+}
 // Original vector panoramas. Only the current date's artwork is constructed.
 // Each row defines the UI accent, sky light, night ink and landscape.
 function holidayArt(id) {
@@ -6365,65 +6495,22 @@ function holidayArt(id) {
 
 // Resolve the server date before exposing either the palette or the artwork.
 // Settings and midnight changes use this same controller after the page loads.
-function setupAppearance(start, calendar) {
+function setupAppearance(start, createCalendar) {
   const root = document.documentElement;
   const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
   const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
   setupProfiles(start, saved, offset);
   const apply = setupDesign();
-  let formatter, timer, enabled, current, theme, season;
-  let calendarKey, nextMidnight = 0, previousTime = 0;
-  function schedule(on, region, skip) {
-    enabled = on;
-    clearTimeout(timer);
-    if (!on || !calendar) return null;
-    try {
-      formatter ??= calendar.calendarFormat(start?.dataset.zone);
-    } catch (error) {
-      if (error instanceof RangeError) return null;
-      throw error;
-    }
-    const now = Date.now() + offset;
-    // Visibility and profile changes within the same day can reuse the
-    // boundary. Recalculate on clock rollback or after a suspended tab wakes.
-    if (now < previousTime || now >= nextMidnight) {
-      const today = formatter.format(now);
-      // Find the next local midnight, including 23- and 25-hour days.
-      let low = now, high = now + 27 * 3600000;
-      while (high - low > 1) {
-        const mid = Math.floor((low + high) / 2);
-        if (formatter.format(mid) === today) low = mid;
-        else high = mid;
-      }
-      nextMidnight = high;
-    }
-    previousTime = now;
-    timer = setTimeout(refresh, nextMidnight - now + 10);
-    return calendar.holidayAt(formatter, now, region, skip);
-  }
+  const calendar = createCalendar?.(start, offset, refresh);
   function refresh() {
-    if (enabled) update(true);
+    if (calendar?.enabled) update(true);
   }
   function update(checkDate = false) {
-    const panel = document.getElementById('crimson-core-settings');
-    const sample = document.getElementById('crimson-core-sample');
+    const panel = calendar && document.getElementById('crimson-core-settings');
+    const sample = panel && document.getElementById('crimson-core-sample');
     const controls = panel?.elements;
     const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
-    const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
-    const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
-    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
-    const on = allow === 'on' || allow === true;
-    const settingsKey = region + '/' + skip;
-    const id = checkDate || on !== enabled || calendarKey !== settingsKey ? schedule(on, region, skip) : current;
-    calendarKey = settingsKey;
-    const changed = id !== current;
-    const key = id && 'holiday-' + id;
-    if (changed) {
-      season?.remove();
-      current = id;
-      theme = id ? calendar.holidayArt(id) : null;
-      season = id ? calendar.installHoliday(key, theme) : null;
-    }
+    const {id, key, theme, changed} = calendar?.resolve(saved, resolved, controls, checkDate) || {};
     if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
       const initial = {...saved, ...resolved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
@@ -6438,25 +6525,7 @@ function setupAppearance(start, calendar) {
       if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
       if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
     }
-    if (panel) {
-      const note = document.getElementById('crimson-core-holiday-status');
-      const menu = document.getElementById('demo-palette');
-      const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
-      setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
-      setDisabled(controls.art, !!id);
-      setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
-      setDisabled(menu, !!id);
-      if (note.hidden !== !id || changed) {
-        note.hidden = !id;
-        note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
-      }
-      for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
-        setDisabled(controls[name], art === 'none');
-      }
-      for (const name of ['intensity','speed','particles']) {
-        setDisabled(controls[name], art === 'none' || !controls.animated.checked);
-      }
-    }
+    if (panel) calendar?.updateControls(panel, art, id, theme, changed);
     const dataset = (sample || root).dataset;
     apply(dataset, theme, panel);
     const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
@@ -6476,7 +6545,7 @@ function setupAppearance(start, calendar) {
     if (!document.hidden) refresh();
   });
   if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
-  window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  if (calendar) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   update();
 }
 
@@ -6484,11 +6553,15 @@ function setupAppearance(start, calendar) {
 // join its blocking script queue or wrap loadlist, AJAX or switch handlers.
 function afterList(start) {
   const {listTarget, scenes} = start?.dataset || {};
-  if (!listTarget || !scenes) return;
+  if (!listTarget) return;
   document.addEventListener('DOMContentLoaded', () => {
-    let observer, timer, done = false;
+    let observer, timer, folderTimer, events, done = false;
     const list = document.getElementById(listTarget);
+    const docker = listTarget === 'docker_list';
+    const created = (docker ? 'docker' : 'vm') + '-post-folders-creation';
     function loadWhenVisible() {
+      window.dispatchEvent(new Event('crimson-core:list-ready'));
+      if (!scenes) return;
       const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
       function load() {
         if (!motion.matches) return;
@@ -6507,23 +6580,36 @@ function afterList(start) {
       done = true;
       observer?.disconnect();
       clearTimeout(timer);
+      clearTimeout(folderTimer);
+      events?.removeEventListener(created, ready);
       // Leave the first frame for the table and native widgets. The static
       // illustration remains usable even if the animation script fails.
       requestAnimationFrame(() => requestAnimationFrame(loadWhenVisible));
     }
     // Both native tables start with an empty colspan row. FolderView can
     // insert its own loading row or clear the table before the reply arrives.
-    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
-      (listTarget === 'docker_list' ? 'ct-name' : 'vm-name');
-    if (!list || list.querySelector(row)) return ready();
-    observer = new MutationObserver(() => { if (list.querySelector(row)) ready(); });
-    observer.observe(list, {childList: true});
+    if (!list) return ready();
+    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' + (docker ? 'ct-name' : 'vm-name');
+    // FolderView Plus exposes a lexical EventTarget. Listen before native
+    // rows appear because all of them may move into collapsed folders in
+    // the same task. Its post event precedes some synchronous hierarchy work.
+    try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
+    catch { /* Optional plugin still loading. */ }
+    function rowsReady() {
+      observer?.disconnect();
+      if (!events) return ready();
+      folderTimer = setTimeout(ready, 1200); // Installed but inactive, or no creation event.
+    }
+    events?.addEventListener(created, ready, {once: true});
     timer = setTimeout(ready, 3000); // Empty, stopped or unavailable list.
+    if (list.querySelector(row)) return rowsReady();
+    observer = new MutationObserver(() => { if (list.querySelector(row)) rowsReady(); });
+    observer.observe(list, {childList: true});
   }, {once: true});
 }
 
 const start = document.getElementById('crimson-core-start');
-setupAppearance(start, {calendarFormat, holidayAt, holidayArt, installHoliday});
+setupAppearance(start, calendarController);
 afterList(start);
 })();
 // Generated by scripts/scenes.py. Edit the source files in scripts/.
@@ -6573,6 +6659,7 @@ afterList(start);
     return cache.get(art);
   }
 
+  let measured = false;
   function mount(container, art, svg) {
     const host = document.createElement('span');
     host.className = 'crimson-core-live';
@@ -6592,6 +6679,13 @@ afterList(start);
     }
     container.prepend(host);
     container.setAttribute('data-crimson-core-live', '');
+    if (container === header && !measured) {
+      measured = true;
+      if (document.querySelector('script[data-list][src*="/crimson-core/timing.js"]')) {
+        performance.mark?.('crimson-core:art-ready');
+        window.dispatchEvent(new Event('crimson-core:art-ready'));
+      }
+    }
     return host;
   }
 

@@ -121,7 +121,8 @@ unset($button);
 <?php elseif ($containerPage): ?>
 <?php require __DIR__ . '/container.html'; ?>
 <?php elseif ($workloadPage): ?>
-<?php if (is_file(__DIR__ . '/workload.html')) require __DIR__ . '/workload.html'; ?>
+<?php // Read the current fixture on every visit, even when PHP opcode caching is enabled.
+if (is_file(__DIR__ . '/workload.html')) readfile(__DIR__ . '/workload.html'); ?>
 <?php elseif ($menuPage): ?>
 <div class="Panels">
   <?php foreach (['NFS', 'Automatic Application Updates', $page['Title'], 'Disk Settings', 'VPN Manager'] as $label): ?>

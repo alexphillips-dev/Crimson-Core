@@ -235,6 +235,7 @@ function healthPanel(array $state, string $dir): void
       <?php if (missingAssets(['health.js'])): ?>
         <p>Reinstall to restore the diagnostic and recovery controls.</p>
       <?php else: ?>
+        <div data-health-src="<?= asset('health.js') ?>" inert>
         <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
           <h3>Page load timing</h3>
           <small>Keep the list visible until the result appears, then return in this tab for details.
@@ -243,6 +244,16 @@ function healthPanel(array $state, string $dir): void
             Diagnostics include this tab’s timings and counts without URLs or row names.</small>
           <p><a href="/Docker?crimson-core-timing=1">Measure Docker</a> ·
              <a href="/VMs?crimson-core-timing=1">Measure VMs</a></p>
+          <?php if (!in_array('compare.js', $report['missingAssets'], true)): ?>
+            <h3>Performance comparison</h3>
+            <small>Compare three visits per mode in this tab. Native skips Crimson Core for that visit only.
+              Other plugins stay active. Save or discard edits first and keep this tab visible for all six visits.</small>
+            <div class="cc-compare-buttons">
+              <button type="button" data-compare-list="Docker">Compare Docker</button>
+              <button type="button" data-compare-list="VMs">Compare VMs</button>
+            </div>
+            <p role="status" id="cc-compare-status"></p>
+          <?php endif; ?>
         <?php endif; ?>
         <div id="cc-timings" hidden>
           <div></div>
@@ -268,7 +279,7 @@ function healthPanel(array $state, string $dir): void
         <button type="button" data-snapshot="<?= $json(LOGIN_DEFAULTS) ?>">Reset login design</button>
         <small>Times use the server’s time zone. Copies reference the current uploaded images. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.</small>
         <p role="status" id="crimson-core-health-message"></p>
-        <script defer src="<?= asset('health.js') ?>"></script>
+        </div>
       <?php endif; ?>
     </section>
     <?php

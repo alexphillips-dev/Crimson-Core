@@ -6,30 +6,45 @@
 
 Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Save any pending edits. Under **Page load timing**, choose **Measure Docker** or **Measure VMs**. Keep the tab visible until the result appears above the list. Use **Return to Crimson Core** to review it in Advanced.
 
+### Compare native and themed visits
+
+Choose **Compare Docker** or **Compare VMs** in Advanced. Save or discard pending edits first. Keep this tab visible for six visits to the chosen page. Crimson Core runs three pairs in the order Native/Themed, Themed/Native, Native/Themed. Each Native visit omits Crimson Core styling, artwork and integrations. The measuring scripts and other installed plugins stay active. No preference changes are made.
+
+The result opens automatically in Advanced. Each column shows the median of three visits. Change is the themed median minus the native median in milliseconds. A negative change means less time with the theme. A dash indicates missing data. If row counts or listing height changed during the run, repeat with a consistent workload. Normal browser caching stays enabled. Avoid other activity in the tab during the comparison.
+
+**Download Docker results** or **Download VMs results** exports only that comparison with its six samples, medians, versions and browser family. **Download diagnostics** includes both comparisons, the single measurements and the usual health report. The results stay in this tab's session storage. **Clear timings** removes both types. Cancel, switch tabs or leave a measurement page to stop. An interrupted comparison preserves the last complete result.
+
+### Read a single measurement
+
 Use **List frame at** for elapsed time from navigation to the second animation frame after native rows appear in the DOM. This estimates when the list is visible. A browser can still be painting, loading icons or arranging folders. Times marked **at** share the navigation clock. Avoid adding overlapping timings.
 
 | Measurement | How to read it |
 | --- | --- |
 | DNS, connect, TLS, page requested at | Connection preparation. TLS is included in connect. A reused connection can show zero. |
 | Page wait, page first byte at, HTML download | Wait from sending the request to the first byte includes both server and network time. Download ends at the last HTML byte. |
-| Interactive at, DOMContentLoaded at | Document parsing and readiness milestones. Scripts can still be running. |
+| HTML bytes | Transfer size includes response overhead. Encoded and decoded sizes refer to the HTML body before and after decompression. |
+| Interactive at, DOMContentLoaded at | Document readiness milestones. HTML to interactive measures time between document download completion and DOM interactive. |
+| First paint, first contentful paint | When supported, the browser's first paint and first contentful paint anywhere on the page. |
 | List requested at, list request setup, list wait | Start of the native fetch, time until it is sent (including browser queueing), then time to the first byte. Some browsers hide the send time. |
 | Download, processing, frame wait | Receiving the list, time from its last byte to observed row insertion, then the interval to the measured frame. Native code, plugins and scheduling can all contribute. |
-| Listing height, rows, folders | Unraid's mode and the observed counts. Detail and folder rows are excluded from the container or VM count. |
-| Folders created at | First FolderView Plus post-creation signal when available. The report can wait up to 1.5 seconds for this signal without extending the frame time. |
-| Long tasks and blocking | Where supported, tasks over 50 ms, the longest duration and the total time beyond the first 50 ms of each. These cover the page as a whole. |
-| Resources | Counts, transfer bytes and slowest duration by source through the measured frame. Likely cache hits use browser delivery and size hints. A zero or missing value may reflect browser restrictions. |
+| Listing height, rows, folders | Counts include members in collapsed folders and distinguish nested folders, visible rows and collapsed rows. Other hidden or filtered rows may be in neither subset. Folder headers, preview copies and VM detail rows are excluded from the member total. |
+| Folder creation | The interval between FolderView Plus pre- and post-creation events, when available. The next two animation frames estimate the wait after creation. Nested work can continue after the event. |
+| Long tasks and blocking | Tasks over 50 ms and total time beyond 50 ms per task. Up to 32 individual tasks show their start and duration. Phase 0 starts before list download completion, 1 during processing, 2 after observed row insertion. These timings span the whole page and cannot identify the responsible plugin. |
+| Resources | Counts, transferred bytes and slowest duration by plugin group and type, sorted by slowest type first. Cache hits use delivery and size hints. Browser restrictions may hide sizes or timings. |
+| Live header at | Time to the first animated header mount when eligible. A static banner can appear earlier. |
+
+The list frame time stays fixed while the observer waits up to 1.5 seconds for a folder frame. A single run can wait up to 500 ms longer for an eligible animation. Comparisons allow an equal 500 ms after the list or folder measurement in both modes. The report records when observation ended. These extra intervals affect resource and task counts, and do not extend the recorded list frame time.
 
 If processing dominates with **Fixed** enabled, compare the same list using **Settings → Display Settings → Listing height → Automatic**. Unraid measures individual cells in Fixed mode. Crimson Core only reads this preference. Keep the container count and other plugins the same, then repeat the measurement to compare a first visit with a cached one.
 
-The tool observes the existing request once. It stops in a hidden tab or after 30 seconds. Ordinary visits skip the timing script. With session storage available, **Copy diagnostics** and **Download diagnostics** include the latest results for Docker and VMs in that tab. **Clear timings** removes both. Only approved numeric measurements are exported from timing storage. Row names, request URLs, response contents and event payloads stay out of the report.
+Each visit observes the existing list request once and stops if the tab is hidden or after 30 seconds. Ordinary visits skip both measuring scripts. Only approved numeric measurements are exported from timing storage. Row names, request URLs, response contents and event payloads stay out of the report.
 
 ### Docker and FolderView Plus benchmarks
 
-- The static header appears immediately. On Docker and VMs, animation waits for native rows and two animation frames, with a three-second fallback for empty or unavailable lists. Narrow screens and reduced motion keep the static image.
+- The static header appears immediately. On Docker and VMs the animation and optional companion notification wait for the folder event or up to 1.2 seconds after native rows, then two frames. A three-second fallback covers an unavailable list or missing event. Narrow screens and reduced motion keep the static image.
 - CSS and JavaScript URLs use content hashes. The animation loader reuses cached illustrations and verifies their integrity before mounting them. A browser with caching disabled can transfer both the static and animated copies.
 - Local Chromium tests exercise 25, 50, 100 and 200 rows with Automatic and Fixed height, cold and warm caches. They compare startup, switch creation, column sizing, processing and rendering against the same fixture with the theme bypassed. The cache-enabled test checks for duplicate transfers and requires zero theme transfers on repeat navigation.
-- The optional FolderView Plus test compares Docker and VM navigation, style recalculation, folder membership and expand/collapse using the production scripts and simulated APIs. In five paired Chrome 159 runs with 100 entries, style work above bypass fell from 180 to 79 ms on Docker and 120 to 56 ms on VMs compared with Dev 2026.12.26.04. Docker readiness above bypass stayed near 115 ms. These figures describe the fixture. A live server can behave differently.
+- In five paired Chrome 159 runs using FolderView Plus production scripts with simulated APIs, 100 members and 24 folders including six nested, median style recalculation dropped from 196.8 to 156.6 ms for Docker and 131.0 to 105.3 ms for VMs against Dev 2026.12.26.05. The checks cover navigation, folder membership, post-insertion time, long tasks and style work during expansion. Results vary with the host.
 
 ### Earlier baseline and reproduction commands
 
@@ -38,7 +53,7 @@ On a local Chrome 159 fixture at 1920 × 911, the median time to build 100 Docke
 The separate FolderView Plus test ran the runtime from `1ee178d7c` with simulated APIs, 100 entries, 10 folders including two nested folders and native switch widgets. The median of five navigation-to-ready samples fell from 2,302 to 799 ms on Docker and from 1,738 to 552 ms on VMs compared with Crimson Core `291cb70`. Each run also checks membership and expand/collapse. Times depend on the host, browser and workload.
 
 - Run `python3 -B tests/docker_performance.py` for the offline regression test. It times per-row switch layout against the same browser with Crimson Core bypassed. For the native widget mode supply trusted local files with `--plugins /path/to/emhttp/plugins --jquery /path/to/jquery.js --jquery-ui /path/to/jquery-ui.js`.
-- Run `python3 -B tests/page_timing.py` for the page routing, measurement and diagnostic privacy checks.
+- Run `python3 -B tests/page_timing.py` and `python3 -B tests/comparison.py` for page routing, timing, paired navigation, cancellation, median and privacy checks.
 - With an adjacent trusted FolderView Plus checkout and its Playwright dependencies installed, run `node tests/folderview_perf.mjs "../FolderView Plus"`. Set `CC_BROWSER_CHANNEL=chrome` to use installed Chrome. This optional test runs both production scripts with simulated services.
 
 ## Theme performance and effects

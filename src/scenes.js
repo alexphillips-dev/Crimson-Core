@@ -45,6 +45,7 @@
     return cache.get(art);
   }
 
+  let measured = false;
   function mount(container, art, svg) {
     const host = document.createElement('span');
     host.className = 'crimson-core-live';
@@ -64,6 +65,13 @@
     }
     container.prepend(host);
     container.setAttribute('data-crimson-core-live', '');
+    if (container === header && !measured) {
+      measured = true;
+      if (document.querySelector('script[data-list][src*="/crimson-core/timing.js"]')) {
+        performance.mark?.('crimson-core:art-ready');
+        window.dispatchEvent(new Event('crimson-core:art-ready'));
+      }
+    }
     return host;
   }
 
