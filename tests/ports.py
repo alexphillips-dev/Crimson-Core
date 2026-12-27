@@ -66,11 +66,13 @@ def fixture(tmp):
 def run(browser, origin, tmp):
     seed(tmp)
     fixture(tmp)
-    page = browser.new_page()
-    page.set_default_timeout(4000)
+    # Keep unrelated banner motion out of layout checks on software-rendered WebKit.
+    page = browser.new_page(reduced_motion='reduce')
+    page.set_default_timeout(15000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(origin + '/Docker/AddContainer')
+    page.evaluate("document.fonts.ready.then(() => true)")
     first = page.locator('#ConfigNum1 .setting_input')
     def state(row, expected):
         selector = '#dialogAddConfig' if not row else '#ConfigNum' + str(row)
@@ -84,6 +86,7 @@ def run(browser, origin, tmp):
         state(1, 'bad')
     first.fill('8192')
     state(1, 'ok')
+    expect(page.locator('#ConfigNum1 .cc-port-note')).to_have_css('position', 'absolute')
     page.locator('#ConfigNum1 button').first.click()
     state(0, 'ok')
     popup = page.locator('#dialogAddConfig')
