@@ -70,7 +70,17 @@ def render():
         presets[name] = dict(re.findall(r'--crimson-core-([a-z]+): (#[a-f0-9]{6});', block))
     if len(presets) != 9 or len(presets['crimson']) != 14:
         raise ValueError('Check palette definitions in tokens.css')
-    design = design.replace('{} /*PRESETS*/', json.dumps(presets, separators=(',', ':')))
+    # Store token names once on the parser-blocking path. Keep the complete
+    # named dictionaries for PHP and only expand the selected palette in JS.
+    keys = list(presets['crimson'])
+    packed = {}
+    for name, colors in presets.items():
+        fields = keys[:len(colors)]
+        if set(fields) != colors.keys():
+            raise ValueError(f'Unexpected palette fields in {name}')
+        packed[name] = [colors[key] for key in fields]
+    design = design.replace('[] /*TOKENS*/', json.dumps(keys, separators=(',', ':')))
+    design = design.replace('{} /*PRESETS*/', json.dumps(packed, separators=(',', ':')))
     design = module_source('experience.js') + '\n' + design
     controller = module_source('appearance.js')
     lists = module_source('list-start.js')

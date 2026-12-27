@@ -8,7 +8,7 @@ const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>
     'ghost'=>'Ghost Station', 'divide'=>'Midnight Divide', 'iron'=>'Iron Cathedral', 'grid'=>'The Grid',
     'forest'=>'Silent Forest', 'station'=>'Orbital Station', 'stream'=>'Data Stream'];
 const EXTRA_DEFAULTS = [
-    'performance'=>'balanced', 'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
+    'performance'=>'balanced', 'idleMotion'=>'60', 'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
     'ambientMotion'=>true, 'region'=>'us', 'holidaySkip'=>'', 'holidayMotion'=>'normal',
     'profiles'=>'[]', 'colors'=>'{}', 'schedule'=>'off', 'clockDay'=>'07:00', 'clockNight'=>'19:00',
     'dayProfile'=>'', 'nightProfile'=>'', 'rotation'=>'off', 'rotationList'=>'', 'rotateLogin'=>false,
@@ -16,6 +16,7 @@ const EXTRA_DEFAULTS = [
 ];
 const EXTRA_CHOICES = [
     'performance'=>['maximum'=>'Maximum', 'balanced'=>'Balanced', 'light'=>'Lightweight','custom'=>'Custom'],
+    'idleMotion'=>[30=>'30 seconds', 60=>'1 minute', 300=>'5 minutes', 900=>'15 minutes', 'off'=>'Never'],
     'schedule'=>['off'=>'Off', 'time'=>'Server clock','system'=>'Device light and dark mode'],
     'rotation'=>['off'=>'Off', 'daily'=>'Daily', 'session'=>'Browser session', 'hour'=>'Hourly', 'quarter'=>'Every 15 minutes'],
     'presentation'=>['panorama'=>'Full panoramic','centered'=>'Centered illustration','minimal'=>'Minimal silhouette',
@@ -28,7 +29,7 @@ const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom
 const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Panel','raised'=>'Elevated surface',
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
     'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
-const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','holidays','region','holidaySkip','holidayMotion',
+const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','idleMotion','holidays','region','holidaySkip','holidayMotion',
     'schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 
 function validList(mixed $raw, array $options): bool
@@ -234,6 +235,8 @@ function panelExtras(string $section, array $config, string $dir): void
         dropdown($config,'performance','Effects preset');
         ?>
         <small>Choosing a preset adjusts the effects switches. Customize them individually at any time. Operating system motion preferences take priority.</small>
+        <?php dropdown($config,'idleMotion','Pause motion when idle'); ?>
+        <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.</small>
         <h4>This browser only</h4>
         <small>Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.</small>
         <div class="cc-tools">

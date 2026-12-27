@@ -103,6 +103,8 @@ The Apps preview includes a searchable sample catalog and local details dialog. 
 
 For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs. Setting artwork opacity to zero stops the animation and flicker and hides the header glow. Raising opacity brings back your selected effects.
 
+On Dev, **Performance → Pause motion when idle** pauses decorative motion after one minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. Move the pointer, scroll, tap or press a key to resume in the WebGUI. Click or tap the login screen to restart its timed animation. See the [performance guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pause-motion-when-idle-dev).
+
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette unless you select Original colors for the artwork. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
 Pressing Enter in the custom hex field saves your changes. Controls lock briefly while the server responds. If another tab saved newer preferences, reload and reapply your edits. The **Restore native theme** button keeps the latest compatible appearance settings. If the saved format is unreadable or newer than this version, Crimson Core [backs up the original file](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before replacing it.

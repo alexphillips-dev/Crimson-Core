@@ -69,7 +69,8 @@ function validateSchema(): void
     expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
     foreach (CHOICES as $key => $choices) {
         foreach (array_keys($choices) as $choice) {
-            $candidate = array_replace(DEFAULTS, [$key => $choice]);
+            // PHP converts numeric option keys to integers. Select values remain strings.
+            $candidate = array_replace(DEFAULTS, [$key => (string)$choice]);
             expect(validate($candidate) === $candidate, "Valid option for $key");
         }
     }
@@ -119,11 +120,22 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true]));
+    file_put_contents($file, $previousSettings);
+    expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
+        'Existing settings and profiles inherit a one-minute idle pause');
+    expect(file_get_contents($file)===$previousSettings, 'Idle pause migration is read-only');
+    foreach ([null, 60, '0', '1', '060', 'never'] as $badIdle) {
+        file_put_contents($file, json_encode(['idleMotion'=>$badIdle] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Do not migrate invalid idle settings');
+    }
+    $cfg['idleMotion'] = '300';
     foreach (['06:14'=>'violet','06:15'=>'amber','19:29'=>'amber','19:30'=>'violet'] as $time=>$palette) {
         $resolved = \CrimsonCore\effectiveTheme($cfg,$dir,new \DateTimeImmutable("2026-10-01 $time UTC"));
+        expect($resolved['idleMotion']==='300', 'The idle pause survives scheduled profile changes');
         expect($resolved['palette']===$palette && !$resolved['login'], 'Overnight schedule and opt-out at '.$time);
     }
-    foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['profiles'=>'[]'],
+    foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['idleMotion'=>'off'], ['profiles'=>'[]'],
               ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
         $invalid = ['profiles'=>json_encode([['values'=>$patch]+$profile])] + $cfg;
         expect(validate($invalid)===null,'Reject invalid or nested imported settings');

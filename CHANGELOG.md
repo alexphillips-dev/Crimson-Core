@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.13
+
+- Pause header artwork, ambient effects and the login preview after one minute of inactivity. Choose 30 seconds, 1, 5 or 15 minutes, or Never under Performance.
+- Let sign-in artwork settle into a still scene on the same timer, including holidays and uploaded backgrounds. Click or tap to restart motion.
+- Include the idle delay in diagnostics and keep it independent of scheduled and shared profiles.
+
 ## 2026.12.26.12
 
 - Avoid repeated VM folder resizing by matching the font FolderView Plus uses to measure labels. Keep tabular numbers on native metrics.

@@ -99,7 +99,11 @@ Run `python3 -B tests/idle.py --channel chrome --seconds 5 --repeats 3` from the
 
 The test reports medians after a one-second warmup per visit. CPU percentages use one logical core as 100%. Browser CPU includes the GPU process. GPU process CPU measures driver and browser work on the processor. To measure graphics hardware separately, sample the graphics engine for the browser GPU process with an operating system performance counter. The renderer busy percentage covers main-thread tasks only. Layout and style counts are per second. Post-collection JavaScript heap, node and listener changes describe the sampled interval. Use the repeated workload checks for retention across navigations.
 
-The foreground header and login artwork continue moving while visible. In Settings, opening a gallery pauses the covered header and background and shows a still login preview. Closing it restores the selected motion settings. The gallery prepares thumbnails near the visible rows. Browsers without intersection observers prepare all thumbnails on open.
+Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview login` to sample after the default one-minute pause. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
+
+**Performance → Pause motion when idle** controls the visible header, background effects and login preview. The default is one minute, including for existing installations. Select 30 seconds, 5 minutes, 15 minutes or Never to change it. A single timer checks elapsed time since keyboard, pointer, touch or wheel input. List refreshes and scheduled updates do not count as activity. Returning to the tab restarts the delay. Hidden tabs, reduced motion and open galleries keep their independent motion limits. Presets, shared profiles and schedules leave the delay unchanged.
+
+The sign-in page uses a CSS delay from page load. A click or tap restarts the delay. The illustration switches to its still variant, particles disappear and uploaded images stop panning. No input handlers or extra scripts run on the sign-in page. The login preview also switches to still artwork when the gallery covers it.
 
 ### Regression limits
 

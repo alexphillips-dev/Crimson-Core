@@ -199,6 +199,14 @@ def run(browser, engine, origin, tmp):
     }""") == 0
     search.clear()
     assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
+    open_section(page, 'performance')
+    timeout = field('idleMotion')
+    expect(timeout).to_have_value('60')
+    assert timeout.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['30','60','300','900','off']
+    timeout.select_option('300')
+    for target in [root, page.locator('#crimson-core-settings'), page.locator('#crimson-core-sample')]:
+        expect(target).to_have_attribute('data-crimson-core-idle-motion','300')
+    expect(field('performance')).to_have_value('balanced')
     open_section(page, 'profiles')
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'
@@ -214,6 +222,8 @@ def run(browser, engine, origin, tmp):
     submit(page,'save')
     assert read()==json.loads(config.read_text())
     saved=read()
+    assert saved['idleMotion']=='300'
+    expect(root).to_have_attribute('data-crimson-core-idle-motion','300')
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
     assert json.loads(saved['profiles'])[1]['values']['palette']=='emerald'
     expect(page.locator('[data-cc-section=profiles]')).to_be_visible()
@@ -229,6 +239,7 @@ def run(browser, engine, origin, tmp):
             page.locator('#cc-export').click()
         exported=json.loads(download.value.path().read_text())
         assert exported['values']['palette']=='cobalt' and 'enabled' not in exported['values']
+        assert 'idleMotion' not in exported['values']
         page.locator('[data-preset=rose]').click()
         import_file(download.value.path())
         expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
@@ -271,7 +282,10 @@ def run(browser, engine, origin, tmp):
             image=dict(name='file.png',mimeType='image/png',buffer=b'<svg/>'))).status==422
         assert page.request.post(origin+SAVE,form=BASIC | dict(action='upload',slot='../settings',clear='yes')).status==422
     open_section(page, 'performance')
+    timeout.select_option('off')
     field('performance').select_option('light')
+    expect(timeout).to_have_value('off')
+    expect(root).to_have_attribute('data-crimson-core-idle-motion','off')
     assert not read()['animated'] and not read()['effects']
     page.locator('#cc-device-palette').select_option('amber')
     page.locator('#cc-device-still').check()

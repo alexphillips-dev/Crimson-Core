@@ -13,6 +13,43 @@ function setupAppearance(start, createCalendar) {
   const midnight = Number(start?.dataset.midnight);
   const later = !calendar && start?.dataset.calendarSrc;
   let loadingCalendar = false;
+  // Keep one deadline, even during continuous pointer movement. Updates to
+  // charts, artwork rotations and other DOM changes are not user activity.
+  let delay, timer, last, paused = false;
+  function play(stop) {
+    if (paused === stop) return;
+    paused = stop;
+    root.style.setProperty('--crimson-core-play', stop ? 'paused' : 'running');
+    document.dispatchEvent(new Event('crimson-core:motion'));
+  }
+  function settle() {
+    const left = last + delay - performance.now();
+    timer = left > 0 ? setTimeout(settle, Math.ceil(left)) : 0;
+    if (!timer) play(true);
+  }
+  function wake() {
+    if (document.hidden) return;
+    last = performance.now();
+    if (!timer && delay) timer = setTimeout(settle, delay);
+    if (paused) play(false);
+  }
+  function suspend() {
+    clearTimeout(timer);
+    timer = 0;
+    play(true);
+  }
+  function configure(seconds) {
+    const next = Number(seconds) * 1000 || 0;
+    if (next === delay) return;
+    delay = next;
+    clearTimeout(timer);
+    timer = 0;
+    if (document.hidden) suspend();
+    else wake();
+  }
+  for (const type of ['pointerdown','pointermove','keydown','wheel','touchstart']) {
+    document.addEventListener(type, e => { if (delay && e.isTrusted) wake(); }, {capture:true, passive:true});
+  }
   function refresh() {
     if (calendar?.enabled) update(true);
     else if (later && !loadingCalendar && !document.hidden && Date.now() + offset >= midnight) {
@@ -58,6 +95,7 @@ function setupAppearance(start, createCalendar) {
     }
     if (panel) calendar?.updateControls(panel, art, id, theme, changed);
     const dataset = (sample || root).dataset;
+    configure(dataset.crimsonCoreIdleMotion);
     apply(dataset, theme, panel);
     const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
     const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
@@ -68,16 +106,15 @@ function setupAppearance(start, createCalendar) {
     if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
   }
   document.addEventListener('crimson-core:appearance', () => update());
-  document.addEventListener('visibilitychange', () => {
-    const state = document.hidden ? 'paused' : 'running';
-    if (root.style.getPropertyValue('--crimson-core-play') !== state) {
-      root.style.setProperty('--crimson-core-play', state);
-    }
-    if (!document.hidden) refresh();
-  });
-  if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
+  function visibility() {
+    if (document.hidden) return suspend();
+    wake();
+    refresh();
+  }
+  document.addEventListener('visibilitychange', visibility);
+  window.addEventListener('pagehide', suspend);
+  window.addEventListener('pageshow', event => { if (event.persisted) visibility(); });
   if (later) setTimeout(refresh, Math.max(0, midnight - Date.now() - offset) + 10);
-  if (calendar || later) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   update();
   if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
 }

@@ -112,8 +112,17 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     ]);
     // Embedded SVG images do not consistently inherit the page's motion preference.
     if ($moving && !$upload) {
-        $css .= '@media (prefers-reduced-motion:reduce){' . $scope
-            . '{--cc-image:url("data:image/svg+xml;base64,' . base64_encode($still) . '")}}';
+        $css .= $scope . '{--cc-login-still:url("data:image/svg+xml;base64,' . base64_encode($still) . '")}'
+            . '@media (prefers-reduced-motion:reduce){' . $scope . '{--cc-image:var(--cc-login-still)}}';
+    }
+    // A single delayed switch retires the SVG timeline, sky and upload pan.
+    // Pressing the page cancels the delay and starts a new one on release.
+    $idle = $config['idleMotion'];
+    if ($moving && $idle !== 'off') {
+        $css .= '@media (forced-colors:none) and (prefers-reduced-motion:no-preference){'
+            . '@keyframes cc-login-rest{to{--cc-sparks:none;'
+            . ($upload ? '--cc-upload-move:none' : '--cc-image:var(--cc-login-still)') . '}}'
+            . $scope . ':not(:active){animation:cc-login-rest 0s ' . $idle . 's forwards}}';
     }
     return $css;
 }
@@ -161,7 +170,7 @@ const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core
 function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): string
 {
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
-    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient']))];
+    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {

@@ -48,7 +48,12 @@ function correctColors(colors) {
 }
 // Extracted from tokens.css at build time. Reading computed styles here would
 // force layout and require a second pass over the entire WebGUI.
+const tokens = [] /*TOKENS*/;
 const presets = {} /*PRESETS*/;
+function preset(name) {
+  const palette = presets[name];
+  return Object.fromEntries(tokens.map((key, i) => [key, palette?.[i] || presets.crimson[i]]));
+}
 
 function setupDesign() {
   const style = document.createElement('style');
@@ -82,7 +87,7 @@ function setupDesign() {
     if (key !== lastPalette) {
       let vars = palettes.get(key);
       if (!vars) {
-        const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+        const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(seed)))};
         const map = JSON.parse(overrides);
         for (const token of ['bg','panel','raised','soft','muted','border','text']) {
           if (map[token]) colors[token]=map[token];

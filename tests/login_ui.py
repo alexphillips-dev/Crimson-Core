@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 from playwright.sync_api import expect
 
@@ -72,6 +73,58 @@ def check_scene_motion(browser):
     print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
 
 
+def check_idle_login(browser):
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / 'login.image').write_bytes((ROOT / 'src/crimson-core.png').read_bytes())
+        scenes = json.loads(subprocess.check_output(['php', '-r', r'''
+            namespace CrimsonCore;
+            require 'src/lib/Login.php';
+            $date = new \DateTimeImmutable('2026-12-25');
+            $holiday = ['holidays'=>true] + DEFAULTS;
+            foreach (['off', '30', '300', '900'] as $seconds) {
+                $settings = ['idleMotion'=>$seconds] + DEFAULTS;
+                $css = loginCss($settings,$date);
+                if (loginRenderKey($settings,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])
+                    || ($seconds === 'off' ? str_contains($css,'cc-login-rest')
+                        : !str_contains($css,"cc-login-rest 0s {$seconds}s forwards"))) exit(1);
+            }
+            foreach ([['loginMotion'=>false]+DEFAULTS, ['reduce'=>true]+DEFAULTS, ['holidayMotion'=>'still']+$holiday] as $cfg) {
+                if (str_contains(loginCss($cfg,$date),'cc-login-rest')) exit(2);
+            }
+            echo json_encode([
+                'tower'=>loginCss(DEFAULTS,$date),
+                'holiday'=>loginCss($holiday,$date),
+                'upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true]+DEFAULTS,$date,$argv[1])
+            ]);
+        ''', tmp], cwd=ROOT))
+    p = browser.new_page(viewport={'width': 800, 'height': 480}, reduced_motion='no-preference')
+    try:
+        for name, css in scenes.items():
+            images = re.findall('base64,([a-zA-Z0-9+/=]+)', css)
+            assert len(images) == (1 if name == 'upload' else 2)
+            # Accelerate only the delay in the compiled native stylesheet.
+            css = css.replace('cc-login-rest 0s 60s forwards', 'cc-login-rest 0s 1s forwards')
+            p.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+            state = """([image, moving, pan]) => {
+                const scene = getComputedStyle(document.body, '::before');
+                return scene.backgroundImage.includes(image)
+                    && scene.animationName === (pan ? 'cc-upload-pan' : 'none')
+                    && (getComputedStyle(document.body, '::after').content !== 'none') === moving;
+            }"""
+            moving = [images[0], True, name == 'upload']
+            assert p.evaluate(state, moving), name
+            p.wait_for_function(state, arg=[images[-1], False, False], timeout=5000)
+            p.wait_for_timeout(100)
+            frame = p.screenshot()
+            p.wait_for_timeout(200)
+            assert p.screenshot() == frame, name
+            p.mouse.click(4, 4)
+            assert p.evaluate(state, moving), name
+    finally:
+        p.close()
+    print('PASS  Native login settles and wakes on press for scenes, holidays and uploads')
+
+
 def check_preview_suspension(p):
     # Embedded SVG timelines and the CSS sky are independent animation sources.
     state = """mode => {
@@ -100,6 +153,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
     from browser import open_section
 
     check_scene_motion(browser)
+    check_idle_login(browser)
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
     initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False, reduce=False)

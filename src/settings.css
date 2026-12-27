@@ -703,7 +703,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-choice=compact] .cc-card-image { padding: 3px; font-size: 13px; }
 #crimson-core-settings [data-gallery=intensity] .cc-card-image span { display: block; border-radius: 50%; width: 9px; height: 9px; background: var(--crimson-core-accent); }
 @media (prefers-reduced-motion: no-preference) {
-  #crimson-core-settings:not([data-crimson-core-reduce=true]) [data-gallery=intensity] button:is(:hover,:focus-visible) .cc-card-image span { animation: cc-preview-pulse 1.8s ease-in-out infinite alternate; }
+  #crimson-core-settings:not([data-crimson-core-reduce=true]) [data-gallery=intensity] button:is(:hover,:focus-visible) .cc-card-image span {
+    animation: cc-preview-pulse 1.8s ease-in-out infinite alternate;
+    animation-play-state: var(--crimson-core-play, running);
+  }
 }
 @keyframes cc-preview-pulse { to { transform: translateY(-8px); } }
 #crimson-core-settings[data-crimson-core-contrast=true] :is(button, select, input) { border-color: var(--crimson-core-text); }

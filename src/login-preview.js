@@ -87,6 +87,7 @@
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
       const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
+        document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
         !(holiday && fields.holidayMotion.value==='still');
       const uploaded = !holiday && fields.loginArt.value==='upload';
       const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
@@ -166,6 +167,7 @@
     reduced.addEventListener('change', render);
     document.addEventListener('crimson-core:appearance', render);
     document.addEventListener('crimson-core:calendar', render);
+    document.addEventListener('crimson-core:motion', render);
     document.addEventListener('visibilitychange', render);
     window.addEventListener('hashchange', render);
     render();

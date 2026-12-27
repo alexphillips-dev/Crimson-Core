@@ -29,6 +29,7 @@ def check_performance(browser, origin, tmp):
             new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))""")
         p.goto(origin + '/Dashboard')
         check_startup(p)
+        check_idle_motion(browser, origin, file, cfg)
         check_list_startup(browser, origin, tmp, file, cfg)
         assert p.evaluate('window.firstDesign')
         expect(p.locator('#header .crimson-core-live')).to_have_css('filter', 'none')
@@ -90,6 +91,86 @@ def check_performance(browser, origin, tmp):
         p.close()
         file.write_bytes(saved)
     print('PASS  Native meter widths, early design, motion cost, asset selection and batched previews')
+
+
+def check_idle_motion(browser, origin, file, cfg):
+    """Exercise both startup bundles and the independent login SVG timeline."""
+    from browser import SETTINGS, open_section
+
+    p = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    p.clock.install()
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower')))
+        p.goto(origin + '/Dashboard')
+        layer = p.locator('#header .crimson-core-live')
+        expect(layer).to_have_attribute('data-scene', 'tower')
+        p.evaluate("""() => {
+          window.changes = 0;
+          document.addEventListener('crimson-core:motion', () => changes++);
+        }""")
+        def verify(state):
+            expect(layer.locator('.corona')).to_have_css('animation-play-state', state)
+            assert p.evaluate("getComputedStyle(document.body,'::before').animationPlayState") == state
+            assert layer.evaluate('(el,s)=>el.shadowRoot.getAnimations().every(a=>a.playState===s)', state)
+
+        p.clock.fast_forward(40000)
+        p.mouse.move(90, 60)
+        p.clock.fast_forward(30000)
+        verify('running')
+        p.evaluate("""() => {
+          document.dispatchEvent(new Event('crimson-core:appearance'));
+          document.dispatchEvent(new PointerEvent('pointermove'));
+        }""")
+        p.clock.fast_forward(31000)
+        verify('paused')
+        p.clock.fast_forward(90000)
+        assert p.evaluate('changes') == 1
+        p.keyboard.press('Shift')
+        verify('running')
+        p.clock.fast_forward(61000)
+        verify('paused')
+        p.mouse.wheel(0, 1)
+        verify('running')
+        p.evaluate("""() => {
+          Object.defineProperty(document,'hidden',{configurable:true,value:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        p.mouse.move(95, 65)
+        verify('paused')
+        p.clock.fast_forward(61000)
+        p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        verify('running')
+        p.clock.fast_forward(61000)
+        p.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+        verify('running')
+
+        p.goto(origin + SETTINGS)
+        open_section(p, 'performance')
+        timeout = p.locator('[name=idleMotion]')
+        timeout.select_option('30')
+        open_section(p, 'login')
+        preview = p.locator('#crimson-core-login-preview[data-scene]')
+        expect(preview).to_be_visible()
+        image = "el=>decodeURIComponent(el.shadowRoot.querySelector('.cc-screen').style.getPropertyValue('--cc-image'))"
+        moving = preview.evaluate(image)
+        assert '<animate' in moving
+        p.clock.fast_forward(31000)
+        still = preview.evaluate(image)
+        assert 'animation:none!important' in still and '<animate' not in still
+        p.mouse.move(120, 75)
+        assert preview.evaluate(image) == moving
+        open_section(p, 'performance')
+        timeout.select_option('off')
+        expect(p.locator('html')).to_have_attribute('data-crimson-core-idle-motion', 'off')
+        p.clock.fast_forward(1000000)
+        assert p.evaluate("document.documentElement.style.getPropertyValue('--crimson-core-play')") != 'paused'
+        assert not errors, errors
+        print('PASS  Foreground idle pause, activity, visibility, login preview and Never')
+    finally:
+        p.close()
+        file.write_text(json.dumps(cfg))
 
 
 def check_startup(p):

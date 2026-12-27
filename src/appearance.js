@@ -142,7 +142,12 @@ colors[name] = readable(colors[name], surface);
 colors.accent = readable(colors.accent, colors.bg);
 return colors;
 }
-const presets = {"crimson":{"bg":"#050304","panel":"#1c0307","raised":"#2b080d","border":"#64101d","line":"#431017","hover":"#3b0a11","accent":"#ff343e","soft":"#ff777c","text":"#f6e5df","muted":"#cfaeaa","success":"#6be3a4","warning":"#ffcd69","danger":"#ff635e","info":"#89cfff"},"obsidian":{"bg":"#050506","panel":"#111012","raised":"#1d191c","border":"#493238","line":"#32262c","hover":"#2a2025","accent":"#ff4952","soft":"#ff9497","text":"#f7eeec","muted":"#c2b6b8"},"amber":{"bg":"#090604","panel":"#1b1108","raised":"#2c1c0e","border":"#6b3c15","line":"#47280f","hover":"#3b250f","accent":"#ff9a35","soft":"#ffc17a","text":"#fff0dd","muted":"#d9b998"},"emerald":{"bg":"#030b07","panel":"#081c13","raised":"#0e2b1d","border":"#196443","line":"#113e2c","hover":"#123a27","accent":"#36df86","soft":"#86f4b6","text":"#e4f8eb","muted":"#a5cdb8"},"teal":{"bg":"#020b0e","panel":"#061b20","raised":"#0a2930","border":"#11606a","line":"#0e3e47","hover":"#103740","accent":"#24dbcf","soft":"#82f4ea","text":"#e0f9f8","muted":"#a1c9ce"},"cobalt":{"bg":"#040914","panel":"#0a1630","raised":"#10254a","border":"#224f94","line":"#172f5c","hover":"#173464","accent":"#549aff","soft":"#96c8ff","text":"#e6f0ff","muted":"#a7beda"},"violet":{"bg":"#0b0713","panel":"#190f2a","raised":"#291b43","border":"#583792","line":"#38245d","hover":"#39265c","accent":"#ae7aff","soft":"#d3b3ff","text":"#f3eaff","muted":"#c2b1dc"},"rose":{"bg":"#0e050b","panel":"#230d1b","raised":"#38152e","border":"#832651","line":"#531e3c","hover":"#4b1c38","accent":"#ff609e","soft":"#ffabcc","text":"#ffeaf3","muted":"#dcb0c4"},"frost":{"bg":"#080c10","panel":"#121a22","raised":"#1d2833","border":"#465f76","line":"#2d3c4b","hover":"#273745","accent":"#b3d6f5","soft":"#d8eeff","text":"#f0f7fc","muted":"#b2c6d5"}};
+const tokens = ["bg","panel","raised","border","line","hover","accent","soft","text","muted","success","warning","danger","info"];
+const presets = {"crimson":["#050304","#1c0307","#2b080d","#64101d","#431017","#3b0a11","#ff343e","#ff777c","#f6e5df","#cfaeaa","#6be3a4","#ffcd69","#ff635e","#89cfff"],"obsidian":["#050506","#111012","#1d191c","#493238","#32262c","#2a2025","#ff4952","#ff9497","#f7eeec","#c2b6b8"],"amber":["#090604","#1b1108","#2c1c0e","#6b3c15","#47280f","#3b250f","#ff9a35","#ffc17a","#fff0dd","#d9b998"],"emerald":["#030b07","#081c13","#0e2b1d","#196443","#113e2c","#123a27","#36df86","#86f4b6","#e4f8eb","#a5cdb8"],"teal":["#020b0e","#061b20","#0a2930","#11606a","#0e3e47","#103740","#24dbcf","#82f4ea","#e0f9f8","#a1c9ce"],"cobalt":["#040914","#0a1630","#10254a","#224f94","#172f5c","#173464","#549aff","#96c8ff","#e6f0ff","#a7beda"],"violet":["#0b0713","#190f2a","#291b43","#583792","#38245d","#39265c","#ae7aff","#d3b3ff","#f3eaff","#c2b1dc"],"rose":["#0e050b","#230d1b","#38152e","#832651","#531e3c","#4b1c38","#ff609e","#ffabcc","#ffeaf3","#dcb0c4"],"frost":["#080c10","#121a22","#1d2833","#465f76","#2d3c4b","#273745","#b3d6f5","#d8eeff","#f0f7fc","#b2c6d5"]};
+function preset(name) {
+const palette = presets[name];
+return Object.fromEntries(tokens.map((key, i) => [key, palette?.[i] || presets.crimson[i]]));
+}
 function setupDesign() {
 const style = document.createElement('style');
 style.id = 'crimson-core-design';
@@ -174,7 +179,7 @@ const key = [d.crimsonCore, custom ? seed : '', oled, overrides].join('/');
 if (key !== lastPalette) {
 let vars = palettes.get(key);
 if (!vars) {
-const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(seed)))};
 const map = JSON.parse(overrides);
 for (const token of ['bg','panel','raised','soft','muted','border','text']) {
 if (map[token]) colors[token]=map[token];
@@ -572,6 +577,41 @@ let calendar = createCalendar?.(start, offset, refresh);
 const midnight = Number(start?.dataset.midnight);
 const later = !calendar && start?.dataset.calendarSrc;
 let loadingCalendar = false;
+let delay, timer, last, paused = false;
+function play(stop) {
+if (paused === stop) return;
+paused = stop;
+root.style.setProperty('--crimson-core-play', stop ? 'paused' : 'running');
+document.dispatchEvent(new Event('crimson-core:motion'));
+}
+function settle() {
+const left = last + delay - performance.now();
+timer = left > 0 ? setTimeout(settle, Math.ceil(left)) : 0;
+if (!timer) play(true);
+}
+function wake() {
+if (document.hidden) return;
+last = performance.now();
+if (!timer && delay) timer = setTimeout(settle, delay);
+if (paused) play(false);
+}
+function suspend() {
+clearTimeout(timer);
+timer = 0;
+play(true);
+}
+function configure(seconds) {
+const next = Number(seconds) * 1000 || 0;
+if (next === delay) return;
+delay = next;
+clearTimeout(timer);
+timer = 0;
+if (document.hidden) suspend();
+else wake();
+}
+for (const type of ['pointerdown','pointermove','keydown','wheel','touchstart']) {
+document.addEventListener(type, e => { if (delay && e.isTrusted) wake(); }, {capture:true, passive:true});
+}
 function refresh() {
 if (calendar?.enabled) update(true);
 else if (later && !loadingCalendar && !document.hidden && Date.now() + offset >= midnight) {
@@ -615,6 +655,7 @@ if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.cr
 }
 if (panel) calendar?.updateControls(panel, art, id, theme, changed);
 const dataset = (sample || root).dataset;
+configure(dataset.crimsonCoreIdleMotion);
 apply(dataset, theme, panel);
 const opacity = Number(dataset.crimsonCoreAmbientOpacity ?? 100) / 100;
 const scale = Number(dataset.crimsonCoreAmbientScale ?? 100) / 100;
@@ -625,16 +666,15 @@ root.style.setProperty('--cc-ambient-scale', scale);
 if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
 }
 document.addEventListener('crimson-core:appearance', () => update());
-document.addEventListener('visibilitychange', () => {
-const state = document.hidden ? 'paused' : 'running';
-if (root.style.getPropertyValue('--crimson-core-play') !== state) {
-root.style.setProperty('--crimson-core-play', state);
+function visibility() {
+if (document.hidden) return suspend();
+wake();
+refresh();
 }
-if (!document.hidden) refresh();
-});
-if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
+document.addEventListener('visibilitychange', visibility);
+window.addEventListener('pagehide', suspend);
+window.addEventListener('pageshow', event => { if (event.persisted) visibility(); });
 if (later) setTimeout(refresh, Math.max(0, midnight - Date.now() - offset) + 10);
-if (calendar || later) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
 update();
 if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
 }

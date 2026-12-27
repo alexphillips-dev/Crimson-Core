@@ -70,7 +70,7 @@ def measure(page, session, client, seconds):
                 nodesDelta=after['nodes']-mem['nodes'], listenerDelta=after['listeners']-mem['listeners'])
 
 
-def exercise(browser, origin, tmp, cases, repeats, seconds):
+def exercise(browser, origin, tmp, cases, repeats, seconds, warmup=1):
     file, config = seed(tmp)
     page = browser.new_page(viewport=dict(width=1440,height=900), reduced_motion='no-preference')
     page.set_default_timeout(7000)
@@ -115,7 +115,7 @@ def exercise(browser, origin, tmp, cases, repeats, seconds):
                 field = 'loginArt' if login else 'art'
                 page.locator(f'.cc-row:has([name={field}]) .cc-gallery-button').click()
                 page.locator('#cc-gallery canvas').first.wait_for()
-            page.wait_for_timeout(1000)
+            page.wait_for_timeout(1000 * warmup)
             assert page.evaluate("!document.hidden")
             sample = measure(page, session, client, seconds)
             assert page.evaluate("!document.hidden") and not errors, errors
@@ -130,14 +130,16 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--channel', help='Optional installed Chromium channel, e.g. chrome')
     parser.add_argument('--seconds', type=float, default=5)
+    parser.add_argument('--warmup', type=float, default=1,
+                        help='Seconds to wait before sampling. Use 65 to measure after the default idle pause.')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--cases', nargs='+', choices=CASES, default=list(CASES))
     args = parser.parse_args()
-    if not 1 <= args.seconds <= 3600 or args.repeats < 1:
-        parser.error('Measure at least one second and one repetition')
+    if not 1 <= args.seconds <= 3600 or not 1 <= args.warmup <= 3600 or args.repeats < 1:
+        parser.error('Use 1 to 3600 seconds for measurement and warmup, and at least one repetition')
     with sync_playwright() as pw, host() as (origin,tmp):
         browser = pw.chromium.launch(channel=args.channel)
         try:
-            exercise(browser, origin, tmp, args.cases, args.repeats, args.seconds)
+            exercise(browser, origin, tmp, args.cases, args.repeats, args.seconds, args.warmup)
         finally:
             browser.close()
