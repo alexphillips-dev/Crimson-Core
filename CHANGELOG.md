@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.10
+
+- Keep the settings dialog check off Docker and VM pages. Narrow background and table rules to reduce repeated style calculation during native switch setup and folder creation.
+- Support FolderView 1, 2 and 3 graph colors, expanded rows and diagnostics while preserving native FolderView Plus theme detection and notifications.
+- Show percentage changes, a performance grade and the largest extra delay in Docker and VM comparisons. Separate script and resource details for readability.
+
 ## 2026.12.26.09
 
 - Load only the active WebGUI views and companion styles. Use a smaller startup script on ordinary days and prepare the full holiday design before it is needed.

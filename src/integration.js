@@ -1,4 +1,4 @@
-/* FolderView Plus 1.2 host contract. */
+/* FolderView 1–3 color inputs and the native FolderView Plus host contract. */
 (() => {
   'use strict';
   const root = document.documentElement;
@@ -10,15 +10,23 @@
   // Declarative tokens are the source of truth. This signal lets a companion
   // repaint a canvas without polling, storing settings or scanning the DOM.
   const announce = () => window.dispatchEvent(new Event('crimson-core:theme-change'));
-  let folderViewPresent = false;
+  const edition = 'data-cc-folderview';
+  let folderView;
   function sync() {
-    if (folderViewPresent) declare();
+    if (folderView) declare();
     announce();
   }
   document.addEventListener('crimson-core:calendar', sync);
   document.addEventListener('crimson-core:appearance', sync);
 
   function declare() {
+    // Legacy editions read their graph colors from :root. Never advertise a
+    // Plus host or emit Plus events on their behalf.
+    if (folderView !== 'plus') {
+      if (!enabled('fv') || !root.hasAttribute('data-crimson-core')) root.removeAttribute(edition);
+      else if (root.getAttribute(edition) !== folderView) root.setAttribute(edition, folderView);
+      return;
+    }
     if (!enabled('fv') || !root.hasAttribute('data-crimson-core') || root.hasAttribute(label) ||
         document.body?.hasAttribute(label)) return;
 
@@ -52,34 +60,38 @@
     notify();
   }
 
-  function hasAsset() {
-    for (const asset of document.querySelectorAll('script[src*="folderview.plus/"], link[rel~="stylesheet"][href*="folderview.plus/"]')) {
+  function detectFolderView() {
+    if (window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
+        document.getElementById('fv-settings-root')) return 'plus';
+    let legacy;
+    for (const asset of document.querySelectorAll('script[src*="folder"], link[rel~="stylesheet"][href*="folder"]')) {
       try {
         const url = new URL(asset.src || asset.href, document.baseURI);
-        if (url.origin === location.origin && url.pathname.startsWith('/plugins/folderview.plus/')) {
-          return true;
-        }
+        if (url.origin !== location.origin) continue;
+        if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'plus';
+        const match = /^\/plugins\/folder\.view([23]?)\/(?:scripts|styles)\//.exec(url.pathname);
+        if (match) legacy = match[1] || '1';
       } catch { /* Ignore malformed links belonging to unrelated plugins. */ }
     }
-    return false;
+    return legacy;
   }
 
   function ready() {
     if (!root.hasAttribute('data-crimson-core')) return;
     const start = document.getElementById('crimson-core-start');
     const began = start?.ccTimings && performance.now();
-    folderViewPresent = !!(window.FolderViewPlusThemeResolver || window.FolderViewPlusDockerHostCompatibilityDecision ||
-        document.getElementById('fv-settings-root') || hasAsset());
-    if (!folderViewPresent) {
+    folderView = detectFolderView();
+    if (folderView !== 'plus') {
       window.addEventListener('folderviewplus:docker-host-compatibility', () => {
-        folderViewPresent = true;
+        if (folderView) root.removeAttribute(edition);
+        folderView = 'plus';
         declare();
       }, { once: true });
     }
     if (start?.dataset?.listTarget) {
       // FolderView reads the host identity while creating its rows. Keep it
       // synchronous, but let optional canvas consumers repaint after the list.
-      if (folderViewPresent) declare();
+      if (folderView) declare();
       window.addEventListener('crimson-core:list-ready', () => {
         if (root.hasAttribute('data-crimson-core')) announce();
       }, {once: true});

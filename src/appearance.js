@@ -152,7 +152,7 @@ const sheet = style.sheet;
 return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
 }
 const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
-'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
+'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
 const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
 const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
 const palettes = new Map();
@@ -677,7 +677,8 @@ events?.removeEventListener(created, ready);
 requestAnimationFrame(() => requestAnimationFrame(loadWhenVisible));
 }
 if (!list) return ready();
-const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' + (docker ? 'ct-name' : 'vm-name');
+const row = ':scope > tr.folder > td.folder-name, :scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
+(docker ? 'ct-name' : 'vm-name');
 try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
 catch { /* Optional plugin still loading. */ }
 function rowsReady() {

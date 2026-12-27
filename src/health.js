@@ -27,7 +27,8 @@
     folderCount: 'Folders', nestedFolderCount: 'Nested folders', longTaskCount: 'Long tasks',
     longFrameCount: 'Long animation frames', networkCount: 'Network transfers', cachedCount: 'Likely cached'};
   const sizes = {htmlTransferBytes:'Transferred', htmlEncodedBytes:'Encoded', htmlDecodedBytes:'Decoded'};
-  const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', unraid: 'Unraid', other: 'Other'};
+  const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', folderView1:'FolderView',
+    folderView2:'FolderView 2', folderView3:'FolderView 3', unraid: 'Unraid', other: 'Other'};
   const types = {script:'Scripts', style:'Stylesheets', image:'Images', font:'Fonts', other:'Other'};
   const stages = ['Before list response', 'List processing', 'After row insertion'];
   const valid = (value, max = 300000) => Number.isSafeInteger(value) && value >= 0 && value <= max;
@@ -53,7 +54,7 @@
         .map(({startMs,durationMs,phase}) => ({startMs,durationMs,phase}));
     }
     if (Array.isArray(entry.longFrameScripts)) {
-      sample.longFrameScripts = entry.longFrameScripts.slice(0,12)
+      sample.longFrameScripts = entry.longFrameScripts.slice(0,Object.keys(groups).length * stages.length)
         .filter(t => typeof t?.group === 'string' && Object.hasOwn(groups,t.group) && valid(t.phase,2) &&
             valid(t.count) && valid(t.durationMs) && valid(t.forcedLayoutMs))
         .map(({group,phase,count,durationMs,forcedLayoutMs}) => ({group,phase,count,durationMs,forcedLayoutMs}));
@@ -114,21 +115,59 @@
     parent.append(child);
     return child;
   }
+  function note(parent, text) {
+    // Keep a separator even in copies that strip markup.
+    add(parent,'p',text).className = 'cc-reading';
+    parent.append('\n');
+  }
+  const signed = value => (value > 0 ? '+' : '') + value;
+  const percent = (diff, base) => base ? signed(Number((100 * diff / base).toFixed(1))) + '%' : '—';
+  function grade(detail, result) {
+    const base = result.native.median.renderMs;
+    if (!base) return note(detail,'Ungraded. The native list frame time is zero.');
+    const diff = result.theme.median.renderMs - base;
+    const label = 100 * diff <= 5 * base ? 'Good' : 100 * diff <= 10 * base ? 'Review' : 'High overhead';
+    const box = add(detail,'div','');
+    box.className = 'cc-grade';
+    box.dataset.grade = label;
+    add(box,'strong',label + ' · List frame ' + signed(diff) + ' ms (' + percent(diff,base) + ')');
+    // Compare exclusive intervals. Folder creation, forced layout and long tasks
+    // can straddle several intervals. List wait may be hidden by the browser.
+    const intervals = {
+      'Before list request': s => s.listStartMs,
+      'List request and download': s => Math.max(0,s.renderMs - s.listStartMs - s.processingMs - s.frameMs),
+      'List processing': s => s.processingMs,
+      'Frame wait': s => s.frameMs
+    };
+    let largest = 0, phase;
+    for (const [name, read] of Object.entries(intervals)) {
+      const median = mode => mode.samples.map(read).sort((a,b) => a-b)[1];
+      const delta = median(result.theme) - median(result.native);
+      if (delta > largest) { largest = delta; phase = name; }
+    }
+    note(box,phase ? 'Largest increase · ' + phase + ' (+' + largest + ' ms)' : 'No phase increased.');
+    note(box,'List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%');
+  }
   function comparison(page, result) {
     const detail = document.createElement('details');
     add(detail, 'summary', page + ' · Three-run medians');
     detail.open = true;
     const samples = [...result.native.samples,...result.theme.samples];
     const workload = samples[0];
-    if (['rowCount','folderCount','listingFixed'].some(key => new Set(samples.map(s=>s[key])).size > 1)) {
-      add(detail, 'p', 'The workload or listing height varied between visits. Compare again with the same list.');
+    const dimensions = ['rowCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
+    if (dimensions.some(key => new Set(samples.map(s=>s[key])).size > 1)) {
+      note(detail,'Ungraded. The workload or listing height varied between visits. Compare again with the same list.');
+    } else if (!('rowCount' in workload) || !('folderCount' in workload)) {
+      note(detail,'Ungraded. Repeat the comparison to capture row and folder counts.');
     } else {
       const info = [];
       const quantity = (n,label) => n + ' ' + label + (n === 1 ? '' : 's');
       if ('rowCount' in workload) info.push(quantity(workload.rowCount, page === 'Docker' ? 'container' : 'VM'));
       if ('folderCount' in workload) info.push(quantity(workload.folderCount, 'folder'));
       if ('listingFixed' in workload) info.push(workload.listingFixed ? 'Fixed height' : 'Automatic height');
-      if (info.length) add(detail,'small',info.join(' · '));
+      if (workload.collapsedRowCount) info.push(workload.collapsedRowCount + ' collapsed');
+      note(detail,info.join(' · '));
+      grade(detail,result);
     }
     const table = add(detail,'table','');
     table.className = 'cc-medians';
@@ -142,9 +181,10 @@
       add(row,'th',label).scope = 'row';
       const diff = b - a;
       for (const v of [a,b]) add(row,'td',v === undefined ? '—' : duration(key,v));
-      add(row,'td',Number.isFinite(diff) ? (diff > 0 ? '+' : '') + duration(key,diff) : '—');
+      const cell = add(row,'td',Number.isFinite(diff) ? signed(duration(key,diff)) : '—');
+      if (Number.isFinite(diff)) add(cell,'small',' ' + percent(diff,a));
     }
-    add(detail,'small','Negative changes mean less time with Crimson Core. A dash means a measurement was unavailable on at least one visit.');
+    note(detail,'Negative changes mean less time with Crimson Core. A dash indicates missing data or a percentage with a zero native baseline.');
     const download = add(detail,'button','Download ' + page + ' results');
     download.type = 'button';
     download.dataset.downloadList = page;
@@ -170,7 +210,7 @@
         const tasks = entry.longTasks?.filter(t => t.phase === i);
         if (tasks?.length) add(detail,'p',label + ' · ' + tasks.map(t=> t.durationMs + ' ms at ' + t.startMs + ' ms').join(' · '));
         for (const item of entry.longFrameScripts || []) {
-          if (item.phase === i) add(detail,'small',label + ' · ' + groups[item.group] + ' scripts in long frames · ' +
+          if (item.phase === i) note(detail,label + ' · ' + groups[item.group] + ' scripts in long frames · ' +
             item.durationMs + ' ms including ' + item.forcedLayoutMs + ' ms forced style and layout');
         }
       }
@@ -178,7 +218,7 @@
         add(detail,'p',groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');
         const ordered = Object.entries(item.types || {}).sort((a,b) => b[1].slowestMs - a[1].slowestMs);
         for (const [key, type] of ordered) {
-          add(detail,'small',types[key] + ' · ' + type.count + ' requests · ' + type.bytes + ' bytes · Slowest ' + type.slowestMs + ' ms');
+          note(detail,types[key] + ' · ' + type.count + ' requests · ' + type.bytes + ' bytes · Slowest ' + type.slowestMs + ' ms');
         }
       }
     }

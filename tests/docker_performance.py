@@ -1,8 +1,15 @@
-"""Compare Docker startup, list processing and rendering on loopback.
+r"""Compare Docker startup, list processing and rendering on loopback.
 
 By default reproduce the per-control DOM and style reads offline. For the actual
-Unraid switch and readmore implementations pass --plugins /path/to/emhttp/plugins
+7.4.1 row renderer, switches, tooltips and readmore pass --plugins /path/to/emhttp/plugins
 --jquery /path/to/jquery.js --jquery-ui /path/to/jquery-ui.js (trusted local files).
+Use --focus to repeat the 51-row Automatic workload in Basic and Advanced modes.
+For a separate stress test of selectors affected by unrelated hidden siblings,
+run from the repository root with trusted local jQuery and Unraid 7.4.1 files:
+
+    python3 -B tests/docker_performance.py --stress \
+        --plugins "$WEBGUI/emhttp/plugins" \
+        --jquery "$JQUERY" --jquery-ui "$JQUERY_UI"
 """
 import argparse
 import json
@@ -13,16 +20,21 @@ from statistics import median
 from playwright.sync_api import sync_playwright
 
 from browser import host
+import docker_native
 from profiles_ui import seed
 
 
-COUNTS = (25, 50, 100, 200)
+COUNTS = (25, 50, 51, 100, 200)
 ENDPOINT = '/plugins/dynamix.docker.manager/include/DockerContainers.php'
 CACHES = ('cold', 'warm')
 # Relative to the same browser with the theme bypassed. The initial switch
 # regression cost roughly 10x. Give navigation and frame scheduling more slack.
-BUDGETS = {'startup': (3, 75), 'switches': (4, 25), 'sizing': (4, 25), 'processing': (4, 25),
-           'rendering': (3, 50), 'total': (4, 50)}
+BUDGETS = {'startup': (3, 75), 'insertion': (3, 20), 'tooltips': (3, 20), 'switches': (2, 25),
+           'view': (3, 20), 'readmore': (2, 25), 'sizing': (3, 25), 'processing': (2, 25),
+           'rendering': (3, 50), 'total': (2, 50),
+           # Allow initial design and header layout. An extra style flush for
+           # each switch should fail even when the host CPU is very fast.
+           'RecalcStyleCount': (1.04, 12), 'LayoutCount': (1.04, 12)}
 TABLE = """
 <style>
 .advanced { display:none }
@@ -60,12 +72,16 @@ def row(i):
 RENDER = """async (endpoint, native) => {
     const list = document.getElementById('docker_list');
     const fixed = new URLSearchParams(location.search).get('resize') === '1';
+    const advanced = new URLSearchParams(location.search).get('advanced') === '1';
     const response = await fetch(endpoint, {cache:'no-store'});
     if (!response.ok) throw Error('Docker list failed');
     const html = await response.text();
     const start = performance.now();
-    list.innerHTML = html;
+    if (native) $('#docker_list').html(html);
+    else list.innerHTML = html;
     const inserted = performance.now();
+    if (native) nativeTooltips();
+    const tips = performance.now();
     if (native) {
         $('.autostart').switchButton({labels_placement:'right',on_label:'On',off_label:'Off'});
     } else {
@@ -91,7 +107,18 @@ RENDER = """async (endpoint, native) => {
         }
     }
     const controls = performance.now();
-    if (native) $('.docker_readmore').readmore({maxHeight:32});
+    if (advanced) {
+        if (native) { $('.advanced').show(); $('.basic').hide(); }
+        else for (const el of document.querySelectorAll('.advanced'))
+            el.style.display = el.matches('td,th') ? 'table-cell' : 'block';
+    }
+    const presented = performance.now();
+    if (native) nativeReadmore();
+    const expanded = performance.now();
+    if (native) $('input.autostart').each(function() {
+        const wait = $('#'+this.id.replace('auto','wait'));
+        if (advanced && this.checked) wait.show(); else wait.hide();
+    });
     const sizing = performance.now();
     if (fixed) {
         // DockerContainers.page reads and writes cell widths one at a time.
@@ -118,38 +145,42 @@ RENDER = """async (endpoint, native) => {
             track.classList.contains('checked') !== input.checked)
             throw Error('Missing switch or incorrect autostart value at row ' + row.rowIndex);
     }
-    window.sample = {switches: controls - inserted, sizing: fixed ? finished - sizing : 0,
+    if ((getComputedStyle(list.querySelector('td.advanced')).display !== 'none') !== advanced)
+        throw Error('Wrong Docker presentation mode');
+    if (native && (!list.querySelector('.TS_tooltip.tooltipstered') ||
+        list.querySelectorAll('.switch-button-background').length !== list.rows.length ||
+        !list.querySelector('.readmore-js-section'))) throw Error('Missing native list widget');
+    window.sample = {insertion: inserted - start, tooltips: native ? tips - inserted : 0,
+        switches: controls - tips, view: presented - controls + sizing - expanded,
+        readmore: native ? expanded - presented : 0, sizing: fixed ? finished - sizing : 0,
         processing: finished - start, rendering: frame - finished, total: frame - start};
 }"""
-
-
-def native_assets(tmp, args):
-    dyn = args.plugins / 'dynamix'
-    css = [dyn / 'styles/jquery.switchbutton.css', args.plugins / 'dynamix.docker.manager/sheets/DockerContainers.css']
-    js = [args.jquery, args.jquery_ui, dyn / 'javascript/jquery.switchbutton.js']
-    # Load only the standalone plugin. The rest of dynamix.js needs a real host.
-    source = (dyn / 'javascript/dynamix.js').read_text().splitlines()
-    widget = next((line for line in source if 'plugin_' in line and 'readmore' in line and ')(jQuery)' in line), None)
-    assert widget, 'Expected Unraid 7.4.1 readmore implementation in dynamix.js'
-    (tmp / 'widgets.css').write_text('\n'.join(path.read_text() for path in css))
-    (tmp / 'widgets.js').write_text(';\n'.join(path.read_text() for path in js) + ';\n' + widget)
-    return '<link rel="stylesheet" href="/widgets.css"><script src="/widgets.js"></script>'
 
 
 def check_route(page):
     assert page.locator('html').get_attribute('data-crimson-core') == 'obsidian'
     assert page.locator('link[href*="/crimson-core/integration.css"]').count() == 1
     assert not page.locator('script[data-ports],link[href*="ports.css"]').count()
-    assert not page.evaluate("""() => Array.from(document.styleSheets).some(sheet =>
-        Array.from(sheet.cssRules).some(rule => /\\.autoUpdate(?:Docker|Plugin)/.test(rule.cssText)))"""), \
-        'Auto Update Applications rules leaked into a workload page'
+    # A selector gated on an absent editor can still force Chromium to check
+    # the entire body while Unraid builds the list. Include nested @media rules.
+    leaks = page.evaluate(r"""() => {
+        const forbidden = /\.autoUpdate(?:Docker|Plugin)|(?:\bbody|\bhtml|:root):has\(|#(?:cc-background|crimson-core-login)-dialog/;
+        return Array.from(document.styleSheets)
+            .filter(sheet => sheet.href?.includes('/plugins/crimson-core/'))
+            .flatMap(sheet => Array.from(sheet.cssRules, rule => rule.cssText.match(forbidden)?.[0]))
+            .filter(Boolean);
+    }""")
+    assert not leaks, ('Unrelated or document-wide CSS on Docker/VM page', leaks)
 
 
-def measure(page, url, count, theme, cache):
+def measure(page, client, url, count, theme, cache):
     page.goto(url)
     page.wait_for_function('window.sample || window.failure', timeout=60000)
     failure = page.evaluate('window.failure')
     assert not failure, failure
+    counts = {entry['name']: entry['value'] for entry in client.send('Performance.getMetrics')['metrics']
+              if entry['name'] in ('RecalcStyleCount', 'LayoutCount')}
+    assert len(counts) == 2 and min(counts.values()) > 0, counts
     actual = page.locator('#docker_list > tr.sortable').count()
     assert actual == count, (actual, count, url)
     if theme:
@@ -180,7 +211,7 @@ def measure(page, url, count, theme, cache):
         assert len(assets) <= 16 and size <= 180 * 1024, assets
     else:
         assert not assets, assets
-    return dict(page.evaluate('window.sample'), startup=requests[0]['start'],
+    return dict(page.evaluate('window.sample'), **counts, startup=requests[0]['start'],
                 entries=len(paths), transfers=len(transfers), transferred=size)
 
 
@@ -250,39 +281,55 @@ def rendering_matrix(page, client, origin, config, defaults):
 
 def run(browser, origin, tmp, args):
     file, cfg = seed(tmp)
-    cfg.update(palette='obsidian', art='relay', holidays=False, integration=True, linkupdates=True, ambient='grid')
+    cfg.update(palette='obsidian', art='relay', holidays=True, integration=True, linkupdates=True, ambient='grid',
+               surface='terminal', font='mono', linkfv=True, stripes=False)
     file.write_text(json.dumps(cfg))
     (tmp / 'cache-assets').touch()
     page = browser.new_page(viewport={'width': 1920, 'height': 911})
+    # Match the ordinary day with Holidays enabled from the captured workload.
+    page.set_extra_http_headers({'X-Fixture-Date': '2026-12-26 12:00'})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin + '/VMs')
     check_route(page)
     client = page.context.new_cdp_session(page)
     client.send('Network.enable')
+    client.send('Performance.enable')
     endpoint = tmp / ENDPOINT.lstrip('/')
     endpoint.parent.mkdir(parents=True, exist_ok=True)
     endpoint.write_text("<?php readfile(__DIR__ . '/rows.html');")
-    assets = native_assets(tmp, args) if args.plugins else ''
+    assets = docker_native.prepare(tmp, args) if args.plugins else TABLE
     render = f'({RENDER})("{ENDPOINT}", {json.dumps(bool(args.plugins))}).catch(e => window.failure = String(e))'
     script = f'<script>document.addEventListener("DOMContentLoaded", () => {render})</script>'
-    (tmp / 'workload.html').write_text(TABLE + assets + script)
+    # A large hidden subtree outside the list amplifies the cost of selectors
+    # such as body:has(...). This is synthetic stress, not a model of user data.
+    ballast = ''
+    if args.stress:
+        ballast = '<div hidden>' + '<div><span><a title="hover">Example</a></span></div>' * 20000 + '</div>'
+        print('Stress mode: 60,000 unrelated hidden descendants')
+    (tmp / 'workload.html').write_text(assets + ballast + script, encoding='utf-8')
     print('Docker', 'native widgets' if args.plugins else 'offline switch layout', 'bypass/theme (ms)')
-    for index, count in enumerate(COUNTS):
-        endpoint.with_name('rows.html').write_text(''.join(row(i) for i in range(count)))
-        for fixed in (0, 1):
-            label = f"{count} {'fixed' if fixed else 'auto'}"
+
+    def populate(count):
+        html = docker_native.rows(args.plugins, count) if args.plugins else ''.join(row(i) for i in range(count))
+        endpoint.with_name('rows.html').write_text(html, encoding='utf-8')
+
+    focused = args.focus or args.stress
+    for index, count in enumerate((51,) if focused else COUNTS):
+        populate(count)
+        for fixed, advanced in ([(0, 0), (0, 1)] if count == 51 else [(0, 0), (1, 0)]):
+            label = f"{count} {'fixed' if fixed else 'auto'} {'advanced' if advanced else 'basic'}"
             samples = {cache: {False: [], True: []} for cache in CACHES}
-            # Repeat the original 100-row scenario and confirm timing outliers
+            # Repeat the 51- and 100-row scenarios and confirm timing outliers
             # with three paired runs. Structural and resource checks fail at once.
-            repeat = count == 100 and not fixed
+            repeat = count in (51, 100) and not fixed
             for cycle in range(3):
                 first = bool((index + fixed + cycle) % 2)
                 for theme in (first, not first):
                     client.send('Network.clearBrowserCache')
                     for cache in CACHES:
-                        url = f'{origin}/Docker?resize={fixed}&cache={cache}' + ('' if theme else '&crimson-core=off')
-                        samples[cache][theme].append(measure(page, url, count, theme, cache))
+                        url = f'{origin}/Docker?resize={fixed}&advanced={advanced}&cache={cache}' + ('' if theme else '&crimson-core=off')
+                        samples[cache][theme].append(measure(page, client, url, count, theme, cache))
                         if args.plugins and index == 0 and cycle == 0:
                             # Outside the timed interval. No POST handler is registered.
                             page.locator('.switch-button-background').first.click()
@@ -294,18 +341,22 @@ def run(browser, origin, tmp, args):
                 if not failures:
                     break
             assert not failures, failures
-    endpoint.with_name('rows.html').write_text(''.join(row(i) for i in range(100)))
-    rendering_matrix(page, client, origin, file, cfg)
+    if not focused:
+        populate(100)
+        rendering_matrix(page, client, origin, file, cfg)
     assert not errors, errors
     page.close()
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--focus', action='store_true', help='Run just the 51-row comparison')
+    parser.add_argument('--stress', action='store_true', help='Run 51 rows with 60,000 hidden sibling descendants')
     for option in ('--plugins', '--jquery', '--jquery-ui'):
         parser.add_argument(option, type=Path)
     args = parser.parse_args()
-    if any(vars(args).values()) and not all(vars(args).values()):
+    paths = (args.plugins, args.jquery, args.jquery_ui)
+    if any(paths) and not all(paths):
         parser.error('Pass --plugins, --jquery and --jquery-ui together')
     with host() as (origin, tmp), sync_playwright() as pw:
         browser = pw.chromium.launch()

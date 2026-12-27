@@ -94,10 +94,12 @@ html[data-crimson-core] :focus-visible:not(:where(
   outline: 2px solid var(--crimson-core-soft);
   outline-offset: 2px;
 }
-html[data-crimson-core] :is(.green-text, .passed, #statusbar .green) { color: var(--crimson-core-success); }
-html[data-crimson-core] :is(.red-text, .failed, #statusbar .red) { color: var(--crimson-core-danger); }
-html[data-crimson-core] :is(.orange-text, .warning, #statusbar .orange) { color: var(--crimson-core-warning); }
-html[data-crimson-core] :is(.blue-text, #statusbar .blue) { color: var(--crimson-core-info); }
+html[data-crimson-core] {
+  & .green-text, & .passed, & #statusbar .green { color: var(--crimson-core-success); }
+  & .red-text, & .failed, & #statusbar .red { color: var(--crimson-core-danger); }
+  & .orange-text, & .warning, & #statusbar .orange { color: var(--crimson-core-warning); }
+  & .blue-text, & #statusbar .blue { color: var(--crimson-core-info); }
+}
 
 /* Draw only behind the native header. The narrow view keeps the space for
    Unraid's controls. No overlays on data or click targets. */
@@ -149,7 +151,7 @@ html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-bo
   html[data-crimson-core] #header > .crimson-core-live { content: none; display: none; }
 }
 html[data-crimson-core] #menu .crimson-core-head { display: none; }
-html[data-crimson-core] :is(#menu, .nav-tile) { background-color: var(--crimson-core-bg); }
+html[data-crimson-core] #menu, html[data-crimson-core] .nav-tile { background-color: var(--crimson-core-bg); }
 html[data-crimson-core] #menu { box-shadow: inset 0 -1px var(--crimson-core-border); }
 html[data-crimson-core] .nav-tile { box-shadow: inset 0 -1px var(--crimson-core-border); letter-spacing: .075em; }
 html[data-crimson-core] #menu .nav-item { border-color: var(--crimson-core-line); }
@@ -311,7 +313,8 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
     overflow-wrap: anywhere;
     color: var(--crimson-core-text);
   }
-  html[data-crimson-core] :is(.sweet-alert:not(.nchan) h2, .swal2-title, .ui-dialog-title, .upgrade_notice) {
+  html[data-crimson-core] .sweet-alert:not(.nchan) h2, html[data-crimson-core] .swal2-title,
+  html[data-crimson-core] .ui-dialog-title, html[data-crimson-core] .upgrade_notice {
     overflow-wrap: anywhere;
   }
   html[data-crimson-core] .sweet-alert, html[data-crimson-core] .swal2-popup, html[data-crimson-core] .ui-dialog,

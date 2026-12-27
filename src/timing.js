@@ -24,8 +24,10 @@
     for (const item of list.querySelectorAll('tr.folder, tr:not(.folder,.fv-runtime-loading-row) > ' + cell)) {
       const folder = item.nodeName === 'TR';
       const row = folder ? item : item.parentElement;
-      const stored = row.parentElement !== list && row.parentElement.closest('.folder-storage');
-      if (row.parentElement !== list && (!stored || row.closest('.folder-preview'))) continue;
+      // 1–3 strip .sortable before moving a member. Plus can nest folder
+      // storage. Require the actual storage parent to exclude detail tables.
+      const stored = row.parentElement !== list;
+      if (stored && (!row.parentElement.classList.contains('folder-storage') || row.closest('.folder-preview'))) continue;
       if (folder) {
         counts.folderCount++;
         if (stored || row.matches('.fv-folder-is-child') || Number(row.dataset.folderDepth) > 0) {
@@ -79,6 +81,8 @@
     if (url?.origin !== location.origin) return 'other';
     if (url.pathname.startsWith('/plugins/crimson-core/')) return 'theme';
     if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'folderView';
+    const legacy = /^\/plugins\/folder\.view([23]?)\//.exec(url.pathname);
+    if (legacy) return 'folderView' + (legacy[1] || '1');
     return /^\/(?:plugins\/dynamix[./]|webGui\/)/.test(url.pathname) ? 'unraid' : 'other';
   }
   const phase = start => start < response.responseEnd ? 0 : start < inserted ? 1 : 2;
@@ -172,8 +176,8 @@
     });
   });
 
-  // FolderView Plus defines a global lexical EventTarget. Never inspect its
-  // event detail. The milestone is folder creation, not all subsequent work.
+  // 1, 2 and Plus expose a lexical binding and 3 uses window.folderEvents.
+  // All four dispatch the same milestones. Never read their event detail.
   let events;
   try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
   catch { /* Plugin scripts may not have initialized yet. */ }

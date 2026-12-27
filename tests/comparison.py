@@ -35,6 +35,72 @@ def setup(tmp, page, delay=40000):
     return endpoint
 
 
+def check_grading(page):
+    # Restore captured values through the same path as a return via back/forward cache.
+    sample = dict(renderMs=1000, listStartMs=500, downloadMs=40, processingMs=250, frameMs=150,
+                  rowCount=4, collapsedRowCount=3, visibleRowCount=1, folderCount=2, nestedFolderCount=1,
+                  listingFixed=0, folderBuildMs=0, forcedLayoutMs=100, phpConfigUs=200)
+    timing = page.locator('#cc-timings')
+    grade = timing.locator('.cc-grade')
+    table = timing.locator('.cc-medians')
+    def display(native, themed):
+        page.evaluate("""args => {
+          sessionStorage.setItem('cc-compare-Docker',JSON.stringify(args));
+          window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+        }""", dict(native=[native]*3, theme=themed))
+    def repeat(**change):
+        display(sample,[sample | change]*3)
+    # An outlier and a larger overlapping metric must not change the grade or phase.
+    slow = sample | dict(renderMs=1225, processingMs=450, frameMs=175,
+                         forcedLayoutMs=800, folderBuildMs=350, phpConfigUs=101)
+    display(sample, [sample, slow, slow | dict(renderMs=5999, frameMs=4949)])
+    expect(grade).to_contain_text('High overhead · List frame +225 ms (+22.5%)')
+    expect(grade).to_contain_text('Largest increase · List processing (+200 ms)')
+    expect(table.locator('tr').filter(has_text='PHP configuration')).to_contain_text('-0.099 -49.5%')
+    expect(table.locator('tr').filter(has_text='Folder creation')).to_contain_text('+350 —')
+    repeat(renderMs=1050, frameMs=200)
+    expect(grade).to_have_attribute('data-grade','Good')
+    expect(grade).to_contain_text('Frame wait (+50 ms)')
+    repeat(renderMs=1100)
+    expect(grade).to_have_attribute('data-grade','Review')
+    expect(grade).to_contain_text('List request and download (+100 ms)')
+    repeat(renderMs=1101,listStartMs=601)
+    expect(grade).to_have_attribute('data-grade','High overhead')
+    expect(grade).to_contain_text('Before list request (+101 ms)')
+    repeat(renderMs=900, processingMs=150)
+    expect(grade).to_contain_text('Good · List frame -100 ms (-10%)')
+    expect(grade).to_contain_text('No phase increased.')
+    for field in ('collapsedRowCount','nestedFolderCount','listingFixed'):
+        display(sample, [sample,sample,sample | {field:0 if sample[field] else 1}])
+        expect(grade).to_have_count(0)
+        expect(timing).to_contain_text('varied between visits')
+    display(sample | dict(renderMs=0), [sample]*3)
+    expect(grade).to_have_count(0)
+    expect(timing).to_contain_text('native list frame time is zero')
+    old = {k:v for k,v in sample.items() if k.endswith('Ms')}
+    display(old, [old]*3)
+    expect(grade).to_have_count(0)
+    expect(timing).to_contain_text('capture row and folder counts')
+    expect(table).to_have_count(1)
+    assert 'NaN' not in timing.inner_text() and 'Infinity' not in timing.inner_text()
+    # A raw text copy must also keep script and resource details on separate lines.
+    item = dict(count=1, bytes=0, slowestMs=1)
+    single = sample | dict(resources=dict(theme=item | dict(types=dict(script=item,style=item))),
+                           longFrameScripts=[dict(group=group,phase=1,count=1,durationMs=5,forcedLayoutMs=2)
+                                             for group in ('folderView1','folderView2','folderView3','folderView')])
+    page.evaluate("d=>sessionStorage.setItem('cc-timing-Docker', JSON.stringify(d))",single)
+    repeat()
+    detail = timing.locator('details').last
+    detail.locator('summary').click()
+    text = detail.text_content()
+    for label in ('FolderView 2','FolderView 3','FolderView Plus'):
+        assert '\nList processing · '+label+' scripts' in text
+    assert 'Slowest 1 ms\nStylesheets' in text
+    expect(detail.locator('.cc-reading')).to_have_count(6)
+    assert detail.locator('.cc-reading').evaluate_all(
+        'items=>items.every((e,i)=>i===0 || e.getBoundingClientRect().top>=items[i-1].getBoundingClientRect().bottom)')
+
+
 def check(browser, origin, tmp):
     config, _ = seed(tmp)
     initial = config.read_bytes()
@@ -112,13 +178,15 @@ def check(browser, origin, tmp):
         page.get_by_text('Compare Docker', exact=True).click()
         expect(page.locator('#cc-compare-status')).to_contain_text('Save or discard')
         page.locator('button[type=reset]').click()
-        page.evaluate("() => { Storage.prototype.setItem=()=>{throw new Error('blocked')}; }")
+        page.evaluate("() => { window.put=Storage.prototype.setItem; Storage.prototype.setItem=()=>{throw new Error('blocked')}; }")
         page.get_by_text('Compare Docker', exact=True).click()
         expect(page.locator('#cc-compare-status')).to_contain_text('Allow tab storage')
+        page.evaluate("() => { Storage.prototype.setItem=window.put; }")
     page.get_by_text('Clear timings',exact=True).click()
     expect(page.locator('#cc-timings')).to_be_hidden()
     data = report(page)
     assert 'comparisons' not in data and 'timings' not in data
+    check_grading(page)
     # Route-only probes must not start a pending fixture fetch on navigation.
     (tmp/'workload.html').write_text('<table><tbody id="docker_list"></tbody></table>')
     page.goto(origin+'/Docker?crimson-core-compare=native&cc-step=0')

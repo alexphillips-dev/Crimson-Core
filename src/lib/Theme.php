@@ -392,6 +392,9 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         if ($settingsPage || $selected) $optional[] = $file;
     }
     $dynamic = $settingsPage || $config['schedule'] !== 'off';
+    // Avoid sibling counting while the native list is assembled. A scheduled
+    // profile or the editor may enable striping without another page load.
+    if ($dynamic || $config['stripes']) $optional[] = 'stripes.css';
     if ($dynamic || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
         $config['ambient'] !== 'off' || $config['presentation'] !== 'panorama' || $config['holidays']) {
         $optional[] = 'artwork.css';
@@ -435,7 +438,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
     array_push($css, ...array_diff($views, $unavailable));
-    foreach (['artwork.css', 'extras.css'] as $file) {
+    foreach (['stripes.css', 'artwork.css', 'extras.css'] as $file) {
         if (in_array($file,$optional,true) && !in_array($file, $unavailable, true)) $css[] = $file;
     }
     // Avoid emitting dead resources. Companion integrations and animated

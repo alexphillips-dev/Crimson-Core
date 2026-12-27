@@ -240,7 +240,7 @@ function healthPanel(array $state, string $dir): void
           <h3>Page load timing</h3>
           <small>Keep the list visible until the result appears, then return in this tab for details.
             The second frame after row insertion estimates when the list appears. Wait times include the network.
-            Cache hints, transfer sizes, long tasks and FolderView Plus events depend on browser and plugin support.
+            Cache hints, transfer sizes, long tasks and FolderView events depend on browser and plugin support.
             Diagnostics include this tab’s timings and counts without URLs or row names.</small>
           <p><a href="/Docker?crimson-core-timing=1">Measure Docker</a> ·
              <a href="/VMs?crimson-core-timing=1">Measure VMs</a></p>

@@ -59,7 +59,7 @@ function setupDesign() {
     return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
   }
   const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
-    'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
+    'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
   const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
   const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
   const palettes = new Map();

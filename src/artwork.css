@@ -47,40 +47,37 @@
 :is(html, #crimson-core-sample)[data-crimson-core][data-crimson-core-presentation="duo"]:not([data-crimson-core-art="none"]):not([data-crimson-core^="holiday-"]) {
   --crimson-core-tint: linear-gradient(105deg, var(--crimson-core-accent) 15%, var(--crimson-core-soft) 56%, var(--crimson-core-info) 84%);
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]:not([data-crimson-core-art="none"])
-  :is(#header,.crimson-core-brand)::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]:not([data-crimson-core-art="none"]) #header::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]:not([data-crimson-core-art="none"]) .crimson-core-brand::before,
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="centered"]
   :is(#header,.crimson-core-brand) > .crimson-core-live {
   mask-image: linear-gradient(90deg, transparent 18%, black 36% 64%, transparent 82%);
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]:not([data-crimson-core-art="none"])
-  :is(#header,.crimson-core-brand)::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]:not([data-crimson-core-art="none"]) #header::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]:not([data-crimson-core-art="none"]) .crimson-core-brand::before,
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-presentation="cinematic"]
   :is(#header,.crimson-core-brand) > .crimson-core-live {
   inset-block: 7%;
   box-shadow: inset 0 0 28px #0009;
 }
-:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-holiday-motion="still"][data-crimson-core^="holiday-"]
-  :is(#header,.crimson-core-brand)::before {
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-holiday-motion="still"][data-crimson-core^="holiday-"] #header::before,
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-holiday-motion="still"][data-crimson-core^="holiday-"] .crimson-core-brand::before {
   animation: none;
 }
 
 /* Both surfaces use the same paint rules. The preview clips positioned
    layers to its own bounds and never inherits the page's fixed attachment. */
 @media (forced-colors: none) {
-  /* A preview in the top layer covers the real WebGUI. Pause only the
-     underlying surfaces so the expanded preview can keep moving. */
-  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open]) {
-    & #header, &::before { --crimson-core-play: paused; }
-  }
-  :is(html[data-crimson-core], #crimson-core-settings) {
+  html[data-crimson-core], #crimson-core-settings {
     --cc-circuit-map: url("assets/texture-circuit.svg?v=2");
     --cc-terrain-map: url("assets/texture-terrain.svg?v=2");
   }
+  /* Name both subjects explicitly so widget and row mutations skip these rules. */
   :is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-ambient]:not(
       [data-crimson-core-ambient="off"], [data-crimson-core-ambient="oled"],
       [data-crimson-core-contrast="true"], [data-crimson-core-ambient-opacity="0"]) {
-    & > :is(body, .cc-background-canvas) {
+    & > body,
+    & > .cc-background-canvas {
       --cc-field: color-mix(in srgb, var(--crimson-core-accent) 13%, transparent);
       --cc-dim: color-mix(in srgb, var(--crimson-core-bg) calc((1 - var(--cc-ambient-opacity, 1)) * 100%), transparent);
       background-image: linear-gradient(var(--cc-dim), var(--cc-dim)), var(--cc-atmosphere, none);
@@ -89,16 +86,19 @@
       background-repeat: repeat;
     }
     &:not([data-crimson-core-ambient="dust"]) > body { background-attachment: fixed; }
-    &[data-crimson-core-ambient="grid"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="grid"] > body,
+    &[data-crimson-core-ambient="grid"] > .cc-background-canvas {
       --cc-texture-size: calc(32px * var(--cc-ambient-scale)) calc(32px * var(--cc-ambient-scale));
       --cc-atmosphere: linear-gradient(90deg, var(--crimson-core-light) 1px, transparent 1px),
         linear-gradient(var(--crimson-core-light) 1px, transparent 1px);
     }
-    &[data-crimson-core-ambient="grain"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="grain"] > body,
+    &[data-crimson-core-ambient="grain"] > .cc-background-canvas {
       --cc-texture-size: calc(160px * var(--cc-ambient-scale)) calc(160px * var(--cc-ambient-scale));
       --cc-atmosphere: url("assets/grain.svg");
     }
-    &[data-crimson-core-ambient="blueprint"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="blueprint"] > body,
+    &[data-crimson-core-ambient="blueprint"] > .cc-background-canvas {
       --cc-pattern-unit: calc(72px * var(--cc-ambient-scale));
       --cc-minor: calc(var(--cc-pattern-unit) / 4);
       --cc-major-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
@@ -108,12 +108,14 @@
         linear-gradient(var(--cc-field) 1px, transparent 1px);
       --cc-atmosphere: var(--cc-grid), var(--cc-grid);
     }
-    &[data-crimson-core-ambient="carbon"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="carbon"] > body,
+    &[data-crimson-core-ambient="carbon"] > .cc-background-canvas {
       --cc-pattern-unit: calc(14px * var(--cc-ambient-scale));
       --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
       --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, #0003 90deg 180deg);
     }
-    &[data-crimson-core-ambient="stars"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="stars"] > body,
+    &[data-crimson-core-ambient="stars"] > .cc-background-canvas {
       --cc-pattern-unit: calc(295px * var(--cc-ambient-scale));
       --cc-texture-size: var(--cc-pattern-unit) calc(var(--cc-pattern-unit) * .8);
       --cc-atmosphere: radial-gradient(circle at 18% 22%, var(--crimson-core-muted) .45px, transparent 1.5px),
@@ -123,28 +125,33 @@
         radial-gradient(circle at 28% 74%, var(--crimson-core-soft) .5px, transparent 1px),
         radial-gradient(circle at 90% 12%, var(--crimson-core-muted) .5px, transparent 1px);
     }
-    &[data-crimson-core-ambient="mesh"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="mesh"] > body,
+    &[data-crimson-core-ambient="mesh"] > .cc-background-canvas {
       --cc-atmosphere: radial-gradient(ellipse calc(57% * var(--cc-ambient-scale)) 56% at 76% 35%, var(--cc-field), transparent 85%),
         radial-gradient(ellipse at 40% 84%, color-mix(in srgb,var(--crimson-core-soft) 12%, transparent), transparent 40%),
         radial-gradient(ellipse at 25% 20%, var(--cc-field), transparent 56%);
     }
-    &[data-crimson-core-ambient="lines"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="lines"] > body,
+    &[data-crimson-core-ambient="lines"] > .cc-background-canvas {
       --cc-atmosphere: repeating-linear-gradient(transparent 0 calc(3px * var(--cc-ambient-scale)),
           #0006 calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
     }
-    &[data-crimson-core-ambient="shade"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="shade"] > body,
+    &[data-crimson-core-ambient="shade"] > .cc-background-canvas {
       --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-field), #000a);
     }
-    &[data-crimson-core-ambient="aurora"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="aurora"] > body,
+    &[data-crimson-core-ambient="aurora"] > .cc-background-canvas {
       --cc-atmosphere: radial-gradient(ellipse at 15% 15%, var(--cc-field), transparent calc(55% * var(--cc-ambient-scale))),
         radial-gradient(ellipse at 95% 90%, var(--cc-field), transparent calc(50% * var(--cc-ambient-scale)));
     }
-    &[data-crimson-core-ambient="dust"] > :is(body, .cc-background-canvas) {
+    &[data-crimson-core-ambient="dust"] > body,
+    &[data-crimson-core-ambient="dust"] > .cc-background-canvas {
       isolation: isolate;
       --cc-texture-size: calc(293px * var(--cc-ambient-scale)) calc(153px * var(--cc-ambient-scale));
       --cc-atmosphere: radial-gradient(circle at 10% 30%, var(--crimson-core-light) 1px, transparent 2px);
       --cc-drift: calc(257px * var(--cc-ambient-scale));
-      &::before {
+      body&::before, .cc-background-canvas&::before {
         content: "";
         pointer-events: none;
         position: var(--cc-layer-position, fixed);
@@ -161,10 +168,12 @@
     &[data-crimson-core-ambient="terrain"] { --cc-pattern: var(--cc-terrain-map); }
     &[data-crimson-core-ambient="rain"] { --cc-pattern: url("assets/texture-rain.svg"); }
     &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="hex"],
-        [data-crimson-core-ambient="terrain"], [data-crimson-core-ambient="rain"]) > :is(body, .cc-background-canvas) {
+        [data-crimson-core-ambient="terrain"], [data-crimson-core-ambient="rain"]) > body,
+    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="hex"],
+        [data-crimson-core-ambient="terrain"], [data-crimson-core-ambient="rain"]) > .cc-background-canvas {
       isolation: isolate;
       --cc-tile: calc(168px * var(--cc-ambient-scale, 1));
-      &::before {
+      body&::before, .cc-background-canvas&::before {
         content: "";
         pointer-events: none;
         position: var(--cc-layer-position, fixed);
@@ -175,17 +184,20 @@
         mask: var(--cc-pattern) 0 0 / var(--cc-tile) auto repeat;
       }
     }
-    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="terrain"]) > :is(body, .cc-background-canvas) {
+    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="terrain"]) > body,
+    &:is([data-crimson-core-ambient="circuit"], [data-crimson-core-ambient="terrain"]) > .cc-background-canvas {
       --cc-tile: calc(480px * var(--cc-ambient-scale, 1));
-      &::before { inset: 0; }
+      body&::before, .cc-background-canvas&::before { inset: 0; }
     }
     @media (prefers-reduced-motion: no-preference) {
       &[data-crimson-core-reduce="false"]:not([data-crimson-core-ambient-motion="false"]) {
-        &[data-crimson-core-ambient="dust"] > :is(body, .cc-background-canvas)::before {
+        &[data-crimson-core-ambient="dust"] > body::before,
+        &[data-crimson-core-ambient="dust"] > .cc-background-canvas::before {
           animation: crimson-core-drift 70s linear infinite;
           animation-play-state: var(--crimson-core-play, running);
         }
-        &[data-crimson-core-ambient="rain"] > :is(body, .cc-background-canvas)::before {
+        &[data-crimson-core-ambient="rain"] > body::before,
+        &[data-crimson-core-ambient="rain"] > .cc-background-canvas::before {
           animation: cc-data-rain 12s linear infinite;
           animation-play-state: var(--crimson-core-play, running);
         }

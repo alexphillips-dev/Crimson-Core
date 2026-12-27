@@ -6,4 +6,24 @@
     --input-text-color: var(--crimson-core-text);
     --button-border-radius: 3px;
   }
+  /* Legacy graph scripts sample their edition's color pair from the root.
+     Keep individual folder settings, storage, preview dimensions and native
+     control styles under FolderView's control. */
+  html[data-crimson-core][data-cc-folderview]:not([data-crimson-core-linkfv="false"]) {
+    &[data-cc-folderview="1"] {
+      --folder-view-graph-cpu: var(--crimson-core-soft);
+      --folder-view-graph-mem: var(--crimson-core-info);
+    }
+    &[data-cc-folderview="2"] {
+      --folder-view2-graph-cpu: var(--crimson-core-soft);
+      --folder-view2-graph-mem: var(--crimson-core-info);
+    }
+    &[data-cc-folderview="3"] {
+      --folder-view3-graph-cpu: var(--crimson-core-soft);
+      --folder-view3-graph-mem: var(--crimson-core-info);
+      --fv3-accent-color: var(--crimson-core-soft);
+      --fv3-popup-link: var(--crimson-core-soft);
+      --fv3-hover-bg: var(--crimson-core-hover);
+    }
+  }
 }

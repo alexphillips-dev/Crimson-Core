@@ -42,8 +42,10 @@ function afterList(start) {
     // Both native tables start with an empty colspan row. FolderView can
     // insert its own loading row or clear the table before the reply arrives.
     if (!list) return ready();
-    const row = ':scope > tr:not(.folder,.fv-runtime-loading-row) > td.' + (docker ? 'ct-name' : 'vm-name');
-    // FolderView Plus exposes a lexical EventTarget. Listen before native
+    const row = ':scope > tr.folder > td.folder-name, :scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
+      (docker ? 'ct-name' : 'vm-name');
+    // FolderView 1, 2 and Plus use a lexical EventTarget, 3 exposes it on
+    // window. Both resolve via the same global name. Listen before native
     // rows appear because all of them may move into collapsed folders in
     // the same task. Its post event precedes some synchronous hierarchy work.
     try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }

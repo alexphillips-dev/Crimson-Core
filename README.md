@@ -55,7 +55,7 @@ The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appe
 
 - Choose from 16 header scenes, 16 login scenes, seven presentation styles and 15 type choices. [Rotate scenes or upload your own images](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance). Login images are visible before sign-in.
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
-- Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. On Dev, [measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See median times, collapsed and visible members, long tasks and FolderView Plus activity. Download the comparison without exporting your theme preferences.
+- Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. On Dev, [measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See the performance grade, percentage changes and largest delay alongside row counts, long tasks and FolderView activity. Download the comparison without exporting your theme preferences.
 
 Crimson Core checks for stale edits and image replacements, shows when recovery snapshots were saved and reuses scenery in animated headers. See the [performance checks](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) and the [live server checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#live-server-checklist).
 
@@ -91,7 +91,7 @@ All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimso
 | Typography | Choose Monospace, Unraid default, Oxanium, Space Grotesk, JetBrains Mono, System UI, Serif, Inter, IBM Plex Sans, IBM Plex Mono, Fira Code, Rajdhani, Orbitron, Source Sans 3 or Exo 2. The wordmark keeps its original lettering. |
 | Compact spacing | Reduce spacing in dashboard headings, disk rows and titles. |
 | Glow, scanlines and signal flicker | All three effects start on. The operating system's reduced-motion setting takes priority. |
-| Plugin integration | Declare the active theme to FolderView Plus and style selected companion plugin surfaces. |
+| Plugin integration | Use native FolderView Plus integration, apply graph colors to FolderView 1–3 and style selected companion plugins. See [FolderView compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#folderview-plus). |
 
 You can keep **Interactive effects** enabled while using the native Dashboard meter animations. See the [performance comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance) for the measured changes and test conditions.
 
@@ -143,7 +143,7 @@ On a holiday the page starts directly with the seasonal colors and artwork, even
 | [src](src) | Installable WebGUI pages, PHP, CSS, JavaScript and local artwork |
 | [scripts](scripts) | Reproducible plugin build, preview generator and validation runner |
 | [preview](preview) | Offline demo source and sample content |
-| [tests](tests) | Isolated lifecycle, PHP, browser and FolderView Plus checks |
+| [tests](tests) | Isolated lifecycle, PHP, browser and FolderView checks |
 | [First stable release notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases#first-stable-release-highlights) | Features, defaults, installation and recovery for the first stable release. |
 | [Testing](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing) | Live testing and automated coverage |
 | [Contributing](https://github.com/alexphillips-dev/Crimson-Core/wiki/Contributing) | Local setup and pull request checklist |

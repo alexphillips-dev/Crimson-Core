@@ -1,5 +1,7 @@
 """Exercise scoped assets and opt-in timing using same-origin HTTP and real resource timing."""
 import json
+from pathlib import Path
+import shutil
 from playwright.sync_api import expect, sync_playwright
 from browser import host, SETTINGS, open_section
 from profiles_ui import seed
@@ -65,6 +67,90 @@ def report(page):
     with page.expect_download() as output:
         page.locator('[data-report-action=download]').click()
     return json.loads(output.value.path().read_text())
+
+
+def check_legacy(page, origin, tmp, sources=None):
+    # Upstream 1–2 use a global lexical binding, 3 uses a window property.
+    # Reproduce jQuery's row moves in the DOM. Parsing tr inside a div as
+    # HTML would cause the browser to discard or relocate it.
+    for version in ('1', '2', '3'):
+        suffix = '' if version == '1' else version
+        plugin = 'folder.view' + suffix
+        events = tmp/'plugins'/plugin/'scripts/include/customEvents.js'
+        events.parent.mkdir(parents=True, exist_ok=True)
+        if sources:
+            base = sources/plugin/'src'/plugin/'usr/local/emhttp/plugins'/plugin
+            shutil.copyfile(base/'scripts/include/customEvents.js', events)
+            styles = tmp/'plugins'/plugin/'styles'
+            styles.mkdir(exist_ok=True)
+            sheets = ['folder-common.css'] if version == '3' else []
+            for sheet in sheets + ['docker.css','vm.css']:
+                shutil.copyfile(base/'styles'/sheet, styles/sheet)
+        else:
+            events.write_text(('window.' if version == '3' else 'const ') + 'folderEvents = new EventTarget();')
+        for task, table, endpoint, cell in (
+                ('Docker', 'docker_list', 'dynamix.docker.manager/include/DockerContainers.php', 'ct-name'),
+                ('VMs', 'kvm_list', 'dynamix.vm.manager/include/VMMachines.php', 'vm-name')):
+            path = tmp/'plugins'/endpoint
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(f'<tr class="sortable"><td class="{cell}">private-member</td></tr>' * 2)
+            kind = 'docker' if task == 'Docker' else 'vm'
+            css = ''.join(f'<link rel="stylesheet" href="/plugins/{plugin}/styles/{name}">'
+                          for name in sheets + [kind + '.css']) if sources else '<style>.folder-storage{display:none}</style>'
+            (tmp/'workload.html').write_text(f"""{css}
+            <table id="{'docker_containers' if task == 'Docker' else 'kvm_table'}"><tbody id="{table}"></tbody></table>
+            <script src="/plugins/{plugin}/scripts/include/customEvents.js?v=1"></script>
+            <script>
+            document.addEventListener('DOMContentLoaded', async () => {{
+              const body = document.getElementById('{table}');
+              const signal = when => folderEvents.dispatchEvent(new CustomEvent(
+                '{kind}-'+when+'-folders-creation', {{detail:'private-detail'}}));
+              body.innerHTML = await (await fetch('/plugins/{endpoint}')).text();
+              signal('pre');
+              const [collapsed, opened] = body.rows;
+              const header = body.insertRow(0);
+              header.className = 'sortable folder-id-7 folder';
+              header.insertCell().className = '{cell} folder-name';
+              const td = header.insertCell();
+              td.innerHTML = '<div class="folder-preview"></div><div class="folder-storage"></div>';
+              for (const row of [collapsed, opened]) row.className = 'folder-7-element folder-element';
+              td.lastChild.append(collapsed);
+              td.firstChild.append(collapsed.cloneNode(true));
+              const detail = document.createElement('tr');
+              detail.className = 'folder-7-element folder-element';
+              detail.insertCell().innerHTML = '<table><tr><td class="{cell}">Detail</td></tr></table>';
+              td.lastChild.append(detail);
+              signal('post');
+            }});
+            </script>""")
+            page.goto(origin + '/' + task + '?crimson-core-timing=1')
+            expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+            sample = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-%s'))" % task)
+            assert [sample[k] for k in ('rowCount','visibleRowCount','collapsedRowCount','folderCount',
+                                        'nestedFolderCount')] == [2,1,1,1,0], sample
+            assert sample['folderReadyMs'] >= sample['folderStartMs'] >= sample['listFirstByteMs']
+            assert 'folderView' not in sample['resources'] and 'private-' not in json.dumps(sample)
+            assert sample['resources']['folderView' + version]['types']['script']['count'] == 1
+            expect(page.locator('html')).to_have_attribute('data-cc-folderview', version)
+            assert not page.locator('[data-fvplus-theme-name]').count()
+            assert page.evaluate("""suffix => {
+              const root = document.documentElement;
+              const read = name => getComputedStyle(root).getPropertyValue(name).trim();
+              const key = '--folder-view' + suffix + '-graph-';
+              if (!read(key+'cpu') || read(key+'cpu') !== read('--crimson-core-soft') ||
+                  read(key+'mem') !== read('--crimson-core-info')) return false;
+              const storage = document.querySelector('.folder-storage');
+              const member = storage.firstChild;
+              if (member.getBoundingClientRect().height) return false;
+              document.querySelector('#kvm_list,#docker_list').append(member);
+              if (!member.getBoundingClientRect().height) return false;
+              storage.append(member);
+              if (member.getBoundingClientRect().height) return false;
+              root.dataset.crimsonCoreLinkfv = 'false';
+              return read(key+'cpu') !== read('--crimson-core-soft') && read(key+'mem') !== read('--crimson-core-info');
+            }""", suffix)
+    page.evaluate("sessionStorage.clear()")
+    print('PASS  FolderView 1–3 graph colors, Docker and VM events, stored members and expanded rows')
 
 
 def check_members(page, origin, tmp):
@@ -150,6 +236,7 @@ def run(browser, origin, tmp):
     page = browser.new_page(reduced_motion='reduce')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    check_legacy(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
         check_assets(page, origin, tmp)
         check_art_start(page, origin, tmp)
@@ -278,10 +365,25 @@ def run(browser, origin, tmp):
 
 
 if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--legacy-sources', type=Path, help='Run only legacy checks against three trusted local checkouts')
+    args = parser.parse_args()
     with host() as (origin, tmp), sync_playwright() as pw:
         for engine in (pw.chromium, pw.firefox, pw.webkit):
             browser = engine.launch()
             try:
-                run(browser, origin, tmp)
+                if args.legacy_sources:
+                    seed(tmp)
+                    page = browser.new_page(reduced_motion='reduce')
+                    errors = []
+                    page.on('pageerror', lambda e: errors.append(str(e)))
+                    # FolderView 3 applies its stored toggle settings at the post event.
+                    page.route('**/*', lambda r: r.abort() if not r.request.url.startswith(origin + '/') else
+                               r.fulfill(json={}) if '/folder.view3/server/' in r.request.url else r.continue_())
+                    check_legacy(page, origin, tmp, args.legacy_sources)
+                    assert not errors, errors
+                else:
+                    run(browser, origin, tmp)
             finally:
                 browser.close()

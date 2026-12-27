@@ -18,7 +18,7 @@
   font-display: swap;
 }
 /* Scope theme tokens to the active page or the self-contained settings preview. */
-:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label) {
+html[data-crimson-core], #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label {
   --crimson-core-bg: #050304;
   --crimson-core-panel: #1c0307;
   --crimson-core-raised: #2b080d;
@@ -244,7 +244,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 }
 
 /* Design choices belong to both the active WebGUI and the isolated preview. */
-:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+html[data-crimson-core], #crimson-core-settings, #crimson-core-sample {
   --crimson-core-action: linear-gradient(115deg, var(--crimson-core-accent), var(--crimson-core-soft));
   --crimson-core-light: color-mix(in srgb, var(--crimson-core-accent) 12%, transparent);
   --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 88%, transparent);
@@ -320,7 +320,7 @@ html[data-crimson-core] #header::before,
   opacity: var(--crimson-core-opacity);
   filter: var(--crimson-core-art-filter, none);
 }
-:is(html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand) {
+html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand {
   box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
 }
 /* Resolve the halo on the same elements that receive the artwork opacity. */

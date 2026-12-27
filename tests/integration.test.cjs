@@ -112,16 +112,57 @@ test('the resolver, Settings root or Docker compatibility decision identifies Fo
   }
 });
 
-test('ignore unrelated, legacy, malformed and foreign plugin URLs', () => {
+test('legacy 1–3 use separate color inputs while preserving native events and hooks', () => {
+  for (const version of ['1', '2', '3']) {
+    const base = '/plugins/folder.view' + (version === '1' ? '' : version);
+    for (const resource of [{ src: base + '/scripts/docker.js?v=17' }, { href: base + '/styles/vm.css' }]) {
+      const f = fixture({ assets: [resource] });
+      f.run();
+      assert.equal(f.root.getAttribute('data-cc-folderview'), version);
+      assert.equal(f.root.hasAttribute(label), false);
+      assert.deepEqual(f.changes, []);
+      assert.equal(f.observers.size, 0);
+      for (const [key, fn] of Object.entries(f.hooks)) assert.equal(f.window[key], fn);
+      f.root.setAttribute('data-crimson-core-linkfv', 'false');
+      f.document.dispatchEvent(new Event('crimson-core:appearance'));
+      assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+      f.root.removeAttribute('data-crimson-core-linkfv');
+      f.document.dispatchEvent(new Event('crimson-core:appearance'));
+      assert.equal(f.root.getAttribute('data-cc-folderview'), version);
+      f.window.dispatchEvent(new Event(eventName));
+      assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+      assert.deepEqual(f.changes, ['Crimson Core']);
+    }
+  }
+});
+
+test('Plus wins over legacy assets in either order without duplicate notifications', () => {
+  const assets = [{src:'/plugins/folder.view2/scripts/docker.js'}, {src:asset}];
+  for (const order of [assets, [...assets].reverse()]) {
+    const f = fixture({assets:order});
+    f.run();
+    for (const event of ['crimson-core:appearance','crimson-core:calendar']) {
+      f.document.dispatchEvent(new Event(event));
+    }
+    assert.deepEqual(f.changes, ['Crimson Core']);
+    assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+  }
+});
+
+test('ignore unrelated, malformed and foreign plugin URLs', () => {
   const f = fixture({ assets: [
     { src: 'https://elsewhere.example' + asset },
     { href: '/plugins/folder.view3/legacy.css' },
+    { src: 'https://elsewhere.example/plugins/folder.view2/scripts/docker.js' },
+    { src: '/plugins/folder.view30/scripts/docker.js' },
+    { src: '/plugins/other/boot.js?load=/plugins/folder.view/scripts/docker.js' },
     { src: '/plugins/folderview.plus.bak/script.js' },
     { src: '/plugins/other/boot.js?url=' + asset },
     { src: 'http://[' }
   ] });
   f.run();
   assert.deepEqual(f.changes, []);
+  assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
   assert.equal(f.observers.size, 0);
 });
 

@@ -115,6 +115,8 @@ def check_view_assets():
         $off = ['linkcompose'=>false,'linkts'=>false,'linkacp'=>false] + DEFAULTS;
         $pages = ['Docker','compose.manager','AppdataCleanupPlus','Tailscale'];
         $result['off'] = runtimeAssets($off, false, false, $pages)[0];
+        $result['striped'] = runtimeAssets(['stripes'=>true] + $off, false, false, $pages)[0];
+        $result['panel'] = runtimeAssets(DEFAULTS, false, true)[0];
         $result['scheduled'] = runtimeAssets(['schedule'=>'time'] + $off, false, false, $pages)[0];
         echo json_encode($result, JSON_THROW_ON_ERROR);
     """], cwd=ROOT))
@@ -130,6 +132,8 @@ def check_view_assets():
         assert selected == ([f'views-{view}.css'] if view else []), (route, styles)
         # Hold the shared and current view styles below the pre-split 27 KB.
         assert sum((ROOT/'src'/s).stat().st_size for s in ['views.css', *selected]) <= 22 * 1024
+    assert 'stripes.css' not in routes['off']
+    assert all('stripes.css' in routes[r] for r in ['striped', 'scheduled', 'panel'])
     for sheet in ('integration-compose.css', 'integration-tables.css', 'integration-utilities.css'):
         assert sheet not in routes['off'] and sheet in routes['scheduled'], sheet
 
@@ -152,7 +156,7 @@ def check_surfaces(browser):
               .asga-ct .ct-btn { background-color: rgb(4, 5, 6) }
             """)
             for name in ('tokens', 'theme', 'views', 'views-dashboard', 'views-lists',
-                         'views-devices', 'views-plugins', 'artwork', 'extras', 'integration',
+                         'views-devices', 'views-plugins', 'stripes', 'artwork', 'extras', 'integration',
                          'integration-dashboard', 'integration-tables', 'integration-compose',
                          'integration-utilities', 'integration-updates', 'apps'):
                 page.add_style_tag(path=ROOT / 'src' / (name + '.css'))
@@ -181,6 +185,26 @@ def check_surfaces(browser):
               css('html','--crimson-core-api-version') === '1'
             ]""", options[0])
             assert all(result), (version, result)
+            # FolderView 1–3 restore members without the sortable class.
+            assert page.evaluate("""() => {
+              const root = document.documentElement;
+              const holder = document.querySelector('#docker_list .folder-storage tbody');
+              const row = holder.firstElementChild;
+              const vm = document.querySelector('#kvm_list > tr');
+              row.className = vm.className = 'folder-element';
+              const weight = r => getComputedStyle(r.querySelector('.appname,a')).fontWeight;
+              for (const edition of ['1','2','3']) {
+                root.dataset.ccFolderview = edition;
+                if (weight(row) !== '400' || weight(vm) !== '600') return false;
+                document.querySelector('#docker_list').append(row);
+                if (weight(row) !== '600') return false;
+                holder.append(row);
+                if (weight(row) !== '400') return false;
+              }
+              delete root.dataset.ccFolderview;
+              vm.className = row.className = 'sortable';
+              return true;
+            }"""), version
             page.locator('button[role="tab"]').first.focus()
             checks = page.evaluate("""strip => ({
               tabs: css('.tabs button','outline-offset') === '-3px' &&

@@ -10,7 +10,18 @@ Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Sav
 
 Choose **Compare Docker** or **Compare VMs** in Advanced. Save or discard pending edits first. Keep this tab visible for six visits to the chosen page. Crimson Core runs three pairs in the order Native/Themed, Themed/Native, Native/Themed. Each Native visit omits Crimson Core styling, artwork and integrations. The measuring scripts and other installed plugins stay active. No preference changes are made.
 
-The result opens automatically in Advanced. Each column shows the median of three visits. Change is the themed median minus the native median in milliseconds. A negative change means less time with the theme. A dash indicates missing data. If row counts or listing height changed during the run, repeat with a consistent workload. Normal browser caching stays enabled. Avoid other activity in the tab during the comparison.
+The result opens automatically in Advanced. Each column shows the median of three visits. Change is the themed median minus the native median in milliseconds and as a percentage of the native median. A negative change means less time with the theme. A dash indicates missing data or an undefined percentage when the native time was zero. Normal browser caching stays enabled. Avoid other activity in the tab during the comparison.
+
+The grade uses the percentage change in **List frame at**. These thresholds help prioritize investigation. Three pairs can still be affected by other activity on the server or browser.
+
+| Grade | Change from native |
+| --- | --- |
+| Good | Faster, unchanged or up to 5% slower |
+| Review | More than 5% and up to 10% slower |
+| High overhead | More than 10% slower |
+| Ungraded | Zero native list frame time, missing row or folder counts, or changes in the reported workload or listing height. Repeat with the same list and folders open. |
+
+**Largest increase** compares four separate intervals from navigation to the measured list frame. These cover time before the list request, the request through download completion, processing, and frame wait. Each interval is measured per visit before taking medians. Independent medians can differ from the total when summed. Folder creation, long tasks and forced layout can overlap those intervals, so they appear separately for context. The grade and phase summary are calculated locally from the samples. The download format stays the same.
 
 **Download Docker results** or **Download VMs results** exports only that comparison with its six samples, medians, versions and browser family. **Download diagnostics** includes both comparisons, the single measurements and the usual health report. The results stay in this tab's session storage. **Clear timings** removes both types. Cancel, switch tabs or leave a measurement page to stop. An interrupted comparison preserves the last complete result.
 
@@ -28,7 +39,7 @@ Use **List frame at** for elapsed time from navigation to the second animation f
 | List requested at, list request setup, list wait | Start of the native fetch, time until it is sent (including browser queueing), then time to the first byte. Some browsers hide the send time. |
 | Download, processing, frame wait | Receiving the list, time from its last byte to observed row insertion, then the interval to the measured frame. Native code, plugins and scheduling can all contribute. |
 | Listing height, rows, folders | Counts include members in collapsed folders and distinguish nested folders, visible rows and collapsed rows. Other hidden or filtered rows may be in neither subset. Folder headers, preview copies and VM detail rows are excluded from the member total. |
-| Folder creation | The interval between FolderView Plus pre- and post-creation events, when available. The next two animation frames estimate the wait after creation. Nested work can continue after the event. |
+| Folder creation | The interval between FolderView pre- and post-creation events, when available. The next two animation frames estimate the wait after creation. Nested work can continue after the event. |
 | Long tasks and blocking | Tasks over 50 ms and total time beyond 50 ms per task. Up to 32 individual tasks show their start and duration. Phase 0 starts before list download completion, 1 during processing, 2 after observed row insertion. These timings span the whole page and cannot identify the responsible plugin. |
 | PHP theme hook | Time spent inside the Crimson Core page hook. Configuration, conflict scan, asset checks and appearance are parts of that time. Both comparison modes run the safety checks. Native skips the appearance step. |
 | Initial appearance and companion setup | Browser time to apply the initial design and initialize integrations. Calendar work is included in initial appearance. Fields ending in `Us` in the export use microseconds. The panel displays milliseconds. |
@@ -50,6 +61,17 @@ Each visit observes the existing list request once and stops if the tab is hidde
 - The startup script budgets are 18 KiB for the small controller and 40 KiB for the full controller. Deferred scenes have a separate 15 KiB limit. Chromium traces style, layout and paint for 100 Docker rows with reduced motion, the technical grid, topography and high-contrast circuits.
 - Local Chromium tests exercise 25, 50, 100 and 200 rows with Automatic and Fixed height, cold and warm caches. They compare startup, switch creation, column sizing, processing and rendering against the same fixture with the theme bypassed. The cache-enabled test checks for duplicate transfers and requires zero theme transfers on repeat navigation.
 - In five paired Chrome 159 runs using FolderView Plus production scripts with simulated APIs, 100 members and 24 folders including six nested, median style recalculation dropped from 196.8 to 156.6 ms for Docker and 131.0 to 105.3 ms for VMs against Dev 2026.12.26.05. The checks cover navigation, folder membership, post-insertion time, long tasks and style work during expansion. Results vary with the host.
+
+### Docker and VM regression checks
+
+The Plus benchmark includes 51 members in 24 collapsed folders with seven nested folders. It also runs 100 members in 24 folders with six nested. The smaller workload uses Automatic listing height, Obsidian, Relay, Monospace, Terminal, Technical grid and Holidays on an ordinary date. The benchmark uses simulated host services and the production Plus scripts. It exercises nested expansion and collapse, membership, native switch state and a single theme notification. The [FolderView compatibility guide](FOLDERVIEW.md) covers legacy tests.
+
+Use these optional controls with the commands below.
+
+- Set `CC_FV_SCENARIO=51` or `100` to select a workload. Set `CC_FV_BASELINE` to the previous trusted build’s extracted `src` directory for byte comparisons of collapsed and expanded table screenshots.
+- Set `CC_FV_PROFILE=1` for a separate Chromium selector trace and rotated tests that omit one stylesheet at a time. `Archives/Reports/styles-<page>-<members>.json` holds aggregate selector statistics and per-visit measurements. Trace overhead affects selector timings. Use the untraced runs for page comparisons.
+- The native widget test accepts `--focus` for 51 rows or `--stress` to add 60,000 unrelated hidden elements. The stress workload tests whether each widget mutation triggers expensive whole-document checks. Its duration does not predict a live server’s page time.
+- The Settings dialog selectors belong in the editor stylesheet. Alternating-row selectors are only needed when stripes are enabled or can be toggled without navigation. Native controls and folder placement stay with Unraid and the installed folder plugin.
 
 ### Earlier baseline and reproduction commands
 

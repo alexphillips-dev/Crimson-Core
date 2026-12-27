@@ -40,7 +40,7 @@ def render():
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in (
         'tokens.css', 'theme.css', 'views.css', 'views-dashboard.css', 'views-lists.css',
-        'views-devices.css', 'views-plugins.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css')]
+        'views-devices.css', 'views-plugins.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)(?:\?v=\d+)?"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')

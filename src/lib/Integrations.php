@@ -66,7 +66,7 @@ function integrationControls(array $config): void
     $plugins = [
         'linkca'      => ['Community Applications', 'Stable and beta cards, badges, filters and details.'],
         'linkmodern'  => ['Modern App Store', 'Alternate cards, sorting and drawers.'],
-        'linkfv'      => ['FolderView Plus', 'Offer theme identity and host colors.'],
+        'linkfv'      => ['FolderView 1–3 and Plus', 'Theme legacy graph colors and use native FolderView Plus integration.'],
         'linkacp'     => ['Appdata Cleanup Plus', 'Review categories and confirmations.'],
         'linkig'      => ['ImpactGuard', 'Embedded panels, graph and status colors.'],
         'linkpct'     => ['Parity Check Tuning Plus', 'Schedule results and preview.'],

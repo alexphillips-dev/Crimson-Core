@@ -594,6 +594,16 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings #cc-compare-status:empty { display: none; }
 #crimson-core-settings #cc-timings details { margin: 12px 0; overflow-wrap: anywhere; }
 #crimson-core-settings #cc-timings small { display: block; }
+#crimson-core-settings #cc-timings .cc-reading {
+  display: block; margin: 4px 0; line-height: 1.45;
+  font-size: 13px; color: var(--crimson-core-muted);
+}
+#crimson-core-settings .cc-grade {
+  margin: 10px 0; padding: 10px 12px; background: var(--crimson-core-raised);
+  border-inline-start: 3px solid var(--crimson-core-warning); font-variant-numeric: tabular-nums;
+}
+#crimson-core-settings .cc-grade[data-grade="Good"] { border-color: var(--crimson-core-success); }
+#crimson-core-settings .cc-grade[data-grade="High overhead"] { border-color: var(--crimson-core-danger); }
 #crimson-core-settings .cc-medians {
   width: 100%; border-collapse: collapse; margin: 10px 0; table-layout: fixed;
   color: var(--crimson-core-text); font: 13px/1.4 var(--crimson-core-ui); font-variant-numeric: tabular-nums;
@@ -736,4 +746,13 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .crimson-core-actions button[value=restore] { width: auto; min-height: 28px; padding: 3px 6px; font-size: 12px; border: none; order: -1; }
   #crimson-core-settings .crimson-core-actions #crimson-core-feedback { flex: 1 1 30%; text-align: right; }
   #crimson-core-settings .crimson-core-actions :is(button[type=reset],button[type=submit]) { width: calc(50% - 4px); }
+}
+
+/* Keep the dialog check local to Settings. On Docker every switch mutates the body. */
+@media (forced-colors: none) {
+  /* A preview in the top layer covers the real WebGUI. Pause only the
+     underlying surfaces so the expanded preview can keep moving. */
+  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open]) {
+    & #header, &::before { --crimson-core-play: paused; }
+  }
 }
