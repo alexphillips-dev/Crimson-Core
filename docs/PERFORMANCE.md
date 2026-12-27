@@ -30,6 +30,9 @@ Use **List frame at** for elapsed time from navigation to the second animation f
 | Listing height, rows, folders | Counts include members in collapsed folders and distinguish nested folders, visible rows and collapsed rows. Other hidden or filtered rows may be in neither subset. Folder headers, preview copies and VM detail rows are excluded from the member total. |
 | Folder creation | The interval between FolderView Plus pre- and post-creation events, when available. The next two animation frames estimate the wait after creation. Nested work can continue after the event. |
 | Long tasks and blocking | Tasks over 50 ms and total time beyond 50 ms per task. Up to 32 individual tasks show their start and duration. Phase 0 starts before list download completion, 1 during processing, 2 after observed row insertion. These timings span the whole page and cannot identify the responsible plugin. |
+| PHP theme hook | Time spent inside the Crimson Core page hook. Configuration, conflict scan, asset checks and appearance are parts of that time. Both comparison modes run the safety checks. Native skips the appearance step. |
+| Initial appearance and companion setup | Browser time to apply the initial design and initialize integrations. Calendar work is included in initial appearance. Fields ending in `Us` in the export use microseconds. The panel displays milliseconds. |
+| Long animation frames | When supported, the browser reports script time grouped by source and phase, including forced style and layout. These samples cover only work the browser can attribute within long frames. They can overlap long tasks. A missing field means the measurement is unavailable. |
 | Resources | Counts, transferred bytes and slowest duration by plugin group and type, sorted by slowest type first. Cache hits use delivery and size hints. Browser restrictions may hide sizes or timings. |
 | Live header at | Time to the first animated header mount when eligible. A static banner can appear earlier. |
 
@@ -37,12 +40,14 @@ The list frame time stays fixed while the observer waits up to 1.5 seconds for a
 
 If processing dominates with **Fixed** enabled, compare the same list using **Settings → Display Settings → Listing height → Automatic**. Unraid measures individual cells in Fixed mode. Crimson Core only reads this preference. Keep the container count and other plugins the same, then repeat the measurement to compare a first visit with a cached one.
 
-Each visit observes the existing list request once and stops if the tab is hidden or after 30 seconds. Ordinary visits skip both measuring scripts. Only approved numeric measurements are exported from timing storage. Row names, request URLs, response contents and event payloads stay out of the report.
+Each visit observes the existing list request once and stops if the tab is hidden or after 30 seconds. Ordinary visits skip both measuring scripts. Timing exports keep numeric measurements and predefined labels for pages, groups and resource types. Row names, request URLs, response contents and event payloads stay out of the report.
 
 ### Docker and FolderView Plus benchmarks
 
+- The WebGUI loads shared styles and the styles for the active page. With Holidays enabled, ordinary days use the small startup script. The full calendar loads on holiday dates, the day before, in Settings and for scheduled themes. A tab left open can load it at the next server midnight.
 - The static header appears immediately. On Docker and VMs the animation and optional companion notification wait for the folder event or up to 1.2 seconds after native rows, then two frames. A three-second fallback covers an unavailable list or missing event. Narrow screens and reduced motion keep the static image.
 - CSS and JavaScript URLs use content hashes. The animation loader reuses cached illustrations and verifies their integrity before mounting them. A browser with caching disabled can transfer both the static and animated copies.
+- The startup script budgets are 18 KiB for the small controller and 40 KiB for the full controller. Deferred scenes have a separate 15 KiB limit. Chromium traces style, layout and paint for 100 Docker rows with reduced motion, the technical grid, topography and high-contrast circuits.
 - Local Chromium tests exercise 25, 50, 100 and 200 rows with Automatic and Fixed height, cold and warm caches. They compare startup, switch creation, column sizing, processing and rendering against the same fixture with the theme bypassed. The cache-enabled test checks for duplicate transfers and requires zero theme transfers on repeat navigation.
 - In five paired Chrome 159 runs using FolderView Plus production scripts with simulated APIs, 100 members and 24 folders including six nested, median style recalculation dropped from 196.8 to 156.6 ms for Docker and 131.0 to 105.3 ms for VMs against Dev 2026.12.26.05. The checks cover navigation, folder membership, post-insertion time, long tasks and style work during expansion. Results vary with the host.
 

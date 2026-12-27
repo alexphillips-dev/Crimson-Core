@@ -49,7 +49,7 @@ function slider(array $config, string $name, string $title): void
 
 function panel(array $state, array $query, string $dir = DIRECTORY): void
 {
-    [$config, $invalid] = readConfig($dir);
+    [$config, $invalid] = pageConfig($dir);
     $revision = configRevision($config, $invalid, $dir);
     $reason = bypass($state, $query, $dir);
     $conflicts = themeConflicts();

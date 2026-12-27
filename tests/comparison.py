@@ -66,6 +66,10 @@ def check(browser, origin, tmp):
         page.evaluate("""name => {
           const key='cc-compare-'+name, data=JSON.parse(sessionStorage.getItem(key));
           data.native[0].label = 'private-label';
+          data.native[0].appearanceUs = 'private-start';
+          data.native[0].longFrameScripts = [
+            {group:'folderView',phase:2,count:1,durationMs:1,forcedLayoutMs:0,sourceURL:'private-script'},
+            {group:'constructor',phase:0,count:1,durationMs:1,forcedLayoutMs:0}];
           data.native[0].resources.theme.types = {other:{bytes:10,count:1,slowestMs:1,url:'private-url'}};
           data.native[0].longTasks = [{phase:2,startMs:10,durationMs:120,detail:'private-body'}];
           sessionStorage.setItem(key, JSON.stringify(data));
@@ -74,6 +78,8 @@ def check(browser, origin, tmp):
         assert 'private-' not in json.dumps(data)
         assert data['timings']['Docker']['renderMs'] == 10
         pair = data['comparisons'][name]
+        assert pair['native']['samples'][0]['longFrameScripts'] == [
+            dict(group='folderView',phase=2,count=1,durationMs=1,forcedLayoutMs=0)]
         with page.expect_download() as output:
             page.get_by_text('Download '+name+' results',exact=True).click()
         focused = json.loads(output.value.path().read_text())
@@ -83,7 +89,10 @@ def check(browser, origin, tmp):
             assert len(samples) == 3
             assert all(sample['rowCount'] == 1 for sample in samples)
             assert all(sample['observationEndMs'] >= sample['renderMs'] + 475 for sample in samples)
-            for metric in ('renderMs','listStartMs','frameMs','folderBuildMs'):
+            assert ('appearanceUs' in pair[mode]['median']) == (mode == 'theme')
+            assert ('phpAppearanceUs' in pair[mode]['median']) == (mode == 'theme')
+            assert ('integrationUs' in pair[mode]['median']) == (mode == 'theme')
+            for metric in ('renderMs','listStartMs','frameMs','folderBuildMs','phpConfigUs','phpConflictsUs','phpAssetsUs','phpHookUs'):
                 assert pair[mode]['median'][metric] == median(s[metric] for s in samples)
         if browser.browser_type.name == 'chromium':
             for width in (390, 1440):

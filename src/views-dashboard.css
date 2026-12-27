@@ -1,0 +1,101 @@
+@media (forced-colors: none) {
+  /* A dashboard tile is a tbody. Keep the sortable groups and stopgap rows intact. */
+  html[data-crimson-core] table.dashboard > tbody {
+    border: 1px solid var(--crimson-core-border);
+    background-color: var(--crimson-core-panel);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard { --crimson-core-pad: 5px; }
+  html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard { --crimson-core-pad: 16px; }
+  html[data-crimson-core][data-crimson-core-widgeticons="false"] table.dashboard .tile-header-left
+    > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,
+      .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]) {
+    display: none;
+  }
+  html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity) {
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible {
+    border-radius: 3px;
+    outline-offset: 3px;
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    padding-block: var(--crimson-core-pad);
+    background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel));
+    box-shadow: inset 3px 0 var(--crimson-core-accent), inset 0 -1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap) {
+    padding-top: var(--crimson-core-pad);
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-main {
+    font-family: var(--crimson-core-heading, var(--crimson-core-font));
+    overflow-wrap: anywhere;
+    letter-spacing: .065em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--crimson-core-text);
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-left > i.f32:not([class*="-text"]) {
+    color: var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] table.dashboard :is(.tile-header-left .section, span.info, tr.header, span.header) {
+    color: var(--crimson-core-muted);
+  }
+
+  html[data-crimson-core] table.dashboard .control {
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard .control:hover,
+  html[data-crimson-core] table.dashboard a:focus-visible .control {
+    color: var(--crimson-core-text);
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-soft);
+    opacity: 1;
+  }
+
+  /* The chart library draws series, grid and labels on a transparent canvas.
+     On light base themes the labels are dark, so retain a pale plotting area. */
+  html[data-crimson-core] table.dashboard :is(#cpuchart, #netchart) {
+    background-color: var(--crimson-core-bg);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--crimson-core-line);
+  }
+
+  html[data-crimson-core]:is(.Theme--white, .Theme--azure) table.dashboard :is(#cpuchart, #netchart) {
+    background-color: var(--crimson-core-text);
+  }
+
+  html[data-crimson-core] table.dashboard div.pie {
+    box-shadow: 0 0 0 1px var(--crimson-core-line);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Preserve each app's original icon, context menu target and live state. */
+  html[data-crimson-core] table.dashboard .inner > .state:not(.folder-state, .folder-storage *, [class*="-text"]) {
+    color: var(--crimson-core-muted);
+  }
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *) {
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 0 -1px var(--crimson-core-line);
+    padding-block: calc(var(--crimson-core-pad) * .5);
+  }
+
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *):is(:hover, :focus-within) {
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 -1px var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    border-start-start-radius: var(--crimson-core-radius);
+    border-start-end-radius: var(--crimson-core-radius);
+  }
+}

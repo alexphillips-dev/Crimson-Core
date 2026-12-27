@@ -6,18 +6,32 @@ namespace CrimsonCore;
 // Unraid identifies the current task and its mounted subpages by .page name.
 // Keep the global FolderView host contract separate from page-specific rules.
 const COMPANION_SHEETS = [
-    'integration-updates.css' => ['AutoUpdateApps', 'AutoUpdate', 'dockerUpdateApps'],
-    'integration-compose.css' => ['Compose', 'compose.manager'],
-    'integration-dashboard.css' => ['Dashboard', 'DashStats', 'Tailscale_dashboard', 'gpustatus', 'gpustatusmovablemulti'],
+    'integration-updates.css' => ['linkupdates' => ['AutoUpdateApps', 'AutoUpdate', 'dockerUpdateApps']],
+    'integration-compose.css' => ['linkcompose' => ['Compose', 'compose.manager']],
+    'integration-dashboard.css' => [
+        'linktemps' => ['Dashboard', 'DashStats'],
+        'linkts' => ['Dashboard', 'Tailscale_dashboard'],
+        'linkgpu' => ['Dashboard', 'gpustatus', 'gpustatusmovablemulti'],
+    ],
     'integration-tables.css' => [
-        'Main', 'ZFSMaster', 'UnassignedDevices', 'Browse', 'ActiveStreams', 'SystemProfiler',
-        'Bios', 'CacheMemory', 'Ethernet', 'MemoryDevices', 'MemorySummary', 'Motherboard', 'Overview', 'Processor',
-        'Tailscale', 'Tailscale-1-Settings', 'Tailscale-2-Status', 'Tailscale-3-Lock', 'Tailscale-4-Info',
+        'linkzfs' => ['Main', 'ZFSMaster'],
+        'linkud' => ['Main', 'UnassignedDevices'],
+        'linkfiles' => ['Browse'],
+        'linkstreams' => ['ActiveStreams'],
+        'linkinfo' => ['SystemProfiler', 'Bios', 'CacheMemory', 'Ethernet', 'MemoryDevices', 'MemorySummary', 'Motherboard', 'Overview', 'Processor'],
+        'linkts' => ['Tailscale', 'Tailscale-1-Settings', 'Tailscale-2-Status', 'Tailscale-3-Lock', 'Tailscale-4-Info'],
     ],
     'integration-utilities.css' => [
-        'AppdataCleanupPlus', 'ImpactGuard', 'DVMsettings', 'DVMcontrol', 'Scheduler',
-        'Parity.check.tuning.plus', 'Parity.check.tuning.plus.problems', 'ParityCheckTuningPlusUtilities',
-        'FixProblems', 'TempSettings', 'compose.manager.settings', 'nvidia-driver', 'Userscripts', 'Connect',
+        'linkacp' => ['AppdataCleanupPlus'],
+        'linkig' => ['ImpactGuard'],
+        'linkdvm' => ['DVMsettings', 'DVMcontrol'],
+        'linkpct' => ['Scheduler', 'Parity.check.tuning.plus', 'Parity.check.tuning.plus.problems', 'ParityCheckTuningPlusUtilities'],
+        'linkfcp' => ['FixProblems'],
+        'linktemps' => ['TempSettings'],
+        'linkcompose' => ['compose.manager.settings'],
+        'linknvidia' => ['nvidia-driver'],
+        'linkscripts' => ['Userscripts'],
+        'linkconnect' => ['Connect'],
     ],
 ];
 

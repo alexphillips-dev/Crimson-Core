@@ -28,7 +28,7 @@
   let initial = JSON.stringify(read());
 
   const ranges = fields.filter(el => el.type === 'range');
-  let pending = 0, previous;
+  let pending = 0, previous, previousJSON;
   function update() {
     if (pending) cancelAnimationFrame(pending);
     pending = 0;
@@ -45,6 +45,10 @@
     // The calendar owns the effective art and palette, even during unsaved
     // edits. Keep the form values available for its midnight restoration.
     for (const [name, value] of Object.entries(cfg)) {
+      // Restore all attributes after comparison/reset. Integration also owns
+      // the Apps attribute, even when the selected card style did not change.
+      // The standalone demo also activates the theme from outside this editor.
+      if (!offline && previous?.[name] === value && !(name === 'apps' && previous.integration !== cfg.integration)) continue;
       if (privateFields.has(name) || name.startsWith('login') || ['palette','art','enabled','integration','holidays'].includes(name)) continue;
       const key = 'crimsonCore' + name[0].toUpperCase() + name.slice(1);
       for (const target of targets) {
@@ -71,8 +75,9 @@
       background.setAttribute('aria-label', caption);
     }
     const serialized = JSON.stringify(cfg);
-    if (!previous || JSON.stringify(previous) !== serialized) {
+    if (!previous || previousJSON !== serialized) {
       previous = cfg;
+      previousJSON = serialized;
       document.dispatchEvent(new Event('crimson-core:appearance'));
       updateEditor(cfg);
     }
@@ -174,13 +179,12 @@
       // A shortcut describes its destination, not an Overview setting.
       let text = el.textContent;
       if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
-      if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent;
+      if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent + ' ' +
+        (one('#cc-colors')?.dataset.keywords || '');
       keywords.set(id, text.toLowerCase().replace(/\s+/g, ' '));
       labels.set(id, [...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent.trim().toLowerCase()));
     }
   }
-  indexSections();
-  window.addEventListener('load', indexSections, {once:true});
 
   // Keep all draft inputs mounted. Only the selected panel participates in
   // layout and keyboard navigation, regardless of how many tabs match a search.
@@ -193,6 +197,7 @@
     }
     jump.value = id;
     jump.disabled = !id;
+    sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
     one('#cc-no-results').hidden = !!id;
     editor.scrollTop = 0;
     if (id === 'background' && view.value !== 'Background') {
@@ -266,7 +271,12 @@
 
   function filterSections() {
     const q = search.value.trim().toLowerCase();
-    if (q && !beforeSearch) beforeSearch = new Set(all('details[open]'));
+    if (q && !beforeSearch) {
+      // Index only when searching, after lazy tools and custom profile names
+      // have had a chance to appear. Reuse the index as the user types.
+      indexSections();
+      beforeSearch = new Set(all('details[open]'));
+    }
     const matches = categories.filter(option => !q || keywords.get(option.value).includes(q));
     for (const tab of navigation) tab.hidden = !!q && !keywords.get(tab.dataset.ccGo).includes(q);
     // Native mobile pickers can still display hidden or disabled options.
@@ -279,7 +289,7 @@
     }
     if (!q) beforeSearch = null;
     // Prefer the control itself over incidental matches in another tab's help.
-    const exact = matches.find(option => labels.get(option.value).includes(q));
+    const exact = q && matches.find(option => labels.get(option.value).includes(q));
     showSection(q ? (exact || matches[0])?.value || '' : selected);
   }
   search.addEventListener('input', filterSections);

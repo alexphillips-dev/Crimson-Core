@@ -1,7 +1,7 @@
 // One opt-in load. No polling, extra requests or changes to host callbacks.
 (() => {
   'use strict';
-  const {list: page, listing, comparison} = document.currentScript.dataset;
+  const {list: page, listing, comparison, hookUs} = document.currentScript.dataset;
   const comparing = comparison === 'native' || comparison === 'theme';
   const docker = page === 'Docker';
   const path = docker ? '/plugins/dynamix.docker.manager/include/DockerContainers.php'
@@ -64,6 +64,52 @@
   const totals = {networkCount: 0, cachedCount: 0, resources: {}};
   const busy = {longTaskCount: 0, longestTaskMs: 0, blockingMs: 0, longTasks: []};
   const ms = n => Math.max(0, Math.round(n));
+  function startup() {
+    const php = hookUs?.split(',').map(Number);
+    if ([4,5].includes(php?.length) && php.every(n => Number.isSafeInteger(n) && n >= 0)) {
+      [sample.phpConfigUs, sample.phpConflictsUs, sample.phpAssetsUs, sample.phpHookUs] = php;
+      if (php.length === 5) sample.phpAppearanceUs = php[4];
+    }
+    const timing = document.getElementById('crimson-core-start')?.ccTimings;
+    for (const key of ['appearanceUs','calendarUs','integrationUs']) {
+      if (Number.isSafeInteger(timing?.[key]) && timing[key] >= 0) sample[key] = timing[key];
+    }
+  }
+  function groupOf(url) {
+    if (url?.origin !== location.origin) return 'other';
+    if (url.pathname.startsWith('/plugins/crimson-core/')) return 'theme';
+    if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'folderView';
+    return /^\/(?:plugins\/dynamix[./]|webGui\/)/.test(url.pathname) ? 'unraid' : 'other';
+  }
+  const phase = start => start < response.responseEnd ? 0 : start < inserted ? 1 : 2;
+  // The Long Tasks API does not identify individual scripts. Where available,
+  // aggregate separate long animation frame samples by origin group and phase.
+  // Never retain source URLs, function names, stack traces or frame details.
+  function longFrames() {
+    if (!PerformanceObserver.supportedEntryTypes?.includes('long-animation-frame')) return;
+    const frames = performance.getEntriesByType('long-animation-frame');
+    const groups = new Map();
+    for (const frame of frames) {
+      for (const script of frame.scripts || []) {
+        let url;
+        try { if (script.sourceURL) url = new URL(script.sourceURL); } catch { /* opaque source */ }
+        const group = groupOf(url), stage = phase(script.startTime);
+        const key = group + stage;
+        const bucket = groups.get(key) || {group, phase:stage, count:0, durationMs:0, forcedLayoutMs:0};
+        bucket.count++;
+        bucket.durationMs += script.duration;
+        bucket.forcedLayoutMs += script.forcedStyleAndLayoutDuration || 0;
+        groups.set(key, bucket);
+      }
+    }
+    sample.longFrameCount = frames.length;
+    sample.longFrameScripts = [...groups.values()];
+    sample.forcedLayoutMs = ms(sample.longFrameScripts.reduce((n,item) => n + item.forcedLayoutMs, 0));
+    for (const item of sample.longFrameScripts) {
+      item.durationMs = ms(item.durationMs);
+      item.forcedLayoutMs = ms(item.forcedLayoutMs);
+    }
+  }
   function countTasks(entries) {
     for (const task of entries) {
       busy.longTaskCount++;
@@ -90,9 +136,7 @@
       let url;
       try { url = new URL(r.name, location.href); } catch { continue; }
       const local = url.origin === location.origin;
-      const group = !local ? 'other' : url.pathname.startsWith('/plugins/crimson-core/') ? 'theme'
-        : url.pathname.startsWith('/plugins/folderview.plus/') ? 'folderView'
-        : /^\/(?:plugins\/dynamix[./]|webGui\/)/.test(url.pathname) ? 'unraid' : 'other';
+      const group = groupOf(url);
       const stats = totals.resources[group] ??= {count: 0, bytes: 0, slowestMs: 0, types: {}};
       const type = resourceType(r, url.pathname);
       addResource(stats, r);
@@ -214,13 +258,14 @@
   function save() {
     if (finished) return;
     sample.observationEndMs = ms(performance.now());
+    startup();
+    longFrames();
     collect(resources.takeRecords());
     Object.assign(sample, totals, countRows(list, docker));
     if (tasks) {
       countTasks(tasks.takeRecords());
       for (const task of busy.longTasks) {
-        // Group by start time, without collecting script or frame attribution.
-        task.phase = task.startMs < response.responseEnd ? 0 : task.startMs < inserted ? 1 : 2;
+        task.phase = phase(task.startMs);
         task.startMs = ms(task.startMs);
       }
       Object.assign(sample, busy);

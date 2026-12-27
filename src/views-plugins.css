@@ -1,0 +1,21 @@
+@media (forced-colors: none) {
+  /* ShowPlugins.php renders the initial rows and replaces the status/version
+     cells after an update check. Native readmore owns the description height. */
+  html[data-crimson-core] #plugin_table > #plugin_list {
+    & > tr:not(.warn,.alert):is(:hover,:focus-within) { background-color: var(--crimson-core-hover); }
+    & img.list { object-fit: contain; aspect-ratio: 1; border-radius: min(6px,var(--crimson-core-radius)); }
+    & .desc_readmore { overflow-wrap: anywhere; }
+    & .desc_readmore h4 { font-family: var(--crimson-core-heading); color: var(--crimson-core-text); }
+    & .desc_readmore + a { color: var(--crimson-core-soft); }
+    & td[id^="vid-"] { font-family: var(--crimson-core-numbers); font-variant-numeric: tabular-nums; }
+    & td[id^="vid-"] > .red-text { font-weight: 700; }
+    & td[id^="sid-"] > :is(.green-text,.orange-text,.red-text,.warning) { font-weight: 600; }
+    & td[id^="sid-"] > span:has(> .fa-refresh.fa-spin) { color: var(--crimson-core-info) !important; }
+    & td[id^="sid-"] input.update:enabled:not(:hover) {
+      border-color: var(--crimson-core-accent);
+      color: var(--crimson-core-soft);
+      background-color: var(--crimson-core-raised);
+    }
+  }
+  html[data-crimson-core] #plugin_tree { border: 1px solid var(--crimson-core-border); background: var(--crimson-core-panel); }
+}

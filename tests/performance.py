@@ -134,10 +134,20 @@ def check_list_startup(browser, origin, tmp, file, cfg):
             assert page.evaluate('clockReads===0 && repaints===0')
             assert not page.locator('script[src*="/scenes.js"]').count()
             page.evaluate("""event=>{
+                Object.defineProperty(document,'hidden',{configurable:true,value:true});
+                document.dispatchEvent(new Event('visibilitychange'));
                 folderEvents.dispatchEvent(new Event(event));
                 folderEvents.dispatchEvent(new Event(event));
             }""", signal + '-post-folders-creation')
+            page.wait_for_function('repaints===1')
+            expect(page.locator('script[src*="/scenes.js"]')).to_have_count(0)
+            page.evaluate("""() => {
+                delete document.hidden;
+                document.dispatchEvent(new Event('visibilitychange'));
+                document.dispatchEvent(new Event('visibilitychange'));
+            }""")
             expect(page.locator('#header .crimson-core-live')).to_have_count(1)
+            expect(page.locator('script[src*="/scenes.js"][fetchpriority=low]')).to_have_count(1)
             assert page.evaluate("repaints===1 && !performance.getEntriesByName('crimson-core:art-ready').length")
         # A loaded but inactive FolderView must not strand startup work.
         page.reload()
@@ -270,7 +280,8 @@ def check_catalog_work(p, origin):
     }""")
     expect(p.locator('[data-cc-status=installed]')).to_have_count(180)
     after = p.evaluate("window.badgeStats")
-    assert after == dict(observe=180, callbacks=1, visits=360, signals=180), after
+    # Text-only updates reuse their live label references without a second scan.
+    assert after == dict(observe=180, callbacks=1, visits=180, signals=180), after
     # Virtualized lists can detach a wrapper, edit the label, then reinsert it.
     p.evaluate("""async () => {
       const badge = document.querySelector('.installedCardBackground');

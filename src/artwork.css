@@ -68,6 +68,11 @@
 /* Both surfaces use the same paint rules. The preview clips positioned
    layers to its own bounds and never inherits the page's fixed attachment. */
 @media (forced-colors: none) {
+  /* A preview in the top layer covers the real WebGUI. Pause only the
+     underlying surfaces so the expanded preview can keep moving. */
+  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open]) {
+    & #header, &::before { --crimson-core-play: paused; }
+  }
   :is(html[data-crimson-core], #crimson-core-settings) {
     --cc-circuit-map: url("assets/texture-circuit.svg?v=2");
     --cc-terrain-map: url("assets/texture-terrain.svg?v=2");

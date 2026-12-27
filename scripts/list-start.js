@@ -10,19 +10,23 @@ function afterList(start) {
     const created = (docker ? 'docker' : 'vm') + '-post-folders-creation';
     function loadWhenVisible() {
       window.dispatchEvent(new Event('crimson-core:list-ready'));
-      if (!scenes) return;
+      if (!scenes || !document.getElementById('header')) return;
       const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
       function load() {
-        if (!motion.matches) return;
+        if (!motion.matches || document.hidden) return;
         motion.removeEventListener('change', load);
+        document.removeEventListener('visibilitychange', load);
         if (!document.documentElement.hasAttribute('data-crimson-core')) return;
         const script = document.createElement('script');
         script.fetchPriority = 'low';
         script.src = scenes;
         document.head.append(script);
       }
-      if (motion.matches) load();
-      else motion.addEventListener('change', load);
+      if (motion.matches && !document.hidden) load();
+      else {
+        motion.addEventListener('change', load);
+        document.addEventListener('visibilitychange', load);
+      }
     }
     function ready() {
       if (done) return;

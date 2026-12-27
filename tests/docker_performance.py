@@ -6,6 +6,7 @@ Unraid switch and readmore implementations pass --plugins /path/to/emhttp/plugin
 """
 import argparse
 import json
+import time
 from pathlib import Path
 from statistics import median
 
@@ -198,6 +199,55 @@ def compare(samples, label):
     return failures
 
 
+def rendering_matrix(page, client, origin, config, defaults):
+    """Trace synthetic list visits separately so tracing never biases the timing gate."""
+    phases = ('UpdateLayoutTree', 'Layout', 'Paint')
+    events = []
+    def collect(batch):
+        # Keep only durations. Trace payloads can contain URLs and DOM details.
+        events.extend((e['name'], e['dur']) for e in batch['value']
+                      if e.get('name') in phases and e.get('ph') == 'X' and 'dur' in e)
+    client.on('Tracing.dataCollected', collect)
+    for name, patch in [
+        ('basic', dict(animated=False, ambient='off', reduce=True)),
+        ('grid', dict(holidays=True, surface='terminal')),
+        ('map', dict(ambient='terrain', surface='glass')),
+        ('contrast', dict(contrast=True, ambient='circuit')),
+    ]:
+        config.write_text(json.dumps(defaults | patch))
+        client.send('Network.clearBrowserCache')
+        for cache in CACHES:
+            events.clear()
+            done = []
+            client.once('Tracing.tracingComplete', lambda _: done.append(True))
+            client.send('Tracing.start', {'categories':'devtools.timeline','transferMode':'ReportEvents'})
+            try:
+                page.goto(origin + '/Docker')
+                page.wait_for_function('window.sample || window.failure')
+                assert not page.evaluate('window.failure')
+                if patch.get('animated', True):
+                    page.locator('#header .crimson-core-live').wait_for(state='attached')
+                page.evaluate('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')
+            finally:
+                client.send('Tracing.end')
+            deadline = time.monotonic() + 10
+            while not done and time.monotonic() < deadline:
+                page.wait_for_timeout(20)
+            totals = {key: round(sum(d for event,d in events if event == key)/1000, 2) for key in phases}
+            assert done and all(totals.values()), (name, cache, totals)
+            assets = page.evaluate("""() => performance.getEntriesByType('resource')
+                .filter(r=>new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))
+                .map(r=>[new URL(r.name).pathname.split('/').pop(),r.transferSize])""")
+            paths = [key for key,_ in assets]
+            assert sorted(k for k in paths if k.startswith('views')) == ['views-lists.css','views.css']
+            assert [k for k in paths if k.startswith('texture-')] == (['texture-terrain.svg'] if name=='map' else [])
+            assert ('scenes.js' in paths) == (name!='basic')
+            if cache == 'warm':
+                assert not any(size for _,size in assets), assets
+            print('Docker rendering (ms)', name, cache, totals)
+    client.remove_listener('Tracing.dataCollected', collect)
+
+
 def run(browser, origin, tmp, args):
     file, cfg = seed(tmp)
     cfg.update(palette='obsidian', art='relay', holidays=False, integration=True, linkupdates=True, ambient='grid')
@@ -244,6 +294,9 @@ def run(browser, origin, tmp, args):
                 if not failures:
                     break
             assert not failures, failures
+    endpoint.with_name('rows.html').write_text(''.join(row(i) for i in range(100)))
+    rendering_matrix(page, client, origin, file, cfg)
+    assert not errors, errors
     page.close()
 
 

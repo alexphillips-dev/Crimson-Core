@@ -211,6 +211,7 @@ try {
         // plus headroom for noise, but reject second-scale style invalidation.
         assert(theme.ready <= 2 * bypass.ready + 250, surface + ' navigation-to-ready regression');
         assert(theme.style <= 4 * bypass.style + 120, surface + ' style recalculation regression');
+        assert(theme.layout <= 2 * bypass.layout + 80, surface + ' list layout regression');
         assert(theme.toggleStyle <= 4 * bypass.toggleStyle + 30, surface + ' expand/collapse style regression');
         assert(theme.postInsertion <= 2 * bypass.postInsertion + 150, surface + ' post-insertion regression');
         assert(theme.longest <= 2 * bypass.longest + 100, surface + ' longest task regression');

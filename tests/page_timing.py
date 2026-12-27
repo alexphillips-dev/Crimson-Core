@@ -23,6 +23,7 @@ def check_assets(page, origin, tmp):
             "nodes=>nodes.map(n=>new URL(n.href).pathname.split('/').pop())")
         assert assets == (['integration-' + sheet + '.css'] if sheet else []), (route, assets)
         assert not page.locator('script[src*="timing.js"]').count()
+        assert not page.evaluate("!!document.getElementById('crimson-core-start')?.ccTimings")
         assert page.locator('script[src*="/apps.js"]').count() == int(route == '/Apps')
         if sheet == 'updates':
             assert page.evaluate("""() => {
@@ -80,8 +81,9 @@ def check_members(page, origin, tmp):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text((f'<tr class="sortable"><td class="{cell}">private-host</td></tr>'
                          '<tr><td>Details</td></tr>') * 100)
-        (tmp/'workload.html').write_text("""<table><tbody id="%s"></tbody></table>
-        <script>const folderEvents = new EventTarget();
+        (tmp/'workload.html').write_text(f'<table><tbody id="{table}"></tbody></table>'
+            '<script src="/plugins/folderview.plus/private-file.js"></script>')
+        (static/'private-file.js').write_text("""const folderEvents = new EventTarget();
         document.addEventListener('DOMContentLoaded', async () => {
           const body = document.getElementById('%s');
           const signal = when => folderEvents.dispatchEvent(new CustomEvent('%s-'+when+'-folders-creation',
@@ -89,7 +91,7 @@ def check_members(page, origin, tmp):
           const busy = () => { const end = performance.now()+70; while(performance.now()<end) {} };
           const opened = new URLSearchParams(location.search).has('expanded');
           if (!opened) busy();
-          await Promise.all(['css','js','woff2','svg'].map(ext =>
+          await Promise.all(['css','woff2','svg'].map(ext =>
             fetch('/plugins/folderview.plus/private-file.' + ext).then(r => r.text())));
           body.innerHTML = await (await fetch('/plugins/%s')).text();
           if (!opened) busy();
@@ -112,12 +114,14 @@ def check_members(page, origin, tmp):
             if (!opened) busy();
             signal('post');
           }, 30);
-        });</script>""" % (table, table, 'docker' if task == 'Docker' else 'vm', endpoint, cell))
+        });""" % (table, 'docker' if task == 'Docker' else 'vm', endpoint, cell))
         for visible in (0, 5):
             page.emulate_media(reduced_motion='no-preference' if visible else 'reduce')
             page.goto(origin + '/' + task + '?crimson-core-timing=1' + ('&expanded' if visible else ''))
             expect(page.locator('#cc-list-result')).to_contain_text('List frame')
             sample = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-%s'))" % task)
+            assert sample['integrationUs'] >= 0
+            assert not page.locator('[data-cc-timing]').count()
             assert 'private-' not in json.dumps(sample)
             assert sample['rowCount'] == 100 and sample['visibleRowCount'] == visible, sample
             assert sample['collapsedRowCount'] == 100-visible, sample
@@ -132,6 +136,9 @@ def check_members(page, origin, tmp):
                 assert 'artReadyMs' not in sample
                 assert {entry['phase'] for entry in sample['longTasks']} == {0, 1, 2}, sample
                 assert sample['folderBuildMs'] >= 60
+                if page.evaluate("PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')"):
+                    assert any(item['group']=='folderView' and item['durationMs'] >= 50
+                               for item in sample['longFrameScripts']), sample
             assert sample['firstPaintMs'] > 0 and sample['firstContentfulPaintMs'] > 0
             assert sample['htmlTransferBytes'] and sample['htmlEncodedBytes'] and sample['htmlDecodedBytes']
     page.emulate_media(reduced_motion='reduce')
@@ -200,6 +207,8 @@ def run(browser, origin, tmp):
     page.evaluate("""() => {
         const data=JSON.parse(sessionStorage.getItem('cc-timing-Docker'));
         data.name='private-injection';
+        data.integrationUs='private-setup';
+        data.longFrameScripts=[{group:'private-host',count:1,durationMs:1,forcedLayoutMs:0,phase:1}];
         data.resources.theme.url='private-url';
         data.resources.theme.types['private-type']={count:1,bytes:3,slowestMs:0};
         data.resources.theme.types.script.url='private-script';
@@ -215,6 +224,9 @@ def run(browser, origin, tmp):
     assert 'private-' not in json.dumps(saved)
     assert set(saved['timings']) == {'Docker','VMs'}
     for sample in saved['timings'].values():
+        assert 'integrationUs' not in sample
+        assert sample['appearanceUs'] >= 0
+        assert sample['phpHookUs'] + 2 >= sum(sample[key] for key in ('phpConfigUs','phpConflictsUs','phpAssetsUs','phpAppearanceUs'))
         assert {'pageWaitMs','listStartMs','listWaitMs','downloadMs','processingMs','frameMs',
                 'pageRequestMs','dnsMs','connectMs','htmlDownloadMs','domInteractiveMs','domContentLoadedMs',
                 'listQueueMs','renderMs','networkCount','cachedCount','folderReadyMs','folderStartMs',

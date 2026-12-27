@@ -3,7 +3,8 @@ function setupProfiles(start, saved, offset) {
   if (!saved || saved.crimsonCoreEditor) return;
   const source = {...saved};
   const rotation = source.crimsonCoreRotation, schedule = source.crimsonCoreSchedule;
-  const options = schedule === 'off' && rotation === 'off' ? {} :
+  const fixed = schedule === 'off' && rotation === 'off';
+  const options = fixed ? {} :
     JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
   const localKey = 'crimson-core-device-1';
   const dark = schedule === 'system' && matchMedia('(prefers-color-scheme: dark)');
@@ -58,7 +59,7 @@ function setupProfiles(start, saved, offset) {
     if (panel || !saved) return null;
     const root = document.documentElement;
     const d = {...source};
-    const {profile, art} = period();
+    const {profile, art} = fixed ? {} : period();
     if (profile) {
       for (const [k,v] of Object.entries(profile)) {
         if (k.startsWith('login')) continue;

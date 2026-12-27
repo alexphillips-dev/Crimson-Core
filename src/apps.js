@@ -30,11 +30,23 @@
       }
     }
     const ambiguous = '.installedCardBackground, .betaCardBackground';
+    // Weak ownership lets a discarded catalog and all its labels be collected.
+    // CA frequently changes the text without changing the actual label element.
     const watched = new WeakMap();
     function mark(item) {
-      const label = item.isConnected && item.querySelector(':scope > .installedCardText');
-      watched.set(item, !!label);
-      if (!label) return;
+      if (!item.isConnected) {
+        watched.set(item, null);
+        return;
+      }
+      let label = watched.get(item);
+      if (!label || label.parentElement !== item || !label.classList.contains('installedCardText')) {
+        label = item.querySelector(':scope > .installedCardText');
+        watched.set(item, label);
+      }
+      if (!label) {
+        if (item.hasAttribute('data-cc-status')) delete item.dataset.ccStatus;
+        return;
+      }
       const status = states.get(label.textContent.trim().toUpperCase()) || 'unknown';
       if (item.dataset.ccStatus !== status) item.dataset.ccStatus = status;
     }
@@ -44,6 +56,7 @@
       const changed = new Set();
       for (const {target} of records) {
         let item = target;
+        if (watched.has(item)) watched.set(item, null);
         while (item && !watched.has(item)) item = item.parentElement;
         if (item) changed.add(item);
       }

@@ -6,6 +6,12 @@
   const form = panel.closest('form');
   const timings = panel.querySelector('#cc-timings');
   const pages = ['Docker', 'VMs'];
+  // Preserve sub-millisecond hook timings when calculating medians and exporting.
+  const startup = {phpHookUs:'PHP theme hook', phpConfigUs:'PHP configuration', phpConflictsUs:'PHP conflict scan',
+    phpAssetsUs:'PHP asset checks', phpAppearanceUs:'PHP appearance', appearanceUs:'Initial appearance', calendarUs:'Calendar within appearance',
+    integrationUs:'Companion setup'};
+  const duration = (key,value) => key in startup ? value / 1000 : value;
+  const validTime = (key,value) => valid(value, key in startup ? 300000000 : 300000);
   const fields = {pageWaitMs: 'Page wait', listStartMs: 'List requested at', listWaitMs: 'List wait', downloadMs: 'Download',
     processingMs: 'Processing', frameMs: 'Frame wait'};
   const phases = {pageRequestMs: 'Page requested at', dnsMs: 'DNS', connectMs: 'Connect', tlsMs: 'TLS within connect',
@@ -15,10 +21,11 @@
     firstPaintMs: 'First paint at', firstContentfulPaintMs: 'First contentful paint at',
     folderStartMs: 'Folder creation started at', folderReadyMs: 'Folders created at',
     folderBuildMs: 'Folder creation', folderFrameMs: 'Frame wait after folders', artReadyMs: 'Live header mounted at',
-    longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task', observationEndMs: 'Observation ended at'};
+    longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task',
+    forcedLayoutMs: 'Forced style and layout in long frames', observationEndMs: 'Observation ended at'};
   const counts = {rowCount: 'Rows', visibleRowCount: 'Visible', collapsedRowCount: 'Collapsed',
     folderCount: 'Folders', nestedFolderCount: 'Nested folders', longTaskCount: 'Long tasks',
-    networkCount: 'Network transfers', cachedCount: 'Likely cached'};
+    longFrameCount: 'Long animation frames', networkCount: 'Network transfers', cachedCount: 'Likely cached'};
   const sizes = {htmlTransferBytes:'Transferred', htmlEncodedBytes:'Encoded', htmlDecodedBytes:'Decoded'};
   const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', unraid: 'Unraid', other: 'Other'};
   const types = {script:'Scripts', style:'Stylesheets', image:'Images', font:'Fonts', other:'Other'};
@@ -33,8 +40,8 @@
     const names = valid(entry?.renderMs) ? ['listStartMs','downloadMs','processingMs','frameMs'] : Object.keys(fields);
     if (!names.every(k => valid(entry?.[k]))) return null;
     const sample = {};
-    for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts)]) {
-      if (valid(entry[k])) sample[k] = entry[k];
+    for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts), ...Object.keys(startup)]) {
+      if (validTime(k, entry[k])) sample[k] = entry[k];
     }
     for (const k of Object.keys(sizes)) {
       if (valid(entry[k], Number.MAX_SAFE_INTEGER)) sample[k] = entry[k];
@@ -44,6 +51,12 @@
       sample.longTasks = entry.longTasks.slice(0,32)
         .filter(t => valid(t?.startMs) && valid(t.durationMs) && valid(t.phase,2))
         .map(({startMs,durationMs,phase}) => ({startMs,durationMs,phase}));
+    }
+    if (Array.isArray(entry.longFrameScripts)) {
+      sample.longFrameScripts = entry.longFrameScripts.slice(0,12)
+        .filter(t => typeof t?.group === 'string' && Object.hasOwn(groups,t.group) && valid(t.phase,2) &&
+            valid(t.count) && valid(t.durationMs) && valid(t.forcedLayoutMs))
+        .map(({group,phase,count,durationMs,forcedLayoutMs}) => ({group,phase,count,durationMs,forcedLayoutMs}));
     }
     for (const group of Object.keys(groups)) {
       const item = entry.resources?.[group];
@@ -71,7 +84,8 @@
     htmlToInteractiveMs:'HTML to interactive', firstContentfulPaintMs:'Contentful paint at',
     listStartMs:'List requested at', listQueueMs:'Request setup', listWaitMs:'List wait', downloadMs:'List download',
     processingMs:'Processing', frameMs:'Frame wait', folderBuildMs:'Folder creation',
-    folderFrameMs:'Frame after folders', artReadyMs:'Live header at', blockingMs:'Blocking time'};
+    folderFrameMs:'Frame after folders', artReadyMs:'Live header at', blockingMs:'Blocking time',
+    forcedLayoutMs:'Forced layout in long frames', ...startup};
   function readResults() {
     const timings = {}, comparisons = {};
     for (const page of pages) {
@@ -86,7 +100,7 @@
         const median = {};
         for (const key of Object.keys(metricsToCompare)) {
           const series = samples.map(s => s[key]);
-          if (series.every(v => valid(v))) median[key] = series.sort((a,b) => a-b)[1];
+          if (series.every(v => validTime(key,v))) median[key] = series.sort((a,b) => a-b)[1];
         }
         modes[mode] = {median, samples};
       }
@@ -127,7 +141,8 @@
       const row = body.insertRow();
       add(row,'th',label).scope = 'row';
       const diff = b - a;
-      for (const v of [a,b,Number.isFinite(diff) ? (diff > 0 ? '+' : '') + diff : null]) add(row,'td',v ?? '—');
+      for (const v of [a,b]) add(row,'td',v === undefined ? '—' : duration(key,v));
+      add(row,'td',Number.isFinite(diff) ? (diff > 0 ? '+' : '') + duration(key,diff) : '—');
     }
     add(detail,'small','Negative changes mean less time with Crimson Core. A dash means a measurement was unavailable on at least one visit.');
     const download = add(detail,'button','Download ' + page + ' results');
@@ -145,15 +160,19 @@
       const detail = document.createElement('details');
       nodes.push(detail);
       add(detail,'summary',page + (entry.renderMs === undefined ? '' : ' · List frame at ' + entry.renderMs + ' ms'));
-      for (const labels of [fields, phases, counts, sizes]) {
+      for (const labels of [fields, startup, phases, counts, sizes]) {
         const values = Object.entries(labels).filter(([k]) => k in entry)
-          .map(([k, label]) => label + ' ' + entry[k] + (labels === counts || labels === sizes ? '' : ' ms'));
+          .map(([k, label]) => label + ' ' + duration(k,entry[k]) + (labels === counts || labels === sizes ? '' : ' ms'));
         if (values.length) add(detail,'p',(labels === sizes ? 'HTML bytes · ' : '') + values.join(' · '));
       }
       if ('listingFixed' in entry) add(detail,'p','Listing height · ' + (entry.listingFixed ? 'Fixed' : 'Automatic'));
       for (const [i,label] of stages.entries()) {
         const tasks = entry.longTasks?.filter(t => t.phase === i);
         if (tasks?.length) add(detail,'p',label + ' · ' + tasks.map(t=> t.durationMs + ' ms at ' + t.startMs + ' ms').join(' · '));
+        for (const item of entry.longFrameScripts || []) {
+          if (item.phase === i) add(detail,'small',label + ' · ' + groups[item.group] + ' scripts in long frames · ' +
+            item.durationMs + ' ms including ' + item.forcedLayoutMs + ' ms forced style and layout');
+        }
       }
       for (const [group, item] of Object.entries(entry.resources || {})) {
         add(detail,'p',groups[group] + ' · ' + item.count + ' resources · ' + item.bytes + ' bytes transferred · Slowest ' + item.slowestMs + ' ms');

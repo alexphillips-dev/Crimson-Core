@@ -36,6 +36,16 @@ def layers():
             for key, assets in manifest().items()}
 
 
+def module_source(name):
+    # Preserve statement boundaries (including automatic semicolon insertion).
+    # Leave multiline literals and artwork templates untouched.
+    text = (SCRIPTS / name).read_text(encoding='utf-8')
+    if '`' in text or '\\\n' in text:
+        return text
+    return ''.join(line.lstrip() for line in text.splitlines(keepends=True)
+                   if line.strip() and not line.lstrip().startswith('//'))
+
+
 def render():
     def digest(name):
         data = (SRC / 'assets' / (name + '.svg')).read_bytes()
@@ -43,13 +53,12 @@ def render():
 
     scenes = {key: [[asset, digest(asset)] for asset in assets] for key, assets in manifest().items()}
     css = (SCRIPTS / 'scenes.css').read_text(encoding='utf-8')
-    js = (SCRIPTS / 'scenes.js').read_text(encoding='utf-8')
-    calendar = (SCRIPTS / 'holidays.js').read_text(encoding='utf-8')
-    calendar += (SCRIPTS / 'calendar-control.js').read_text(encoding='utf-8')
+    js = module_source('scenes.js')
+    calendar = module_source('holidays.js') + module_source('calendar-control.js')
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')
     calendar = calendar.replace("'' /*WORDMARK*/", json.dumps(title))
     artwork = (SCRIPTS / 'holiday-art.js').read_text(encoding='utf-8')
-    design = (SCRIPTS / 'design.js').read_text(encoding='utf-8')
+    design = module_source('design.js')
     # Presets remain authored once in tokens.css. The first paint must never
     # depend on measuring the cascading styles of a partially rendered page.
     presets = {}
@@ -62,12 +71,13 @@ def render():
     if len(presets) != 9 or len(presets['crimson']) != 14:
         raise ValueError('Check palette definitions in tokens.css')
     design = design.replace('{} /*PRESETS*/', json.dumps(presets, separators=(',', ':')))
-    design = (SCRIPTS / 'experience.js').read_text(encoding='utf-8') + '\n' + design
-    controller = (SCRIPTS / 'appearance.js').read_text(encoding='utf-8')
-    lists = (SCRIPTS / 'list-start.js').read_text(encoding='utf-8')
+    design = module_source('experience.js') + '\n' + design
+    controller = module_source('appearance.js')
+    lists = module_source('list-start.js')
     def appearance(seasons):
         helpers = 'calendarController' if seasons else 'null'
         return "\n".join(["(() => {", "'use strict';", design, calendar + artwork if seasons else '',
+                          "if (document.currentScript?.ccCalendar) return document.currentScript.ccCalendar(calendarController);" if seasons else '',
                           controller, lists, "const start = document.getElementById('crimson-core-start');",
                           f"setupAppearance(start, {helpers});", "afterList(start);", "})();", ""])
     start = appearance(True)

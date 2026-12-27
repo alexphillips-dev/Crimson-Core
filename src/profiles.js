@@ -80,10 +80,12 @@
     const name=capture();
     if (name) editList([...profiles(),{name,id:id(),values:values()}]);
   };
-  let previous;
+  const rotation = [...form.querySelectorAll('[data-cc-rotate]')];
+  let previous, scheduleState, rotationState;
   function renderProfiles() {
-    const list = profiles();
-    if (previous !== fields.profiles.value) {
+    const profilesChanged = previous !== fields.profiles.value;
+    if (profilesChanged) {
+      const list = profiles();
       previous = fields.profiles.value;
       const area = byId('saved');
       area.replaceChildren();
@@ -115,16 +117,24 @@
         byId(key).replaceChildren(new Option('Base appearance',''), ...list.map(p=>new Option(p.name,p.id)));
       }
     }
-    for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
-    const timed=fields.schedule.value==='time';
-    for (const input of [fields.clockDay,fields.clockNight]) {
-      input.disabled=!timed;
-      input.required=timed;
+    const current = [fields.schedule.value,fields.clockDay.value,fields.clockNight.value,
+      fields.dayProfile.value,fields.nightProfile.value].join('/');
+    if (profilesChanged || scheduleState !== current) {
+      scheduleState = current;
+      for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
+      const timed=fields.schedule.value==='time';
+      for (const input of [fields.clockDay,fields.clockNight]) {
+        input.disabled=!timed;
+        input.required=timed;
+      }
+      fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
+        'Choose different day and night start times.' : '');
     }
-    fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
-      'Choose different day and night start times.' : '');
-    const selected = fields.rotationList.value.split(',');
-    for (const input of form.querySelectorAll('[data-cc-rotate]')) input.checked=selected.includes(input.dataset.ccRotate);
+    if (rotationState !== fields.rotationList.value) {
+      rotationState = fields.rotationList.value;
+      const selected = rotationState.split(',');
+      for (const input of rotation) input.checked = selected.includes(input.dataset.ccRotate);
+    }
   }
   fields.schedule.addEventListener('change',()=>{
     for (const field of [fields.clockDay,fields.clockNight]) {
@@ -132,8 +142,8 @@
     }
   });
   for (const key of ['dayProfile','nightProfile']) byId(key).onchange=e=>editor.apply({[key]:e.target.value});
-  for (const input of form.querySelectorAll('[data-cc-rotate]')) input.onchange=()=>editor.apply({
-    rotationList:[...form.querySelectorAll('[data-cc-rotate]:checked')].map(i=>i.dataset.ccRotate).join(',')
+  for (const input of rotation) input.onchange=()=>editor.apply({
+    rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
   });
   byId('export').onclick=()=>{
     const a=document.createElement('a');
@@ -197,7 +207,7 @@
   }
   loadDevice();
   form.addEventListener('reset',()=>{
-    colorState=undefined;
+    colorState = scheduleState = rotationState = undefined;
     setTimeout(()=>{loadDevice(); refreshColors();renderProfiles();},0);
   });
   byId('device-save').onclick=()=>{
@@ -208,32 +218,41 @@
     } catch { byId('device-status').textContent='This browser has disabled local storage.'; }
   };
   const inputs={};
-  for (const [key,title] of Object.entries(colors)) {
-    const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
-    label.textContent=title;
-    picker.type='color';
-    picker.onchange=()=>{
-      const color=picker.value;
-      if (surfaceKey(key) && Math.max(...channels(color))>112) {
-        picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
-      }
-      editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
-    };
-    label.append(picker);
-    row.append(label,button('Reset',()=>{
-      const map=JSON.parse(fields.colors.value);
-      delete map[key];
-      editor.apply({colors:JSON.stringify(map)});
-    }));
-    inputs[key]=picker;
-    byId('colors').append(row);
+  const colorPanel = byId('colors').closest('[data-cc-section]');
+  const sample = document.getElementById('crimson-core-sample');
+  // Keep titles searchable before the user first opens the color picker.
+  byId('colors').dataset.keywords = Object.values(colors).join(' ');
+  function buildColors() {
+    const rows = document.createDocumentFragment();
+    for (const [key,title] of Object.entries(colors)) {
+      const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
+      label.textContent=title;
+      picker.type='color';
+      picker.onchange=()=>{
+        const color=picker.value;
+        if (surfaceKey(key) && Math.max(...channels(color))>112) {
+          picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
+        }
+        editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
+      };
+      label.append(picker);
+      row.append(label,button('Reset',()=>{
+        const map=JSON.parse(fields.colors.value);
+        delete map[key];
+        editor.apply({colors:JSON.stringify(map)});
+      }));
+      inputs[key]=picker;
+      rows.append(row);
+    }
+    byId('colors').append(rows);
   }
   byId('generate').onclick=()=>editor.apply({palette:'custom',colors:'{}'});
   byId('clear-colors').onclick=()=>editor.apply({colors:'{}'});
   let colorState;
   function refreshColors() {
-    const sample=document.getElementById('crimson-core-sample');
-    const key=[fields.colors.value,sample.dataset.crimsonCore,fields.custom.value,fields.ambient.value].join('/');
+    if (colorPanel.hidden) return;
+    if (!colorState && !byId('colors').childElementCount) buildColors();
+    const key=[fields.colors.value,sample.dataset.crimsonCore,fields.custom.value,fields.ambient.value,fields.contrast.checked].join('/');
     if (colorState===key) return;
     colorState=key;
     const overrides=JSON.parse(fields.colors.value);
@@ -241,7 +260,7 @@
     const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
     for (const [k,picker] of Object.entries(inputs)) {
       const value=overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
-      if (hex(value)) picker.value=value;
+      if (hex(value) && picker.value !== value.toLowerCase()) picker.value=value;
     }
     if (hex(get('text')) && hex(get('panel'))) {
       const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
@@ -251,6 +270,7 @@
   }
   document.addEventListener('crimson-core:appearance',()=>{ renderProfiles(); refreshColors(); });
   document.addEventListener('crimson-core:calendar', refreshColors);
+  colorPanel.addEventListener('crimson-core:section', refreshColors);
   renderProfiles();
   refreshColors();
 

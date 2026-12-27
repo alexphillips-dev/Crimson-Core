@@ -11,6 +11,8 @@
     const form = document.getElementById('crimson-core-settings');
     if (form) form.ccHeaderAssets = embedded;
   }
+  // Only bundled keys reach this cache. Share in-flight work and the verified
+  // strings across rotations, never detached SVG nodes or their animations.
   const cache = new Map();
 
   function load(art) {
@@ -44,7 +46,23 @@
     return cache.get(art);
   }
 
-  let measured = false;
+  let measured = false, sheet;
+  function styleScene(shadow) {
+    // The live header and preview have separate SVG IDs but identical CSS.
+    // Parse it once per document, only when the first scene is actually used.
+    if ('adoptedStyleSheets' in shadow && CSSStyleSheet.prototype.replaceSync) {
+      if (!sheet) {
+        sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+      }
+      shadow.adoptedStyleSheets = [sheet];
+    } else {
+      const style = document.createElement('style');
+      style.textContent = css;
+      shadow.prepend(style);
+    }
+  }
+
   function mount(container, art, svg) {
     const host = document.createElement('span');
     host.className = 'crimson-core-live';
@@ -53,7 +71,8 @@
     // Only bundled markup enters the private tree. The header and sample can
     // share gradient and mask IDs without interfering with the WebGUI.
     const shadow = host.attachShadow({mode: 'open'});
-    shadow.innerHTML = '<style>' + css + '</style>' + svg + '<div class="glass"></div>';
+    shadow.innerHTML = svg + '<div class="glass"></div>';
+    styleScene(shadow);
     // Independently articulated copies cannot use the same SVG instance tree.
     for (const use of shadow.querySelectorAll('use[data-instance]')) {
       const copy = shadow.getElementById(use.getAttribute('href').slice(1)).cloneNode(true);
@@ -77,14 +96,18 @@
   function watch(source, container) {
     let layer, waiting;
     if (!container) return;
+    let visible = !('IntersectionObserver' in window);
+    const canMount = () => visible && !document.hidden && !source.hidden && container.isConnected;
     // Pause even when the page stays visible but the illustration is scrolled
     // out of view, switched away from, or hidden in a collapsed settings page.
-    if ('IntersectionObserver' in window) {
+    if (!visible) {
       new IntersectionObserver(entries => {
         // Leaving and re-entering the viewport can arrive in the same batch.
         const entry = entries[entries.length - 1];
-        if (entry.isIntersecting) container.style.removeProperty('--crimson-core-play');
+        visible = entry.isIntersecting;
+        if (visible) container.style.removeProperty('--crimson-core-play');
         else container.style.setProperty('--crimson-core-play', 'paused');
+        update();
       }).observe(container);
     }
     function configure() {
@@ -111,7 +134,10 @@
         container.removeAttribute('data-crimson-core-live');
         layer = null;
       }
-      if (!active) {
+      // Retain the current animation phase during brief visibility changes.
+      // While hidden skip fetch, SVG parsing and construction. A changed scene
+      // still releases its old tree above, even in a background tab.
+      if (!active || !canMount()) {
         waiting = null;
         return;
       }
@@ -126,6 +152,7 @@
       load(art).then(svg => {
         if (waiting !== art || layer) return;
         waiting = null;
+        if (!canMount() || source.dataset.crimsonCoreArt !== art) return;
         layer = mount(container, art, svg);
         configure();
       }).catch(() => {
@@ -134,12 +161,14 @@
       });
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
+      'hidden',
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-holiday-motion', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
     if (source === root) desktop.addEventListener('change', update);
-    update();
+    if (visible) update();
   }
 
   const header = document.getElementById('header');

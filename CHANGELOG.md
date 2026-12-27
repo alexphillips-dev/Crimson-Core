@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.26.09
+
+- Load only the active WebGUI views and companion styles. Use a smaller startup script on ordinary days and prepare the full holiday design before it is needed.
+- Reduce repeated settings, profile and App Store work. Pause hidden artwork and reuse scene styles without delaying Docker or VM lists.
+- Add opt-in PHP, appearance and integration timings plus browser-supported long frame and layout measurements to Docker and VM comparisons. Exports omit paths, scripts and server identifiers.
+
 ## 2026.12.26.08
 
 - Replace broken Circuit board tiles with connected traces, chips and contact pads. Draw continuous Topography contours across tile boundaries.

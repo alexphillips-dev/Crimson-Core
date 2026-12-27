@@ -6,6 +6,10 @@ from browser import ROOT, replace_server_clock
 
 
 def inventory():
+    # Protect the parser-blocking paths independently of the deferred scripts.
+    for script, kib in [('appearance-base.js', 18), ('appearance.js', 40), ('scenes.js', 15)]:
+        size = (ROOT / 'src' / script).stat().st_size
+        assert size <= kib * 1024, (script, size, kib)
     # Ask the runtime for real calendar dates, including the Father's Day overlap.
     result = json.loads(subprocess.check_output(['php', '-r', r"""
         namespace CrimsonCore;
@@ -40,7 +44,7 @@ def inventory():
 def check_seasons(page, origin, file, cfg, dates):
     # Alter the fixture clock only, and let installed appearance.js select its art.
     def set_clock(route):
-        response = route.fetch()
+        response = route.fetch(headers={'X-Fixture-Date': '@' + str(stamp // 1000)})
         body = replace_server_clock(response.text(), stamp)
         route.fulfill(response=response, body=body)
 

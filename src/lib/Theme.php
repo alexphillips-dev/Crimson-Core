@@ -125,6 +125,15 @@ function validate(mixed $candidate): ?array
     return $out;
 }
 
+// Share one validated snapshot between the head, editor and health panel.
+// Saves, recovery and CLI tools always call readConfig afresh.
+function pageConfig(string $dir): array
+{
+    static $snapshots = [];
+    if (PHP_SAPI === 'cli') return readConfig($dir);
+    return $snapshots[$dir] ??= readConfig($dir);
+}
+
 function readConfig(string $dir = DIRECTORY): array
 {
     $file = $dir . '/settings.json';
@@ -320,37 +329,55 @@ function asset(string $file): string
     return URL . $file . '?v=' . (@filemtime($path) ?: 0) . '-' . (@filesize($path) ?: 0);
 }
 
-function calendarClock(): string
+function calendarClock(\DateTimeImmutable $now): string
 {
     // Unraid sets the PHP timezone from /etc/localtime in local_prepend.php.
     $zone = htmlspecialchars(date_default_timezone_get(), ENT_QUOTES, 'UTF-8');
-    $now = new \DateTimeImmutable();
     $today = $now->setTime(0, 0);
     return ' data-zone="' . $zone . '" data-clock="' . $now->format('Uv') .
         '" data-day="' . $today->format('Y-m-d') . '" data-day-start="' . $today->format('Uv') .
         '" data-midnight="' . $today->modify('tomorrow')->format('Uv') . '"';
 }
 
-function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = '', bool $scenes = false): void
+function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = '', bool $scenes = false,
+                          ?\DateTimeImmutable $now = null): void
 {
+    $now ??= new \DateTimeImmutable();
     $config = '';
     if ($attributes !== null) {
-        $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_THROW_ON_ERROR);
-        $config = ' data-config="' . htmlspecialchars($json, ENT_QUOTES, 'UTF-8') . '"';
+        // Single quotes avoid HTML entity expansion of every JSON key and value.
+        $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_THROW_ON_ERROR);
+        $config = " data-config='" . $json . "'";
+        if ($base && isset($attributes['crimsonCoreHolidays'])) {
+            // Use the same server calendar as login. Include the full controller
+            // the day before a holiday so midnight never waits for a download.
+            $options = ['region' => $attributes['crimsonCoreRegion'], 'holidaySkip' => $attributes['crimsonCoreHolidaySkip']];
+            $base = !loginHoliday($now, $options) && !loginHoliday($now->modify('tomorrow'), $options);
+            if ($base) $config .= ' data-calendar-src="' . asset('appearance.js') . '"';
+        }
     }
     if ($listTarget !== '') {
         $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') . '"';
         if ($scenes) $config .= ' data-scenes="' . asset('scenes.js') . '"';
     }
     // Resolve the effective design in the head, before any page content.
-    echo '<script id="crimson-core-start"', calendarClock(), $config,
+    echo '<script id="crimson-core-start" fetchpriority="high"', calendarClock($now), $config,
         ' src="', asset($base ? 'appearance-base.js' : 'appearance.js'), '"></script>', "\n";
 }
 
 function sceneScript(): void
 {
-    echo '<script defer src="', asset('scenes.js'), '"></script>', "\n";
+    echo '<script defer fetchpriority="low" src="', asset('scenes.js'), '"></script>', "\n";
 }
+
+// Match task names and mounted .page names. Generic panels, meters, tokens and
+// dialogs stay in views.css because arbitrary plugin pages can render them.
+const VIEW_SHEETS = [
+    'views-dashboard.css' => ['Dashboard', 'DashStats'],
+    'views-lists.css' => ['Docker', 'DockerContainers', 'VMs', 'VMMachines'],
+    'views-devices.css' => ['Main', 'ArrayDevices', 'CacheDevices', 'BootDevice', 'OpenDevices', 'Shares', 'ShareList', 'DiskList'],
+    'views-plugins.css' => ['Plugins', 'PluginInstall', 'PluginsStale', 'PluginsError'],
+];
 
 // The hook and panel must agree on whether the WebGUI can load this design.
 function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = []): array
@@ -358,6 +385,12 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $css = ['tokens.css', 'theme.css', 'views.css'];
     $required = ['appearance.js'];
     $optional = [];
+    $views = [];
+    foreach (VIEW_SHEETS as $file => $owners) {
+        $selected = array_intersect($pages, $owners);
+        if ($selected) $views[] = $file;
+        if ($settingsPage || $selected) $optional[] = $file;
+    }
     $dynamic = $settingsPage || $config['schedule'] !== 'off';
     if ($dynamic || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
         $config['ambient'] !== 'off' || $config['presentation'] !== 'panorama' || $config['holidays']) {
@@ -372,12 +405,20 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     if ($config['integration']) {
         array_push($optional, 'integration.css', 'integration.js');
         if ($appsPage || $settingsPage) array_push($optional, 'apps.css', 'apps.js');
-        foreach (COMPANION_SHEETS as $file => $owners) {
-            if (!$settingsPage && (($file === 'integration-updates.css' && !$config['linkupdates']) ||
-                ($file === 'integration-compose.css' && !$config['linkcompose']))) continue;
-            if (!$settingsPage && !array_intersect($owners, $pages)) continue;
-            $optional[] = $file;
-            if (!$settingsPage) $companions[] = $file;
+        foreach (COMPANION_SHEETS as $file => $features) {
+            // Settings checks all assets without loading unrelated plugin styles.
+            // Scheduled profiles can enable a companion later on the same page.
+            if ($settingsPage) {
+                $optional[] = $file;
+                continue;
+            }
+            foreach ($features as $flag => $owners) {
+                if (($dynamic || $config[$flag]) && array_intersect($pages, $owners)) {
+                    $optional[] = $file;
+                    $companions[] = $file;
+                    break;
+                }
+            }
         }
     }
     // The sample can turn animation on without a navigation.
@@ -393,6 +434,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
+    array_push($css, ...array_diff($views, $unavailable));
     foreach (['artwork.css', 'extras.css'] as $file) {
         if (in_array($file,$optional,true) && !in_array($file, $unavailable, true)) $css[] = $file;
     }
@@ -438,40 +480,53 @@ function missingLoginAssets(array $config): array
     return $missing;
 }
 
-function measureList(string $page, string $listing, string $comparison = ''): void
+function measureList(string $page, string $listing, string $comparison, array $clock): void
 {
+    // Monotonic deltas only. Never expose paths, settings or server timestamps.
+    $parts = [$clock[2]-$clock[1], $clock[3]-$clock[2], $clock[4]-$clock[3], hrtime(true)-$clock[0]];
+    if (isset($clock[6])) $parts[] = $clock[6] - $clock[5]; // No appearance step on the native leg.
+    $us = implode(',', array_map(static fn($ns) => (int)round($ns / 1000), $parts));
     if ($comparison !== '') {
         echo '<script defer src="', asset('compare.js'), '"></script>', "\n";
     }
     echo '<script defer data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
-        '" data-comparison="', $comparison, '" src="', asset('timing.js'), '"></script>', "\n";
+        '" data-comparison="', $comparison, '" data-hook-us="', $us, '" src="', asset('timing.js'), '"></script>', "\n";
 }
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
               bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
               string $listing = 'unknown'): void
 {
+    $listPage = in_array($pageName, ['Docker', 'VMs'], true);
+    $comparison = $query['crimson-core-compare'] ?? '';
+    $timed = $listPage && (($query['crimson-core-timing'] ?? '') === '1' || in_array($comparison, ['native', 'theme'], true));
+    if ($timed) $clock = [hrtime(true)];
     if (bypass($state, $query, $dir) !== '') {
         return;
     }
-    [$config] = readConfig($dir);
+    if ($timed) $clock[] = hrtime(true);
+    [$config] = pageConfig($dir);
     $base = $config;
-    if (!$settingsPage) $config = effectiveTheme($config, $dir);
+    if (!$settingsPage && ($config['schedule'] !== 'off' || $config['rotation'] !== 'off')) {
+        $config = effectiveTheme($config, $dir);
+    }
+    if ($timed) $clock[] = hrtime(true);
     if (!$config['enabled'] || themeConflicts()) {
         return;
     }
+    if ($timed) $clock[] = hrtime(true);
     [$css, $scenes, $missing] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
+    if ($timed) $clock[] = hrtime(true);
     if ($missing) {
         return;
     }
-    $listPage = in_array($pageName, ['Docker', 'VMs'], true);
-    $comparison = $query['crimson-core-compare'] ?? '';
     if (!$listPage || !in_array($comparison, ['native', 'theme'], true) ||
         missingAssets(['timing.js', 'compare.js'])) $comparison = '';
+    $timed = $comparison !== '' || ($listPage && ($query['crimson-core-timing'] ?? '') === '1' && !missingAssets(['timing.js']));
     // Only the two measuring scripts participate in the native leg. Never
     // change stored settings, the global hook or the normal recovery bypass.
     if ($comparison === 'native') {
-        measureList($pageName, $listing, $comparison);
+        measureList($pageName, $listing, $comparison, $clock);
         return;
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
@@ -490,11 +545,14 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";
     }
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;
+    if ($timed) $attributes['ccTiming'] = true;
     extraHead($config, $dir, $base);
     $target = ['Docker' => 'docker_list', 'VMs' => 'kvm_list'][$pageName] ?? '';
-    $simple = !$settingsPage && !$config['holidays'] && $config['schedule'] === 'off'
+    $simple = !$settingsPage && $config['schedule'] === 'off'
         && !missingAssets(['appearance-base.js']);
+    if ($timed) $clock[] = hrtime(true);
     appearanceScript($attributes, $simple, ($scenes || in_array('integration.css', $css, true)) ? $target : '', $scenes);
+    if ($timed) $clock[] = hrtime(true);
     if (in_array('integration.css', $css, true)) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
     }
@@ -508,7 +566,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         require_once __DIR__ . '/Ports.php';
         portHints();
     }
-    if ($comparison || ($listPage && ($query['crimson-core-timing'] ?? '') === '1' && !missingAssets(['timing.js']))) {
-        measureList($pageName, $listing, $comparison);
+    if ($timed) {
+        measureList($pageName, $listing, $comparison, $clock);
     }
 }

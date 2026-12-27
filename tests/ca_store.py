@@ -300,6 +300,11 @@ def check_badges(page, origin):
     status(installed, 'running', 10)
     installed.evaluate("e=>e.innerHTML='<span class=installedCardText>Installed</span>'")
     status(installed, 'installed', 0)
+    # A virtualized result may be empty for a frame between two products.
+    installed.evaluate("e=>e.replaceChildren()")
+    expect(installed).not_to_have_attribute('data-cc-status', 'installed')
+    installed.evaluate("e=>e.innerHTML='<span class=installedCardText>Running</span>'")
+    status(installed, 'running', 10)
     beta.evaluate("""e=>{
         const copy=e.cloneNode(true);
         copy.firstElementChild.textContent='Beta';

@@ -149,6 +149,15 @@ def run(browser, engine, origin, tmp):
         chooser.value.set_files(source)
     expect(page.locator('[data-preset]')).to_have_count(10)
     assert read() == defaults, [(k,read().get(k),v) for k,v in defaults.items() if read().get(k)!=v]
+    # Opening Settings should not mount the login sample or construct every
+    # override picker. Searching an unmounted control must still find it.
+    expect(page.locator('#cc-colors input')).to_have_count(0)
+    assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
+    search = page.locator('.cc-search input')
+    search.fill('secondary accent')
+    expect(page.locator('#cc-colors input').first).to_be_visible()
+    search.clear()
+    assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
     open_section(page, 'profiles')
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'

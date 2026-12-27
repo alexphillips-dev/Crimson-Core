@@ -1,0 +1,49 @@
+@media (forced-colors: none) {
+  html[data-crimson-core] table.unraid.disk_status > tbody > tr > td {
+    padding-block: calc(var(--crimson-core-pad) * .25);
+  }
+
+  html[data-crimson-core] table.unraid.disk_status > tbody > tr.tr_last {
+    border-top: 1px solid var(--crimson-core-border);
+    background-color: var(--crimson-core-raised);
+    font-weight: 600;
+  }
+
+  /* Array, pool and boot headers stay recognizable even in a long list.
+     Limit these rules to Unraid's own device lists, excluding other plugins. */
+  html[data-crimson-core] table.disk_status:has(> tbody:is(#array_devices,[id^="pool_device"],#boot_device)) {
+    --cc-device-section: var(--crimson-core-accent);
+    & > thead > tr:first-child > td:first-child { box-shadow: inset 3px 0 var(--cc-device-section); }
+    & > tbody > tr.pool_header { background-color: var(--crimson-core-raised); }
+    & > tbody > tr.pool_header .desc { font-family: var(--crimson-core-heading); font-weight: 600; }
+    & :is(.pool-state,.diskio,.number) { font-family: var(--crimson-core-numbers); }
+    & .pool-info:focus-visible { border-radius: 3px; }
+    & > tbody > tr:not(.tr_last,.warn,.alert,.pool_header):is(:hover,:focus-within,[aria-selected="true"]) {
+      background-color: var(--crimson-core-hover);
+    }
+    &:has(> tbody[id^="pool_device"]) { --cc-device-section: var(--crimson-core-info); }
+    &:has(> tbody#boot_device) { --cc-device-section: var(--crimson-core-muted); }
+  }
+  html[data-crimson-core] tr:has(#pauseButton):has(#cancelButton) > #cancelText {
+    color: var(--crimson-core-warning);
+    line-height: 1.5;
+    border-inline-start: 2px solid currentColor;
+  }
+
+  html[data-crimson-core] table.disk_status > tbody > tr:not(.tr_last):is(:hover, :focus-within) > td:first-child {
+    box-shadow: inset 2px 0 var(--crimson-core-soft);
+  }
+
+  /* The share list and disk share list each reserve their last two columns
+     for sizes. Keep inline links, encryption indicators and warning rows. */
+  html[data-crimson-core] table.unraid.share_status > :is(#shareslist,#disk_list) {
+    & > tr > td:nth-last-child(-n+2) {
+      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+      font-variant-numeric: tabular-nums;
+    }
+    & > tr:not(.warn,.warning,.alert):is(:focus-within,:hover) > td:first-child {
+      box-shadow: inset 2px 0 var(--crimson-core-soft);
+    }
+    & > tr.warning > td:first-child { box-shadow: inset 2px 0 var(--crimson-core-warning); }
+  }
+}

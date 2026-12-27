@@ -76,6 +76,17 @@ def host():
             contents = filename.read_text()
             assert contents.count(old) == 1 and "'" not in str(new)
             filename.write_text(contents.replace(old, str(new)))
+        # PHP now selects the first-paint bundle by server date. Only the
+        # disposable fixture accepts this simulated clock.
+        theme = live / 'lib/Theme.php'
+        marker = r'$now ??= new \DateTimeImmutable();'
+        contents = theme.read_text()
+        assert contents.count(marker) == 1
+        theme.write_text(contents.replace(marker, r"""
+            if (isset($_SERVER['HTTP_X_FIXTURE_DATE'])) {
+                $now = new \DateTimeImmutable($_SERVER['HTTP_X_FIXTURE_DATE']);
+            }
+        """ + marker))
         if os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
             css = Path(os.environ['CRIMSON_CORE_NATIVE_CSS'])
             for sheet in ['default-color-palette', 'default-base', 'default-dynamix', 'black', 'gray', 'white', 'azure']:
@@ -612,6 +623,7 @@ def check_motion(p):
     expect(p.locator('.crimson-core-live')).to_have_count(0)
     expect(p.locator('[name=animated]')).to_be_disabled()
     p.locator('[type=reset]').click()
+    h.scroll_into_view_if_needed()
     expect(stage).to_have_attribute('data-scene', 'tower')
     p.set_viewport_size({'width': 850, 'height': 820})
     expect(stage).to_have_count(0)
@@ -1616,9 +1628,9 @@ def check_holidays(browser, origin, tmp):
     server = '2026-12-23T23:59:55-05:00'
 
     def fake_server_clock(route):
-        response = route.fetch()
+        response = route.fetch(headers={'X-Fixture-Date': server})
         stamp = int(datetime.datetime.fromisoformat(server).timestamp() * 1000)
-        body = replace_server_clock(response.text(), stamp, 'America/New_York')
+        body = replace_server_clock(response.text(), stamp, 'UTC' if server.endswith('+00:00') else 'America/New_York')
         route.fulfill(response=response, body=body)
     p.route('**/Settings/CrimsonCore*', fake_server_clock)
     p.route('**/Dashboard*', fake_server_clock)
@@ -1759,6 +1771,26 @@ def check_holidays(browser, origin, tmp):
     appearance('violet', 'none')
     assert json.loads(file.read_text()) == normal | {'compact': True}
     file.write_text(json.dumps(expected))
+    # Ordinary dates avoid the holiday bundle. Bind it once at the next
+    # midnight, then cross the holiday boundary without a second navigation.
+    server = '2026-10-29T23:59:55+00:00'
+    calendars = []
+    p.on('request', lambda req: calendars.append(req.url) if '/appearance.js?' in req.url else None)
+    p.goto(origin + '/Dashboard')
+    start = p.locator('#crimson-core-start')
+    assert 'appearance-base.js' in start.get_attribute('src')
+    assert start.get_attribute('data-calendar-src')
+    appearance('violet', 'none')
+    assert not calendars
+    with p.expect_response(lambda response: '/appearance.js?' in response.url) as calendar:
+        p.clock.fast_forward(6100)
+    assert calendar.value.ok
+    p.wait_for_function("!document.querySelector('script[src*=\"/appearance.js?\"]')")
+    p.clock.fast_forward(86400000)
+    appearance('holiday-halloween', 'holiday-halloween')
+    p.clock.fast_forward(86400000)
+    appearance('violet', 'none')
+    assert len(calendars) == 1
     p.goto(origin + SETTINGS + '?crimson-core=off')
     assert root.get_attribute('data-crimson-core') is None
     assert not errors, errors

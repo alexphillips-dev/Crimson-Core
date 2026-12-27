@@ -43,6 +43,30 @@ def check_landscapes(browser, origin, tmp):
         expect(live.locator('.shower')).to_have_css('animation-play-state','paused')
         holder.evaluate("el=>el.style.removeProperty('display')")
         expect(live.locator('.shower')).to_have_css('animation-play-state','running')
+        # A hidden tab may receive several schedule updates. No live fetch or
+        # detached tree for an intermediate scene should survive the change.
+        page.evaluate("""() => {
+            window.oldHost = document.querySelector('#header .crimson-core-live');
+            Object.defineProperty(document,'hidden',{configurable:true,value:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+            document.documentElement.dataset.crimsonCoreArt='reactor';
+        }""")
+        expect(live).to_have_count(0)
+        assert page.evaluate("!oldHost.shadowRoot.childNodes.length")
+        page.evaluate("""() => {
+            document.documentElement.dataset.crimsonCoreArt='relay';
+            delete document.hidden;
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        expect(live).to_have_attribute('data-scene','relay')
+        assert not any('reactor' in url for url in requests), requests
+        assert page.evaluate("""() => {
+          const shadow = document.querySelector('#header .crimson-core-live').shadowRoot;
+          return !('adoptedStyleSheets' in shadow) ||
+            (shadow.adoptedStyleSheets.length === 1 &&
+             oldHost.shadowRoot.adoptedStyleSheets[0] === shadow.adoptedStyleSheets[0]);
+        }""")
+        page.evaluate('delete window.oldHost')
         for mode in ['original','duo','minimal','mono','cinematic','centered','panorama']:
             # A scheduled page supports switching between an animated scene, an
             # upload and a native banner without navigation. A fixed scene only
@@ -100,6 +124,19 @@ def check_landscapes(browser, origin, tmp):
         page.reload(wait_until='networkidle')
         expect(live).to_have_count(0)
         assert 'storm-wide' in holder.evaluate("el=>getComputedStyle(el,'::before').backgroundImage")
+        page.unroute('**/assets/storm-wide.svg')
+        settings.write_text(json.dumps(cfg | dict(ambient='rain', ambientMotion=True, ambientOpacity=100)))
+        page.goto(origin + '/Settings/CrimsonCore')
+        page.locator('[data-cc-go=background]').click()
+        page.locator('#cc-background-expand').click()
+        expect(live.locator('.shower')).to_have_css('animation-play-state','paused')
+        assert page.evaluate("""() =>
+            getComputedStyle(document.body,'::before').animationPlayState === 'paused' &&
+            getComputedStyle(document.querySelector('#cc-background-dialog .cc-background-canvas'),'::before')
+              .animationPlayState === 'running'""")
+        page.keyboard.press('Escape')
+        expect(live.locator('.shower')).to_have_css('animation-play-state','running')
+        assert page.evaluate("getComputedStyle(document.body,'::before').animationPlayState === 'running'")
         assert not errors, errors
     finally:
         settings.write_bytes(original)

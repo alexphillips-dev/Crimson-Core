@@ -160,7 +160,7 @@ function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): arr
 
 function healthReport(array $state, string $dir): array
 {
-    [$config, $invalid] = readConfig($dir);
+    [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
     $config = effectiveTheme($config, $dir);
     [, , $essential, $optional] = runtimeAssets($config, false, true);

@@ -26,6 +26,8 @@ CA shares markup between Running and Installed, and between Beta and Update. On 
 
 `src/views.css` requires `html[data-crimson-core]` and defers to the browser in forced colors mode. It changes the visual treatment of existing nodes. Unraid still creates, sorts and replaces them, handles clicks, computes usage thresholds and updates the graphs. The CSS does not require a mutation observer or a translated label to identify a panel.
 
+The WebGUI hook checks the current task and its mounted subpages against `VIEW_SHEETS` in `src/lib/Theme.php`. Shared panel, dialog and meter styles remain available across the WebGUI. Dashboard widgets, Docker and VM lists, device and share tables, and Plugin Manager load their own `views-*.css` rules when present. The offline preview includes all four sheets because its tabs share one document. Companion styles also check their individual switches. A scheduled profile can turn a switch on later, so the current page keeps its matching companion styles available across schedule changes.
+
 | View | Native hooks | Upstream reference |
 | --- | --- | --- |
 | Custom banner | Unraid adds `#header.image` when Show banner is enabled. Keep its native background and sizing. The preview uses `--customer-header-background-image` only when that class is present. | [DefaultPageLayout.php](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout.php) and [default-base.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-base.css) |

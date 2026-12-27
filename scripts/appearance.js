@@ -3,19 +3,45 @@
 function setupAppearance(start, createCalendar) {
   const root = document.documentElement;
   const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
+  const timing = saved?.ccTiming ? (start.ccTimings = {}) : null;
+  const began = timing && performance.now();
+  if (timing) delete saved.ccTiming;
   const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
   setupProfiles(start, saved, offset);
   const apply = setupDesign();
-  const calendar = createCalendar?.(start, offset, refresh);
+  let calendar = createCalendar?.(start, offset, refresh);
+  const midnight = Number(start?.dataset.midnight);
+  const later = !calendar && start?.dataset.calendarSrc;
+  let loadingCalendar = false;
   function refresh() {
     if (calendar?.enabled) update(true);
+    else if (later && !loadingCalendar && !document.hidden && Date.now() + offset >= midnight) {
+      // An ordinary day rolled over. Reuse this page's profile, event handlers
+      // and original server clock when attaching the calendar to a long-lived tab.
+      loadingCalendar = true;
+      const script = document.createElement('script');
+      script.src = later;
+      script.ccCalendar = create => {
+        calendar = create(start, offset, refresh);
+        update(true);
+      };
+      script.onload = script.onerror = () => {
+        script.remove();
+        loadingCalendar = false;
+        if (!calendar) setTimeout(refresh, 60000);
+      };
+      document.head.append(script);
+    }
   }
   function update(checkDate = false) {
     const panel = calendar && document.getElementById('crimson-core-settings');
     const sample = panel && document.getElementById('crimson-core-sample');
     const controls = panel?.elements;
     const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
+    const measureCalendar = timing && calendar && timing.appearanceUs === undefined;
+    const calendarStart = measureCalendar && performance.now();
     const {id, key, theme, changed} = calendar?.resolve(saved, resolved, controls, checkDate) || {};
+    if (measureCalendar) timing.calendarUs = Math.round((performance.now() - calendarStart) * 1000);
     if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
       const initial = {...saved, ...resolved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
@@ -50,6 +76,8 @@ function setupAppearance(start, createCalendar) {
     if (!document.hidden) refresh();
   });
   if (document.hidden) root.style.setProperty('--crimson-core-play', 'paused');
-  if (calendar) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  if (later) setTimeout(refresh, Math.max(0, midnight - Date.now() - offset) + 10);
+  if (calendar || later) window.addEventListener('pageshow', event => { if (event.persisted) refresh(); });
   update();
+  if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
 }

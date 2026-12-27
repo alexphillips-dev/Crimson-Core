@@ -34,6 +34,29 @@ function render(string $dir, bool $settings = false, array $state = [], array $q
     }
 }
 
+function testCalendarStartup(): void
+{
+    foreach ([
+        ['2026-06-29', 'ca', '', true],
+        ['2026-06-30', 'ca', '', false],
+        ['2026-07-01', 'ca', '', false],
+        ['2026-07-01', 'ca', 'canada', true],
+        ['2026-07-01', 'us', '', true],
+        ['2026-12-31', 'us', 'countdown', false], // New Year's Day follows.
+    ] as [$date, $region, $skip, $small]) {
+        $config = ['crimsonCoreHolidays'=>'on', 'crimsonCoreRegion'=>$region,
+            'crimsonCoreHolidaySkip'=>$skip, 'label'=>"A&B's <test>"];
+        ob_start();
+        \CrimsonCore\appearanceScript($config, true, now: new \DateTimeImmutable($date));
+        $html = ob_get_clean();
+        expect(str_contains($html, '/appearance-base.js?') === $small, "Controller for $date $region $skip");
+        expect(str_contains($html, ' data-calendar-src=') === $small, 'Defer the calendar only on ordinary days');
+        expect(substr_count($html, '/appearance.js?') === 1, 'Exactly one current calendar URL');
+        expect(preg_match("/ data-config='([^']+)'/", $html, $matches) === 1 &&
+            !str_contains($matches[1], '<') && json_decode($matches[1], true) === $config, 'Safe startup JSON round trip');
+    }
+}
+
 function validateSchema(): void
 {
     expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
@@ -217,7 +240,7 @@ function testHead(string $dir, array $active): void
     expect(!str_contains($dashboard, 'apps.css') && !str_contains($dashboard, 'apps.js') && str_contains($dashboard, 'integration.css') &&
         str_contains($dashboard, 'integration.js'), 'Other pages retain integrations without loading store styles');
     $html = render($dir, appsPage: true);
-    expect(preg_match('/data-config="([^"]+)"/', $html, $m) === 1,
+    expect(preg_match("/data-config='([^']+)'/", $html, $m) === 1,
         'Boot script must set the theme dataset');
     $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
@@ -337,6 +360,7 @@ $active = ['enabled' => true, 'palette' => 'amber', 'art' => 'dial', 'wordmark' 
            'compact' => true, 'glow' => false, 'scan' => true, 'motion' => true] + DEFAULTS;
 try {
     validateSchema();
+    testCalendarStartup();
     testPersistence($dir, $active);
     testBadConfig($dir, $active);
     testHead($dir, $active);

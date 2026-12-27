@@ -10,144 +10,160 @@
   const caption = document.getElementById('crimson-core-login-caption');
   const bundled = null /*OFFLINE_LOGIN*/;
   if (bundled) options.closest('form').ccLoginAssets = bundled;
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const cache = new Map();
   const version = document.currentScript?.src.split('?')[1] || '';
-  function asset(file) {
-    if (bundled) return bundled[file];
-    if (!cache.has(file)) {
-      cache.set(file, fetch('/plugins/crimson-core/' + file + '?' + version, {
-        mode: 'same-origin', redirect: 'error'
-      }).then(response => {
-        if (!response.ok) throw new Error('Missing login artwork');
-        return response.text();
-      }).catch(error => { cache.delete(file); throw error; }));
+  // Opening Login through the preview menu also opens the disclosure.
+  // Keep its shadow tree, observer and listeners off all other settings tabs.
+  function initialize() {
+    if (!options.open) return;
+    options.removeEventListener('toggle', initialize);
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const cache = new Map();
+    function asset(file) {
+      if (bundled) return bundled[file];
+      if (!cache.has(file)) {
+        // Keep a small working set, even after touring all the animated scenes.
+        if (cache.size >= 5) cache.delete([...cache.keys()].find(key => key !== 'login.css'));
+        const request = fetch('/plugins/crimson-core/' + file + '?' + version, {
+          mode: 'same-origin', redirect: 'error'
+        }).then(response => {
+          if (!response.ok) throw new Error('Missing login artwork');
+          return response.text();
+        }).catch(error => {
+          if (cache.get(file) === request) cache.delete(file);
+          throw error;
+        });
+        cache.set(file, request);
+      }
+      return cache.get(file);
     }
-    return cache.get(file);
-  }
-  const shadow = view.attachShadow({mode: 'open'});
-  // Deliberately inert sample. Never render a second login form.
-  shadow.innerHTML = `<style></style><div class="cc-screen">
-    <section id="login">
-      <div class="logo"><div class="wordmark">UNRAID</div></div>
-      <div class="content">
-        <h1>unraid-server</h1><h2>Media server</h2>
-        <div class="case"><svg viewBox="0 0 48 48" width="48" fill="none" stroke="currentColor" stroke-width="1.8">
-          <path d="M3 17 12 4h24l9 13v25H3zM3 17h42M3 25h42M3 33h42M9 21h4m-4 8h4m-4 8h4"/></svg></div>
-        <div class="form"><span class="cc-field">Username</span><span class="cc-field">Password</span>
-          <div class="button">Login</div></div>
-        <span class="cc-link">Password recovery</span>
-      </div>
-    </section></div>`;
-  const screen = shadow.querySelector('.cc-screen');
-  const sheet = shadow.querySelector('style');
-  new ResizeObserver(([entry]) => {
-    screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
-  }).observe(view);
-  const expand = document.getElementById('crimson-core-login-expand');
-  expand.addEventListener('click', () => {
-    dialog.prepend(view);
-    dialog.showModal();
-  });
-  dialog.querySelector('button').addEventListener('click', () => dialog.close());
-  dialog.addEventListener('close', () => document.getElementById('crimson-core-login-slot').append(view));
+    const shadow = view.attachShadow({mode: 'open'});
+    // Deliberately inert sample. Never render a second login form.
+    shadow.innerHTML = `<style></style><div class="cc-screen">
+      <section id="login">
+        <div class="logo"><div class="wordmark">UNRAID</div></div>
+        <div class="content">
+          <h1>unraid-server</h1><h2>Media server</h2>
+          <div class="case"><svg viewBox="0 0 48 48" width="48" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M3 17 12 4h24l9 13v25H3zM3 17h42M3 25h42M3 33h42M9 21h4m-4 8h4m-4 8h4"/></svg></div>
+          <div class="form"><span class="cc-field">Username</span><span class="cc-field">Password</span>
+            <div class="button">Login</div></div>
+          <span class="cc-link">Password recovery</span>
+        </div>
+      </section></div>`;
+    const screen = shadow.querySelector('.cc-screen');
+    const sheet = shadow.querySelector('style');
+    new ResizeObserver(([entry]) => {
+      screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
+    }).observe(view);
+    const expand = document.getElementById('crimson-core-login-expand');
+    expand.addEventListener('click', () => {
+      dialog.prepend(view);
+      dialog.showModal();
+    });
+    dialog.querySelector('button').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => document.getElementById('crimson-core-login-slot').append(view));
 
-  const mix = (a, b, weight) => '#' + [1, 3, 5].map(i => {
-    const first = parseInt(a.slice(i, i + 2), 16);
-    const last = parseInt(b.slice(i, i + 2), 16);
-    return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
-  }).join('');
-  let serial = 0, last, lastRender;
-  async function render() {
-    if (!options.open || document.hidden || view.closest('[hidden]')) {
-      ++serial;
-      last = lastRender = null;
-      screen.style.removeProperty('--cc-image');
-      return;
-    }
-    const calendar = sample.dataset.crimsonCore || '';
-    const holiday = calendar.startsWith('holiday-') && calendar.slice(8);
-    const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
-    const side = fields.loginLayout.value;
-    const style = fields.loginStyle.value;
-    const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches &&
-      !(holiday && fields.holidayMotion.value==='still');
-    const uploaded = !holiday && fields.loginArt.value==='upload';
-    const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
-    const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
-      fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
-    // Header effects and typography edits also dispatch appearance events. Skip
-    // unrelated edits before reading computed style or touching the live region.
-    const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
-      side, style, motion, fields.login.checked, fields.loginDim.value].join('/');
-    if (inputs === lastRender) return;
-    lastRender = inputs;
-    const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
-    const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
-    set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
-    set('flip', side === 'right' ? '-1' : '1');
-    set('accent', accent);
-    set('sparks', motion ? '""' : 'none');
-    set('dim', fields.loginDim.value + '%');
-    for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {
-      if (uploaded) set(key,fields[name].value+'%');
-      else screen.style.removeProperty('--cc-'+key);
-    }
-    set('upload-move',uploaded && fields.imageMove.checked && motion ? 'cc-upload-pan' : 'none');
-    set('upload-tint',uploaded && fields.imageTint.checked ? '20%' : '0%');
-    set('radius', style === 'terminal' ? '0px' : '18px');
-    set('opacity', style === 'glass' ? '86%' : '100%');
-    set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
-    const message = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
-      fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
-    if (caption.textContent !== message) caption.textContent = message;
-    const key = [file, framing, accent, motion, side === 'right'].join('/');
-    if (key === last) return;
-    last = key;
-    const ticket = ++serial;
-    expand.disabled = true;
-    try {
-      let [css, svg] = await Promise.all([asset('login.css'), uploaded ? custom : asset(file)]);
-      if (ticket !== serial) return;
-      if (!css || !svg) throw new Error('Empty login asset');
-      if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
-        '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px}';
-      if (uploaded) {
-        const image=new Image();
-        image.src=custom;
-        await image.decode();
-        if (ticket!==serial) return;
-        set('image','url("'+custom+'")');
-        view.dataset.scene='upload';
-        expand.disabled=false;
+    const mix = (a, b, weight) => '#' + [1, 3, 5].map(i => {
+      const first = parseInt(a.slice(i, i + 2), 16);
+      const last = parseInt(b.slice(i, i + 2), 16);
+      return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
+    }).join('');
+    let serial = 0, last, lastRender;
+    async function render() {
+      if (!options.open || document.hidden || view.closest('[hidden]')) {
+        if (!lastRender) return;
+        ++serial;
+        last = lastRender = null;
+        screen.style.removeProperty('--cc-image');
         return;
       }
-      if (!holiday) {
-        const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
-          '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
-        svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
+      const calendar = sample.dataset.crimsonCore || '';
+      const holiday = calendar.startsWith('holiday-') && calendar.slice(8);
+      const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
+      const side = fields.loginLayout.value;
+      const style = fields.loginStyle.value;
+      const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches &&
+        !(holiday && fields.holidayMotion.value==='still');
+      const uploaded = !holiday && fields.loginArt.value==='upload';
+      const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
+      const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
+        fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
+      // Header effects and typography edits also dispatch appearance events. Skip
+      // unrelated edits before reading computed style or touching the live region.
+      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
+        side, style, motion, fields.login.checked, fields.loginDim.value].join('/');
+      if (inputs === lastRender) return;
+      lastRender = inputs;
+      const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
+      const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
+      set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
+      set('flip', side === 'right' ? '-1' : '1');
+      set('accent', accent);
+      set('sparks', motion ? '""' : 'none');
+      set('dim', fields.loginDim.value + '%');
+      for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {
+        if (uploaded) set(key,fields[name].value+'%');
+        else screen.style.removeProperty('--cc-'+key);
       }
-      // Match loginCss() for SVG timelines as well as CSS keyframes.
-      if (!motion) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
-        .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
-      if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
-      set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
-      view.dataset.scene = holiday ? calendar : fields.loginArt.value;
-      expand.disabled = false;
-    } catch {
-      if (ticket !== serial) return;
-      last = lastRender = null;
-      screen.style.removeProperty('--cc-image');
-      delete view.dataset.scene;
-      caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
+      set('upload-move',uploaded && fields.imageMove.checked && motion ? 'cc-upload-pan' : 'none');
+      set('upload-tint',uploaded && fields.imageTint.checked ? '20%' : '0%');
+      set('radius', style === 'terminal' ? '0px' : '18px');
+      set('opacity', style === 'glass' ? '86%' : '100%');
+      set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
+      const message = holiday ? 'Holiday artwork is active today. Your usual selection is saved.' :
+        fields.login.checked ? 'Sample login screen' : 'Preview only. Turn on login styling to apply this design.';
+      if (caption.textContent !== message) caption.textContent = message;
+      // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
+      const key = uploaded ? custom : [file, accent, motion, side === 'right'].join('/');
+      if (key === last) return;
+      last = key;
+      const ticket = ++serial;
+      expand.disabled = true;
+      try {
+        let [css, svg] = await Promise.all([asset('login.css'), uploaded ? custom : asset(file)]);
+        if (ticket !== serial) return;
+        if (!css || !svg) throw new Error('Empty login asset');
+        if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
+          '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px}';
+        if (uploaded) {
+          const image=new Image();
+          image.src=custom;
+          await image.decode();
+          if (ticket!==serial) return;
+          set('image','url("'+custom+'")');
+          view.dataset.scene='upload';
+          expand.disabled=false;
+          return;
+        }
+        if (!holiday) {
+          const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
+            '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
+          svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
+        }
+        // Match loginCss() for SVG timelines as well as CSS keyframes.
+        if (!motion) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+          .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
+        if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
+        set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+        view.dataset.scene = holiday ? calendar : fields.loginArt.value;
+        expand.disabled = false;
+      } catch {
+        if (ticket !== serial) return;
+        last = lastRender = null;
+        screen.style.removeProperty('--cc-image');
+        delete view.dataset.scene;
+        caption.textContent = 'Preview unavailable. Reload and check the installed artwork.';
+      }
     }
+    document.addEventListener('crimson-core:upload',render);
+    options.addEventListener('toggle', render);
+    reduced.addEventListener('change', render);
+    document.addEventListener('crimson-core:appearance', render);
+    document.addEventListener('crimson-core:calendar', render);
+    document.addEventListener('visibilitychange', render);
+    window.addEventListener('hashchange', render);
+    render();
   }
-  document.addEventListener('crimson-core:upload',render);
-  options.addEventListener('toggle', render);
-  reduced.addEventListener('change', render);
-  document.addEventListener('crimson-core:appearance', render);
-  document.addEventListener('crimson-core:calendar', render);
-  document.addEventListener('visibilitychange', render);
-  window.addEventListener('hashchange', render);
-  if (options.open) render();
+  options.addEventListener('toggle', initialize);
+  initialize();
 })();
