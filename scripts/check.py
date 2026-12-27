@@ -72,6 +72,8 @@ def main():
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
     run(sys.executable, 'tests/profiles_ui.py')
+    for case in ('mode','editor','login','art','surfaces'):
+        run(sys.executable, f'tests/light_{case}.py')
     run(sys.executable, 'tests/interactions.py')
     run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')

@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, SCHEME_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use CrimsonCore\StaleConfig;
 use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
@@ -120,7 +120,12 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
-    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true, 'panelSearch'=>true]));
+    expect(validate(['scheme'=>'time','lightStart'=>'23:00','darkStart'=>'03:01']+$cfg)!==null, 'Allow light across midnight');
+    expect(validate(['scheme'=>'time','lightStart'=>'19:00']+$cfg)===null, 'Reject ambiguous light schedule');
+    expect(validate(['scheme'=>'automatic']+$cfg)===null && validate(['darkStart'=>'24:00']+$cfg)===null, 'Strict scheme and hours');
+    file_put_contents($file, json_encode(array_diff_key($cfg,['lightStart'=>true])));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Reject partial appearance settings');
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true, 'panelSearch'=>true, ...SCHEME_DEFAULTS]));
     file_put_contents($file, $previousSettings);
     expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
         'Existing settings and profiles inherit a one-minute idle pause');

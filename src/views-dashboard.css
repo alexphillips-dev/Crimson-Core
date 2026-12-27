@@ -135,23 +135,25 @@
     opacity: 1;
   }
 
-  /* The chart library draws series, grid and labels on a transparent canvas.
-     On light base themes the labels are dark, so retain a pale plotting area. */
+  /* Only Black uses pale labels before the chart adapter starts. */
   html[data-crimson-core] table.dashboard :is(#cpuchart, #netchart) {
     background-color: var(--crimson-core-bg);
     border-radius: 3px;
     box-shadow: 0 0 0 1px var(--crimson-core-line);
   }
 
-  html[data-crimson-core]:is(.Theme--white, .Theme--azure) table.dashboard :is(#cpuchart, #netchart):not(.cc-chart) {
+  html[data-crimson-core]:is(.Theme--black[data-crimson-core-light],
+    :is(.Theme--white,.Theme--azure,.Theme--gray):not([data-crimson-core-light]))
+    table.dashboard :is(#cpuchart,#netchart):not(.cc-chart) {
     background-color: var(--crimson-core-text);
   }
-  html[data-crimson-core] table.dashboard .view4.red-text { color: var(--cc-dashboard-rx, var(--crimson-core-danger)); }
-  html[data-crimson-core] table.dashboard .view4.orange-text { color: var(--cc-dashboard-tx, var(--crimson-core-warning)); }
-
-  html[data-crimson-core] table.dashboard div.pie {
-    box-shadow: 0 0 0 1px var(--crimson-core-line);
-    font-variant-numeric: tabular-nums;
+  html[data-crimson-core] table.dashboard {
+    & .view4.red-text { color: var(--cc-dashboard-rx, var(--crimson-core-danger)); }
+    & .view4.orange-text { color: var(--cc-dashboard-tx, var(--crimson-core-warning)); }
+    & div.pie {
+      box-shadow: 0 0 0 1px var(--crimson-core-line);
+      font-variant-numeric: tabular-nums;
+    }
   }
 
   /* Preserve each app's original icon, context menu target and live state. */

@@ -8,7 +8,7 @@ function setupAppearance(start, createCalendar) {
   if (timing) delete saved.ccTiming;
   const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
   setupProfiles(start, saved, offset);
-  const apply = setupDesign();
+  const apply = setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
   let calendar = createCalendar?.(start, offset, refresh);
   const midnight = Number(start?.dataset.midnight);
   const later = !calendar && start?.dataset.calendarSrc;

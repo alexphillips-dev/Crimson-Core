@@ -17,6 +17,10 @@
   letter-spacing: 0;
   overflow-wrap: anywhere;
 }
+#crimson-core-settings[data-crimson-core-light=on] {
+  color-scheme: light;
+  --crimson-core-control-border: var(--crimson-core-border);
+}
 #crimson-core-settings, #crimson-core-settings * { box-sizing: border-box; }
 #crimson-core-settings #crimson-core-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
 #crimson-core-settings small { display: block; font: 13px/1.45 var(--crimson-core-ui); color: var(--crimson-core-muted); }
@@ -78,7 +82,7 @@
 }
 #crimson-core-settings .crimson-core-option + .crimson-core-option { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
-#crimson-core-settings .crimson-core-option select {
+#crimson-core-settings .crimson-core-option :is(select,input:where([type=time])) {
   appearance: auto;
   width: 196px;
   max-width: 55%;
@@ -590,7 +594,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-row { display: flex; align-items: center; gap: 7px; padding-inline: 1px; }
 #crimson-core-settings .cc-row + .cc-row { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .cc-row .crimson-core-option { flex: 1; gap: 8px; min-width: 0; }
-#crimson-core-settings .cc-row select { width: 185px; min-width: 0; }
+#crimson-core-settings .cc-row :is(select,input[type=time]) { width: 185px; min-width: 0; }
 #crimson-core-settings .cc-row :is(.cc-gallery-button,.cc-reset) {
   display: grid;
   flex: none;
@@ -713,8 +717,9 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-choice=grain] .cc-card-image { background-image: repeating-conic-gradient(var(--cc-dot) 0 20%,transparent 25% 50%); background-size: 3px 5px; }
 #crimson-core-settings [data-choice=dust] .cc-card-image { background-image: radial-gradient(circle,var(--cc-dot) 1px,transparent 2px),radial-gradient(circle,var(--cc-ink) 1px,transparent 2px); background-size: 23px 19px,37px 41px; }
 #crimson-core-settings [data-choice=lines] .cc-card-image { background-image: repeating-linear-gradient(var(--cc-ink) 0 1px,transparent 1px 5px); }
-#crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),#000); }
+#crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),var(--cc-edge)) var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=oled] .cc-card-image { background: black; }
+#crimson-core-settings[data-crimson-core-light=on] [data-choice=oled] .cc-card-image { background: var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=blueprint] .cc-card-image { background-image: repeating-linear-gradient(35deg,var(--cc-dot) 0 1px,transparent 1px 12px),repeating-linear-gradient(-35deg,var(--cc-dot) 0 1px,transparent 1px 12px); }
 #crimson-core-settings [data-choice=circuit] .cc-card-image { --cc-map: var(--cc-circuit-map); }
 #crimson-core-settings [data-choice=terrain] .cc-card-image { --cc-map: var(--cc-terrain-map); }
@@ -726,8 +731,8 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   mask: var(--cc-map) 12% 20% / 280px auto repeat;
 }
 #crimson-core-settings [data-choice=hex] .cc-card-image { background-image: repeating-conic-gradient(from 30deg,var(--cc-ink) 0 60deg,transparent 60deg 120deg); background-size: 24px 24px; }
-#crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(#181818 0 25%,#111 25% 50%) 0 0/10px 10px; }
-#crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,white 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,black; }
+#crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(from 45deg,var(--crimson-core-light) 0 25%,var(--cc-weave) 25% 50%) 0 0/10px 10px var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,var(--crimson-core-muted) 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=mesh] .cc-card-image { background-image: radial-gradient(circle at 20% 40%,var(--cc-ink),transparent 48%),radial-gradient(circle at 80% 70%,var(--cc-dot),transparent 45%); }
 #crimson-core-settings [data-choice=rain] .cc-card-image { background: repeating-linear-gradient(90deg,var(--cc-ink) 0 1px,transparent 1px 10px),linear-gradient(0deg,transparent,var(--crimson-core-raised)); }
 #crimson-core-settings .cc-gallery-grid:is([data-gallery=apps],[data-gallery=surface]) .cc-card-image { align-items: center; border: 1px solid var(--crimson-core-border); box-shadow: inset 4px 0 var(--crimson-core-accent); }
@@ -756,7 +761,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     grid-template-columns: clamp(220px, 10cqw, 280px) minmax(0,.95fr) minmax(0,1.18fr);
   }
   #crimson-core-settings :is(.cc-editor,.cc-monitor) { padding-inline: 1.5cqw; }
-  #crimson-core-settings .cc-row select { width: clamp(220px, 11cqw, 340px); }
+  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: clamp(220px, 11cqw, 340px); }
   #crimson-core-settings .crimson-core-slider { width: min(52%, 410px); }
   #crimson-core-settings .crimson-core-brand { height: clamp(86px, 4cqw, 130px); }
   #crimson-core-settings .crimson-core-option small { max-width: 75ch; }
@@ -777,7 +782,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-navigation { position: sticky; top: 0; z-index: 2; background: var(--crimson-core-bg); }
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { overflow: visible; border-right: none; }
   #crimson-core-settings .crimson-core-actions { position: sticky; bottom: 0; padding: 8px 8px 30px; gap: 5px; z-index: 2; }
-  #crimson-core-settings :is(button,input[type=number],.cc-row select,#cc-view,#cc-jump,.cc-search input) { min-height: 42px; }
+  #crimson-core-settings :is(button,input[type=number],input[type=time],.cc-row select,#cc-view,#cc-jump,.cc-search input) { min-height: 42px; }
   #crimson-core-settings :is(.cc-row .cc-reset,.cc-row .cc-gallery-button,#cc-undo,#cc-redo) { min-width: 42px; }
   #crimson-core-settings .cc-heading a { padding: 12px 4px; }
   #crimson-core-settings .cc-row .cc-reset:disabled { display: none; }
@@ -789,10 +794,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-exclusions[open] { grid-template-columns: 1fr; }
   #crimson-core-settings .cc-navigation { flex-wrap: wrap; gap: 6px; }
   #crimson-core-settings .cc-monitor, #crimson-core-settings .cc-editor { padding-inline: 10px; }
-  #crimson-core-settings .cc-row .crimson-core-option:has(select) { flex-direction: column; align-items: stretch; }
-  #crimson-core-settings .cc-row:has(select) { align-items: flex-end; }
-  #crimson-core-settings .cc-row:has(select) button { margin-bottom: 12px; }
-  #crimson-core-settings .cc-row select { width: 100%; max-width: 100%; }
+  #crimson-core-settings .cc-row .crimson-core-option:has(select,input[type=time]) { flex-direction: column; align-items: stretch; }
+  #crimson-core-settings .cc-row:has(select,input[type=time]) { align-items: flex-end; }
+  #crimson-core-settings .cc-row:has(select,input[type=time]) button { margin-bottom: 12px; }
+  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: 100%; max-width: 100%; }
   #crimson-core-settings .crimson-core-choice label { padding-inline: 4px; }
   #crimson-core-settings .cc-preview-buttons button { padding-inline: 8px; }
   #crimson-core-settings .cc-row { gap: 4px; }

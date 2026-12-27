@@ -147,6 +147,9 @@
   :is(html,#crimson-core-sample)[data-crimson-core][data-crimson-core-colors*="artTint"]:not([data-crimson-core^="holiday-"]) {
     --crimson-core-tint:linear-gradient(var(--crimson-core-artTint) 0 100%);
   }
+  /* Scaled uploads must not widen the page. Leave vertical overflow visible
+     for the host's menus and notifications. */
+  html[data-crimson-core][data-crimson-core-art="upload"] #header {overflow-x:clip}
   html[data-crimson-core][data-crimson-core-art="upload"] #header::before,
   #crimson-core-sample[data-crimson-core-art="upload"] .crimson-core-brand::before {
     display:block;content:"";background:linear-gradient(var(--cc-img-tone,transparent) 0 100%),var(--cc-upload,none) var(--crimson-core-ImageX) var(--crimson-core-ImageY) / cover no-repeat;

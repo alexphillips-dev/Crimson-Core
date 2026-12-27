@@ -65,12 +65,43 @@
   animation: none;
 }
 
+/* Keep the scene's original highlights and shadows. Fade only the control
+   gutters into the daylight surface, independent of zoom, vignette or motion.
+   The header isolates its negative artwork layers below all native controls. */
+@media (forced-colors: none) {
+  :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-light="on"][data-crimson-core-scan] {
+    --crimson-core-scan: repeating-linear-gradient(0deg, #0001 0 1px, transparent 1px 4px);
+  }
+  html[data-crimson-core][data-crimson-core-light="on"]:not([data-crimson-core-art="none"]) #header::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --cc-gutter: color-mix(in srgb, var(--crimson-core-bg) var(--cc-fade, 68%), transparent);
+    background: linear-gradient(90deg, var(--cc-gutter) min(174px, 22%), transparent min(330px, 37%),
+      transparent max(53%, 100% - 540px), var(--cc-gutter) max(65%, 100% - 382px));
+  }
+  /* An upload can pan or zoom its own mask away from the control area. */
+  html[data-crimson-core-light="on"][data-crimson-core-art="upload"] #header { --cc-fade: 90%; }
+}
+
 /* Both surfaces use the same paint rules. The preview clips positioned
    layers to its own bounds and never inherits the page's fixed attachment. */
 @media (forced-colors: none) {
   html[data-crimson-core], #crimson-core-settings {
     --cc-circuit-map: url("assets/texture-circuit.svg?v=2");
     --cc-terrain-map: url("assets/texture-terrain.svg?v=2");
+    --cc-weave: #0003;
+    --cc-stripe: #0006;
+    --cc-center: initial;
+    --cc-edge: #000a;
+    &[data-crimson-core-light="on"] {
+      --cc-weave: #fff5;
+      --cc-stripe: var(--crimson-core-light);
+      --cc-center: transparent;
+      --cc-edge: var(--crimson-core-light);
+    }
   }
   /* Name both subjects explicitly so widget and row mutations skip these rules. */
   :is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-ambient]:not(
@@ -112,7 +143,7 @@
     &[data-crimson-core-ambient="carbon"] > .cc-background-canvas {
       --cc-pattern-unit: calc(14px * var(--cc-ambient-scale));
       --cc-texture-size: var(--cc-pattern-unit) var(--cc-pattern-unit);
-      --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, #0003 90deg 180deg);
+      --cc-atmosphere: repeating-conic-gradient(from 45deg, var(--cc-field) 0deg 90deg, var(--cc-weave) 90deg 180deg);
     }
     &[data-crimson-core-ambient="stars"] > body,
     &[data-crimson-core-ambient="stars"] > .cc-background-canvas {
@@ -134,11 +165,11 @@
     &[data-crimson-core-ambient="lines"] > body,
     &[data-crimson-core-ambient="lines"] > .cc-background-canvas {
       --cc-atmosphere: repeating-linear-gradient(transparent 0 calc(3px * var(--cc-ambient-scale)),
-          #0006 calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
+          var(--cc-stripe) calc(3px * var(--cc-ambient-scale)) calc(4px * var(--cc-ambient-scale)));
     }
     &[data-crimson-core-ambient="shade"] > body,
     &[data-crimson-core-ambient="shade"] > .cc-background-canvas {
-      --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-field), #000a);
+      --cc-atmosphere: radial-gradient(ellipse calc(72% * var(--cc-ambient-scale)) calc(72% * var(--cc-ambient-scale)), var(--cc-center, var(--cc-field)), var(--cc-edge));
     }
     &[data-crimson-core-ambient="aurora"] > body,
     &[data-crimson-core-ambient="aurora"] > .cc-background-canvas {

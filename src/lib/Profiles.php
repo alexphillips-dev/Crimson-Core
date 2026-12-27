@@ -9,7 +9,9 @@ const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>
     'forest'=>'Silent Forest', 'station'=>'Orbital Station', 'stream'=>'Data Stream'];
 // Older settings and saved looks used the display rate for custom effects.
 const PRESET_RATES = ['balanced'=>'auto','light'=>'15','maximum'=>'full','custom'=>'full'];
+const SCHEME_DEFAULTS = ['scheme'=>'dark','lightStart'=>'07:00','darkStart'=>'19:00'];
 const EXTRA_DEFAULTS = [
+    ...SCHEME_DEFAULTS,
     'performance'=>'balanced', 'motionRate'=>PRESET_RATES['balanced'], 'idleMotion'=>'60',
     'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
     'ambientMotion'=>true, 'region'=>'us', 'holidaySkip'=>'', 'holidayMotion'=>'normal',
@@ -18,6 +20,7 @@ const EXTRA_DEFAULTS = [
     'imageX'=>50, 'imageY'=>50, 'mobileX'=>50, 'mobileY'=>50, 'zoom'=>100, 'imageTint'=>false, 'imageMove'=>false,
 ];
 const EXTRA_CHOICES = [
+    'scheme'=>['dark'=>'Dark','light'=>'Light','system'=>'Follow system','time'=>'Scheduled'],
     'performance'=>['maximum'=>'Maximum', 'balanced'=>'Balanced', 'light'=>'Lightweight','custom'=>'Custom'],
     'motionRate'=>['auto'=>'Adaptive', 15=>'15 fps', 30=>'30 fps', 'full'=>'Display rate'],
     'idleMotion'=>[30=>'30 seconds', 60=>'1 minute', 300=>'5 minutes', 900=>'15 minutes', 'off'=>'Never'],
@@ -34,7 +37,7 @@ const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Pa
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
     'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
 const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
-    'schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
+    'scheme','lightStart','darkStart','schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 
 function validList(mixed $raw, array $options): bool
 {
@@ -49,7 +52,7 @@ function validExtra(string $key, mixed $raw): bool
     if (!is_string($raw)) return false;
     if ($key === 'holidaySkip') return validList($raw, HOLIDAY_LABELS);
     if ($key === 'rotationList') return validList($raw, array_diff_key(CHOICES['art'], ['none'=>1,'upload'=>1]));
-    if (str_starts_with($key, 'clock')) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
+    if (str_starts_with($key, 'clock') || in_array($key, ['lightStart','darkStart'], true)) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
     if (str_ends_with($key,'Profile')) return $raw === '' || (bool)preg_match('/^[a-f0-9]{16}$/D',$raw);
     if ($key === 'profiles' && $raw === '[]') return true;
     $data = json_decode($raw, false, 5);
@@ -214,7 +217,7 @@ function panelExtras(string $section, array $config, string $dir): void
         $field('colors'); ?>
         <div class="cc-tools"><button type="button" id="cc-generate"><?= esc(tr('Generate matching colors')) ?></button>
         <button type="button" id="cc-clear-colors"><?= esc(tr('Reset color overrides')) ?></button></div>
-        <small><?= esc(tr('The custom accent is the primary color. Dark surfaces are limited for readability. Text and status colors are contrast corrected.')) ?></small>
+        <small><?= esc(tr('Surface overrides set the dark colors. Light mode derives matching tints. Text and status colors adjust for contrast.')) ?></small>
         <div id="cc-colors"></div><small role="status" id="cc-contrast"></small>
         <?php
     } elseif ($section === 'typography') {

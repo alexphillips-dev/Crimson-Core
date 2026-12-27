@@ -102,6 +102,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
         expected['linkdisklocation'] = False
         expected['panelSearch'] = True
+        expected.update(scheme='dark', lightStart='07:00', darkStart='19:00')
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
             'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})
@@ -370,8 +371,8 @@ exec /bin/mv "$@"
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>Style Unraid with animated headers and login scenes, "
-                                          b"scheduled profiles, custom colors, 15 fonts and matching App Store cards.</div>\n")
+                self.assertEqual(content, b"<div>Style Unraid with light or dark colors, animated headers and login scenes, "
+                                          b"scheduled profiles, 15 fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)

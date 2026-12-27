@@ -1,7 +1,15 @@
 /* Reuse the WebGUI's color system. Leave sizes, positioning, indicators, icons
    and the user's chosen sidebar/top navigation mode under Unraid's control. */
 html[data-crimson-core] {
-  color-scheme: dark;
+  &[data-crimson-core-light="on"] {
+    --cc-scheme: light;
+    --cc-ink-limit: black;
+    --cc-shadow-color: #182e4326;
+    --cc-ink-gold: #774500;
+    --cc-ink-purple: #643295;
+    --cc-ink-teal: #005950;
+  }
+  color-scheme: var(--cc-scheme, dark);
   font-family: var(--crimson-core-font);
   background: var(--crimson-core-bg);
   --background-color: var(--crimson-core-bg);
@@ -47,7 +55,7 @@ html[data-crimson-core] {
   --footer-background-color: var(--crimson-core-bg);
   --scrollbar-color: color-mix(in srgb, var(--crimson-core-border) 60%, var(--crimson-core-muted));
   --scrollbar-hover-color: var(--crimson-core-muted);
-  --small-shadow: 0 4px 14px #0007;
+  --small-shadow: 0 4px 14px var(--cc-shadow-color, #0007);
   --dynamix-select-bg-color: var(--crimson-core-bg);
   --dynamix-select-box-shadow: 0 1px 0 var(--crimson-core-muted);
   --dynamix-select-disabled-bg-color: var(--crimson-core-panel);
@@ -133,6 +141,11 @@ html[data-crimson-core] #header {
 /* In custom mode Unraid owns #header.image, including sizing and the versioned URL. */
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
   background: var(--crimson-core-bg) var(--crimson-core-scan);
+}
+html[data-crimson-core][data-crimson-core-light="on"]:not([data-crimson-core-art="none"]) #header {
+  --header-text-secondary: var(--crimson-core-text);
+  --color-header-text-primary: var(--header-text-primary);
+  --color-header-text-secondary: var(--header-text-secondary);
 }
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 html[data-crimson-core] #header > .crimson-core-live {
@@ -348,7 +361,7 @@ html[data-crimson-core] {
     border-radius: 4px;
     color: var(--crimson-core-text);
     background: var(--crimson-core-panel);
-    box-shadow: 0 14px 40px #0009;
+    box-shadow: 0 14px 40px var(--cc-shadow-color, #0009);
   }
 }
 html[data-crimson-core] :is(.dropdown-context, .dropdown-menu, .ui-menu) li > a { color: var(--crimson-core-text); }
@@ -419,11 +432,15 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
   html[data-crimson-core][data-crimson-core-contrast="true"] {
     --disabled-text-color: #aaa;
     --disabled-input-background-color: #222;
+    &[data-crimson-core-light="on"] {
+      --disabled-text-color: #555;
+      --disabled-input-background-color: #eee;
+    }
     & input:disabled, & button:disabled, & textarea:disabled, & select:disabled { border-style: dashed; }
     & .nav-item.active > a { text-decoration: underline; text-underline-offset: .3em; }
     & :focus-visible:not(:where(#mobileMenu > .menuItems[tabindex="-1"],
           .ca_display_area > .mainArea[tabindex="-1"], .sidebar[role="dialog"] > .sidenav[tabindex="-1"])) {
-      outline: 3px solid white;
+      outline: 3px solid var(--crimson-core-text);
       outline-offset: 2px;
     }
   }

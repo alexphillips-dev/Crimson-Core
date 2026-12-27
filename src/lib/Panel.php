@@ -339,7 +339,19 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         <?php
                         break;
                     case 'colors':
-                        ?><small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
+                        dropdown($config, 'scheme', 'Appearance');
+                        $timed = $config['scheme'] === 'time';
+                        ?>
+                        <div id="cc-scheme-hours"<?= $timed ? '' : ' hidden' ?>>
+                          <small id="cc-scheme-hint"><?= esc(tr('Hours use the Unraid server clock and can cross midnight.')) ?></small>
+                          <?php foreach (['lightStart'=>'Light starts', 'darkStart'=>'Dark starts'] as $field => $title): ?>
+                            <label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong>
+                              <input type="time" name="<?= $field ?>" value="<?= esc($config[$field]) ?>"
+                                     aria-describedby="cc-scheme-hint" <?= $timed ? 'required' : 'disabled' ?>>
+                            </label>
+                          <?php endforeach; ?>
+                        </div>
+                        <small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');

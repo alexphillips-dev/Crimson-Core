@@ -101,11 +101,14 @@
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
       // Header effects and typography edits also dispatch appearance events. Skip
       // unrelated edits before reading computed style or touching the live region.
+      const light = sample.dataset.crimsonCoreLight === 'on';
       const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
-        side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
+        light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
-      const accent = getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim();
+      const palette = getComputedStyle(sample);
+      const accent = palette.getPropertyValue('--crimson-core-login-accent').trim() || palette.getPropertyValue('--crimson-core-accent').trim();
+      screen.toggleAttribute('data-light', light);
       const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
       set('flip', side === 'right' ? '-1' : '1');

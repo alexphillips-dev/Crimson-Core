@@ -1,0 +1,128 @@
+"""Check the compiled native sign-in theme, minute sync and lazy Settings preview."""
+import json
+import os
+import subprocess
+import sys
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser import SETTINGS, SAMPLE, fresh_defaults, host, no_overflow, open_section, submit
+
+
+def check_login_schemes(browser, origin, tmp):
+    defaults = fresh_defaults()
+    config = tmp / 'config/settings.json'
+    config.parent.mkdir(exist_ok=True)
+    job = tmp / 'config/login.cron'
+    sheet = tmp / 'plugins/dynamix/styles/default-cases.css'
+    native = sheet.read_bytes()
+    page = browser.new_page(viewport=dict(width=1440, height=900), color_scheme='dark')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+
+    def sync(clock, **changes):
+        config.write_text(json.dumps(defaults | changes))
+        key = subprocess.check_output(['php', '-r', r'''
+            namespace CrimsonCore;
+            require 'plugins/crimson-core/lib/Login.php';
+            $date = new \DateTimeImmutable('2033-12-25 '.$argv[1], new \DateTimeZone('America/New_York'));
+            syncLogin(DIRECTORY, [], false, $date);
+            echo loginStatus()['input'] ?? '';
+        ''', clock], cwd=tmp).decode()
+        css = sheet.read_text()
+        assert css.startswith(native.decode())
+        if changes.get('login', True):
+            assert key and css.count('crimson-core:login:start') == 1
+            assert len(css.encode()) <= 160 * 1024
+            assert '.cc-screen' not in css and '[data-light]' not in css
+            page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+        return key
+
+    body = page.locator('body')
+    assert defaults['scheme'] == 'dark' and not defaults['holidays']
+    morning = sync('06:59', scheme='time')
+    schedule = job.read_text()
+    assert schedule == '* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php\n'
+    expect(body).to_have_css('color-scheme', 'dark')
+    light = sync('07:00', scheme='time')
+    expect(body).to_have_css('color-scheme', 'light')
+    version = sheet.stat().st_mtime_ns
+    assert light != morning and sync('18:59', scheme='time') == light
+    assert sheet.stat().st_mtime_ns == version
+    assert sync('19:00', scheme='time') == morning
+    expect(body).to_have_css('color-scheme', 'dark')
+    reversed_hours = dict(scheme='time', lightStart='21:00', darkStart='05:00')
+    for clock, expected in [('21:00', 'light'), ('04:59', 'light'), ('05:00', 'dark')]:
+        sync(clock, **reversed_hours)
+        expect(body).to_have_css('color-scheme', expected)
+
+    sync('12:00', scheme='system', holidays=True, motionRate='full')
+    expect(body).to_have_css('color-scheme', 'dark')
+    holiday = json.loads((tmp / 'plugins/crimson-core/login-holidays.json').read_text())['christmas']
+    assert '--cc-accent:' + holiday['colors']['accent'] + ';' in sheet.read_text()
+    assert sheet.read_text().count('data:image/svg+xml;base64,') == 2
+    page.emulate_media(color_scheme='light')
+    expect(body).to_have_css('color-scheme', 'light')
+    if browser.browser_type.name == 'chromium':
+        page.emulate_media(forced_colors='active')
+        expect(body).not_to_have_css('color-scheme', 'light')
+        page.emulate_media(forced_colors='none')
+    sync('12:00', scheme='dark')
+    expect(body).to_have_css('color-scheme', 'dark')
+    page.emulate_media(color_scheme='dark')
+    for style, seed in [('glass', '#ffffff'), ('terminal', '#000000'), ('solid', '#2980ff')]:
+        sync('12:00', scheme='light', palette='custom', custom=seed, loginStyle=style)
+        expect(body).to_have_css('color-scheme', 'light')
+        button = page.locator('#login .button')
+        expect(button).to_have_css('color', 'rgb(255, 255, 255)')
+        contrast = button.evaluate(r"""el => {
+            const stops = getComputedStyle(el).backgroundImage.match(/(?:rgba?|color)\([^()]+\)/g);
+            if (stops.length !== 2) throw Error(stops);
+            const ctx = document.createElement('canvas').getContext('2d');
+            return Math.min(...stops.map(stop => {
+                ctx.fillStyle = stop;
+                ctx.fillRect(0, 0, 1, 1);
+                const rgb = ctx.getImageData(0, 0, 1, 1).data;
+                const lum = [.2126, .7152, .0722].reduce((sum, w, i) => {
+                    const c = rgb[i] / 255;
+                    return sum + w * (c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+                }, 0);
+                return 1.05 / (.05 + lum);
+            }));
+        }""")
+        assert contrast >= 4.5, (style, seed, contrast)
+        page.locator('[name=username]').focus()
+        expect(page.locator('[name=username]')).to_have_css('outline-style', 'solid')
+        page.set_viewport_size(dict(width=360, height=740))
+        no_overflow(page)
+        page.set_viewport_size(dict(width=1440, height=900))
+    sync('12:00', scheme='light', login=False)
+    assert sheet.read_bytes() == native and not job.exists()
+
+    sync('12:00', scheme='system', palette='custom', custom='#2980ff')
+    native_accent = body.evaluate("e => getComputedStyle(e).getPropertyValue('--cc-accent').trim()")
+    page.goto(origin + SETTINGS)
+    open_section(page, 'login')
+    sample = page.locator('#crimson-core-login-preview .cc-screen')
+    expect(page.locator('#crimson-core-login-expand')).to_be_enabled()
+    for mode in ('dark', 'light', 'dark'):
+        page.emulate_media(color_scheme=mode)
+        expect(sample).to_have_css('color-scheme', mode)
+        assert sample.evaluate("e => e.style.getPropertyValue('--cc-accent')") == native_accent
+    # A settings save should repair a missing job even without holiday artwork.
+    job.unlink()
+    open_section(page, 'colors')
+    page.locator('[name=scheme]').select_option('time')
+    submit(page, 'save')
+    assert job.read_text() == schedule and json.loads(config.read_text())['scheme'] == 'time'
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        for engine in sys.argv[1:] or ['chromium']:
+            options = dict(executable_path=os.environ.get('CRIMSON_CORE_CHROMIUM')) if engine == 'chromium' else {}
+            with host() as fixture, getattr(pw, engine).launch(**options) as browser:
+                check_login_schemes(browser, *fixture)
+                print('PASS', engine, 'login schemes, clock sync, holiday, cleanup and preview')

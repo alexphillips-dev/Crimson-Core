@@ -92,7 +92,7 @@
       border-color: var(--cc-store-border);
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px #0008;
+      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & :is(.awesomplete li:hover,.awesomplete [aria-selected=true]:hover) {
       background: var(--crimson-core-hover);
@@ -269,12 +269,14 @@
       border-color: var(--crimson-core-border);
       color: var(--crimson-core-text);
     }
+    /* Modern pins both native menus to the original Unraid body class. */
+    & :is(.asga-sortsel,.asga-settings-select) { color-scheme: var(--cc-scheme, dark); }
     & :is(.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
       background: var(--cc-store-fill);
       border-color: var(--cc-store-border);
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px #0008;
+      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & :is(.asga-btn,.asga-modal-btn):not(.asga-ct *) {
       background: var(--crimson-core-raised) !important;
@@ -358,7 +360,7 @@
     }
     & body.ca_searchModalOpen #searchFilter {
       background: var(--crimson-core-panel);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px #0008;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & body.ca_searchModalOpen #searchFilter .awesomplete > ul {
       background: transparent;
@@ -472,6 +474,7 @@
     --cc-chip-shine: transparent;
     --cc-chip-size: 2.3rem;
     --cc-chip-font: 1.1rem;
+    &[data-crimson-core-light="on"] { --cc-ink-orange: #913400; }
     &[data-crimson-core-apps="compact"] {
       --cc-chip-radius: 4px;
       --cc-chip-size: 1.9rem;
@@ -509,12 +512,12 @@
         --cc-row: 20%;
       }
       &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
-      &.LTOfficialCardBackground { --cc-kind: #ffab76; --cc-row: 40%; }
-      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
+      &.LTOfficialCardBackground { --cc-kind: var(--cc-ink-orange, #ffab76); --cc-row: 40%; }
+      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: var(--cc-ink-purple, #c5a3ff); --cc-row: 50%; }
       &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
       &.betaCardBackground[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
       /* CA's spotlightCardBackground actually means digitally signed. */
-      &.spotlightCardBackground { --cc-kind: #68dfd4; --cc-row: 90%; }
+      &.spotlightCardBackground { --cc-kind: var(--cc-ink-teal, #68dfd4); --cc-row: 90%; }
 
       & + :is(.ca_holder,.dockerHubHolder) { --cc-spot-top: 3.6rem; }
       &:has(+ :is(.ca_holder,.dockerHubHolder)) {
@@ -618,7 +621,7 @@
       & .spotlightInfoArea { flex: 1 1 18rem; margin: 0; padding: 0; min-width: 0; }
     }
     & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
-      --cc-kind: #ffd06a;
+      --cc-kind: var(--cc-ink-gold, #ffd06a);
       --cc-row: 70%;
       /* Keep CA's accessible image name, dates and click target. */
       & > div:has(> .spotlightIcon) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -637,7 +640,7 @@
           padding-block: .13em;
           padding-right: .55rem;
           margin-right: .55rem;
-          border-right: 1px solid #ffd06a60;
+          border-right: 1px solid color-mix(in srgb, var(--cc-kind) 38%, transparent);
           color: var(--cc-kind);
         }
       }

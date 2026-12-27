@@ -267,7 +267,8 @@
   function refreshColors() {
     if (colorPanel.hidden) return;
     if (!colorState && !byId('colors').childElementCount) buildColors();
-    const key=[fields.colors.value,sample.dataset.crimsonCore,fields.custom.value,fields.ambient.value,fields.contrast.checked].join('/');
+    const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
+      fields.custom.value,fields.ambient.value,fields.contrast.checked].join('/');
     if (colorState===key) return;
     colorState=key;
     const overrides=JSON.parse(fields.colors.value);
@@ -279,7 +280,8 @@
     }
     if (hex(get('text')) && hex(get('panel'))) {
       const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
-      const ratio=(lum(get('text'))+.05)/(lum(get('panel'))+.05);
+      const text=lum(get('text'))+.05, panel=lum(get('panel'))+.05;
+      const ratio=Math.max(text,panel)/Math.min(text,panel);
       byId('contrast').textContent=t('Text contrast on panel {ratio}∶1 · {result}',
         {ratio:ratio.toFixed(1), result:ratio>=4.5?t('Pass'):t('Check contrast')});
     }

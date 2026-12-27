@@ -14,12 +14,12 @@
     --acp-button-border: var(--crimson-core-muted);
     --acp-safe-text: var(--crimson-core-success);
     --acp-review-text: var(--crimson-core-warning);
-    --acp-purge-text: #ffd54f;
+    --acp-purge-text: var(--cc-ink-gold, #ffd54f);
     --acp-discovery-text: var(--crimson-core-info);
     --acp-locked-text: var(--crimson-core-danger);
-    --acp-template-text: #d7b8ff;
-    --acp-zfs-text: #78e4d6;
-    color-scheme: dark;
+    --acp-template-text: var(--cc-ink-purple, #d7b8ff);
+    --acp-zfs-text: var(--cc-ink-teal, #78e4d6);
+    color-scheme: var(--cc-scheme, dark);
   }
 
   /* ImpactGuard's embedded application has its own inherited color system. */
@@ -43,12 +43,19 @@
     --ig-danger: var(--crimson-core-danger);
     --ig-danger-surface: #39101a;
     --ig-kind-container: var(--crimson-core-info);
-    --ig-kind-storage-path: #ffcb78;
-    --ig-kind-network: #78e4d6;
-    --ig-kind-share: #d7b8ff;
+    --ig-kind-storage-path: var(--cc-ink-gold, #ffcb78);
+    --ig-kind-network: var(--cc-ink-teal, #78e4d6);
+    --ig-kind-share: var(--cc-ink-purple, #d7b8ff);
     --ig-kind-pool: #b5dc7d;
     --ig-kind-disk: #ffacc6;
-    color-scheme: dark;
+    color-scheme: var(--cc-scheme, dark);
+  }
+  html[data-crimson-core][data-crimson-core-light="on"]:not([data-crimson-core-linkig="false"]) body:not(.ig-standalone) #impactguard-app {
+    --ig-success-surface: #e5f6ec;
+    --ig-warning-surface: #fff3da;
+    --ig-danger-surface: #ffe9ef;
+    --ig-kind-pool: #436017;
+    --ig-kind-disk: #92234d;
   }
 
   /* Keep native wrapping and visibility for long support data and threshold grids. */

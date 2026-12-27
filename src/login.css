@@ -117,7 +117,7 @@
   transform: translateX(calc(var(--cc-upload-x, 50%) - var(--cc-anchor))) scaleX(var(--cc-flip));
   background:
     linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
-    linear-gradient(90deg, #040510bb, #04051040 37%, transparent 65%),
+    linear-gradient(90deg, var(--cc-shade, #040510bb), var(--cc-haze, #04051040) 37%, transparent 65%),
     radial-gradient(ellipse at 65% 48%, transparent 32%, #02030c88 110%),
     linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
     var(--cc-image) var(--cc-upload-x,68%) var(--cc-upload-y,50%) / cover no-repeat;
@@ -327,6 +327,49 @@
   text-align: center;
 }
 .cc-screen #login a:hover { text-decoration: underline; }
+/* The sample selects this block with data-light. The native compiler
+   substitutes the server's selection or the browser's scheme query. */
+@media all /*login-light*/ {
+  .cc-screen[data-light] {
+    color-scheme: light;
+    color: #17192b;
+    --cc-base: color-mix(in srgb, var(--cc-accent) 4%, white);
+    --cc-shade: #f3f5ffbf;
+    --cc-haze: #eef1fc33;
+  }
+  .cc-screen[data-light] #login {
+    --cc-line: color-mix(in srgb, var(--cc-accent) 23%, #b1b8ca);
+    --cc-bright: color-mix(in srgb, var(--cc-accent) 26%, #101326);
+    background: linear-gradient(145deg, color-mix(in srgb, var(--cc-accent) 8%, transparent), transparent 45%),
+                color-mix(in srgb, var(--cc-base) max(94%, var(--cc-opacity)), transparent);
+    box-shadow: inset 0 1px white, 0 22px 60px #11132b47;
+  }
+  .cc-screen[data-light] #login .wordmark svg path { fill: currentColor; }
+  .cc-screen[data-light] #login .logo::after {
+    background: repeating-linear-gradient(90deg,var(--cc-bright) 0 4px,transparent 4px 8px);
+  }
+  .cc-screen[data-light] #login h2 { color: #41465b; }
+  .cc-screen[data-light] #login :is(input[type=text],input[type=email],input[type=password],.cc-field) {
+    color: #17192b;
+    background: white;
+    border-color: #74798a;
+  }
+  .cc-screen[data-light] #login input::placeholder, .cc-screen[data-light] #login .cc-field { color: #575d70; }
+  .cc-screen[data-light] #login input:autofill {
+    -webkit-text-fill-color: #17192b;
+    box-shadow: inset 0 0 0 50px white;
+  }
+  .cc-screen[data-light] #login .button {
+    color: white;
+    background: linear-gradient(110deg, var(--cc-bright), color-mix(in srgb,var(--cc-accent) 32%, #080b1c));
+  }
+  .cc-screen[data-light] #login :is(a,.button):focus-visible { outline-color: #17192b; }
+  .cc-screen[data-light] #login .form .error {
+    color: #831d32;
+    border-left-color: #b42849;
+    background: #ffebee;
+  }
+}
 @media (max-width: 780px) {
   .cc-screen { padding: 24px 16px; justify-content: center; }
   .cc-screen #login .logo { margin: 0 22px; }

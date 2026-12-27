@@ -17,7 +17,7 @@
   <a href="https://github.com/alexphillips-dev/Crimson-Core/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
 </p>
 
-Crimson Core is a dark theme for the Unraid WebGUI and login screen. Pair animated panoramas with nine palettes or your own accent color, then choose fonts, panel styles and motion settings. The theme extends to the Dashboard, disk tables, Docker and VM lists, Apps, menus and notifications. Unraid keeps your base theme, layout mode, thresholds and workload settings.
+Crimson Core themes the Unraid WebGUI and login screen. Dark is the default. Dev also offers light mode and automatic switching. Pair animated panoramas with nine palettes or your own accent color, then choose fonts, panel styles and motion settings. The theme extends to the Dashboard, disk tables, Docker and VM lists, Apps, menus and notifications. Unraid keeps your base theme, layout mode, thresholds and workload settings.
 
 [Install](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) · [Screenshots and offline preview](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery) · [Browse the wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) · [Troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) · [Report an issue](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues)
 
@@ -52,6 +52,8 @@ Refresh the WebGUI after installation. If a conflicting WebGUI theme is installe
 On Dev, **Pause in this browser** temporarily restores the native WebGUI for your signed-in session. Reload other tabs to see the change. Choose **Resume Crimson Core** or sign out to end the pause. Other browsers, server preferences and the login screen stay unchanged.
 
 ## Customize your workspace
+
+On Dev, open **Colors → Appearance** to choose **Dark**, **Light**, **Follow system** or **Scheduled**. Follow system uses each device’s appearance. Scheduled uses Unraid’s clock, with light mode from 07:00 to 19:00 by default. You can change both times. The [appearance settings](docs/PROFILES.md#light-and-dark-mode) work with any palette, including custom accents and holidays.
 
 The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) uses the full WebGUI content width. Each of its 13 searchable tabs shows its own settings. [Overview quick links](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) open any of the other 12 tabs. Edits stay in place when you switch tabs. Compare eight preview views, undo or redo changes, reset individual controls and compare with the native layout. Start with a preset, save up to ten looks and switch by server time or device appearance. Export a look as JSON or keep a palette and motion preference in one browser.
 

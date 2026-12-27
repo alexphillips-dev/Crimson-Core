@@ -25,12 +25,12 @@
   }
   function chart(name, path, secondary = '') {
     const id = 'fill-' + name;
-    return '<svg id="' + name + '" class="demo-chart" aria-label="Sample activity over one minute" role="img" viewBox="0 0 360 100" preserveAspectRatio="none"><defs><linearGradient id="' +
+    return '<svg id="' + name + '" class="demo-chart cc-chart" aria-label="Sample activity over one minute" role="img" viewBox="0 0 360 100" preserveAspectRatio="none"><defs><linearGradient id="' +
       id + '" x1="0" y1="0" x2="0" y2="1"><stop stop-color="var(--crimson-core-accent,#f90)" stop-opacity=".45"/><stop offset="1" stop-color="var(--crimson-core-accent,#f90)" stop-opacity=".01"/></linearGradient></defs>' +
       '<path d="M0 25H360M0 50H360M0 75H360M60 0V100M120 0V100M180 0V100M240 0V100M300 0V100" stroke="var(--crimson-core-line,#555)" stroke-dasharray="3 3" fill="none"/>' +
       '<path fill="url(#' + id + ')" d="M' + path + ' V100H0Z"/><path d="M' + path +
       '" stroke="var(--crimson-core-soft,#f90)" fill="none" stroke-width="1.8"/>' +
-      (secondary ? '<path d="M' + secondary + '" stroke="#65dba3" fill="none" stroke-width="1.8"/>' : '') +
+      (secondary ? '<path d="M' + secondary + '" stroke="var(--crimson-core-success,#65dba3)" fill="none" stroke-width="1.8"/>' : '') +
       '</svg><div class="demo-axis"><span>60s</span><span>30s</span><span>Now</span></div>';
   }
   const apps = [

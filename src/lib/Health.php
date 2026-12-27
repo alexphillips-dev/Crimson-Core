@@ -212,7 +212,7 @@ function healthReport(array $state, string $dir): array
     $version = $state['version'] ?? '';
     $unraid = is_string($version) && preg_match('/^\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta)\d+)?$/Di', $version)
         ? $version : 'unknown';
-    $settings = array_intersect_key($config, array_flip(['enabled', 'palette', 'surface', 'font', 'art', 'ambient',
+    $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
         'apps', 'integration', 'login', 'loginArt',
         'loginLayout', 'loginStyle', 'loginMotion']));

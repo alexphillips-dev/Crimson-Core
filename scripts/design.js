@@ -55,26 +55,27 @@ function preset(name) {
   return Object.fromEntries(tokens.map((key, i) => [key, palette?.[i] || presets.crimson[i]]));
 }
 
-function setupDesign() {
+function setupDesign(scheme) {
   const style = document.createElement('style');
   style.id = 'crimson-core-design';
   document.head.append(style);
-  function declaration(selector) {
+  function ruleFor(selector) {
     const sheet = style.sheet;
     return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
   }
-  const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
+  const shared = ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
     'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
-  const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
-  const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
-  const palettes = new Map();
-  let lastPalette, lastSeed;
+  const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
+  const swatch = ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
+  const cache = new Map();
+  let lastKey, lastSeed;
 
   function set(rule, name, value) {
     const key = '--crimson-core-' + name;
     if (rule.getPropertyValue(key) !== String(value)) rule.setProperty(key, value);
   }
   return function applyDesign(d, holiday, panel) {
+    const day = scheme?.(d,panel);
     const seed = d.crimsonCoreCustom || '#29b3fa';
     if (panel && seed !== lastSeed) {
       lastSeed = seed;
@@ -83,9 +84,9 @@ function setupDesign() {
     const custom = d.crimsonCore === 'custom';
     const oled = d.crimsonCoreAmbient === 'oled';
     const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
-    const key = [d.crimsonCore, custom ? seed : '', oled, overrides].join('/');
-    if (key !== lastPalette) {
-      let vars = palettes.get(key);
+    const key = [d.crimsonCore, custom ? seed : '', oled, overrides, day && d.crimsonCoreContrast, !!day].join('/');
+    if (key !== lastKey) {
+      let vars = cache.get(key);
       if (!vars) {
         const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(seed)))};
         const map = JSON.parse(overrides);
@@ -101,13 +102,15 @@ function setupDesign() {
         vars.beacon = map.light || colors.accent;
         vars.scroll = map.scroll || colors.border;
         vars.selection = readable(map.selection || colors.accent,colors.bg);
+        vars['login-accent'] = vars.accent;
+        day?.(vars, map);
         for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
         // A continuous color picker can produce thousands of unique seeds.
-        if (palettes.size >= 16) palettes.delete(palettes.keys().next().value);
-        palettes.set(key, vars);
+        if (cache.size >= 16) cache.delete(cache.keys().next().value);
+        cache.set(key, vars);
       }
       for (const [name, value] of Object.entries(vars)) set(shared, name, value);
-      lastPalette = key;
+      lastKey = key;
     }
     for (const role of ['Heading','Numbers','Code']) {
       const font = d['crimsonCore' + role];

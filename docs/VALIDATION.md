@@ -6,6 +6,12 @@ The maintainer confirmed completion of [live Unraid testing](https://github.com/
 
 Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
+## Appearance checks on Dev
+
+Run **python3 tests/light_mode.py** for first paint, palette contrast, mode switching, device and server time differences, profile and holiday overlap, native bypass and the offline preview. The full check also runs the editor, login, artwork and integration tests.
+
+For a live check, switch between both system preferences on a Dashboard with open graphs. Check Docker and VM folder rows, Apps badges, dialog buttons and the login page. Set the next scheduled change a few minutes ahead, leave one tab in the background and bring it back after the change. Check a fresh login page after the minute sync. Verify that selecting Dark restores the previous appearance.
+
 ## Interface and transport coverage
 
 Run `python3 scripts/check.py` to exercise native dialogs, editor layouts, navigation, CA cards, Dashboard charts, device status, logs and the FolderView matrix. The Dashboard checks use simulated host readings and verify chart rollback. Compare against real sensors, bay colors and delayed dashboard widgets on Unraid before a stable release.

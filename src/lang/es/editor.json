@@ -33,6 +33,7 @@
   "Choose a scene under Header artwork to adjust its appearance.": "Elige una escena en Ilustración del encabezado para ajustar su aspecto.",
   "Choose a timed rotation to match the login scene. Browser sessions only change the header.": "Elige una rotación por tiempo para sincronizar la escena de inicio de sesión. La rotación por sesión del navegador solo cambia el encabezado.",
   "Choose different day and night start times.": "Elige horas de inicio distintas para el día y la noche.",
+  "Choose different start times for light and dark mode.": "Elige horas de inicio distintas para el modo claro y el oscuro.",
   "Clipboard access is unavailable. Download the report instead.": "No se puede acceder al portapapeles. Descarga el informe.",
   "Collapsed": "Contraídas",
   "Companion setup": "Configuración de integraciones",

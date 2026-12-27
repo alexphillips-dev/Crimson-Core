@@ -338,7 +338,18 @@ html[data-crimson-core] {
 /* Override the generated palette on the page and preview, never on individual
    swatches. Retain the chosen accent and the meaning of each status color. */
 @media (forced-colors: none) {
-  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-contrast="true"] {
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-light] {
+    --crimson-core-depth: 0 5px 16px #1c2a4017;
+    --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 96%, transparent);
+    &[data-crimson-core-contrast="true"] {
+      --crimson-core-surface: var(--crimson-core-panel);
+      --crimson-core-glass: var(--crimson-core-panel);
+      --crimson-core-blur: none;
+      --crimson-core-glow: 0 0 transparent !important;
+      --crimson-core-depth: none;
+    }
+  }
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-contrast="true"]:not([data-crimson-core-light]) {
     --crimson-core-bg: #000 !important;
     --crimson-core-panel: #080808 !important;
     --crimson-core-raised: #131313 !important;

@@ -64,7 +64,7 @@
       }
     });
     observer.observe(root, { attributes: true, attributeFilter: [
-      'data-crimson-core', 'data-crimson-core-linkfv', 'data-crimson-core-custom',
+      'data-crimson-core', 'data-crimson-core-light', 'data-crimson-core-linkfv', 'data-crimson-core-custom',
       'data-crimson-core-colors', 'data-crimson-core-contrast', 'data-crimson-core-ambient',
       'data-crimson-core-surface', 'data-crimson-core-corners', 'data-crimson-core-font'
     ] });

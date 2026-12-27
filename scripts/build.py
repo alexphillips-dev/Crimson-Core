@@ -24,7 +24,7 @@ ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","for
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
 LANGUAGES = ("es", "zh-CN")
 CATALOGS = ("panel", "editor", "timing", "ports", "panels", "apps")
-REQUIRED = ("lib/Locale.php", "locale.js",
+REQUIRED = ("lib/Locale.php", "locale.js", "light.js",
             *(f"lang/{locale}/{group}.json" for locale in LANGUAGES for group in CATALOGS),
             *(f"assets/fonts/{face}-ext.woff2" for face in ("oxanium", "space-grotesk", "jetbrains-mono", "inter")),
             *(f"assets/fonts/{face}-{suffix}.woff2" for face in ("jetbrains-mono", "inter") for suffix in ("italic", "ext-italic")),

@@ -40,16 +40,32 @@ function loginAccent(string $seed, ?string $surface = null): string
     return '#ffffff';
 }
 
+const LOGIN_LIGHT_QUERY = '@media all /*login-light*/';
+
 function loginFile(string $file): string
 {
     $path = dirname(__DIR__) . '/' . $file;
     $value = is_file($path) && !is_link($path) ? @file_get_contents($path, false, null, 0, 1048576) : false;
     if (!$value || (str_ends_with($file, '.svg') && (!str_contains($value, '<svg ') || !str_ends_with(rtrim($value), '</svg>')))
         || ($file === 'login.css' && (substr_count($value, '/*login-vars*/') !== 1
-            || !str_contains($value, '.cc-screen') || substr_count($value, '{') !== substr_count($value, '}')))) {
+            || substr_count($value, LOGIN_LIGHT_QUERY) !== 1 || !str_contains($value, '.cc-screen[data-light]')
+            || substr_count($value, '{') !== substr_count($value, '}')))) {
         throw new \RuntimeException("Missing or incomplete login asset $file");
     }
     return $value;
+}
+
+// The login page has no theme script. Let the browser track its own scheme,
+// and use the same server clock as the calendar for a scheduled change.
+function loginScheme(array $config, \DateTimeImmutable $date): string
+{
+    $mode = $config['scheme'] ?? 'dark';
+    if ($mode !== 'time') return $mode;
+    $now = $date->format('H:i');
+    $start = $config['lightStart'];
+    $end = $config['darkStart'];
+    $light = $start <= $end ? $now >= $start && $now < $end : $now >= $start || $now < $end;
+    return $light ? 'light' : 'dark';
 }
 
 function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTORY): string
@@ -105,6 +121,12 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     // scene stays sharp and a small independent layer carries its motion.
     if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($timeline ? $svg : $still);
     $css = strtr(loginFile('login.css'), [
+        LOGIN_LIGHT_QUERY => match (loginScheme($config, $date)) {
+            'light' => '@media all',
+            'system' => '@media (prefers-color-scheme: light)',
+            default => '@media not all',
+        },
+        '.cc-screen[data-light]' => $scope,
         '.cc-screen' => $scope,
         '/*login-vars*/' => "--cc-accent:$accent;--cc-dim:{$config['loginDim']}%;"
             . ($moving ? '--cc-sparks:"";' : '')
@@ -177,7 +199,9 @@ const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core
 function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): string
 {
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
-    $parts = [$day, array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
+    // Only the resolved mode affects output. A clock tick inside the same
+    // interval should not rebuild the embedded scene.
+    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {

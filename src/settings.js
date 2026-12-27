@@ -125,7 +125,7 @@
     if (!pending) pending = requestAnimationFrame(update);
   }
   form.addEventListener('input', ({target}) => {
-    if (target.type === 'range') return queuePreview();
+    if (target.type === 'range' || target.type === 'time') return queuePreview();
     if (target === hex) {
       if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
       const digits = hex.value.replace('#', '');
@@ -355,6 +355,10 @@
     if (sections.has(id)) selected = id;
   } catch { /* Storage may be disabled. */ }
 
+  function clearWebGuiTheme() {
+    root.removeAttribute('data-crimson-core');
+    root.removeAttribute('data-crimson-core-light');
+  }
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.
   function compare() {
@@ -365,7 +369,7 @@
     compareButton.setAttribute('aria-pressed', String(comparing));
     compareButton.textContent = comparing ? t('Return to theme') : t('Compare with Unraid');
     if (comparing) {
-      root.removeAttribute('data-crimson-core');
+      clearWebGuiTheme();
     } else if (!form.elements.enabled.disabled) {
       root.dataset.crimsonCore = sample.dataset.crimsonCore;
       previous = null;
@@ -636,8 +640,22 @@
     cfg => !['dust','rain'].includes(cfg.ambient));
   explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
   explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
+  const schemeHours = one('#cc-scheme-hours');
+  const {scheme, lightStart, darkStart} = form.elements;
+  scheme.addEventListener('change', () => {
+    // read() includes disabled fields. Don't leave an empty time hidden in a draft.
+    for (const input of [lightStart, darkStart]) if (!input.value) input.value = input.defaultValue;
+  });
   function updateEditor(cfg) {
     for (const sync of dependencies) sync(cfg);
+    const timed = cfg.scheme === 'time';
+    if (schemeHours.hidden === timed) schemeHours.hidden = !timed;
+    for (const input of [lightStart, darkStart]) {
+      setDisabled(input, !timed);
+      if (input.required !== timed) input.required = timed;
+    }
+    darkStart.setCustomValidity(timed && cfg.darkStart && cfg.lightStart === cfg.darkStart ?
+      t('Choose different start times for light and dark mode.') : '');
     setDisabled(form.elements.presentation, nativeBanner(cfg));
     if (integrationOptions && integrationOptions.disabled === cfg.integration) {
       integrationOptions.disabled = !cfg.integration;
@@ -797,7 +815,7 @@
         initial = JSON.stringify({...JSON.parse(initial), enabled: false});
         toggle.disabled = true;
         toggle.setAttribute('aria-describedby', banner.id);
-        document.documentElement.removeAttribute('data-crimson-core');
+        clearWebGuiTheme();
         document.getElementById('crimson-core-state').textContent = t('Paused');
         banner.querySelector('b').textContent = data.conflicts.join(', ');
         banner.hidden = false;

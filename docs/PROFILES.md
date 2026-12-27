@@ -18,6 +18,18 @@ Search filters the categories and shows one match at a time. Clear the search or
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
 
+## Light and dark mode
+
+![Light mode with the Cobalt palette and sample Dashboard data](../screenshots/light.png)
+
+Under **Colors → Appearance**, choose **Dark**, **Light**, **Follow system** or **Scheduled**. New installs and upgrades start in Dark. Follow system tracks each device’s preference. Scheduled uses the Unraid server clock, even if your browser is in a different time zone. The offline preview uses your device clock.
+
+Set different times for **Light starts** and **Dark starts**. The defaults give you light mode from 07:00 until 19:00. Set Light starts to 20:00 and Dark starts to 06:00 for light mode overnight. The WebGUI switches at the scheduled minute. A hidden tab catches up when you return. The login page uses the next minute sync and reflects the change when opened or refreshed.
+
+Appearance works independently of **Switch profiles**. For example, schedule a daytime profile with forest artwork and a nighttime profile with a city scene, then choose Follow system to keep the interface in sync with your laptop. Changing profiles preserves your mode and its hours. Holiday artwork and colors respect the current mode.
+
+All nine palettes and custom accents work in both modes. Surface overrides specify the dark base colors. Light mode derives pale tints and adjusts text, links and status colors for readability. Switching modes keeps the original colors saved. High contrast removes background effects in both modes.
+
 ## Profiles and schedules
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**. Pick one of ten starting designs. For example, Midnight Relay pairs a blue palette with glass panels, while Blackout uses the native banner and an OLED black background. Use the preview, undo and redo to compare changes.

@@ -80,7 +80,7 @@
     }
   }
 
-  /* Some bars put the label on top of the fill. Use a darker tint there. */
+  /* Keep labels readable over meter fills. */
   html[data-crimson-core] .usage-disk:not(.sys, .mm) > span:first-child,
   html[data-crimson-core] .usage-bar > span:first-child {
     background: color-mix(in srgb, var(--crimson-core-level, var(--crimson-core-muted)) 33%, var(--crimson-core-bg));
@@ -154,7 +154,7 @@
     color: var(--crimson-core-notice);
     border: 1px solid var(--crimson-core-notice);
     border-radius: 4px;
-    box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px #0008;
+    box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px var(--cc-shadow-color, #0008);
     font-family: var(--crimson-core-font);
     & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
       color: var(--crimson-core-notice);
@@ -244,7 +244,7 @@
     --ui-color-primary-950: var(--color-primary-950);
     --ui-primary-hover: var(--color-primary-600);
     --ui-primary-active: var(--color-primary-700);
-    --ui-color-neutral-50: color-mix(in srgb, var(--crimson-core-text), white);
+    --ui-color-neutral-50: color-mix(in srgb, var(--crimson-core-text), var(--cc-ink-limit, white));
     --ui-color-neutral-100: var(--crimson-core-text);
     --ui-color-neutral-200: color-mix(in srgb, var(--crimson-core-text), var(--crimson-core-muted));
     --ui-color-neutral-300: var(--crimson-core-muted);

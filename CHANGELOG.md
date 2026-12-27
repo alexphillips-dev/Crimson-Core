@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.27.05
+
+- Choose Dark, Light, Follow system or Scheduled under Colors. Existing installations stay dark. Light hours follow the Unraid clock independently of saved profile schedules.
+- Preview light palettes, custom accents and holiday artwork across the WebGUI and login screen. Text, status colors and controls adapt for contrast.
+- Coordinate Dashboard charts, Docker and VM folders, Apps and plugin controls when the mode changes. Keep zoomed header uploads within the page.
+
 ## 2026.12.27.04
 
 - Use Unraid’s Spanish or Simplified Chinese selection for theme settings, live previews, health checks, Docker port feedback and navigation. Keep saved preferences and diagnostic keys stable.

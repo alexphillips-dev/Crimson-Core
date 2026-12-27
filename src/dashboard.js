@@ -149,7 +149,7 @@
   document.addEventListener('crimson-core:calendar', sync);
   document.addEventListener('crimson-core:appearance', sync);
   new MutationObserver(sync).observe(root, {attributeFilter: [
-    'data-crimson-core', 'data-crimson-core-contrast', 'data-crimson-core-linkdisklocation',
+    'data-crimson-core', 'data-crimson-core-light', 'data-crimson-core-contrast', 'data-crimson-core-linkdisklocation',
     'data-crimson-core-custom', 'data-crimson-core-colors', 'data-crimson-core-numbers', 'data-crimson-core-font'
   ]});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, {once: true});

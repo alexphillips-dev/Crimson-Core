@@ -117,6 +117,7 @@ function validate(mixed $candidate): ?array
         }
         $out[$key] = $value;
     }
+    if ($out['scheme'] === 'time' && $out['lightStart'] === $out['darkStart']) return null;
     if ($out['schedule'] !== 'off') {
         $ids = array_column(json_decode($out['profiles'], true), 'id');
         foreach (['dayProfile', 'nightProfile'] as $key) {
@@ -171,6 +172,7 @@ function decodeSettings(string|false $raw): ?array
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
+    if (is_array($saved) && !array_intersect_key($saved, SCHEME_DEFAULTS)) $saved += SCHEME_DEFAULTS;
     // Fill only preferences added since the last schema. Preserve explicit values for strict validation.
     if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
         'linkdisklocation' => DEFAULTS['linkdisklocation'], 'panelSearch' => DEFAULTS['panelSearch']];
@@ -376,6 +378,14 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         default => '',
     };
     if ($opening !== '') $config .= ' data-opening="' . $opening . '"';
+    if ($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? '') === 'time') {
+        $config .= ' data-utc-offset="' . ($now->getOffset() * 1000) . '"';
+    }
+    // The editor can switch modes in place. Fixed dark pages skip this request.
+    if (($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? 'dark') !== 'dark')
+        && !missingAssets(['light.js'])) {
+        echo '<script fetchpriority="high" src="', asset('light.js'), '"></script>', "\n";
+    }
     // Resolve the effective design in the head, before any page content.
     echo '<script id="crimson-core-start" fetchpriority="high"', calendarClock($now), $config,
         ' src="', asset($base ? 'appearance-base.js' : 'appearance.js'), '"></script>', "\n";
@@ -423,7 +433,8 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     // Avoid sibling counting while the native list is assembled. A scheduled
     // profile or the editor may enable striping without another page load.
     if ($dynamic || $config['stripes']) $optional[] = 'stripes.css';
-    if ($dynamic || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
+    if ($settingsPage || $config['scheme'] !== 'dark') $optional[] = 'light.js';
+    if ($dynamic || $config['scheme'] !== 'dark' || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
         $config['ambient'] !== 'off' || $config['presentation'] !== 'panorama' || $config['holidays']) {
         $optional[] = 'artwork.css';
     }
