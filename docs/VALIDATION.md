@@ -6,11 +6,15 @@ The maintainer confirmed completion of [live Unraid testing](https://github.com/
 
 Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
+## Dev 2026.12.27.08
+
+Local checks cover failed schedule registration, retry from Theme health, missing artwork, mixed line endings, snapshot integrity and oversized migrated preferences. Browser fixtures exercise profile naming, preset resets, image cancellation and revision checks, preview and comparison state, Docker port warnings, hidden tabs and calendar retries. The [live checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#dev-stabilization-checklist) covers this build.
+
 ## Dev 2026.12.27.07
 
 The recovery tests cover coincident schedule times, maximum-size preferences, a byte-for-byte backup before fallback and disabled upgrades. The navigation fixtures check failed stylesheet loads and plugin links whose text or icon changes after load. FolderView Plus tests exercise release and reactivation during native comparison. Contrast checks include native form boundaries, active tabs and CPU pinning in forced colors.
 
-See the [local startup and rendering comparison](PERFORMANCE.md#dev-stabilization-measurements). The [live checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#dev-stabilization-checklist) remains open for this build.
+See the [local startup and rendering comparison](PERFORMANCE.md#dev-stabilization-measurements).
 
 ## Sidebar checks on Dev
 
@@ -155,7 +159,7 @@ The profile and companion suites run in Chromium, Firefox and WebKit. The compan
 
 ## Dev stabilization checklist
 
-Use Dev **2026.12.27.07** for this check. Earlier live results cover earlier builds. Back up `/boot/config/plugins/crimson-core/` privately, keep a signed-in tab open and record the plugin version, Unraid version, browser and Apps channel.
+Use Dev **2026.12.27.08** for this check. Earlier live results cover earlier builds. Back up `/boot/config/plugins/crimson-core/` privately, keep a signed-in tab open and record the plugin version, Unraid version, browser and Apps channel.
 
 1. Update from Plugins. Confirm **Crimson Core - Dev**, the expected version and your saved look. Open **Advanced → Theme health** and check for warnings.
 2. Cycle through Dashboard, Docker, VMs and Apps several times. Scroll the catalog, open Details and use your installed integrations. Check for lag, clipping, unexpected hover borders and repeated badges.
@@ -167,5 +171,7 @@ Use Dev **2026.12.27.07** for this check. Earlier live results cover earlier bui
 8. Change the system appearance while using Follow system. Check text and control borders in both modes. If using FolderView Plus, enter and leave native comparison and check inherited folder colors on Docker and VMs.
 9. Run the [Docker or VM comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev). With the page visible, compare active graphics work with the same view after the idle delay. Confirm artwork pauses and resumes on interaction. Repeat on the login screen in a private window.
 10. Pause styling in one signed-in browser. Confirm another session stays themed. Resume styling and check your saved look.
+11. With an unsaved color change, press Enter in a profile name. Confirm the edit stays local. Discard it and check that the saved look returns.
+12. If **Theme health** reports a failed login sync, resolve any missing images and choose **Repair login styling**. Confirm the saved look stays the same and refresh a private sign-in window.
 
 Report any failure with the step, expected result and a redacted screenshot. Keep credentials, server details and uploaded files private.

@@ -87,6 +87,11 @@
     byId('name').value = '';
     msg(t('Profile list changed. Save changes to keep it.'));
   }
+  // The same name is also used for Rename and Copy. Do not implicitly
+  // submit all server settings or guess which profile action is intended.
+  byId('name').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
   byId('capture').onclick = () => {
     const name=capture();
     if (name) editList([...profiles(),{name,id:id(),values:values()}]);
@@ -202,11 +207,19 @@
     balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
     light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
   };
+  const motionFields = Object.keys({...presets.maximum,...presets.light,motionRate:true});
+  const presetValues = key => ({...presets[key], motionRate:rates[key]});
+  editor.resetEffects = patch => {
+    if (presets[patch.performance]) return {...patch, ...presetValues(patch.performance)};
+    const current = editor.read();
+    return motionFields.some(k => Object.hasOwn(patch,k) && patch[k] !== current[k]) ?
+      {...patch,performance:'custom'} : patch;
+  };
   fields.performance.addEventListener('change',()=>{
-    const patch=presets[fields.performance.value];
-    if (patch) editor.apply({...patch, motionRate:rates[fields.performance.value]});
+    const key=fields.performance.value;
+    if (presets[key]) editor.apply(presetValues(key));
   });
-  for (const name of Object.keys({...presets.maximum,...presets.light,motionRate:true})) fields[name].addEventListener('change',()=>{
+  for (const name of motionFields) fields[name].addEventListener('change',()=>{
     fields.performance.value='custom';
   });
   const device='crimson-core-device-1';
@@ -298,13 +311,16 @@
     const slot=box.dataset.slot, login=slot==='login', name=login?'loginArt':'art';
     const status=box.querySelector('[role=status]');
     let lastUrl;
+    const uploadButton = box.querySelector('[data-upload]');
     const clearButton = box.querySelector('[data-clear]');
     clearButton.disabled = !images[slot];
     async function upload(clear) {
+      if (form.getAttribute('aria-busy') === 'true' || uploadButton.disabled) return;
       const controls=box.querySelectorAll('button,input');
       controls.forEach(b=>b.disabled=true);
       uploads++;
       uploadBusy();
+      let timeout, cancel;
       try {
         const file=box.querySelector('input').files[0];
         if (!clear) {
@@ -321,11 +337,25 @@
           data.set('action','upload'); data.set('slot',slot);
           data.set('imageRevision',images[slot]);
           if (clear) data.set('clear','yes'); else data.set('image',file);
-          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error'});
+          // Cancellation stops the wait, not necessarily the server write.
+          // Keep the old revision until the server confirms what it stored.
+          const controller=new AbortController();
+          cancel=button(t('Cancel upload'),()=>controller.abort());
+          clearButton.after(cancel);
+          status.textContent=t('Updating image…');
+          timeout=setTimeout(()=>controller.abort(),30000);
+          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
           const result=await response.json();
+          if (controller.signal.aborted || typeof result?.message!=='string' || !result.message) throw Error();
+          if (!response.ok && result.ok===false) {
+            status.textContent=result.message;
+            return;
+          }
+          const revision=result.imageRevision;
+          if (!response.ok || result.ok!==true || typeof revision!=='string' ||
+              (clear ? revision!=='' : !/^[0-9a-f]{64}$/.test(revision))) throw Error();
           status.textContent=result.message;
-          if (!response.ok || !result.ok) return;
-          images[slot] = result.imageRevision;
+          images[slot] = revision;
         } else {
           status.textContent=t('Preview only. No image was uploaded.');
           images[slot]=!clear;
@@ -337,15 +367,20 @@
         else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
         if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
         document.dispatchEvent(new Event('crimson-core:upload'));
-      } catch (error) { status.textContent=error.message || t('Upload failed.'); }
+      } catch (error) {
+        status.textContent=cancel ? t('Image change unconfirmed. Reload Settings before trying again.') :
+          error.message || t('Upload failed.');
+      }
       finally {
+        clearTimeout(timeout);
+        cancel?.remove();
         controls.forEach(b=>b.disabled=false);
         clearButton.disabled = !images[slot];
         uploads--;
         uploadBusy();
       }
     }
-    box.querySelector('[data-upload]').onclick=()=>upload(false);
+    uploadButton.onclick=()=>upload(false);
     box.querySelector('[data-clear]').onclick=()=>upload(true);
   }
 })();

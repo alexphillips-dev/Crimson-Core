@@ -71,7 +71,12 @@ function calendarController(start, offset, refresh) {
     setDisabled(menu, !!id);
     if (note.hidden !== !id || changed) {
       note.hidden = !id;
-      note.textContent = id ? theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.' : '';
+      // Reuse the translated date labels. An overlapping holiday has no
+      // checkbox of its own, so its combined name lives in the editor catalog.
+      const t = window.crimsonCoreText || (text => text);
+      const label = id && panel.querySelector('[data-cc-skip="' + id + '"]')?.closest('label');
+      note.textContent = id ? t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
+        .replace('{holiday}', label?.textContent.trim() || t(theme.name)) : '';
     }
     for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
       setDisabled(controls[name], art === 'none');

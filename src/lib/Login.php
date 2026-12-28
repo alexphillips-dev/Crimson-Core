@@ -168,14 +168,18 @@ function writeLoginStyle(string $path, string $css): void
     $old = @file_get_contents($path);
     if (!$old) throw new \RuntimeException('Missing case stylesheet');
     $base = $old;
-    if (str_contains($old, LOGIN_START) || str_contains($old, LOGIN_END)) {
-        $begin = strpos($old, LOGIN_START);
-        $end = strpos($old, LOGIN_END);
-        if ($begin === false || $end === false || $end <= $begin ||
-            substr_count($old, LOGIN_START) !== 1 || substr_count($old, LOGIN_END) !== 1) {
+    // A host editor can convert only part of the shared stylesheet to CRLF.
+    // Match marker lines without normalizing any other plugin's bytes.
+    $start = trim(LOGIN_START);
+    $end = trim(LOGIN_END);
+    if (str_contains($old, $start) || str_contains($old, $end)) {
+        if (substr_count($old, $start) !== 1 || substr_count($old, $end) !== 1 ||
+            !preg_match('~\r?\n' . preg_quote($start, '~') . '\r?\n~', $old, $first, PREG_OFFSET_CAPTURE) ||
+            !preg_match('~\r?\n' . preg_quote($end, '~') . '\r?\n~', $old, $last, PREG_OFFSET_CAPTURE) ||
+            $last[0][1] <= $first[0][1]) {
             throw new \RuntimeException('Damaged login style markers');
         }
-        $base = substr($old, 0, $begin) . substr($old, $end + strlen(LOGIN_END));
+        $base = substr($old, 0, $first[0][1]) . substr($old, $last[0][1] + strlen($last[0][0]));
     }
     $new = $base . ($css ? LOGIN_START . $css . LOGIN_END : '');
     if ($old === $new) return;
@@ -239,24 +243,46 @@ function recordLoginStatus(array $status): void
     if (!@fclose($stream) || !$ok || !@rename($temp, $path)) @unlink($temp);
 }
 
+// Recognize only our single command. A second command beyond the read limit
+// must never be hidden by trimming whitespace or truncating a foreign file.
+function loginScheduleContents(string $dir): string|false|null
+{
+    $job = $dir . '/login.cron';
+    if (is_link($dir) || is_link($job)) return false;
+    if (!file_exists($job)) return null;
+    if (!is_file($job)) return false;
+    $raw = @file_get_contents($job, false, null, 0, 513);
+    return $raw !== false && strlen($raw) <= 512 && trim($raw, " \t\r\n") === rtrim(LOGIN_JOB)
+        ? $raw : false;
+}
+
+function loginSchedulePresent(string $dir): bool
+{
+    return is_string(loginScheduleContents($dir));
+}
+
 function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
 {
     $job = $dir . '/login.cron';
     if (is_link($job) || is_link($dir)) throw new \RuntimeException('Unexpected schedule symlink');
-    $existing = is_file($job) ? file_get_contents($job) : null;
+    $existing = loginScheduleContents($dir);
     $changed = $existing !== ($on ? LOGIN_JOB : null);
-    if (!$changed && (!$refresh || !$on)) return;
-    if ($existing !== null && $existing !== LOGIN_JOB) {
+    if (!$changed && !$refresh) return;
+    if ($existing === false) {
         if (!$on) return;
         throw new \RuntimeException('Unrecognized login schedule');
     }
     if ($changed && $on) {
-        $handle = @fopen($job, 'xb');
+        // A CRLF job or missing final LF may not run. Publish the canonical
+        // command atomically when repairing an existing schedule.
+        $target = $existing === null ? $job : $job . '.' . bin2hex(random_bytes(8));
+        $handle = @fopen($target, 'xb');
         if (!$handle) throw new \RuntimeException('Cannot create login schedule');
         $written = fwrite($handle, LOGIN_JOB);
         $closed = fclose($handle);
-        if (!$closed || $written !== strlen(LOGIN_JOB)) {
-            @unlink($job);
+        if (!$closed || $written !== strlen(LOGIN_JOB) ||
+            ($existing !== null && (loginScheduleContents($dir) !== $existing || !@rename($target, $job)))) {
+            @unlink($target);
             throw new \RuntimeException('Cannot write login schedule');
         }
     } elseif ($changed && !unlink($job)) {
@@ -265,8 +291,8 @@ function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
     if (!$defer && $dir === '/boot/config/plugins/crimson-core' && is_executable('/usr/local/sbin/update_cron')) {
         exec('/usr/local/sbin/update_cron', $output, $status);
         if ($status !== 0) {
-            if ($changed && $on) @unlink($job);
-            elseif ($changed) file_put_contents($job, LOGIN_JOB, LOCK_EX);
+            if ($changed && $existing === null) @unlink($job);
+            elseif ($changed) file_put_contents($job, $existing, LOCK_EX);
             throw new \RuntimeException('Cannot refresh Unraid schedules');
         }
     }
@@ -304,10 +330,23 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         $health = is_readable(__DIR__ . '/Health.php');
         if ($health) require_once __DIR__ . '/Health.php';
         $previous = $health ? loginStatus() : [];
-        $active = $enabled && bypass($state, [], $dir) === '' && !scanThemePlugins('/var/log/plugins', $plugins);
+        $refresh = $refreshSchedule || ($previous['state'] ?? '') === 'failed-schedule';
+        // CLI preview intentionally ignores installed themes. Login workers
+        // need the live registry even when only the WebGUI is themed.
+        $allowed = !$remove && $config['enabled'] && bypass($state, [], $dir) === ''
+            && !scanThemePlugins('/var/log/plugins', $plugins);
+        $active = $enabled && $allowed;
         $next = ['state' => $active ? 'active' : ($enabled ? 'paused' : 'native')];
         $cached = false;
         $css = '';
+        // Register retries before the first render, including when a selected
+        // upload or the native template is temporarily unavailable. The post-
+        // hook refreshes cron after Plugin Manager registers the .plg.
+        $defer = $installer && !$remove && is_executable($plugins . '/dynamix.plugin.manager/post-hooks/crimson-core-login');
+        if ($enabled) {
+            $stage = 'schedule';
+            loginSchedule($dir, true, $refresh, $defer);
+        }
         if ($active) {
             $stage = 'layout';
             $template = @file_get_contents($plugins . '/dynamix/include/.login.php');
@@ -333,20 +372,17 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             writeLoginStyle($path, $css);
             if ($active) $next['output'] = @hash_file('sha256', $path);
         }
-        // The Plugin Manager hook refreshes cron after registering the .plg.
-        // Calling update_cron earlier can drop our job from the active table.
-        $defer = $installer && !$remove && is_executable($plugins . '/dynamix.plugin.manager/post-hooks/crimson-core-login');
-        $stage = 'schedule';
-        loginSchedule($dir, $enabled, $refreshSchedule || ($previous['state'] ?? '') === 'failed-schedule', $defer);
+        if (!$enabled) {
+            // Keep retries until the native stylesheet is safely restored.
+            $stage = 'schedule';
+            loginSchedule($dir, false, $refresh, $defer);
+        }
         if (!$remove) {
-            if ($health && $config['enabled'] && ($active || !$config['login']) && !themeConflicts()
-                && bypass($state, [], $dir) === '' && !runtimeAssets($config, false, false)[2]) {
+            if ($health && $allowed && !runtimeAssets($config, false, false)[2]) {
                 // Only capture an applied appearance after all active components
                 // succeeded. Skip unchanged snapshots and all writes on routine ticks.
                 $revision = configRevision($config, false);
-                $point = "$dir/settings.applied.json";
-                $unchanged = ($previous['applied'] ?? null) === $revision && !is_link($point)
-                    && is_file($point) && @filesize($point) === strlen(json_encode($config, JSON_THROW_ON_ERROR));
+                $unchanged = ($previous['applied'] ?? null) === $revision && readSnapshot($dir, 'applied') === $config;
                 if ($unchanged || rememberApplied($dir, $config)) {
                     $next['applied'] = $revision;
                 }

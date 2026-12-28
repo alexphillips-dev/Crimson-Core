@@ -36,15 +36,18 @@ function setupProfiles(start, saved, offset) {
         const parts = Object.fromEntries(format.formatToParts(now).map(p=>[p.type,p.value]));
         date = Date.UTC(+parts.year,parts.month-1,+parts.day);
         time = parts.hour+':'+parts.minute;
-      } catch { /* Retain server values when its time zone isn't supported. */ }
+      } catch {
+        // Retain server values when its time zone isn't supported.
+      }
     }
     const a=source.crimsonCoreClockDay, b=source.crimsonCoreClockNight;
-    const day = schedule==='system' ? !dark.matches : a<b ? time>=a && time<b : time>=a || time<b;
-    const profile = (schedule==='system' || time) && options[day?'dayProfile':'nightProfile'];
+    const day = dark ? !dark.matches : a<b ? time>=a && time<b : time>=a || time<b;
+    const profile = (dark || time) && options[day?'dayProfile':'nightProfile'];
+    const order = options.order;
     const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
-    const art = rotation !== 'off' && options.order?.length && (rotation==='session' ?
-      sessionScene(options.order) : Number.isFinite(slot) && options.order[slot%options.order.length]);
-    if (schedule==='time' || ['hour','quarter','daily'].includes(rotation)) {
+    const art = rotation !== 'off' && order?.length && (rotation==='session' ?
+      sessionScene(order) : Number.isFinite(slot) && order[slot%order.length]);
+    if (!document.hidden && (schedule==='time' || ['hour','quarter','daily'].includes(rotation))) {
       clearTimeout(timer);
       timer=setTimeout(() => {
         // Check the server clock each minute (including DST). Only notify
@@ -91,8 +94,10 @@ function setupProfiles(start, saved, offset) {
     last=d;
     return d;
   }};
-  if (source.crimsonCoreSchedule==='system') dark.addEventListener('change',dispatch);
+  if (dark) dark.addEventListener('change',()=>{if(!document.hidden) dispatch();});
   window.addEventListener('storage',e=>{if (e.key===localKey) dispatch();});
-  if (source.crimsonCoreSchedule==='time' || source.crimsonCoreRotation!=='off')
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden) dispatch();});
+  if (!fixed) document.addEventListener('visibilitychange',()=>{
+    if (document.hidden) clearTimeout(timer);
+    else dispatch();
+  });
 }

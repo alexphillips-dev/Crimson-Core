@@ -208,6 +208,28 @@ def run(browser, engine, origin, tmp):
     rate = field('motionRate')
     expect(rate).to_have_value('auto')
     assert rate.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['auto','15','30','full']
+    # Both reset buttons must apply the same preset as choosing it directly.
+    # Undo and redo should still step through whole drafts, not individual flags.
+    field('performance').select_option('light')
+    light = read()
+    field('performance').select_option('balanced')
+    balanced = read()
+    for selector in ['.cc-row:has([name=performance]) .cc-reset','[data-cc-reset-section=performance]']:
+        field('performance').select_option('light')
+        page.locator(selector).click()
+        assert read() == balanced
+        page.locator('#cc-undo').click()
+        assert read() == light
+        page.locator('#cc-redo').click()
+        assert read() == balanced
+    field('performance').select_option('light')
+    page.locator('.cc-row:has([name=motionRate]) .cc-reset').click()
+    assert read() == light | dict(performance='custom', motionRate='auto')
+    field('performance').select_option('light')
+    open_section(page, 'effects')
+    page.locator('[data-cc-reset-section=effects]').click()
+    expect(field('performance')).to_have_value('custom')
+    open_section(page, 'performance')
     for preset,choice in [('maximum','full'), ('light','15'), ('balanced','auto')]:
         field('performance').select_option(preset)
         expect(rate).to_have_value(choice)
@@ -234,6 +256,15 @@ def run(browser, engine, origin, tmp):
     field('particles').check()
     open_section(page, 'profiles')
     page.locator('#cc-name').fill('Blue server')
+    # The input serves three actions. Enter must not save server-wide changes.
+    page.evaluate("""() => {
+      window.profileSubmits = 0;
+      document.addEventListener('submit', () => window.profileSubmits++, true);
+    }""")
+    page.locator('#cc-name').press('Enter')
+    assert page.evaluate('window.profileSubmits') == 0
+    expect(page.locator('#cc-name')).to_have_value('Blue server')
+    assert read()['profiles'] == '[]' and json.loads(config.read_text()) == defaults
     page.locator('#cc-capture').click()
     page.locator('#cc-saved button:text-is("Copy")').click()
     expect(page.locator('#cc-saved .cc-tools')).to_have_count(2)
@@ -377,6 +408,25 @@ def run(browser, engine, origin, tmp):
         expect(root).to_have_attribute('data-crimson-core-art','tower')
         page.clock.fast_forward(61000)
         assert page.evaluate('window.profileEvents') == 1
+        # Cross the same boundary in a hidden tab. Neither the palette nor
+        # the CSS artwork should change until the tab becomes visible again.
+        page.reload()
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        page.evaluate("""() => {
+            window.profileEvents=0;
+            document.addEventListener('crimson-core:appearance', () => window.profileEvents++);
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        page.clock.fast_forward(7100)
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        assert page.evaluate('window.profileEvents') == 0
+        page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        expect(root).to_have_attribute('data-crimson-core','crimson')
+        assert page.evaluate('window.profileEvents') == 1
+        page.clock.fast_forward(13 * 3600000)
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        assert page.evaluate('window.profileEvents') == 2
         page.unroute('**/Dashboard')
         page.clock.resume()
     config.write_text(json.dumps(saved|dict(art='none',rotation='session',rotationList='forest,storm')))

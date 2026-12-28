@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.27.08
+
+- Prevent Enter in a profile name from saving the server theme. Reset effects presets together and keep search and comparison shortcuts independent.
+- Repair login styling from Theme health without changing settings. Retry failed schedule registration, preserve recovery copies and clean up login styles across line endings.
+- Cancel stalled uploads and check image revisions. Preview local images offline and return reliably to the native preview.
+- Flag uncertain Docker host port ownership for review. Skip inactive Docker and VM comparisons and recognize dotted Unraid prerelease versions.
+- Pause scheduled profile switches in hidden tabs, limit calendar retries and translate holiday notices in Spanish and Simplified Chinese.
+
 ## 2026.12.27.07
 
 - Restore the native theme even when schedules have identical times or a settings file reaches the size limit. Preserve a backup before falling back to defaults.

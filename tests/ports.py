@@ -212,6 +212,24 @@ def run(browser, origin, tmp):
     optional.press_sequentially('65535')
     expect(optional).to_have_value('65535')
     state(5, 'ok')
+    # Host mode supplies no proof that this container owns the listener.
+    host_editor = EDITOR.replace("Network:'bridge'", "Network:'host'").replace(
+        '<span>bridge</span><span>host</span><span>8191', '<span>host</span><span>host</span><span>???'
+    ).replace('<option>host</option>', '<option selected>host</option>')
+    (tmp/'container.html').write_text(host_editor)
+    page.reload()
+    state(1, 'review')
+    expect(first).to_have_accessible_description('TCP port 8191 is in use. Check whether this container owns it.')
+    assert first.get_attribute('aria-invalid') is None
+    state(2, 'ok')  # Same port, UDP has no listener.
+    network.select_option('bridge')
+    state(1, 'review')
+    first.fill('8191-8201')
+    state(1, 'bad')  # An uncertain first listener must not hide a later conflict.
+    expect(page.locator('#ConfigNum1 .cc-port-note')).to_contain_text('8201')
+    first.fill('8192')
+    state(1, 'ok')
+    (tmp/'container.html').write_text(EDITOR)
     page.goto(origin + '/Apps/AddContainer')
     state(1, 'bad')
     assert first.get_attribute('aria-invalid') is None

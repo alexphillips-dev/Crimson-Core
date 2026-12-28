@@ -4,6 +4,7 @@
   const t = window.crimsonCoreText || (s => s);
   const {list: page, listing, comparison, hookUs} = document.currentScript.dataset;
   const comparing = comparison === 'native' || comparison === 'theme';
+  if (comparing && !document.getElementById('cc-comparison')?.ccCanMeasure?.(page, comparison)) return;
   const docker = page === 'Docker';
   const path = docker ? '/plugins/dynamix.docker.manager/include/DockerContainers.php'
     : '/plugins/dynamix.vm.manager/include/VMMachines.php';

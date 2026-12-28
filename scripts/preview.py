@@ -51,8 +51,9 @@ def render():
     scripts = (PREVIEW / 'demo.js').read_text('utf-8').replace('@@DIAL@@', data('dial.svg'))
     # Use the settings preview behavior. Keep the real network handler out of the demo.
     settings = (SRC / 'settings.js').read_text('utf-8')
-    before, mark, _ = settings.partition("  form.addEventListener('submit',")
-    if not mark:
+    submit = "form.addEventListener('submit',"
+    before = settings.partition(submit)[0]
+    if settings.count(submit) != 1:
         raise RuntimeError("Check the settings preview adapter after editing settings.js")
     scripts += '\n' + (SRC / 'light.js').read_text('utf8') + '\n' + (SRC / 'locale.js').read_text('utf8') + '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
     scripts = scripts.replace('null /*OFFLINE_SCENES*/', json.dumps(scenes.layers()).replace('<', r'\u003c'))

@@ -245,6 +245,16 @@
   panel.addEventListener('click', async event => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
+    if (button.hasAttribute('data-repair-login')) {
+      const editor = form?.crimsonCoreEditor;
+      if (!editor?.canNavigate()) {
+        message.textContent = t('Save or discard pending changes before repairing login styling.');
+        return;
+      }
+      message.textContent = '';
+      await editor.repairLogin();
+      return;
+    }
     const page = button.dataset.compareList;
     if (pages.includes(page)) {
       const status = panel.querySelector('#cc-compare-status');

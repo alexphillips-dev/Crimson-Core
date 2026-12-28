@@ -268,6 +268,23 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.assertEqual(self.style.read_bytes(), self.native)
         self.assertFalse(self.job.exists())
 
+    def test_login_crlf_markers_preserve_adjacent_rules(self):
+        self.login_host()
+        suffix = b"\r\n.other { color: navy }\r\n"
+
+        def convert():
+            css = self.style.read_bytes()
+            self.assertTrue(css.startswith(self.native))
+            self.style.write_bytes(self.native + css[len(self.native):].replace(b"\n", b"\r\n") + suffix)
+
+        convert()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes().count(b"/* crimson-core:login:start */"), 1)
+        self.assertTrue(self.style.read_bytes().startswith(self.native + suffix))
+        self.style.write_bytes(self.style.read_bytes().replace(b"\n/* crimson-core:login:", b"\r\n/* crimson-core:login:"))
+        self.execute("remove")
+        self.assertEqual(self.style.read_bytes(), self.native + suffix)
+
     def test_login_refuses_damaged_or_redirected_styles(self):
         self.login_host()
         other = self.base / "unrelated.css"

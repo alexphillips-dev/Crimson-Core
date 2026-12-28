@@ -300,6 +300,15 @@ function testBadConfig(string $dir, array $active): void
     expect(readConfig($dir)[0]['enabled'] && file_get_contents($file) === $raw,
         'Upgrade a full-sized previous release in memory only');
     $before = glob("$file.*.bak");
+    $smaller = array_replace($active, ['palette'=>'cobalt']);
+    $revision = configRevision(readConfig($dir)[0], false, $dir);
+    expect(storeConfig($smaller, $dir, revision: $revision) && readConfig($dir) === [$smaller, false],
+        'Allow a smaller enabled edit after migration exceeds the snapshot limit');
+    $copies = array_diff(glob("$file.*.bak"), $before);
+    expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw,
+        'Save the exact original before replacing an oversized migration');
+    file_put_contents($file, $raw);
+    $before = glob("$file.*.bak");
     expect(restoreNative($dir) && readConfig($dir) === [NATIVE_DEFAULTS, false],
         'Restore even if writing the migrated settings exceeds the size limit');
     $copies = array_diff(glob("$file.*.bak"), $before);

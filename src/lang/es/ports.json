@@ -16,6 +16,7 @@
   "Use 1–65535 or an ascending range such as 8000-8010.": "Usa un puerto entre 1 y 65535 o un intervalo ascendente como 8000-8010.",
   "Valid format. Host ports aren’t checked on this network.": "Formato válido. En esta red no se comprueban los puertos del host.",
   "{protocol} port {port} is in use.": "El puerto {protocol} {port} está en uso.",
+  "{protocol} port {port} is in use. Check whether this container owns it.": "El puerto {protocol} {port} está en uso. Comprueba si lo utiliza este contenedor.",
   "{protocol} port {port} is in use. Mapped by {name}.": "El puerto {protocol} {port} está en uso. Lo asignó {name}.",
   "{protocol} port {port} is repeated in this container.": "El puerto {protocol} {port} está repetido en este contenedor.",
   "{protocol} · No conflict detected when the editor opened.": "{protocol} · No se detectaron conflictos al abrir el editor.",

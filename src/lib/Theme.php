@@ -312,11 +312,14 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
         // Do not displace the previous recovery point for an oversized,
         // interrupted or incomplete write. Disabling must remain possible.
         if (!$ok || !$closed || @file_get_contents($tmp) !== $data) return false;
-        if (!$invalid && is_file($file) && is_readable(__DIR__ . '/Health.php')) {
+        // The original can fit on flash while the migrated snapshot no longer
+        // fits. Keep the exact source instead of rejecting a smaller edit.
+        $needsBackup = $invalid || strlen(json_encode($previous, JSON_THROW_ON_ERROR)) > MAX_SETTINGS;
+        if (!$needsBackup && is_file($file) && is_readable(__DIR__ . '/Health.php')) {
             require_once __DIR__ . '/Health.php';
             if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
         }
-        if (($invalid && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
+        if (($needsBackup && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
         $tmp = null;
         return true;
     } finally {

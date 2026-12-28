@@ -101,6 +101,15 @@ def editor(browser, origin, tmp, locale, lang):
     assert json.loads(path.read_text()) == cfg | {'compact': True, 'palette': 'violet'}
     response = page.request.post(origin + SAVE, form=BASIC | dict(action='invalid'))
     assert response.status == 400 and response.json()['message'] == labels['Unknown action.']
+    path.write_text(json.dumps(cfg | dict(holidays=True)))
+    notice = strings['{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.']
+    for day, name in [('2026-12-25', labels['Christmas Day']),
+                      ('2033-06-19', strings['Juneteenth and Father’s Day'])]:
+        page.set_extra_http_headers({'X-Fixture-Date': day + 'T12:00:00+00:00'})
+        page.reload()
+        expect(page.locator('#crimson-core-holiday-status')).to_have_text(notice.format(holiday=name))
+    page.set_extra_http_headers({})
+    path.write_text(json.dumps(cfg | {'compact': True, 'palette': 'violet'}))
     (tmp / 'locale').write_text('../../invalid')
     page.reload()
     expect(form).to_have_attribute('lang', 'en')

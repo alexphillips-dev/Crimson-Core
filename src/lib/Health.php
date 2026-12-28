@@ -203,14 +203,12 @@ function healthReport(array $state, string $dir): array
     [, , $essential, $optional] = runtimeAssets($config, false, true);
     $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config),
         missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', 'health.js']))));
-    $job = "$dir/login.cron";
-    $scheduled = !is_link($dir) && !is_link($job) && is_file($job)
-        && trim((string)@file_get_contents($job, false, null, 0, 512)) ===
-            '* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php';
+    if (is_readable(__DIR__ . '/Login.php')) require_once __DIR__ . '/Login.php';
+    $scheduled = function_exists(__NAMESPACE__ . '\\loginSchedulePresent') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
     $version = $state['version'] ?? '';
-    $unraid = is_string($version) && preg_match('/^\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta)\d+)?$/Di', $version)
+    $unraid = is_string($version) && preg_match('/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?(?:-(?:rc|beta)\.?\d{1,3}(?:\.\d{1,3})?)?$/Di', $version)
         ? $version : 'unknown';
     $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
@@ -247,6 +245,9 @@ function healthPanel(array $state, string $dir): void
     $settings = $report['settings'];
     $expected = $settings['enabled'] && $settings['login'];
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
+    $loginFailed = str_starts_with($report['login'], 'failed-');
+    $canRepair = ($expected || $loginFailed) && $report['preferences'] === 'valid'
+        && !array_intersect(['save.php', 'lib/Login.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
     $rows = [
         'Plugin' => $report['version'] . ' · ' . $report['channel'],
         'Browser session' => $report['sessionPaused'] ? tr('Paused until sign-out') : tr('Using server settings'),
@@ -281,13 +282,16 @@ function healthPanel(array $state, string $dir): void
       <?php if ($report['missingAssets']): ?>
         <p><?= esc(tr('Reinstall Crimson Core from Plugins to replace missing files.')) ?></p>
       <?php endif; ?>
-      <?php if (str_starts_with($report['login'], 'failed-') || ($expected && !$report['scheduleFile'])): ?>
-        <p><?= esc(tr('Check the login artwork and save again to retry. Turn off login styling to use Unraid’s sign-in page.')) ?></p>
+      <?php if ($canRepair && ($loginFailed || !$report['scheduleFile'])): ?>
+        <p><?= esc(tr('Check the login artwork, then choose Repair login styling. Turn off login styling to use Unraid’s sign-in page.')) ?></p>
       <?php endif; ?>
       <?php if (missingAssets(['health.js'])): ?>
         <p><?= esc(tr('Reinstall to restore the diagnostic and recovery controls.')) ?></p>
       <?php else: ?>
         <div data-health-src="<?= asset('health.js') ?>" inert>
+        <?php if ($canRepair): ?>
+          <button type="button" data-repair-login><?= esc(tr('Repair login styling')) ?></button>
+        <?php endif; ?>
         <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
           <h3><?= esc(tr('Page load timing')) ?></h3>
           <small><?= esc(tr('Keep the list visible until the result appears, then return in this tab for details. The second frame after row insertion estimates when the list appears. Wait times include the network. Cache hints, transfer sizes, long tasks and FolderView events depend on browser and plugin support. Diagnostics include this tab’s timings and counts without URLs or row names.')) ?></small>

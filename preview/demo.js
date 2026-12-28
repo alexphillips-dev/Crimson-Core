@@ -141,6 +141,9 @@
   function applyPreview(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
+    // Finish comparing before applying. Otherwise the hash change back to
+    // the dashboard would restore the theme over the native preview.
+    if (panel.hasAttribute('data-cc-comparing')) $('cc-compare').click();
     if (event.currentTarget.value === 'restore') panel.elements.enabled.checked = false;
     panel.dispatchEvent(new Event('change'));
     apply();

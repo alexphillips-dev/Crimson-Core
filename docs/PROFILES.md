@@ -61,4 +61,8 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
 
+On Dev, **Cancel upload** stops waiting for an image change. The editor also stops waiting after 30 seconds. If the result is unconfirmed, reload Settings and check the slot before retrying. The server may already have completed the change.
+
+Pressing Enter in a profile name leaves your server settings unchanged. Use **Save changes** to apply your edits. Resetting a performance preset also resets the effects it controls.
+
 **Anyone who can reach the login page can see the login image.** Use a public image with no private details. Crimson Core strips common metadata including EXIF, comments and XMP when saving or serving artwork. Existing files on flash stay unchanged until replaced. Export upright images and check the result because orientation tags and embedded color profiles can be removed. The offline demo only previews local files.

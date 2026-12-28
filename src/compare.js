@@ -60,6 +60,8 @@
     if (document.hidden) stop('Comparison stopped in the background.');
   });
   if (document.hidden) return stop('Keep this tab visible to compare.');
+  // The deferred timing script may arrive after a cancellation or tab switch.
+  status.ccCanMeasure = (list, variant) => active && !document.hidden && list === page && variant === mode;
   window.addEventListener('crimson-core:measurement', event => {
     if (!active) return;
     if (!Number.isSafeInteger(event.detail?.renderMs) || document.hidden) return stop('Comparison interrupted.');

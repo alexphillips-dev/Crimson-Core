@@ -2,17 +2,18 @@
 // Settings and midnight changes use this same controller after the page loads.
 function setupAppearance(start, createCalendar) {
   const root = document.documentElement;
-  const saved = start?.dataset.config ? JSON.parse(start.dataset.config) : null;
+  const active = () => root.hasAttribute('data-crimson-core');
+  const data = start?.dataset || {};
+  const saved = data.config ? JSON.parse(data.config) : null;
   const timing = saved?.ccTiming ? (start.ccTimings = {}) : null;
   const began = timing && performance.now();
   if (timing) delete saved.ccTiming;
-  const offset = start?.dataset.clock ? Number(start.dataset.clock) - Date.now() : 0;
+  const offset = data.clock ? data.clock - Date.now() : 0;
   setupProfiles(start, saved, offset);
   const apply = setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
   let calendar = createCalendar?.(start, offset, refresh);
-  const midnight = Number(start?.dataset.midnight);
-  const later = !calendar && start?.dataset.calendarSrc;
-  let loadingCalendar = false;
+  const later = data.calendarSrc;
+  let due = data.midnight - offset, retry, loading, backoff = 60000;
   // Keep one deadline, even during continuous pointer movement. Updates to
   // charts, artwork rotations and other DOM changes are not user activity.
   let delay, timer, last, paused = false;
@@ -35,6 +36,7 @@ function setupAppearance(start, createCalendar) {
   }
   function suspend() {
     clearTimeout(timer);
+    clearTimeout(retry);
     timer = 0;
     play(true);
   }
@@ -51,21 +53,30 @@ function setupAppearance(start, createCalendar) {
     document.addEventListener(type, e => { if (delay && e.isTrusted) wake(); }, {capture:true, passive:true});
   }
   function refresh() {
-    if (calendar?.enabled) update(true);
-    else if (later && !loadingCalendar && !document.hidden && Date.now() + offset >= midnight) {
-      // An ordinary day rolled over. Reuse this page's profile, event handlers
-      // and original server clock when attaching the calendar to a long-lived tab.
-      loadingCalendar = true;
+    if (document.hidden) return;
+    if (calendar) {
+      if (calendar.enabled !== false) update(true);
+    } else if (later && !loading) {
+      // Midnight and failed downloads share one deadline. Restoring the tab
+      // resumes the remaining delay instead of starting a new retry chain.
+      clearTimeout(retry);
+      const left = due - Date.now();
+      if (left > 0) {
+        retry = setTimeout(refresh, left + 10);
+        return;
+      }
+      loading = true;
       const script = document.createElement('script');
       script.src = later;
-      script.ccCalendar = create => {
-        calendar = create(start, offset, refresh);
-        update(true);
-      };
+      script.ccCalendar = create => { calendar = create(start, offset, refresh); };
       script.onload = script.onerror = () => {
         script.remove();
-        loadingCalendar = false;
-        if (!calendar) setTimeout(refresh, 60000);
+        loading = false;
+        if (!calendar) {
+          due = Date.now() + backoff;
+          backoff = Math.min(300000, backoff * 2);
+        }
+        refresh();
       };
       document.head.append(script);
     }
@@ -79,7 +90,7 @@ function setupAppearance(start, createCalendar) {
     const calendarStart = measureCalendar && performance.now();
     const {id, key, theme, changed} = calendar?.resolve(saved, resolved, controls, checkDate) || {};
     if (measureCalendar) timing.calendarUs = Math.round((performance.now() - calendarStart) * 1000);
-    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !root.hasAttribute('data-crimson-core')) {
+    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !active()) {
       const initial = {...saved, ...resolved};
       if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
       Object.assign(root.dataset, initial);
@@ -88,7 +99,7 @@ function setupAppearance(start, createCalendar) {
     const palette = key || resolved?.crimsonCore || controls?.palette.value || saved.crimsonCore;
     const art = key || resolved?.crimsonCoreArt || controls?.art.value || saved.crimsonCoreArt;
     const targets = panel ? [panel, sample] : [];
-    if (root.hasAttribute('data-crimson-core')) targets.push(root);
+    if (active()) targets.push(root);
     for (const target of targets) {
       if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
       if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
@@ -128,12 +139,12 @@ function setupAppearance(start, createCalendar) {
     event.signal.addEventListener('abort', clearNotice, {once: true});
     wait = setTimeout(() => {
       if (event.defaultPrevented || event.signal.aborted || document.hidden ||
-          !root.hasAttribute('data-crimson-core')) return;
+          !active()) return;
       notice = document.createElement('div');
       notice.id = 'cc-opening';
       notice.setAttribute('role', 'status');
       document.body.append(notice);
-      notice.textContent = (start?.dataset.opening || 'Opening') + ' ' + link.textContent.trim() + '…';
+      notice.textContent = (data.opening || 'Opening') + ' ' + link.textContent.trim() + '…';
       // Some WebKit releases omit the abort event on browser Stop.
       wait = setTimeout(clearNotice, 4000);
     }, 250);
@@ -148,7 +159,7 @@ function setupAppearance(start, createCalendar) {
     if (row && !row.scrollLeft && tab.offsetLeft + tab.offsetWidth > row.clientWidth)
       row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
   });
-  if (later) setTimeout(refresh, Math.max(0, midnight - Date.now() - offset) + 10);
+  if (later) refresh();
   update();
   if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
 }

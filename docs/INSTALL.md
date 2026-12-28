@@ -90,6 +90,10 @@ After installation, Plugin Manager runs a one-time hook that refreshes the sched
 
 If **Login needs repair** appears after a save, your saved preferences have already reloaded. Check the files listed in the warning. You can disable **Theme the login screen** and save again or reinstall the current version to repair missing files. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
 
+### Retry login styling on Dev
+
+If login styling is enabled and the sync failed, check **Advanced → Theme health**. Replace any missing artwork, then save or discard pending edits. Choose **Repair login styling** to retry the saved appearance and refresh the schedule without rewriting your preferences. Check **Last login sync** and reload the sign-in page in a private window. A missing bundled file may require reinstalling the current version.
+
 ## Disable or recover
 
 To check the native WebGUI temporarily, save or discard edits and choose **Pause in this browser** at the bottom of Settings. Reload any other tabs in this signed-in session. Use **Resume Crimson Core** at the top of Settings or sign out to end the pause. Other sessions and login styling keep their current appearance. Changes saved while paused still apply server-wide. Resume respects Safe Mode, theme conflicts and the persistent recovery file.

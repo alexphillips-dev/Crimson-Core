@@ -31,6 +31,13 @@ class LoginLifecycle:
         applied.write_bytes(b'{')
         self.refresh_login()
         self.assertEqual(json.loads(applied.read_text()), json.loads(self.settings.read_text()))
+        # A valid but different appearance can have the exact same byte count.
+        original = applied.read_bytes()
+        altered = original.replace(b'"loginDim":21', b'"loginDim":12')
+        self.assertNotEqual(original, altered)
+        applied.write_bytes(altered)
+        self.refresh_login()
+        self.assertEqual(applied.read_bytes(), original)
         # A broken banner is independent of a valid login design, but neither
         # a missing nor a truncated asset qualifies as a good overall look.
         self.settings.write_text(json.dumps(dict(current, art='relay', loginDim=33)))
@@ -169,6 +176,64 @@ class LoginLifecycle:
         self.assertEqual(json.loads(applied.read_text())['loginDim'], 20)
         self.assertIn(b'--cc-dim:20%', self.style.read_bytes())
 
+    def test_login_first_render_retries_when_upload_returns(self):
+        self.login_host()
+        base = json.loads(self.settings.read_text())
+        self.settings.write_text(json.dumps(dict(base, login=False)))
+        self.refresh_login()
+        self.assertFalse(self.job.exists())
+        self.settings.write_text(json.dumps(dict(base, loginArt='upload', holidays=False)))
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.exists())
+        self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
+        (self.config / 'login.image').write_bytes((self.live / 'crimson-core.png').read_bytes())
+        self.refresh_login()
+        self.assertIn(b'data:image/png;base64,', self.style.read_bytes())
+
+    def test_cli_conflict_preserves_last_good_when_login_disabled(self):
+        self.login_host()
+        registry = self.base / 'registry'
+        registry.mkdir()
+        helper = self.live / 'lib/Login.php'
+        helper.write_text(helper.read_text().replace("'/var/log/plugins'", repr(str(registry))))
+        conflict = registry / 'aurora-theme.plg'
+        conflict.symlink_to(self.settings)
+        applied = self.config / 'settings.applied.json'
+        previous = applied.read_bytes()
+        changed = dict(json.loads(self.settings.read_text()), login=False, loginDim=38)
+        self.settings.write_text(json.dumps(changed))
+        self.refresh_login()
+        self.assertEqual(applied.read_bytes(), previous)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+        conflict.unlink()
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_text()), changed)
+
+    def test_login_schedule_normalization_and_foreign_jobs(self):
+        self.login_host()
+        command = self.job.read_bytes()
+        check = r'require $argv[1]; echo (int)\CrimsonCore\loginSchedulePresent($argv[2]);'
+
+        def recognized():
+            return subprocess.check_output(['php', '-r', check, self.live / 'lib/Login.php', self.config]) == b'1'
+
+        for job in (command + b'\n', command.rstrip(), command.rstrip() + b'\r\n'):
+            self.job.write_bytes(job)
+            self.assertTrue(recognized())
+            self.refresh_login()
+            self.assertEqual(self.job.read_bytes(), command)
+            self.assertNotEqual(self.style.read_bytes(), self.native)
+        foreign = command + b'\n' * 512 + b'# another owner\n'
+        self.job.write_bytes(foreign)
+        self.assertFalse(recognized())
+        self.refresh_login(success=False)
+        self.assertEqual(self.job.read_bytes(), foreign)
+        self.job.write_bytes(command + b'\n')
+        self.execute('remove')
+        self.assertFalse(self.job.exists())
+
     def test_login_after_registration(self):
         hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
         hooks.mkdir(parents=True)
@@ -210,6 +275,41 @@ done >active
         self.execute()
         self.execute('remove')
         self.assertFalse(hook.exists())
+
+    def test_failed_post_hook_retries_without_rewriting_flash(self):
+        hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
+        hooks.mkdir(parents=True)
+        hook = hooks / 'crimson-core-login'
+        self.login_host()
+        stamp = self.job.stat().st_mtime_ns
+        status = self.live / '.login-status'
+        hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', '/bin/false'))
+        failed = subprocess.run([hook, 'plugin', 'install', 'crimson-core.plg', ''],
+                                check=True, capture_output=True, text=True)
+        self.assertIn('schedule refresh failed', failed.stderr)
+        self.assertFalse(hook.exists())
+        self.assertEqual(json.loads(status.read_text()), {'state': 'failed-schedule'})
+        update = self.base / 'update_cron'
+        marker = self.base / 'refreshed'
+        update.write_text('#!/bin/bash\necho retry >>' + shlex.quote(str(marker)) + '\n')
+        update.chmod(0o755)
+        helper = self.live / 'lib/Login.php'
+        helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
+                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+        self.refresh_login()
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), 'retry\n')
+        self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+        # Registration also has to drop an old job if the installer has
+        # already removed the file while login theming is disabled.
+        self.settings.write_text(json.dumps(dict(json.loads(self.settings.read_text()), login=False)))
+        self.job.unlink()
+        status.write_text('{"state":"failed-schedule"}')
+        self.refresh_login()
+        self.refresh_login()
+        self.assertEqual(marker.read_text(), 'retry\nretry\n')
+        self.assertFalse(self.job.exists())
 
     def test_login_repair_without_rewriting_flash(self):
         self.login_host()

@@ -38,15 +38,17 @@ year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 const parts=Object.fromEntries(format.formatToParts(now).map(p=>[p.type,p.value]));
 date=Date.UTC(+parts.year,parts.month-1,+parts.day);
 time=parts.hour+':'+parts.minute;
-} catch { /* Retain server values when its time zone isn't supported. */ }
+}catch{
+}
 }
 const a=source.crimsonCoreClockDay,b=source.crimsonCoreClockNight;
-const day=schedule==='system'?!dark.matches:a<b?time>=a&&time<b:time>=a||time<b;
-const profile=(schedule==='system'||time)&&options[day?'dayProfile':'nightProfile'];
+const day=dark?!dark.matches:a<b?time>=a&&time<b:time>=a||time<b;
+const profile=(dark||time)&&options[day?'dayProfile':'nightProfile'];
+const order=options.order;
 const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
-const art=rotation!=='off'&&options.order?.length&&(rotation==='session'?
-sessionScene(options.order):Number.isFinite(slot)&&options.order[slot%options.order.length]);
-if(schedule==='time'||['hour','quarter','daily'].includes(rotation)){
+const art=rotation!=='off'&&order?.length&&(rotation==='session'?
+sessionScene(order):Number.isFinite(slot)&&order[slot%order.length]);
+if(!document.hidden&&(schedule==='time'||['hour','quarter','daily'].includes(rotation))){
 clearTimeout(timer);
 timer=setTimeout(()=>{
 const next=period();
@@ -90,10 +92,12 @@ if(key!=='crimsonCore'&&key!=='crimsonCoreArt'&&last[key]!==value)root.dataset[k
 last=d;
 return d;
 }};
-if(source.crimsonCoreSchedule==='system')dark.addEventListener('change',dispatch);
+if(dark)dark.addEventListener('change',()=>{if(!document.hidden)dispatch();});
 window.addEventListener('storage',e=>{if(e.key===localKey)dispatch();});
-if(source.crimsonCoreSchedule==='time'||source.crimsonCoreRotation!=='off')
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)dispatch();});
+if(!fixed)document.addEventListener('visibilitychange',()=>{
+if(document.hidden)clearTimeout(timer);
+else dispatch();
+});
 }
 
 function rgb(hex){
@@ -368,7 +372,10 @@ setDisabled(controls.loginArt,!!id||controls.login?.checked===false);
 setDisabled(menu,!!id);
 if(note.hidden!==!id||changed){
 note.hidden=!id;
-note.textContent=id?theme.name + ' is active today. Turn off Holidays to edit your usual palette and artwork.':'';
+const t=window.crimsonCoreText||(text=>text);
+const label=id&&panel.querySelector('[data-cc-skip="' + id + '"]')?.closest('label');
+note.textContent=id?t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
+.replace('{holiday}',label?.textContent.trim()||t(theme.name)):'';
 }
 for(const name of['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']){
 setDisabled(controls[name],art==='none');
@@ -568,17 +575,18 @@ function holidayArt(id) {
 if (document.currentScript?.ccCalendar) return document.currentScript.ccCalendar(calendarController);
 function setupAppearance(start,createCalendar){
 const root=document.documentElement;
-const saved=start?.dataset.config?JSON.parse(start.dataset.config):null;
+const active=()=>root.hasAttribute('data-crimson-core');
+const data=start?.dataset||{};
+const saved=data.config?JSON.parse(data.config):null;
 const timing=saved?.ccTiming?(start.ccTimings={}):null;
 const began=timing&&performance.now();
 if(timing)delete saved.ccTiming;
-const offset=start?.dataset.clock?Number(start.dataset.clock)- Date.now():0;
+const offset=data.clock?data.clock - Date.now():0;
 setupProfiles(start,saved,offset);
 const apply=setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
 let calendar=createCalendar?.(start,offset,refresh);
-const midnight=Number(start?.dataset.midnight);
-const later=!calendar&&start?.dataset.calendarSrc;
-let loadingCalendar=false;
+const later=data.calendarSrc;
+let due=data.midnight - offset,retry,loading,backoff=60000;
 let delay,timer,last,paused=false;
 function play(stop){
 if(paused===stop)return;
@@ -599,6 +607,7 @@ if(paused)play(false);
 }
 function suspend(){
 clearTimeout(timer);
+clearTimeout(retry);
 timer=0;
 play(true);
 }
@@ -615,19 +624,28 @@ for(const type of['pointerdown','pointermove','keydown','wheel','touchstart']){
 document.addEventListener(type,e=>{if(delay&&e.isTrusted)wake();},{capture:true,passive:true});
 }
 function refresh(){
-if(calendar?.enabled)update(true);
-else if(later&&!loadingCalendar&&!document.hidden&&Date.now()+ offset>=midnight){
-loadingCalendar=true;
+if(document.hidden)return;
+if(calendar){
+if(calendar.enabled!==false)update(true);
+}else if(later&&!loading){
+clearTimeout(retry);
+const left=due - Date.now();
+if(left>0){
+retry=setTimeout(refresh,left + 10);
+return;
+}
+loading=true;
 const script=document.createElement('script');
 script.src=later;
-script.ccCalendar=create=>{
-calendar=create(start,offset,refresh);
-update(true);
-};
+script.ccCalendar=create=>{calendar=create(start,offset,refresh);};
 script.onload=script.onerror=()=>{
 script.remove();
-loadingCalendar=false;
-if(!calendar)setTimeout(refresh,60000);
+loading=false;
+if(!calendar){
+due=Date.now()+ backoff;
+backoff=Math.min(300000,backoff * 2);
+}
+refresh();
 };
 document.head.append(script);
 }
@@ -641,7 +659,7 @@ const measureCalendar=timing&&calendar&&timing.appearanceUs===undefined;
 const calendarStart=measureCalendar&&performance.now();
 const{id,key,theme,changed}=calendar?.resolve(saved,resolved,controls,checkDate)||{};
 if(measureCalendar)timing.calendarUs=Math.round((performance.now()- calendarStart)* 1000);
-if(saved&&!panel?.hasAttribute('data-cc-comparing')&&!controls?.enabled.disabled&&!root.hasAttribute('data-crimson-core')){
+if(saved&&!panel?.hasAttribute('data-cc-comparing')&&!controls?.enabled.disabled&&!active()){
 const initial={...saved,...resolved};
 if(key)initial.crimsonCore=initial.crimsonCoreArt=key;
 Object.assign(root.dataset,initial);
@@ -650,7 +668,7 @@ if(!panel&&!saved)return;
 const palette=key||resolved?.crimsonCore||controls?.palette.value||saved.crimsonCore;
 const art=key||resolved?.crimsonCoreArt||controls?.art.value||saved.crimsonCoreArt;
 const targets=panel?[panel,sample]:[];
-if(root.hasAttribute('data-crimson-core'))targets.push(root);
+if(active())targets.push(root);
 for(const target of targets){
 if(target.dataset.crimsonCore!==palette)target.dataset.crimsonCore=palette;
 if(target!==panel&&target.dataset.crimsonCoreArt!==art)target.dataset.crimsonCoreArt=art;
@@ -688,12 +706,12 @@ if(!event.canIntercept||event.destination.sameDocument||event.downloadRequest!=n
 event.signal.addEventListener('abort',clearNotice,{once:true});
 wait=setTimeout(()=>{
 if(event.defaultPrevented||event.signal.aborted||document.hidden||
-!root.hasAttribute('data-crimson-core'))return;
+!active())return;
 notice=document.createElement('div');
 notice.id='cc-opening';
 notice.setAttribute('role','status');
 document.body.append(notice);
-notice.textContent=(start?.dataset.opening||'Opening')+ ' ' + link.textContent.trim()+ '…';
+notice.textContent=(data.opening||'Opening')+ ' ' + link.textContent.trim()+ '…';
 wait=setTimeout(clearNotice,4000);
 },250);
 });
@@ -706,7 +724,7 @@ const row=tab?.parentNode;
 if(row&&!row.scrollLeft&&tab.offsetLeft + tab.offsetWidth>row.clientWidth)
 row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
 });
-if(later)setTimeout(refresh,Math.max(0,midnight - Date.now()- offset)+ 10);
+if(later)refresh();
 update();
 if(timing)timing.appearanceUs=Math.round((performance.now()- began)* 1000);
 }

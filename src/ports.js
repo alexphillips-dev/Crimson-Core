@@ -63,9 +63,18 @@
     if (!shared(network.value)) return ['local', t('Valid format. Host ports aren’t checked on this network.')];
 
     const taken = mappings.find(m => m.name !== existing && m.ports.some(p => overlaps(span, p)));
-    const busy = sockets[proto]?.find(port => contains(span, port) &&
-      !(original.some(o => o.proto === proto && contains(o.span, port)) &&
-        (window.Settings.Network === 'host' || mappings.some(m => m.name === existing && m.ports.some(p => contains(p, port))))));
+    let uncertain;
+    const busy = sockets[proto]?.find(port => {
+      if (!contains(span, port)) return false;
+      if (!original.some(o => o.proto === proto && contains(o.span, port))) return true;
+      // Host mode has no Docker port binding to establish ownership. Keep
+      // checking the range for a definite conflict before suggesting review.
+      if (window.Settings.Network === 'host') {
+        uncertain ??= port;
+        return false;
+      }
+      return !mappings.some(m => m.name === existing && m.ports.some(p => contains(p, port)));
+    });
     if (busy) {
       const owner = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));
       return ['bad', owner
@@ -76,6 +85,8 @@
       const port = Math.max(span.start, taken.ports.find(p => overlaps(span, p)).start);
       return ['review', t('Port {port} is mapped by {name}. Check its protocol and running state.', {port, name:taken.name})];
     }
+    if (uncertain) return ['review', t('{protocol} port {port} is in use. Check whether this container owns it.',
+      {protocol:label, port:uncertain})];
     if (!complete || !Array.isArray(sockets[proto])) return ['review', t('Port availability could not be fully checked.')];
     return ['ok', t('{protocol} · No conflict detected when the editor opened.', {protocol:label})];
   }

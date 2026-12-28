@@ -46,6 +46,27 @@ if ($action === 'upload') {
     if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();
 }
+if ($action === 'repair-login') {
+    // Repair the persisted appearance without saving the browser's draft or
+    // creating another settings revision. All requests use the checks above.
+    try {
+        if (missingAssets(['lib/Login.php', 'login-sync.php', 'lib/Health.php'])) {
+            reply(503, 'Reinstall Crimson Core to repair login styling.');
+        }
+        require_once __DIR__ . '/lib/Login.php';
+        require_once __DIR__ . '/lib/Health.php';
+        if (readConfig()[1] || !is_file(DIRECTORY . '/settings.json')) {
+            reply(409, 'Invalid preferences. Reload before saving.');
+        }
+        syncLogin(DIRECTORY, $state, refreshSchedule: true);
+        if (!in_array(loginStatus()['state'] ?? '', ['active','native','paused'], true)) {
+            throw new \RuntimeException();
+        }
+    } catch (\Throwable $e) {
+        reply(503, 'Login repair failed. Check the login artwork and schedule in Theme health.');
+    }
+    reply(200, 'Login styling refreshed.');
+}
 if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
     $config = is_string($json) && strlen($json) <= MAX_SETTINGS ? validate(json_decode($json, true, 8)) : null;

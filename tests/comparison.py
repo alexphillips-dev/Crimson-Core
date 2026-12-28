@@ -137,6 +137,33 @@ def check_health_layout(page):
     page.set_viewport_size(size)
 
 
+def check_inactive(page, origin, tmp):
+    # The two deferred scripts must agree before timing observes a native visit.
+    probe = """<script>
+      window.observers = 0;
+      window.measurements = 0;
+      window.addEventListener('crimson-core:measurement', () => measurements++);
+      window.PerformanceObserver = class extends PerformanceObserver {
+        observe(options) { observers++; super.observe(options); }
+      };
+    </script>"""
+    def visit(name, markup, message):
+        (tmp/'workload.html').write_text(probe + markup)
+        page.goto(origin + '/' + name + '?crimson-core-compare=native&cc-step=0')
+        expect(page.locator('#cc-comparison')).to_contain_text(message)
+        expect(page.locator('script[src*="/timing.js"]')).to_have_count(1)
+        expect(page.locator('#cc-list-result')).to_have_count(0)
+        assert page.evaluate('[observers, measurements]') == [0, 0]
+    visit('Docker', '<table><tbody id="docker_list"></tbody></table>', 'inactive')
+    visit('VMs', '', 'inactive')  # No second notice when the host list is missing.
+    page.evaluate("""sessionStorage.setItem('cc-compare-run',
+        JSON.stringify({page:'VMs',started:Date.now(),samples:[]}))""")
+    visit('VMs', """<table><tbody id="kvm_list"></tbody></table>
+          <script>Object.defineProperty(document, 'hidden', {value:true});</script>""",
+          'Keep this tab visible')
+    assert page.evaluate("sessionStorage.getItem('cc-compare-run')") is None
+
+
 def check(browser, origin, tmp):
     config, _ = seed(tmp)
     initial = config.read_bytes()
@@ -224,10 +251,8 @@ def check(browser, origin, tmp):
     data = report(page)
     assert 'comparisons' not in data and 'timings' not in data
     check_grading(page)
-    # Route-only probes must not start a pending fixture fetch on navigation.
-    (tmp/'workload.html').write_text('<table><tbody id="docker_list"></tbody></table>')
-    page.goto(origin+'/Docker?crimson-core-compare=native&cc-step=0')
-    expect(page.locator('#cc-comparison')).to_contain_text('inactive')
+    check_inactive(page, origin, tmp)
+    (tmp/'workload.html').write_text('')
     for path in ['/Apps?crimson-core-compare=theme','/Docker?crimson-core=off&crimson-core-compare=native',
                  '/VMs?crimson-core-compare=unknown']:
         page.goto(origin+path)

@@ -972,6 +972,31 @@ def check_login_recovery(browser, origin, tmp):
             assert json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['login'] == 'failed-layout'
             expect(p.locator('[name=compact]')).to_be_checked()
             expect(p.locator('[value=save]')).to_be_disabled()
+            # A login-only retry operates on committed settings and never posts edits.
+            open_section(p, 'advanced')
+            repair = p.locator('[data-repair-login]')
+            saved = file.read_bytes()
+            with p.expect_response(lambda r: r.url.endswith('/save.php')) as failed:
+                repair.click()
+            assert failed.value.status == 503
+            assert file.read_bytes() == saved
+            template.write_bytes(contents)
+            (file.parent / 'login.cron').unlink(missing_ok=True)
+            open_section(p, 'layout')
+            p.locator('[name=compact]').uncheck()
+            open_section(p, 'advanced')
+            repair.click()
+            expect(p.locator('#crimson-core-health-message')).to_contain_text('Save or discard')
+            assert not (file.parent / 'login.cron').exists()
+            open_section(p, 'layout')
+            p.locator('[name=compact]').check()
+            open_section(p, 'advanced')
+            with p.expect_navigation(), p.expect_response(lambda r: r.url.endswith('/save.php')) as retry:
+                repair.click()
+            assert retry.value.status == 200 and 'settings=' not in retry.value.request.post_data
+            assert file.read_bytes() == saved and (file.parent / 'login.cron').is_file()
+            assert json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['login'] == 'active'
+            expect(warning).to_have_count(0)
             open_login()
             p.locator('[name=login]').uncheck()
             submit(p, 'save')
@@ -1822,6 +1847,37 @@ def check_holidays(browser, origin, tmp):
     p.clock.fast_forward(86400000)
     appearance('violet', 'none')
     assert len(calendars) == 1
+    # A failed lazy download gets one retry deadline, regardless of how often
+    # the tab is restored. If the deadline expires in the background, catch up
+    # on the next visible frame, including a missed holiday boundary.
+    calendars.clear()
+    p.goto(origin + '/Dashboard')
+    p.route('**/appearance.js?*', lambda route: route.abort(), times=6)
+    def hide(hidden):
+        p.evaluate("""value => {
+            Object.defineProperty(document,'hidden',{value,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""", hidden)
+    for attempt, delay in enumerate((60, 120, 240, 300, 300, None), 1):
+        with p.expect_event('requestfailed', predicate=lambda req: '/appearance.js?' in req.url):
+            p.clock.fast_forward(6100 if attempt == 1 else 12000)
+        p.wait_for_function("!document.querySelector('script[src*=\"/appearance.js?\"]')")
+        if delay is None:
+            break
+        for _ in range(3):
+            hide(True)
+            p.clock.fast_forward(5000)
+            hide(False)
+        p.clock.fast_forward((delay - 25) * 1000)
+        assert len(calendars) == attempt
+    hide(True)
+    p.clock.fast_forward(86400000)
+    assert len(calendars) == 6
+    with p.expect_response(lambda response: '/appearance.js?' in response.url):
+        hide(False)
+    appearance('holiday-halloween', 'holiday-halloween')
+    p.clock.fast_forward(120000)
+    assert len(calendars) == 7
     p.goto(origin + SETTINGS + '?crimson-core=off')
     assert root.get_attribute('data-crimson-core') is None
     assert not errors, errors

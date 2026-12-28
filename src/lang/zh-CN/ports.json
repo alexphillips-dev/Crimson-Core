@@ -16,6 +16,7 @@
   "Use 1–65535 or an ascending range such as 8000-8010.": "请输入 1 到 65535 之间的端口号，或按升序输入端口范围，例如 8000-8010。",
   "Valid format. Host ports aren’t checked on this network.": "格式正确。此网络不检查主机端口。",
   "{protocol} port {port} is in use.": "{protocol} 端口 {port} 已被占用。",
+  "{protocol} port {port} is in use. Check whether this container owns it.": "{protocol} 端口 {port} 已被占用。请检查是否由此容器占用。",
   "{protocol} port {port} is in use. Mapped by {name}.": "{protocol} 端口 {port} 已被占用。{name} 映射了此端口。",
   "{protocol} port {port} is repeated in this container.": "此容器重复使用了 {protocol} 端口 {port}。",
   "{protocol} · No conflict detected when the editor opened.": "{protocol} · 打开编辑器时未检测到冲突。",
