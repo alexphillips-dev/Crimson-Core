@@ -10,6 +10,19 @@ $docroot = __DIR__;
 $plugin = __DIR__ . '/plugins/crimson-core';
 $var = parse_ini_file(__DIR__ . '/var.ini');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if (is_file(__DIR__ . '/banner-colors.json')) $bannerColors = json_decode(file_get_contents(__DIR__ . '/banner-colors.json'), true);
+$display = ($bannerColors ?? []) + ['resize' => ($_GET['resize'] ?? '') === '1' ? '1' : '0'];
+if (is_file(__DIR__ . '/cache-assets') && str_starts_with($path, '/plugins/crimson-core/')) {
+    $types = ['js'=>'application/javascript','css'=>'text/css','svg'=>'image/svg+xml','woff'=>'font/woff','woff2'=>'font/woff2'];
+    $asset = realpath(__DIR__ . $path);
+    $type = $types[pathinfo($path, PATHINFO_EXTENSION)] ?? null;
+    if ($type && $asset && str_starts_with($asset, $plugin . '/') && is_file($asset)) {
+        header('Content-Type: ' . $type);
+        header('Cache-Control: public, max-age=3600');
+        readfile($asset);
+        exit;
+    }
+}
 session_name('crimsoncorefixture');
 if ($path === '/plugins/crimson-core/save.php') {
     // Model the WebGUI auto-prepend hook including its consumption of csrf_token.
@@ -24,11 +37,15 @@ if ($path === '/plugins/crimson-core/save.php') {
     exit;
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);
-if (!$menuPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
+$containerPage = in_array($path, ['/Docker/AddContainer', '/Apps/AddContainer'], true);
+$workloadPage = in_array($path, ['/Docker','/VMs','/Users','/Settings/AutoUpdateApps','/Settings/AutoUpdate','/Settings/dockerUpdateApps',
+    '/Main','/Tools/SystemProfiler','/Tools/Diagnostics','/Tools/Syslog','/Tools/Vars','/Tools/Processes','/Settings/AppdataCleanupPlus','/Settings/Scheduler','/Compose','/Settings/Tailscale'], true);
+if (!$workloadPage && !$menuPage && !$containerPage && !in_array($path, ['/Settings/CrimsonCore', '/Dashboard', '/Plugins', '/Apps', '/Apps/'], true)) {
     return false;
 }
 session_start();
 $_SESSION['unraid_user'] = 'fixture';
+$_SESSION['locale'] = is_file(__DIR__ . '/locale') ? trim(file_get_contents(__DIR__ . '/locale')) : '';
 $_SESSION['unraid_login'] = time();
 session_write_close();
 
@@ -40,6 +57,8 @@ function fixture_page(string $name): array
 }
 // Mirror dynamix/template.php's selected page during the Buttons hook.
 $myPage = ['name' => basename($path)];
+$pages = $path === '/Docker' && is_file(__DIR__ . '/compose-tab')
+    ? ['2compose.manager' => ['name' => 'compose.manager']] : [];
 $button = fixture_page('CrimsonCoreHook');
 $page = fixture_page('CrimsonCore');
 if (explode(':', $button['Menu'])[0] !== 'Buttons' || $button['Link'] !== 'crimson-core-head' ||
@@ -101,6 +120,11 @@ unset($button);
 <?php if ($path === '/Settings/CrimsonCore'): ?>
 <div class="title"><?= htmlspecialchars($page['Title']) ?></div>
 <?php eval('?>' . $page['text']); ?>
+<?php elseif ($containerPage): ?>
+<?php require __DIR__ . '/container.html'; ?>
+<?php elseif ($workloadPage): ?>
+<?php // Read the current fixture on every visit, even when PHP opcode caching is enabled.
+if (is_file(__DIR__ . '/workload.html')) readfile(__DIR__ . '/workload.html'); ?>
 <?php elseif ($menuPage): ?>
 <div class="Panels">
   <?php foreach (['NFS', 'Automatic Application Updates', $page['Title'], 'Disk Settings', 'VPN Manager'] as $label): ?>

@@ -49,7 +49,7 @@ def main():
         css = sheet.read_text(encoding="utf-8")
         assert css.count('{') == css.count('}') and '@import' not in css, sheet
         for url in re.findall(r'url\([\'"]?([^\'")]+)', css):
-            url = url.removeprefix('/plugins/crimson-core/')
+            url = re.sub(r'\?v=\d+$', '', url.removeprefix('/plugins/crimson-core/'))
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
     run('php', '-d', 'error_reporting=-1', 'tests/health.php')
@@ -60,8 +60,24 @@ def main():
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/browser.py')
+    run(sys.executable, 'tests/ports.py')
+    run(sys.executable, 'tests/navigation_feedback.py')
+    run(sys.executable, 'tests/sidebar.py')
+    run(sys.executable, 'tests/sidebar_preview.py')
+    run(sys.executable, 'tests/panels.py')
+    run(sys.executable, 'tests/fonts.py')
+    run(sys.executable, 'tests/local_surfaces.py')
+    run(sys.executable, 'tests/locales.py')
+    run(sys.executable, 'tests/session_release.py')
+    run(sys.executable, 'tests/docker_performance.py')
+    run(sys.executable, 'tests/folderview_matrix.py')
+    run(sys.executable, 'tests/page_timing.py')
+    run(sys.executable, 'tests/comparison.py')
     run(sys.executable, 'tests/profiles_ui.py')
+    for case in ('mode','editor','login','art','surfaces'):
+        run(sys.executable, f'tests/light_{case}.py')
     run(sys.executable, 'tests/interactions.py')
+    run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
 
 

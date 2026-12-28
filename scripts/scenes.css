@@ -27,6 +27,13 @@ svg.subject { height: var(--crimson-core-subject-height); margin: auto; }
 .glass::after { content: ""; background: var(--crimson-core-tint); mix-blend-mode: color; }
 .fx { display: inline; }
 :host(:not([data-particles])) .particles { display: none; }
+/* Keep the second firefly field as still pinpoints at the lowest rate.
+   A second snowfall or meteor pass needs no independent moving layer. */
+:host([data-rate="15"]) :is(.float + .float,.particles + .particles .float) {
+  animation-name: none;
+  opacity: .38;
+}
+:host([data-rate="15"]) :is(.fall + .fall,.meteor + .meteor) { display: none; }
 /* Scene classes set their own timing and rotation speed. */
 :where(svg [class]) {
   animation-duration: calc(var(--time, 8s) * var(--pace));

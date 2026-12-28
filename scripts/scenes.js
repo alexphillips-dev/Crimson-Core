@@ -3,6 +3,7 @@
   const root = document.documentElement;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const desktop = matchMedia('(min-width: 851px)');
+  const large = matchMedia('(min-width:2560px),(min-height:1440px),(min-resolution:2dppx)');
   const scenes = {} /*SCENES*/;
   const css = '' /*CSS*/;
 
@@ -11,6 +12,8 @@
     const form = document.getElementById('crimson-core-settings');
     if (form) form.ccHeaderAssets = embedded;
   }
+  // Only bundled keys reach this cache. Share in-flight work and the verified
+  // strings across rotations, never detached SVG nodes or their animations.
   const cache = new Map();
 
   function load(art) {
@@ -20,7 +23,18 @@
       // including on plain HTTP hosts where subtle.digest is unavailable.
       const parts = scenes[art].map(async ([file, hash], index) => {
         const url = '/plugins/crimson-core/assets/' + file + '.svg';
-        const response = await fetch(url, {mode:'same-origin', redirect:'error', integrity:'sha256-' + hash});
+        // Reuse the still image already requested by CSS, even on a server
+        // that requires revalidation. Never mount stale or modified SVG.
+        const options = {mode:'same-origin', redirect:'error', integrity:'sha256-' + hash, priority:'low'};
+        let response;
+        try {
+          response = await fetch(url, {...options, cache:'force-cache'});
+        } catch (error) {
+          // A cached, older illustration may no longer match after an update.
+          // Retry once with the new digest, never without integrity.
+          if (!navigator.onLine) throw error;
+          response = await fetch(url, {...options, cache:'reload'});
+        }
         if (!response.ok) throw new Error('Unavailable artwork');
         const role = index ? 'subject' : 'wide';
         return (await response.text()).trim().replace('<svg ', '<svg class="' + role + '" ');
@@ -33,6 +47,23 @@
     return cache.get(art);
   }
 
+  let measured = false, sheet;
+  function styleScene(shadow) {
+    // The live header and preview have separate SVG IDs but identical CSS.
+    // Parse it once per document, only when the first scene is actually used.
+    if ('adoptedStyleSheets' in shadow && CSSStyleSheet.prototype.replaceSync) {
+      if (!sheet) {
+        sheet = new CSSStyleSheet();
+        sheet.replaceSync(css);
+      }
+      shadow.adoptedStyleSheets = [sheet];
+    } else {
+      const style = document.createElement('style');
+      style.textContent = css;
+      shadow.prepend(style);
+    }
+  }
+
   function mount(container, art, svg) {
     const host = document.createElement('span');
     host.className = 'crimson-core-live';
@@ -41,7 +72,8 @@
     // Only bundled markup enters the private tree. The header and sample can
     // share gradient and mask IDs without interfering with the WebGUI.
     const shadow = host.attachShadow({mode: 'open'});
-    shadow.innerHTML = '<style>' + css + '</style>' + svg + '<div class="glass"></div>';
+    shadow.innerHTML = svg + '<div class="glass"></div>';
+    styleScene(shadow);
     // Independently articulated copies cannot use the same SVG instance tree.
     for (const use of shadow.querySelectorAll('use[data-instance]')) {
       const copy = shadow.getElementById(use.getAttribute('href').slice(1)).cloneNode(true);
@@ -52,28 +84,75 @@
     }
     container.prepend(host);
     container.setAttribute('data-crimson-core-live', '');
+    if (container === header && !measured) {
+      measured = true;
+      if (document.querySelector('script[data-list][src*="/crimson-core/timing.js"]')) {
+        performance.mark?.('crimson-core:art-ready');
+        window.dispatchEvent(new Event('crimson-core:art-ready'));
+      }
+    }
     return host;
   }
 
+  // Quantize whole iterations. Keyframe easing and the mechanical relationships
+  // between layers stay intact. Align phases so overlapping effects change on
+  // the same ticks, without running a JavaScript frame loop.
+  const delays = new WeakMap();
+  function pace(layer, rate) {
+    const items = layer.shadowRoot.getAnimations?.() || [];
+    const timings = items.map(a => a.effect.getTiming());
+    items.forEach((a, i) => {
+      const effect = a.effect;
+      if (!effect.updateTiming) return;
+      const {duration, delay} = timings[i];
+      if (!delays.has(a)) delays.set(a, delay);
+      const original = delays.get(a);
+      if (rate === 'full') {
+        a.playbackRate = 1;
+        effect.updateTiming({delay:original, easing:'linear'});
+        return;
+      }
+      const fps = effect.target.closest('.particles') ? 15 : Number(rate);
+      const frames = Math.max(1, Math.round(duration * fps / 1000));
+      a.playbackRate = duration * fps / (frames * 1000);
+      effect.updateTiming({easing:'steps(' + frames + ')',
+        delay:Math.round(original * fps / 1000) * duration / frames});
+    });
+  }
+
   function watch(source, container) {
-    let layer, waiting;
+    let layer, waiting, resume = false;
     if (!container) return;
+    let visible = !('IntersectionObserver' in window);
+    const canMount = () => visible && !document.hidden && !source.hidden && container.isConnected;
     // Pause even when the page stays visible but the illustration is scrolled
     // out of view, switched away from, or hidden in a collapsed settings page.
-    if ('IntersectionObserver' in window) {
+    if (!visible) {
       new IntersectionObserver(entries => {
         // Leaving and re-entering the viewport can arrive in the same batch.
         const entry = entries[entries.length - 1];
-        if (entry.isIntersecting) container.style.removeProperty('--crimson-core-play');
+        visible = entry.isIntersecting;
+        if (visible) container.style.removeProperty('--crimson-core-play');
         else container.style.setProperty('--crimson-core-play', 'paused');
+        update();
       }).observe(container);
     }
     function configure() {
       const holiday = layer.dataset.scene.startsWith('holiday-') && source.dataset.crimsonCoreHolidayMotion;
       const intensity = holiday && holiday !== 'normal' ? holiday : source.dataset.crimsonCoreIntensity;
+      const request = source.dataset.crimsonCoreMotionRate || 'auto';
+      const rate = request === 'auto' ? (large.matches ? '15' : '30') : request;
+      const particles = source.hasAttribute('data-crimson-core-particles');
+      const speed = source.dataset.crimsonCoreSpeed;
+      if (!resume && layer.dataset.rate === rate && layer.dataset.intensity === intensity &&
+          layer.dataset.speed === speed && layer.hasAttribute('data-particles') === particles) return;
+      resume = false;
+      const previous = layer.dataset.rate;
+      layer.dataset.rate = rate;
       if (layer.dataset.intensity !== intensity) layer.dataset.intensity = intensity;
-      if (layer.dataset.speed !== source.dataset.crimsonCoreSpeed) layer.dataset.speed = source.dataset.crimsonCoreSpeed;
-      layer.toggleAttribute('data-particles', source.hasAttribute('data-crimson-core-particles'));
+      if (layer.dataset.speed !== speed) layer.dataset.speed = speed;
+      layer.toggleAttribute('data-particles', particles);
+      if (rate !== 'full' || (previous && previous !== rate)) pace(layer, rate);
     }
     function update() {
       const art = source.dataset.crimsonCoreArt;
@@ -92,7 +171,13 @@
         container.removeAttribute('data-crimson-core-live');
         layer = null;
       }
-      if (!active) {
+      // Retain the current animation phase during brief visibility changes.
+      // While hidden skip fetch, SVG parsing and construction. A changed scene
+      // still releases its old tree above, even in a background tab.
+      if (!active || !canMount()) {
+        // A display:none ancestor cancels CSS animations. Browsers create
+        // fresh animation objects when the Settings preview becomes visible.
+        resume = true;
         waiting = null;
         return;
       }
@@ -107,6 +192,7 @@
       load(art).then(svg => {
         if (waiting !== art || layer) return;
         waiting = null;
+        if (!canMount() || source.dataset.crimsonCoreArt !== art) return;
         layer = mount(container, art, svg);
         configure();
       }).catch(() => {
@@ -115,12 +201,16 @@
       });
     }
     new MutationObserver(update).observe(source, {attributeFilter: [
+      'hidden',
+      'data-crimson-core-motion-rate',
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-holiday-motion', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
     reduced.addEventListener('change', update);
+    large.addEventListener('change', update);
+    document.addEventListener('visibilitychange', update);
     if (source === root) desktop.addEventListener('change', update);
-    update();
+    if (visible) update();
   }
 
   const header = document.getElementById('header');

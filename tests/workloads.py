@@ -1,13 +1,17 @@
 """Browser workload sample, independent of a production server or real array."""
 import argparse
 import json
+import sys
 from statistics import median
 import time
 
 from playwright.sync_api import sync_playwright
-from browser import host, open_section, SETTINGS
+from browser import host, open_section, ROOT, SETTINGS
 from profiles_ui import seed
 from bench_assets import check_seasons, inventory
+
+sys.path.insert(0, str(ROOT / "scripts"))
+import build
 
 
 # Plugin resource timing for the uncompressed loopback fixture. Transfer includes
@@ -217,6 +221,8 @@ if __name__=='__main__':
     if args.cycles<4:
         parser.error('--cycles must be at least 4')
     with sync_playwright() as pw, host() as (origin,tmp):
+        # Include the installer-generated notes, even when testing a source checkout.
+        (tmp/'plugins/crimson-core/release.json').write_bytes(build.release_info(ROOT, 'dev'))
         browser=pw.chromium.launch(args=[] if args.gpu else ['--disable-gpu'])
         try:
             print('Dashboard and settings workload',json.dumps(collect(browser,origin,tmp)))

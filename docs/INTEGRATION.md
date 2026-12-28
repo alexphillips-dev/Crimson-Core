@@ -2,7 +2,7 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility)
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. The head hook includes `apps.css` only when Unraid identifies the current page as **Apps** or the Crimson Core settings page. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. Only **Apps** loads the store stylesheet and the `apps.js` badge classifier. Settings checks that both are installed. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 On the **Integrations** tab, **Companion plugins** lets you isolate a problem by turning off just one plugin's styling. Save and reload that plugin's page. Community Applications stable and beta share a switch. Modern App Store has its own switch. See [additional companions and WebGUI version checks](COMPANIONS.md) for the 14 additional integrations.
 
@@ -28,6 +28,16 @@ If a plugin still looks wrong, compare the affected page with [Crimson Core bypa
 The [identifier list](../src/lib/Conflicts.php) covers whole-WebGUI themes and styling engines, including [Aurora](https://github.com/Tunefish92/Aurora-Theme), [Glass Theme](https://github.com/kendoes-projects/Unraid-Glass-Theme), [Theme Engine](https://github.com/Skitals/unraid-theme-engine), [Unraid Themer](https://github.com/benjaminmue/unraid-themer), [ThemeUI](https://github.com/onyxhq-dev/ThemeUI) and [Neoraid](https://github.com/veaceslavmafteiaevoluta/neoraid). A registered theme can override the same global styles even when its own controls are off, so installation is the trigger.
 
 For unfamiliar identifiers, the checker looks for an explicit WebGUI theme description in the first 512 bytes of the runtime plugin folder’s `README.md`. For example, “A dark theme for the Unraid WebGUI” qualifies. “A widget matching the Unraid theme” and “A theme for the Unraid login page only” leave activation available. Unrecognized wording or a missing description can escape detection. A plugin advertising itself as a global theme can trigger the warning even when its current settings make no visible change. If detection misses a theme or flags an unrelated plugin, report the installer filename and public plugin link.
+
+## Docker port hints
+
+On the native AddContainer page, including the Apps route, the Buttons hook supplies an editor-only snapshot of TCP listeners and unconnected UDP bindings from the local IPv4 and IPv6 socket tables. Only protocol and port numbers reach the browser. There is no new endpoint, polling, port probing or Docker API call. Unreadable or oversized tables yield an incomplete check.
+
+The editor compares port ranges as you type, including advanced settings and the configuration dialog. Bridge networks (including user-defined bridges) and host mode share the server check. Other networks get format and duplicate checks only. Unraid’s allocation list omits protocols and can include stopped containers, so a mapping alone warrants review. The original container identity comes from Unraid’s hidden edit field. Changing the name of a new container cannot exempt another container’s mapping.
+
+An active listener on an existing host-mode port gets an amber warning when Crimson Core cannot verify which process owns it. Check the listener before making a change. A confirmed conflict elsewhere in the same range takes priority and appears in red.
+
+To verify, edit an existing mapping, enter a duplicate, switch TCP to UDP and remove the duplicate. Check a new Apps template, an advanced port and the Edit dialog. Compare a custom bridge with an isolated network. Refresh to collect a new snapshot. The indicators never change fields or block Apply.
 
 ## Apps
 
@@ -63,7 +73,7 @@ Run `node --test tests/integration.test.cjs` from the source root to check load 
 
 Version 1 of the public CSS API exposes `--crimson-core-api-version` on `html[data-crimson-core]`. Use `--crimson-core-surface-color` for a solid fill, `--crimson-core-foreground` for text and `--crimson-core-focus` for keyboard outlines. These aliases remain available when plugin integration is off. Keep native fallbacks for disabled or bypassed pages and respect system forced colors.
 
-CSS updates automatically. If your plugin draws a canvas, read computed colors on startup and listen on `window` for `crimson-core:theme-change` when **Plugin integration** is enabled. The event signals that the integration started or an appearance or calendar update ran. It carries no configuration data and can repeat. Read the current tokens before redrawing.
+CSS updates automatically. If your plugin draws a canvas, read computed colors on startup and listen on `window` for `crimson-core:theme-change` when **Plugin integration** is enabled. The event signals that the integration started or an appearance or calendar update ran. On Docker and VMs, the initial canvas notification waits for the native list and optional folder creation with a bounded timeout. The FolderView Plus identity remains available during row construction. It carries no configuration data and can repeat. Read the current tokens before redrawing.
 
 Use the theme's custom properties with native fallbacks. Avoid relying on its private settings file or artwork. A component can use the following pattern.
 

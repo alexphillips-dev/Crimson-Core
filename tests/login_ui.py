@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tempfile
 
 from playwright.sync_api import expect
 
@@ -32,11 +33,11 @@ def check_scene_motion(browser):
         require 'src/lib/Login.php';
         $start = new \DateTimeImmutable('2033-01-01');
         foreach (['tower', 'relay', 'orbit'] as $id) {
-            $styles[$id] = loginCss(['loginArt' => $id] + DEFAULTS, $start);
+            $styles[$id] = loginCss(['loginArt' => $id, 'motionRate'=>'full'] + DEFAULTS, $start);
         }
         foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
             $id = loginHoliday($day);
-            if ($id) $styles[$id] = loginCss(['holidays' => true] + DEFAULTS, $day);
+            if ($id) $styles[$id] = loginCss(['holidays' => true, 'motionRate'=>'full'] + DEFAULTS, $day);
         }
         foreach ($styles as $id => $css) {
             preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);
@@ -72,13 +73,179 @@ def check_scene_motion(browser):
     print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
 
 
+def check_gradient(page, name):
+    # Sample the rendered foreground and both CSS gradient stops, including
+    # intermediate colors where two individually legible hues can lose contrast.
+    contrast = page.locator('#login .button').evaluate(r"""button => {
+        const style = getComputedStyle(button);
+        const colors = style.backgroundImage.match(/(?:rgba?|color)\([^()]+\)/g);
+        if (!colors || colors.length !== 2) throw Error(style.backgroundImage);
+        const ctx = document.createElement('canvas').getContext('2d');
+        const ramp = ctx.createLinearGradient(.5,0,20.5,0);
+        colors.forEach((color,i)=>ramp.addColorStop(i,color));
+        ctx.fillStyle = ramp;
+        ctx.fillRect(0,0,21,1);
+        ctx.fillStyle = style.color;
+        ctx.fillRect(21,0,1,1);
+        const pixels = ctx.getImageData(0,0,22,1).data;
+        function lum(i) {
+            return [.2126,.7152,.0722].reduce((sum,w,k)=>{
+                const c=pixels[i*4+k]/255;
+                return sum+w*(c<=.04045?c/12.92:((c+.055)/1.055)**2.4);
+            },0)+.05;
+        }
+        return Math.min(...Array.from({length:21},(_,i)=>lum(i)/lum(21)));
+    }""")
+    assert contrast >= 4.5, (name,contrast)
+
+
+def check_adaptive_login(browser):
+    """Every preset and holiday has visible compositor motion over a single still scene."""
+    scenes = json.loads(subprocess.check_output(['php', '-r', r'''
+        namespace CrimsonCore;
+        require 'src/lib/Login.php';
+        $start = new \DateTimeImmutable('2033-01-01');
+        foreach (CHOICES['loginArt'] as $art => $_) {
+            if ($art !== 'upload') $scenes[$art] = loginCss(['loginArt'=>$art] + DEFAULTS, $start);
+        }
+        foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
+            foreach (['us','ca','au'] as $region) {
+                $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
+                $id = loginHoliday($day, $cfg);
+                if ($id) $scenes[$id] ??= loginCss($cfg, $day);
+            }
+        }
+        echo json_encode($scenes);
+    '''], cwd=ROOT))
+    assert len(scenes) == 38
+    page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
+    try:
+        for name, css in scenes.items():
+            assert css.count('data:image/svg+xml') == 1, name
+            page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+            check_gradient(page, name)
+            def frame(time):
+                page.evaluate("""async time => {
+                  const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')
+                    && a.animationName !== 'cc-login-rest');
+                  effect.pause();
+                  effect.currentTime = time;
+                  await effect.ready;
+                }""", time)
+                return page.screenshot(clip=dict(x=570, y=0, width=530, height=680))
+            assert frame(250) != frame(3250), name
+    finally:
+        page.close()
+    print('PASS  All 38 adaptive login scenes move without an embedded SVG clock')
+
+
+def check_idle_login(browser):
+    with tempfile.TemporaryDirectory() as tmp:
+        (Path(tmp) / 'login.image').write_bytes((ROOT / 'src/crimson-core.png').read_bytes())
+        scenes = json.loads(subprocess.check_output(['php', '-r', r'''
+            namespace CrimsonCore;
+            require 'src/lib/Login.php';
+            $date = new \DateTimeImmutable('2026-12-25');
+            $holiday = ['holidays'=>true] + DEFAULTS;
+            foreach (['off', '30', '300', '900'] as $seconds) {
+                $settings = ['idleMotion'=>$seconds] + DEFAULTS;
+                $css = loginCss($settings,$date);
+                if (loginRenderKey($settings,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])
+                    || ($seconds === 'off' ? str_contains($css,'cc-login-rest')
+                        : !str_contains($css,"cc-login-rest 0s {$seconds}s forwards"))) exit(1);
+            }
+            foreach ([['loginMotion'=>false]+DEFAULTS, ['reduce'=>true]+DEFAULTS, ['holidayMotion'=>'still']+$holiday] as $cfg) {
+                if (str_contains(loginCss($cfg,$date),'cc-login-rest')) exit(2);
+            }
+            foreach (['full','15','30'] as $rate) {
+                if (loginRenderKey(['motionRate'=>$rate]+DEFAULTS,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])) exit(3);
+            }
+            echo json_encode([
+                'tower'=>loginCss(DEFAULTS,$date),
+                'holiday'=>loginCss($holiday,$date),
+                'full'=>loginCss(['motionRate'=>'full']+DEFAULTS,$date),
+                '15'=>loginCss(['motionRate'=>'15']+DEFAULTS,$date),
+                '30'=>loginCss(['motionRate'=>'30']+DEFAULTS,$date),
+                'upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true]+DEFAULTS,$date,$argv[1]),
+                'full-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true,'motionRate'=>'full']+DEFAULTS,$date,$argv[1]),
+                'fixed-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>false]+DEFAULTS,$date,$argv[1])
+            ]);
+        ''', tmp], cwd=ROOT))
+    p = browser.new_page(viewport={'width': 800, 'height': 480}, reduced_motion='no-preference')
+    try:
+        for name, css in scenes.items():
+            images = re.findall('base64,([a-zA-Z0-9+/=]+)', css)
+            assert len(images) == (2 if name == 'full' else 1)
+            if 'upload' not in name and name != 'full':
+                assert b'<animate' not in base64.b64decode(images[0])
+            # Accelerate only the delay in the compiled native stylesheet.
+            css = css.replace('cc-login-rest 0s 60s forwards', 'cc-login-rest 0s 1s forwards')
+            p.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
+            state = """([image, moving, pan]) => {
+                const scene = getComputedStyle(document.body, '::before');
+                return scene.backgroundImage.includes(image)
+                    && scene.animationName === (pan ? 'cc-upload-pan' : 'none')
+                    && (getComputedStyle(document.body, '::after').content !== 'none') === moving;
+            }"""
+            moving = [images[0], True, name in ('upload','full-upload')]
+            assert p.evaluate(state, moving), name
+            timing = "()=>getComputedStyle(document.body,'::after').animationTimingFunction"
+            assert p.evaluate(timing) == ('ease-in-out' if name.startswith('full') else
+                                         'steps(60)' if name == '15' else 'steps(120)'), name
+            if name in ('tower','30'):
+                p.set_viewport_size(dict(width=2560,height=700))
+                assert p.evaluate(timing) == ('steps(60)' if name=='tower' else 'steps(120)')
+                p.set_viewport_size(dict(width=800,height=480))
+            if name == 'upload':
+                assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'steps(660)'
+            if name == 'full-upload':
+                assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'ease-in-out'
+            p.wait_for_function(state, arg=[images[-1], False, False], timeout=5000)
+            p.wait_for_timeout(100)
+            frame = p.screenshot()
+            p.wait_for_timeout(200)
+            assert p.screenshot() == frame, name
+            p.mouse.click(4, 4)
+            assert p.evaluate(state, moving), name
+    finally:
+        p.close()
+    print('PASS  Native login settles and wakes on press for scenes, holidays and uploads')
+
+
+def check_preview_suspension(p):
+    # Embedded SVG timelines and the CSS sky are independent animation sources.
+    state = """mode => {
+        const screen = document.getElementById('crimson-core-login-preview').shadowRoot.querySelector('.cc-screen');
+        const image = decodeURIComponent(screen.style.getPropertyValue('--cc-image'));
+        const sky = getComputedStyle(screen, '::after').content !== 'none';
+        if (mode === 'hidden') return !image && !sky;
+        if (mode === 'still') return image.includes('animation:none!important') && !image.includes('<animate') && !sky;
+        return image.includes('<animateTransform') && sky;
+    }"""
+    p.wait_for_function(state, arg='moving')
+    p.locator('[aria-label="Browse Login artwork"]').click()
+    p.wait_for_function(state, arg='still')
+    p.keyboard.press('Escape')
+    p.wait_for_function(state, arg='moving')
+    p.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {configurable:true, value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    p.wait_for_function(state, arg='hidden')
+    p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    p.wait_for_function(state, arg='moving')
+
+
 def check_login(browser, origin, tmp, submit, shots=False):
     from browser import open_section
 
     check_scene_motion(browser)
+    check_adaptive_login(browser)
+    check_idle_login(browser)
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
-    initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False, reduce=False)
+    initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False,
+                                          reduce=False, motionRate='full')
     config.write_text(json.dumps(initial))
     styles = tmp / 'plugins/dynamix/styles'
     styles.mkdir(parents=True, exist_ok=True)
@@ -120,6 +287,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         expect(p.locator('[name=login]')).not_to_be_checked()
         expect(screen).to_have_attribute('data-scene', 'tower')
         p.locator('[name=login]').check()
+        check_preview_suspension(p)
         assert pick.locator('option').count() == 17
         for scene in ['reactor', 'relay', 'orbit', 'horizon', 'dial', 'tower']:
             pick.select_option(scene)
@@ -144,6 +312,27 @@ def check_login(browser, origin, tmp, submit, shots=False):
         moving = p.screenshot(clip=crop)
         p.wait_for_timeout(240)
         assert p.screenshot(clip=crop) != moving
+        # Exercise actual server-side correction for dark custom colors.
+        for color in ['#020202','#0000ff','#ff0000','#00bb33','#fafafa']:
+            css = subprocess.check_output(['php','-r',r'''
+                namespace CrimsonCore;
+                require 'src/lib/Login.php';
+                echo loginCss(['palette'=>'custom','custom'=>$argv[1]] + DEFAULTS, new \DateTimeImmutable());
+            ''',color],text=True,cwd=ROOT)
+            p.set_content('<!doctype html><style>' + native_css + css + '</style>' + SAMPLE)
+            check_gradient(p, color)
+        # A native status element may start empty and receive a localized error later.
+        render(SAMPLE.replace('type="text"', 'type="email"'))
+        email = p.locator('input[type=email]')
+        expect(email).to_have_css('box-sizing', 'border-box')
+        assert email.bounding_box()['height'] >= 50
+        p.locator('#error').evaluate("e=>e.replaceChildren()")
+        expect(p.locator('#error')).to_be_hidden()
+        p.locator('#error').evaluate("e=>e.textContent='Invalid'.repeat(40)")
+        expect(p.locator('#error')).to_be_visible()
+        assert p.locator('#error').evaluate('e=>e.scrollWidth<=e.clientWidth')
+        p.locator('.button').evaluate("e=>{e.disabled=true;e.textContent='Login '.repeat(25)}")
+        assert p.locator('.button').evaluate('e=>e.scrollHeight<=e.clientHeight')
         # Only an exact login structure is themed. Other forms and authenticated pages stay native.
         render(SAMPLE.replace('action="/login"', 'action="/setup"'))
         assert p.locator('body').evaluate("b=>getComputedStyle(b,'::before').content") == 'none'
@@ -168,6 +357,16 @@ def check_login(browser, origin, tmp, submit, shots=False):
             render()
             assert p.locator('#login').bounding_box()['x'] > 720
             assert config.read_bytes() == saved
+        # The portrait focal point is off-centre. Mirroring it must still
+        # cover the whole viewport and leave the native form scrollable.
+        p.set_viewport_size(dict(width=375, height=812))
+        assert p.evaluate("""() => {
+            const s = getComputedStyle(document.body, '::before');
+            const m = new DOMMatrix(s.transform);
+            const left = parseFloat(s.transformOrigin) * (1 - m.a) + m.e + m.a * parseFloat(s.width);
+            return m.a === -1 && Math.abs(left) < 1 && document.documentElement.scrollWidth === innerWidth;
+        }""")
+        p.set_viewport_size(dict(width=1440, height=810))
         p.goto(origin + '/Settings/CrimsonCore')
         submit(p, 'restore')
         assert cases.read_text() == base and not (config.parent / 'login.cron').exists()
@@ -189,6 +388,12 @@ def check_login(browser, origin, tmp, submit, shots=False):
         p.emulate_media(reduced_motion='no-preference')
         timeline = """() => decodeURIComponent(document.querySelector('#crimson-core-login-preview')
             .shadowRoot.querySelector('.cc-screen').style.getPropertyValue('--cc-image')).includes('<animateTransform')"""
+        assert not p.evaluate(timeline)
+        assert screen.evaluate("""el=>getComputedStyle(el.shadowRoot.querySelector('.cc-screen'),'::after')
+            .animationName""") == 'cc-login-fall'
+        open_section(p, 'performance')
+        p.locator('[name=motionRate]').select_option('full')
+        open_section(p, 'login')
         p.wait_for_function(timeline)
         p.locator('[name=loginMotion]').uncheck()
         p.wait_for_function('() => !(' + timeline + ')()')

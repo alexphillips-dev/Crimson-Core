@@ -2,7 +2,7 @@
 #crimson-core-settings {
   container: crimson-core-panel / inline-size;
   --crimson-core-control-border: color-mix(in srgb, var(--crimson-core-muted) 60%, var(--crimson-core-panel));
-  --crimson-core-ui: clear-sans, system-ui, sans-serif;
+  --crimson-core-ui: var(--crimson-core-face-native, clear-sans, system-ui, sans-serif);
   width: 100%;
   max-width: none;
   margin: 16px 0 42px;
@@ -16,6 +16,10 @@
   text-transform: none;
   letter-spacing: 0;
   overflow-wrap: anywhere;
+}
+#crimson-core-settings[data-crimson-core-light=on] {
+  color-scheme: light;
+  --crimson-core-control-border: var(--crimson-core-border);
 }
 #crimson-core-settings, #crimson-core-settings * { box-sizing: border-box; }
 #crimson-core-settings #crimson-core-controls { margin: 0; padding: 0; border: 0; min-width: 0; }
@@ -37,6 +41,26 @@
   border-bottom: 1px solid var(--crimson-core-border);
 }
 #crimson-core-settings .crimson-core-top b { color: var(--crimson-core-accent); margin: 0 6px; }
+#crimson-core-settings .cc-dev {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 1px 5px;
+  color: var(--crimson-core-soft);
+  font-size: 11px;
+  vertical-align: 1px;
+}
+#crimson-core-settings .cc-session {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font: 13px/1.5 var(--crimson-core-ui);
+}
+#crimson-core-settings .cc-session span { flex: 1 1 300px; }
+#crimson-core-settings #cc-news { margin-top: 16px; }
+#crimson-core-settings #cc-news summary span { color: var(--crimson-core-soft); }
+#crimson-core-settings #cc-news ul { padding-inline-start: 20px; margin: 4px 0 12px; }
+#crimson-core-settings #cc-news li { list-style: disc; margin-block: 6px; line-height: 1.5; }
 #crimson-core-settings .crimson-core-slashes {
   display: inline-block;
   width: 24px;
@@ -58,7 +82,7 @@
 }
 #crimson-core-settings .crimson-core-option + .crimson-core-option { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
-#crimson-core-settings .crimson-core-option select {
+#crimson-core-settings .crimson-core-option :is(select,input:where([type=time])) {
   appearance: auto;
   width: 196px;
   max-width: 55%;
@@ -157,12 +181,26 @@
 }
 /* Unraid provides the URL even when Show banner is off. Mirror its image class. */
 body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand {
+  background-color: var(--cc-banner-bg, var(--crimson-core-bg));
   background-image: var(--customer-header-background-image, none);
   background-size: 100% 100%;
   background-repeat: no-repeat;
 }
+#crimson-core-sample .cc-banner-copy { display: none; }
+body:has(> #header.image) #crimson-core-sample[data-crimson-core-art="none"] .cc-banner-copy {
+  display: grid;
+  justify-items: end;
+  align-content: center;
+  height: 100%;
+  padding-inline: 14px;
+  font: 600 14px/1.45 var(--crimson-core-ui);
+  color: var(--cc-banner-text, var(--crimson-core-text));
+}
+#crimson-core-sample .cc-banner-copy span { color: var(--cc-banner-meta, var(--crimson-core-muted)); font-size: 12px; }
+#crimson-core-settings:lang(es) { --cc-banner-tip: "Activa Mostrar banner en los ajustes de pantalla de Unraid"; }
+#crimson-core-settings:lang(zh) { --cc-banner-tip: "请在 Unraid 显示设置中启用横幅"; }
 body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none"] .crimson-core-brand::after {
-  content: "Enable Show banner in Unraid Display Settings";
+  content: var(--cc-banner-tip, "Enable Show banner in Unraid Display Settings");
   display: grid;
   place-items: center;
   height: 100%;
@@ -446,6 +484,47 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   flex-wrap: wrap;
 }
 #crimson-core-settings .cc-monitor-title { justify-content: space-between; margin-bottom: 10px; }
+#cc-background-slot {
+  overflow: hidden;
+  border: 1px solid var(--crimson-core-border);
+  border-radius: var(--crimson-core-radius);
+  height: clamp(190px, 29vh, 360px);
+}
+#cc-background-renderer, .cc-background-canvas { height: 100%; }
+.cc-background-canvas {
+  --cc-layer-position: absolute;
+  position: relative;
+  overflow: hidden;
+  background-color: var(--crimson-core-bg);
+}
+#crimson-core-settings .cc-background-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+#crimson-core-settings .cc-background-tools small { margin: 0; }
+#crimson-core-settings #cc-background-dialog {
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+}
+#crimson-core-settings #cc-background-dialog button {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  right: 16px;
+  background: var(--crimson-core-panel);
+  color: var(--crimson-core-text);
+}
 #crimson-core-settings .cc-preview-buttons { margin: 10px 0; }
 #crimson-core-settings .cc-preview-buttons button { padding: 7px 12px; }
 #crimson-core-settings #cc-compare { flex: 1; }
@@ -515,7 +594,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-row { display: flex; align-items: center; gap: 7px; padding-inline: 1px; }
 #crimson-core-settings .cc-row + .cc-row { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .cc-row .crimson-core-option { flex: 1; gap: 8px; min-width: 0; }
-#crimson-core-settings .cc-row select { width: 185px; min-width: 0; }
+#crimson-core-settings .cc-row :is(select,input[type=time]) { width: 185px; min-width: 0; }
 #crimson-core-settings .cc-row :is(.cc-gallery-button,.cc-reset) {
   display: grid;
   flex: none;
@@ -545,9 +624,51 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-exclusions label { display: flex; align-items: center; min-height: 38px; gap: 8px; }
 #crimson-core-settings .cc-exclusions input[type=checkbox] { appearance: auto; flex: 0 0 18px; height: 18px; accent-color: var(--crimson-core-accent); }
 #crimson-core-settings .cc-exclusions input[type=checkbox]::before { display: none; }
-#crimson-core-settings #crimson-core-health dl { display: grid; grid-template-columns: 45% minmax(0,1fr); }
-#crimson-core-settings #crimson-core-health :is(dd,dt) { padding: 8px; margin: 0; border-bottom: 1px solid var(--crimson-core-line); }
+/* Unraid's form layout adds wide gaps and right-aligns desktop terms. */
+#crimson-core-settings #crimson-core-health > h3:first-child { margin-bottom: 8px; }
+#crimson-core-settings #crimson-core-health > dl {
+  display: grid;
+  grid-template-columns: fit-content(50%) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+#crimson-core-settings #crimson-core-health > dl > :is(dt, dd) {
+  min-width: 0;
+  margin: 0;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--crimson-core-line);
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#crimson-core-settings #crimson-core-health > dl > dt { padding-right: 14px; }
 #crimson-core-settings #crimson-core-health button { margin-block: 4px; }
+#crimson-core-settings .cc-compare-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#crimson-core-settings .cc-compare-buttons button { flex: 1 1 135px; }
+#crimson-core-settings #cc-compare-status:empty { display: none; }
+#crimson-core-settings #cc-timings details { margin: 12px 0; overflow-wrap: anywhere; }
+#crimson-core-settings #cc-timings small { display: block; }
+#crimson-core-settings #cc-timings .cc-reading {
+  display: block; margin: 4px 0; line-height: 1.45;
+  font-size: 13px; color: var(--crimson-core-muted);
+}
+#crimson-core-settings .cc-grade {
+  margin: 10px 0; padding: 10px 12px; background: var(--crimson-core-raised);
+  border-inline-start: 3px solid var(--crimson-core-warning); font-variant-numeric: tabular-nums;
+}
+#crimson-core-settings .cc-grade[data-grade="Good"] { border-color: var(--crimson-core-success); }
+#crimson-core-settings .cc-grade[data-grade="High overhead"] { border-color: var(--crimson-core-danger); }
+#crimson-core-settings .cc-medians {
+  width: 100%; border-collapse: collapse; margin: 10px 0; table-layout: fixed;
+  color: var(--crimson-core-text); font: 13px/1.4 var(--crimson-core-ui); font-variant-numeric: tabular-nums;
+}
+#crimson-core-settings .cc-medians :is(th,td) {
+  text-align: right; border-bottom: 1px solid var(--crimson-core-line); padding: 6px 4px; white-space: normal;
+}
+#crimson-core-settings .cc-medians thead { background: var(--crimson-core-raised); }
+#crimson-core-settings .cc-medians th:first-child { width: 36%; text-align: left; }
 #crimson-core-settings #cc-factory { margin-bottom: 9px; }
 #crimson-core-settings .crimson-core-actions { padding: 13px 20px; }
 #crimson-core-settings .crimson-core-help { padding: 12px 20px; }
@@ -596,14 +717,22 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-choice=grain] .cc-card-image { background-image: repeating-conic-gradient(var(--cc-dot) 0 20%,transparent 25% 50%); background-size: 3px 5px; }
 #crimson-core-settings [data-choice=dust] .cc-card-image { background-image: radial-gradient(circle,var(--cc-dot) 1px,transparent 2px),radial-gradient(circle,var(--cc-ink) 1px,transparent 2px); background-size: 23px 19px,37px 41px; }
 #crimson-core-settings [data-choice=lines] .cc-card-image { background-image: repeating-linear-gradient(var(--cc-ink) 0 1px,transparent 1px 5px); }
-#crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),#000); }
+#crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),var(--cc-edge)) var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=oled] .cc-card-image { background: black; }
+#crimson-core-settings[data-crimson-core-light=on] [data-choice=oled] .cc-card-image { background: var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=blueprint] .cc-card-image { background-image: repeating-linear-gradient(35deg,var(--cc-dot) 0 1px,transparent 1px 12px),repeating-linear-gradient(-35deg,var(--cc-dot) 0 1px,transparent 1px 12px); }
-#crimson-core-settings [data-choice=circuit] .cc-card-image { background-image: repeating-conic-gradient(from 45deg,var(--cc-ink) 0 2deg,transparent 2deg 45deg); background-size: 32px 32px; }
-#crimson-core-settings [data-choice=terrain] .cc-card-image { background-image: repeating-radial-gradient(ellipse at 70% 35%,var(--cc-ink) 0 1px,transparent 1px 6px); }
+#crimson-core-settings [data-choice=circuit] .cc-card-image { --cc-map: var(--cc-circuit-map); }
+#crimson-core-settings [data-choice=terrain] .cc-card-image { --cc-map: var(--cc-terrain-map); }
+#crimson-core-settings :is([data-choice=circuit],[data-choice=terrain]) .cc-card-image::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  background: var(--cc-ink);
+  mask: var(--cc-map) 12% 20% / 280px auto repeat;
+}
 #crimson-core-settings [data-choice=hex] .cc-card-image { background-image: repeating-conic-gradient(from 30deg,var(--cc-ink) 0 60deg,transparent 60deg 120deg); background-size: 24px 24px; }
-#crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(#181818 0 25%,#111 25% 50%) 0 0/10px 10px; }
-#crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,white 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,black; }
+#crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(from 45deg,var(--crimson-core-light) 0 25%,var(--cc-weave) 25% 50%) 0 0/10px 10px var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,var(--crimson-core-muted) 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,var(--crimson-core-bg); }
 #crimson-core-settings [data-choice=mesh] .cc-card-image { background-image: radial-gradient(circle at 20% 40%,var(--cc-ink),transparent 48%),radial-gradient(circle at 80% 70%,var(--cc-dot),transparent 45%); }
 #crimson-core-settings [data-choice=rain] .cc-card-image { background: repeating-linear-gradient(90deg,var(--cc-ink) 0 1px,transparent 1px 10px),linear-gradient(0deg,transparent,var(--crimson-core-raised)); }
 #crimson-core-settings .cc-gallery-grid:is([data-gallery=apps],[data-gallery=surface]) .cc-card-image { align-items: center; border: 1px solid var(--crimson-core-border); box-shadow: inset 4px 0 var(--crimson-core-accent); }
@@ -613,7 +742,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-choice=compact] .cc-card-image { padding: 3px; font-size: 13px; }
 #crimson-core-settings [data-gallery=intensity] .cc-card-image span { display: block; border-radius: 50%; width: 9px; height: 9px; background: var(--crimson-core-accent); }
 @media (prefers-reduced-motion: no-preference) {
-  #crimson-core-settings:not([data-crimson-core-reduce=true]) [data-gallery=intensity] button:is(:hover,:focus-visible) .cc-card-image span { animation: cc-preview-pulse 1.8s ease-in-out infinite alternate; }
+  #crimson-core-settings:not([data-crimson-core-reduce=true]) [data-gallery=intensity] button:is(:hover,:focus-visible) .cc-card-image span {
+    animation: cc-preview-pulse 1.8s ease-in-out infinite alternate;
+    animation-play-state: var(--crimson-core-play, running);
+  }
 }
 @keyframes cc-preview-pulse { to { transform: translateY(-8px); } }
 #crimson-core-settings[data-crimson-core-contrast=true] :is(button, select, input) { border-color: var(--crimson-core-text); }
@@ -629,7 +761,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     grid-template-columns: clamp(220px, 10cqw, 280px) minmax(0,.95fr) minmax(0,1.18fr);
   }
   #crimson-core-settings :is(.cc-editor,.cc-monitor) { padding-inline: 1.5cqw; }
-  #crimson-core-settings .cc-row select { width: clamp(220px, 11cqw, 340px); }
+  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: clamp(220px, 11cqw, 340px); }
   #crimson-core-settings .crimson-core-slider { width: min(52%, 410px); }
   #crimson-core-settings .crimson-core-brand { height: clamp(86px, 4cqw, 130px); }
   #crimson-core-settings .crimson-core-option small { max-width: 75ch; }
@@ -650,7 +782,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-navigation { position: sticky; top: 0; z-index: 2; background: var(--crimson-core-bg); }
   #crimson-core-settings .cc-editor, #crimson-core-settings .cc-monitor { overflow: visible; border-right: none; }
   #crimson-core-settings .crimson-core-actions { position: sticky; bottom: 0; padding: 8px 8px 30px; gap: 5px; z-index: 2; }
-  #crimson-core-settings :is(button,input[type=number],.cc-row select,#cc-view,#cc-jump,.cc-search input) { min-height: 42px; }
+  #crimson-core-settings :is(button,input[type=number],input[type=time],.cc-row select,#cc-view,#cc-jump,.cc-search input) { min-height: 42px; }
   #crimson-core-settings :is(.cc-row .cc-reset,.cc-row .cc-gallery-button,#cc-undo,#cc-redo) { min-width: 42px; }
   #crimson-core-settings .cc-heading a { padding: 12px 4px; }
   #crimson-core-settings .cc-row .cc-reset:disabled { display: none; }
@@ -662,10 +794,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .cc-exclusions[open] { grid-template-columns: 1fr; }
   #crimson-core-settings .cc-navigation { flex-wrap: wrap; gap: 6px; }
   #crimson-core-settings .cc-monitor, #crimson-core-settings .cc-editor { padding-inline: 10px; }
-  #crimson-core-settings .cc-row .crimson-core-option:has(select) { flex-direction: column; align-items: stretch; }
-  #crimson-core-settings .cc-row:has(select) { align-items: flex-end; }
-  #crimson-core-settings .cc-row:has(select) button { margin-bottom: 12px; }
-  #crimson-core-settings .cc-row select { width: 100%; max-width: 100%; }
+  #crimson-core-settings .cc-row .crimson-core-option:has(select,input[type=time]) { flex-direction: column; align-items: stretch; }
+  #crimson-core-settings .cc-row:has(select,input[type=time]) { align-items: flex-end; }
+  #crimson-core-settings .cc-row:has(select,input[type=time]) button { margin-bottom: 12px; }
+  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: 100%; max-width: 100%; }
   #crimson-core-settings .crimson-core-choice label { padding-inline: 4px; }
   #crimson-core-settings .cc-preview-buttons button { padding-inline: 8px; }
   #crimson-core-settings .cc-row { gap: 4px; }
@@ -674,4 +806,17 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings .crimson-core-actions button[value=restore] { width: auto; min-height: 28px; padding: 3px 6px; font-size: 12px; border: none; order: -1; }
   #crimson-core-settings .crimson-core-actions #crimson-core-feedback { flex: 1 1 30%; text-align: right; }
   #crimson-core-settings .crimson-core-actions :is(button[type=reset],button[type=submit]) { width: calc(50% - 4px); }
+}
+
+/* Keep the dialog check local to Settings. On Docker every switch mutates the body. */
+@media (forced-colors: none) {
+  /* A preview in the top layer covers the real WebGUI. Pause only the
+     underlying surfaces so the expanded preview can keep moving. */
+  html[data-crimson-core-editor] body:has(#cc-background-dialog[open], #crimson-core-login-dialog[open], #cc-gallery[open]) {
+    & #header, &::before { --crimson-core-play: paused; }
+  }
+  /* Keep the editor sample still behind a gallery, including in the offline demo. */
+  #crimson-core-settings:has(#cc-gallery[open]) :is(.crimson-core-brand, .cc-background-canvas) {
+    --crimson-core-play: paused;
+  }
 }

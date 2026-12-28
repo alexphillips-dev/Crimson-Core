@@ -1,5 +1,149 @@
 # Changelog
 
+## 2026.12.27.09
+
+- Feature — Choose Dark, Light, Follow system or Scheduled under Colors. Set light hours using the Unraid clock independently of profile schedules. Existing installations stay dark. The WebGUI and sign-in page adapt custom accents, holiday artwork and status colors.
+- Feature — Keep Unraid’s navigation or switch to Sidebar or Icons only under Layout. Each browser remembers its choice. Use arrow keys on desktop and a drawer on smaller screens. Native links remain available if the sidebar fails to load, and plugin icons can arrive after the page opens.
+- Feature — Check Docker host ports while adding or editing containers from Docker or Apps. Crimson Core checks TCP and UDP separately, catches invalid and duplicate ranges, and flags active listeners. Amber means ownership or availability needs review. Unraid keeps control of Apply.
+- Feature — Search and sort Docker allocations by container, network, address or port. Searching for one port also finds ranges that contain it. Review overlaps alongside the editor’s inline hints.
+- Feature — Compare Docker or VMs over three native and three themed visits. Review medians, percentage changes, a performance grade and the largest delay. Cancel without changing preferences or download all six samples.
+- Diagnostics — Advanced can measure the page request, list download, processing and first frame. See PHP theme work, paint, long tasks, resource groups, folder creation and supported layout timings. Inactive comparisons stop collecting samples. Exports omit server identifiers and script paths.
+- Compatibility — FolderView 1, 2 and 3 gain graph colors and list timing support alongside native FolderView Plus integration. Counts include collapsed and nested members and exclude preview copies. Plus releases the theme during native comparison and restores it once afterward.
+- Performance — Docker and VM lists take priority over optional animation. The static header stays visible while rows load. Smaller startup scripts, page-specific styles and narrower table selectors reduce repeated work during switch setup and folder creation. VM folder labels use the font Plus measures.
+- Performance — Choose Adaptive, 15 fps, 30 fps or Display rate for artwork. Adaptive targets 30 fps on typical screens and 15 fps on large or high-density displays. Lighter particles and localized login effects reduce continuous graphics work. Display rate keeps the original animated scenes.
+- Performance — Header motion, ambient effects and the login preview pause after one idle minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. A click or tap restarts sign-in motion, including holiday scenes and uploaded backgrounds.
+- Feature — Preview all 16 WebGUI backgrounds at full size before saving. Technical grid has both axes again, Blueprint lines align and all six Starfield layers repeat. Circuit board traces and Topography contours now connect across tile edges.
+- Fix — The background picker, expanded preview and WebGUI use matching artwork. Zero opacity and High contrast hide effects. Floating particles scale together. Zoomed header uploads stay within the page and custom Unraid banners remain visible.
+- Feature — Pause styling in one signed-in browser without changing the server or sign-in page. Resume from Settings or sign out. Overview shows the installed channel and recent changes, including skipped updates.
+- Feature — Search Tools and Users locally, retain account portraits with fallback initials and see VM detail state. Slow navigation shows a quiet progress indicator. The native Settings index stays clear and the Crimson Core editor keeps its own search.
+- Localization — Settings, previews, health reports, port hints, holiday notices and navigation follow Unraid’s Spanish or Simplified Chinese selection. Search accepts translated and English control names. Extended Latin, italic and Chinese font coverage improves readability.
+- Design — Dashboard charts, native controls, dialogs, tooltips and companion panels follow the palette. Drive health, array activity, logs and dense Dashboard metrics are easier to read. Disk Location gains optional bay contrast. Keyboard focus and CPU pinning remain visible in forced colors.
+- Fix — Apps descriptions, paging, badges and Docker and VM editors fit narrow screens. Spotlight badge layout runs only where needed. Unused store styles and covered previews skip work. Artwork galleries load nearby thumbnails and the login preview loads on demand.
+- Reliability — Theme health groups status details, identifies FolderView providers and recognizes dotted Unraid prerelease versions. Repair login styling retries the saved appearance and refreshes its schedule without rewriting preferences. Failed registration and temporarily missing artwork can recover.
+- Recovery — Restore the native theme even when schedule times coincide or settings reach the size limit. Crimson Core backs up oversized preferences, verifies saved recovery contents and protects the last good appearance during theme conflicts. Login cleanup handles mixed line endings.
+- Fix — Enter in a profile name no longer saves server-wide changes. Resetting a performance preset updates its effects together. Undo, redo, search and native comparison preserve the intended draft. The offline preview supports local images and returns to the selected theme.
+- Reliability — Cancel a stalled image request or let the editor stop waiting after 30 seconds. Revisions are checked before selecting the image. Reload Settings if the outcome is uncertain, since the server may already have completed the change.
+- Maintenance — Hidden tabs suspend scheduled profile changes and calendar retries back off after failures. The Settings script is smaller. Updated guides, screenshots, the offline preview and regression tests cover recovery, uploads, rendering and integrations.
+
+## 2026.12.27.08
+
+- Prevent Enter in a profile name from saving the server theme. Reset effects presets together and keep search and comparison shortcuts independent.
+- Repair login styling from Theme health without changing settings. Retry failed schedule registration, preserve recovery copies and clean up login styles across line endings.
+- Cancel stalled uploads and check image revisions. Preview local images offline and return reliably to the native preview.
+- Flag uncertain Docker host port ownership for review. Skip inactive Docker and VM comparisons and recognize dotted Unraid prerelease versions.
+- Pause scheduled profile switches in hidden tabs, limit calendar retries and translate holiday notices in Spanish and Simplified Chinese.
+
+## 2026.12.27.07
+
+- Restore the native theme even when schedules have identical times or a settings file reaches the size limit. Preserve a backup before falling back to defaults.
+- Improve form borders, checkboxes, scrollbar and link contrast in dark and light mode. Make CPU pinning selections and keyboard focus visible in forced colors.
+- Release the FolderView Plus theme when comparing with Unraid. Prevent duplicate theme notifications when restoring it.
+- Keep native navigation usable when a sidebar download fails. Refresh fallback letters when plugins change their names or load icons later.
+
+## 2026.12.27.06
+
+- Choose Unraid default, Sidebar or Icons only under Layout. Each browser remembers its own choice without changing server profiles.
+- Switch between labeled and compact navigation, open the drawer on smaller screens and use arrow keys to move between tasks.
+- Keep native task links, plugin icons and utility actions available across base themes, holiday palettes and light or dark mode.
+
+## 2026.12.27.05
+
+- Choose Dark, Light, Follow system or Scheduled under Colors. Existing installations stay dark. Light hours follow the Unraid clock independently of saved profile schedules.
+- Preview light palettes, custom accents and holiday artwork across the WebGUI and login screen. Text, status colors and controls adapt for contrast.
+- Coordinate Dashboard charts, Docker and VM folders, Apps and plugin controls when the mode changes. Keep zoomed header uploads within the page.
+
+## 2026.12.27.04
+
+- Use Unraid’s Spanish or Simplified Chinese selection for theme settings, live previews, health checks, Docker port feedback and navigation. Keep saved preferences and diagnostic keys stable.
+- Remove the extra search bar from the native Settings index. Retain optional Tools and Users filtering and the theme editor’s own search.
+- Improve extended Latin, italic and Chinese font coverage. Load the login preview only when opened.
+
+## 2026.12.27.03
+
+- Search and sort Docker port allocations by container, network, address and port range. Review possible overlaps alongside existing port hints.
+- Filter native Settings, Tools and Users locally. Keep user portraits, add fallback initials and announce VM detail state.
+- Show a quiet indicator for slow menu navigation and pause styling for just your signed-in browser session.
+- See the Dev channel and recent changes in Settings, including updates skipped since you last opened the notes.
+
+## 2026.12.27.02
+
+- Match native widgets, tooltip arrows, dialog actions, custom banners and Dashboard charts to the active palette. Support short hex colors and improve login states.
+- Fit App Store descriptions, paging, navigation and Docker and VM editors on narrow screens. Clarify drive health, array activity and logs.
+- Add opt-in Disk Location bay contrast, denser Dashboard metrics and FolderView provider details in Theme health. Keep chart drawing and list ownership with Unraid.
+- Exercise FolderView 1–3 and Plus, App Store layouts, dense widgets, plugin dialogs and artwork upload recovery.
+
+## 2026.12.27.01
+
+- Reduce active graphics work with adaptive frame pacing for WebGUI artwork and lighter particle layers. Adaptive targets 30 fps or 15 fps on large and high-density screens.
+- Keep login illustrations sharp with localized moving effects, including holidays. Choose Display rate to keep the original animated SVG scenes.
+- Choose Adaptive, 15 fps, 30 fps or Display rate under Performance. The effects presets, previews, shared looks and schedules carry the selection.
+
+## 2026.12.26.13
+
+- Pause header artwork, ambient effects and the login preview after one minute of inactivity. Choose 30 seconds, 1, 5 or 15 minutes, or Never under Performance.
+- Let sign-in artwork settle into a still scene on the same timer, including holidays and uploaded backgrounds. Click or tap to restart motion.
+- Include the idle delay in diagnostics and keep it independent of scheduled and shared profiles.
+
+## 2026.12.26.12
+
+- Avoid repeated VM folder resizing by matching the font FolderView Plus uses to measure labels. Keep tabular numbers on native metrics.
+- Pause covered previews and artwork in Settings, load gallery thumbnails near the viewport and skip redundant search updates.
+- Limit badge positioning to Spotlight cards and skip unnecessary App Store resources when integrations are off.
+
+## 2026.12.26.11
+
+- Align Theme health labels and values to the left, reduce row spacing and wrap long diagnostic messages on narrow screens.
+
+## 2026.12.26.10
+
+- Keep the settings dialog check off Docker and VM pages. Narrow background and table rules to reduce repeated style calculation during native switch setup and folder creation.
+- Support FolderView 1, 2 and 3 graph colors, expanded rows and diagnostics while preserving native FolderView Plus theme detection and notifications.
+- Show percentage changes, a performance grade and the largest extra delay in Docker and VM comparisons. Separate script and resource details for readability.
+
+## 2026.12.26.09
+
+- Load only the active WebGUI views and companion styles. Use a smaller startup script on ordinary days and prepare the full holiday design before it is needed.
+- Reduce repeated settings, profile and App Store work. Pause hidden artwork and reuse scene styles without delaying Docker or VM lists.
+- Add opt-in PHP, appearance and integration timings plus browser-supported long frame and layout measurements to Docker and VM comparisons. Exports omit paths, scripts and server identifiers.
+
+## 2026.12.26.08
+
+- Replace broken Circuit board tiles with connected traces, chips and contact pads. Draw continuous Topography contours across tile boundaries.
+- Use the same artwork in the background picker, live preview, expanded preview and WebGUI. Refresh cached copies of both patterns.
+
+## 2026.12.26.07
+
+- Open Background for a live preview of all 16 options. Expand it to see the pattern at window size before saving.
+- Restore both axes of Technical grid, align the major and minor Blueprint lines and repeat all six Starfield layers.
+- Hide background effects at zero opacity and in High contrast. Scale both layers of Floating particles together.
+
+## 2026.12.26.06
+
+- Compare Docker or VMs across three native and three themed visits. Review medians, download the six samples or cancel without changing preferences.
+- Count visible, collapsed and nested FolderView Plus members accurately. Inspect HTML sizes, paint timings, long tasks by phase, slow resource types and folder and animation milestones.
+- Reduce startup work, delay optional animation and repaint notifications during folder creation, and guard list performance with 24-folder navigation, toggle and long-task checks.
+
+## 2026.12.26.05
+
+- Measure Docker and VM loads from navigation to the list frame, including request setup, document readiness, listing height, row counts, long tasks, resource transfers and FolderView Plus milestones.
+- Keep the static header visible while native lists initialize. Load only the needed appearance and App Store code, reuse unchanged assets and avoid redundant schedule events.
+- Reduce style recalculation on large lists and add cold and cached regression checks for 25 to 200 rows, both listing heights and paired FolderView Plus navigation.
+
+## 2026.12.26.04
+
+- Speed up Docker and VM lists by scoping Auto Update table styling and loading companion styles on their own pages.
+- Add opt-in Docker and VM timing to Advanced, with separate request, processing and frame measurements in diagnostics.
+- Exercise 100-row Docker switch setup, companion routing and FolderView Plus interaction on Docker and VMs.
+
+## 2026.12.26.03
+
+- Show inline Docker port checks in Add Container, Edit and Apps, with feedback for invalid values, duplicate ranges, active listeners and uncertain mappings.
+- Check TCP and UDP separately using an editor-only local snapshot. Keep Unraid in control of all values and Apply.
+
+## 2026.12.26.02
+
+- Resume development after 2026.12.26.01. This build has the same theme features and settings as the stable release and follows the Dev update channel.
+
 ## 2026.12.26.01
 
 - Feature — Open any settings category from Overview. The full-width editor has 13 searchable tabs, 12 quick links and a phone-friendly category menu. Moving between tabs keeps your draft.

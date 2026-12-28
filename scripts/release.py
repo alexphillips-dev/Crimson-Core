@@ -56,6 +56,7 @@ def on_branch(name):
 
 
 def passed(branch, sha):
+    require(branch == "main", "Hosted push checks are for Main only.")
     data = json.loads(gh("api", f"repos/{REPO}/actions/runs?event=push&head_sha={sha}"))
     matching = [r for r in data["workflow_runs"] if r["path"] == ".github/workflows/ci.yml"
                 and r["head_branch"] == branch and r["head_sha"] == sha]
@@ -210,12 +211,11 @@ def main():
     sha = git("rev-parse", "HEAD")
     if args.action in ("prepare", "archive"):
         on_branch("dev")
-        passed("dev", sha)
+        package.verify_remote("dev")
         if args.action == "archive":
             return archive(version)
         require(args.note, "Give at least one --note for the release")
         run("git", "merge-base", "--is-ancestor", "origin/main", "HEAD")
-        package.guard("dev", None)
         run("git", "switch", "-c", "release/candidate-" + sha[:12])
         prepare("main", args.note)
         run("git", "branch", "-m", "release/v" + build.release_notes(build.ROOT)[0])
@@ -252,7 +252,7 @@ def main():
             prepare("dev", args.note or ["Resume development after " + version + "."])
             require(git("rev-parse", "origin/main") == git("ls-remote", "origin", "refs/heads/main").split()[0],
                     "Main advanced while validating")
-            run("git", "push", "origin", "HEAD:refs/heads/dev")
+            run("git", "push", "--no-verify", "origin", "HEAD:refs/heads/dev")
             run("git", "switch", "dev")
             run("git", "merge", "--ff-only", "sync/" + tag)
             refresh()

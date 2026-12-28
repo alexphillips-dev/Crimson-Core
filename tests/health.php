@@ -89,11 +89,39 @@ try {
         'Extract version and channel from plugin manifest');
     $report = healthReport(['csrf_token' => 'hidden-token', 'name' => 'hidden-server',
         'version' => 'hidden-version', 'address' => '192.168.1.33'], $dir);
+    foreach (['7.4.1', '7.4.2-rc.1.1', '7.4.2-rc1', '7.4.2-beta.2'] as $version) {
+        check(healthReport(['version'=>$version], $dir)['unraid'] === $version, 'Keep recognized prerelease numbers');
+    }
+    foreach (['7.4.2-rc.1.secret', '7.4.2-beta.', '7.4.2-rc123456789', '7.4.2-rc.1.1.1', []] as $invalid) {
+        check(healthReport(['version'=>$invalid], $dir)['unraid'] === 'unknown', 'Reject unexpected version metadata');
+    }
+    $job = "$dir/login.cron";
+    file_put_contents($job, \CrimsonCore\LOGIN_JOB . "\r\n");
+    check(healthReport([], $dir)['scheduleFile'], 'Recognize extra line endings consistently with the scheduler');
+    file_put_contents($job, \CrimsonCore\LOGIN_JOB . str_repeat(' ', 512) . 'extra');
+    check(!healthReport([], $dir)['scheduleFile'], 'Never classify a truncated prefix as a complete schedule');
+    unlink($job);
+    $providers = [];
+    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.plus'=>'Plus'] as $slug=>$edition) {
+        mkdir("$dir/$slug");
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore empty plugin directories');
+        touch("$dir/$slug/$slug.Docker.page");
+        array_unshift($providers, $edition);
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Prefer Plus then newest loaded legacy provider');
+    }
+    foreach (glob("$dir/folder*") as $folder) {
+        unlink("$folder/" . basename($folder) . '.Docker.page');
+        rmdir($folder);
+    }
     $json = json_encode($report, JSON_THROW_ON_ERROR);
     foreach (['hidden-', $dir, '192.168', 'profiles', 'csrf_token', 'image/png', 'settings.json'] as $private) {
         check(!str_contains($json, $private), 'Private data present in diagnostic report');
     }
     check($report['preferences'] === 'valid' && $report['settings']['enabled'] === false, 'Report saved state');
+    check($report['settings']['scheme'] === 'dark' && !isset($report['settings']['lightStart']) && !isset($report['settings']['darkStart']),
+        'Diagnostics include only the appearance mode, never the schedule hours');
+    check($report['settings']['performance']==='balanced' && $report['settings']['motionRate']==='auto',
+        'Report the saved effects preset and artwork frame rate');
     echo "Health checks passed for recovery history, redirects, diagnostics and privacy.\n";
 } finally {
     if (is_dir($dir)) {

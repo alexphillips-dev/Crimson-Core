@@ -1,9 +1,10 @@
 """Exercise actual installed preferences, rendering and channel-independent workflows."""
 import json
+from base64 import b64encode
 
 from playwright.sync_api import expect, sync_playwright
 from surfaces import check_surfaces
-from browser import fresh_defaults, host, open_section, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
+from browser import fresh_defaults, host, open_section, replace_server_clock, submit, SETTINGS, SAVE, BASIC, ROOT, MORE_FONTS
 
 
 def seed(tmp):
@@ -12,6 +13,160 @@ def seed(tmp):
     cfg = fresh_defaults()
     path.write_text(json.dumps(cfg))
     return path, cfg
+
+
+def check_backgrounds(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    config.write_text(json.dumps(defaults | dict(ambient='grid', palette='obsidian', holidays=False)))
+    page = browser.new_page(viewport=dict(width=1340, height=850))
+    page.set_default_timeout(5000)
+    page.add_init_script('window.FolderViewPlusThemeResolver = {}')
+    page.goto(origin + SETTINGS)
+    view = page.locator('#cc-view')
+    view.select_option('Docker')
+    open_section(page, 'background')
+    expect(view).to_have_value('Background')
+    expect(page.locator('#crimson-core-sample')).to_be_hidden()
+    canvas = page.locator('.cc-background-canvas')
+    expect(canvas).to_be_visible()
+    # Compare the actual installed surface and preview, including masked SVG layers.
+    count = page.evaluate("""() => {
+      const form = document.querySelector('#crimson-core-settings');
+      const canvas = form.querySelector('.cc-background-canvas');
+      const paint = e => {
+        const s = getComputedStyle(e), b = getComputedStyle(e,'::before');
+        return [s.backgroundColor,s.backgroundImage,s.backgroundSize,b.content,b.backgroundImage,
+                b.backgroundSize,b.maskImage,b.maskSize,b.opacity,b.animationName];
+      };
+      const choices = [...form.elements.ambient.options];
+      for (const contrast of [false,true]) for (const {value:ambient} of choices) {
+        form.crimsonCoreEditor.apply({ambient,contrast,ambientMotion:true,reduce:false});
+        const actual = paint(canvas);
+        if (JSON.stringify(actual) !== JSON.stringify(paint(document.body))) throw Error(ambient);
+        if (contrast && (actual[1] !== 'none' || actual[3] !== 'none')) throw Error('contrast '+ambient);
+        if (!contrast && ['dust','rain'].includes(ambient) && actual[9] === 'none') throw Error('motion '+ambient);
+      }
+      return choices.length;
+    }""")
+    assert count == 16
+    def apply(**patch):
+        page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
+    for pattern in ('circuit','terrain'):
+        apply(contrast=False, ambient=pattern)
+        # Rasterize the actual mask. A correct URL and tile size alone cannot
+        # detect missing tracks or the blank strip between contour rows.
+        edges = canvas.evaluate("""async el => {
+          const layer = getComputedStyle(el, '::before');
+          const image = new Image();
+          image.src = layer.maskImage.slice(4,-1).replaceAll('"','');
+          await image.decode();
+          const size = image.naturalWidth;
+          if (size !== 480 || parseFloat(layer.maskSize) !== size) throw Error('Unexpected tile size');
+          const c = document.createElement('canvas');
+          c.width = c.height = size;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(image,0,0);
+          const pixels = ctx.getImageData(0,0,size,size).data;
+          const alpha = (x,y) => pixels[4*(y*size+x)+3];
+          const sides = [i=>alpha(0,i), i=>alpha(size-1,i), i=>alpha(i,0), i=>alpha(i,size-1)];
+          return sides.map((side,k) => {
+            let crossings = 0;
+            const opposite = sides[k ^ 1];
+            for (let i=0; i<size; i++) {
+              if (side(i) <= 75) continue;
+              // Allow for slopes and antialiasing between adjacent pixel centers.
+              if (![-3,-2,-1,0,1,2,3].some(d => opposite((i+d+size)%size) >= 32)) return false;
+              crossings++;
+            }
+            return crossings > 0;
+          });
+        }""")
+        assert all(edges), (pattern, edges)
+    apply(contrast=False, ambient='rain')
+    page.emulate_media(reduced_motion='reduce')
+    assert canvas.evaluate("n=>getComputedStyle(n,'::before').animationName") == 'none'
+    page.emulate_media(reduced_motion='no-preference')
+    apply(ambient='grid', ambientOpacity=0)
+    expect(canvas).to_have_css('background-image','none')
+    apply(ambientOpacity=100)
+    for scale in (50,100,200):
+        apply(ambientScale=scale)
+        page.locator('#cc-background-expand').click()
+        expect(page.locator('#cc-background-dialog')).to_be_visible()
+        assert canvas.bounding_box() == dict(x=0, y=0, width=1340, height=850)
+        # A valid gradient list can still render a single line on one axis.
+        png = page.screenshot(clip=dict(x=0, y=0, width=192, height=192))
+        assert page.evaluate("""async ([png,step]) => {
+          const img = new Image();
+          img.src = 'data:image/png;base64,'+png;
+          await img.decode();
+          const canvas = document.createElement('canvas');
+          canvas.width = canvas.height = 192;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img,0,0);
+          const pixels = new Uint32Array(ctx.getImageData(0,0,192,192).data.buffer);
+          const base = pixels[193];
+          // Allow individual rasterization differences while checking every row and column.
+          for (let i = 0; i < 192; i++) {
+            let row = 0, column = 0;
+            for (let j = 0; j < 192; j++) {
+              row += pixels[i*192+j] !== base;
+              column += pixels[j*192+i] !== base;
+            }
+            if (i%step === 0 ? Math.min(row,column) < 180 : Math.max(row,column) > 20) return false;
+          }
+          return true;
+        }""", [b64encode(png).decode(), 32*scale//100]), scale
+        if scale == 100:
+            page.locator('#cc-background-dialog button').click()
+        else:
+            page.keyboard.press('Escape')
+        expect(page.locator('#cc-background-slot .cc-background-canvas')).to_be_visible()
+    root = page.locator('html')
+    expect(root).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+    page.locator('#cc-compare').click()
+    expect(page.locator('html[data-fvplus-theme-name]')).to_have_count(0)
+    # Firefox serializes the repeated size for each background layer.
+    assert canvas.evaluate("n=>getComputedStyle(n).backgroundSize.split(',').every(s=>s.trim()==='64px 64px')")
+    page.locator('#cc-compare').click()
+    expect(root).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+    open_section(page, 'overview')
+    expect(view).to_have_value('Docker')
+    expect(canvas).to_be_hidden()
+    assert json.loads(config.read_text())['ambientScale'] == 100
+    page.close()
+    print('PASS  Background preview, WebGUI parity, two-axis grid spacing, contrast and motion')
+
+
+def check_art_galleries(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    config.write_text(json.dumps(defaults | dict(holidays=False)))
+    page = browser.new_page(viewport=dict(width=390, height=800))
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    grid = page.locator('.cc-gallery-grid')
+    scenes = grid.locator('button:not([data-choice=none],[data-choice=upload])')
+    for section, name in [('header', 'art'), ('login', 'loginArt')]:
+        open_section(page, section)
+        browse = page.locator(f'.cc-row:has([name={name}]) .cc-gallery-button')
+        browse.click()
+        expect(scenes.first.locator('canvas')).to_be_visible()
+        # Offscreen gallery cards should not allocate a canvas until approached.
+        expect(scenes.last.locator('canvas')).to_have_count(0)
+        scenes.last.focus()
+        expect(scenes.last.locator('canvas')).to_be_visible()
+        chosen = scenes.last.get_attribute('data-choice')
+        scenes.last.press('Enter')
+        expect(grid.locator('button')).to_have_count(0)
+        expect(page.locator(f'[name={name}]')).to_have_value(chosen)
+        # Opening on the last selection must draw the focused thumbnail too.
+        browse.click()
+        expect(scenes.last).to_be_focused()
+        expect(scenes.last.locator('canvas')).to_be_visible()
+        page.keyboard.press('Escape')
+        expect(grid.locator('button')).to_have_count(0)
+    page.close()
+    print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
 
 
 def run(browser, engine, origin, tmp):
@@ -30,21 +185,104 @@ def run(browser, engine, origin, tmp):
         chooser.value.set_files(source)
     expect(page.locator('[data-preset]')).to_have_count(10)
     assert read() == defaults, [(k,read().get(k),v) for k,v in defaults.items() if read().get(k)!=v]
+    # Opening Settings should not mount the login sample or construct every
+    # override picker. Searching an unmounted control must still find it.
+    expect(page.locator('#cc-colors input')).to_have_count(0)
+    assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
+    search = page.locator('.cc-search input')
+    search.fill('secondary accent')
+    expect(page.locator('#cc-colors input').first).to_be_visible()
+    # Refiltering the same result should leave tabs and mobile options intact.
+    assert search.evaluate("""input => {
+      const observer = new MutationObserver(() => {});
+      observer.observe(input.closest('.cc-navigation'), {attributes:true, childList:true, subtree:true});
+      input.value += ' ';
+      input.dispatchEvent(new Event('input', {bubbles:true}));
+      const count = observer.takeRecords().length;
+      observer.disconnect();
+      return count;
+    }""") == 0
+    search.clear()
+    assert page.locator('#crimson-core-login-preview').evaluate('el=>!el.shadowRoot')
+    open_section(page, 'performance')
+    rate = field('motionRate')
+    expect(rate).to_have_value('auto')
+    assert rate.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['auto','15','30','full']
+    # Both reset buttons must apply the same preset as choosing it directly.
+    # Undo and redo should still step through whole drafts, not individual flags.
+    field('performance').select_option('light')
+    light = read()
+    field('performance').select_option('balanced')
+    balanced = read()
+    for selector in ['.cc-row:has([name=performance]) .cc-reset','[data-cc-reset-section=performance]']:
+        field('performance').select_option('light')
+        page.locator(selector).click()
+        assert read() == balanced
+        page.locator('#cc-undo').click()
+        assert read() == light
+        page.locator('#cc-redo').click()
+        assert read() == balanced
+    field('performance').select_option('light')
+    page.locator('.cc-row:has([name=motionRate]) .cc-reset').click()
+    assert read() == light | dict(performance='custom', motionRate='auto')
+    field('performance').select_option('light')
+    open_section(page, 'effects')
+    page.locator('[data-cc-reset-section=effects]').click()
+    expect(field('performance')).to_have_value('custom')
+    open_section(page, 'performance')
+    for preset,choice in [('maximum','full'), ('light','15'), ('balanced','auto')]:
+        field('performance').select_option(preset)
+        expect(rate).to_have_value(choice)
+        assert read()['animated']==read()['loginMotion']==(preset!='light')
+        for target in [root, page.locator('#crimson-core-settings'), page.locator('#crimson-core-sample'),
+                       page.locator('#cc-background-renderer')]:
+            expect(target).to_have_attribute('data-crimson-core-motion-rate',choice)
+    timeout = field('idleMotion')
+    expect(timeout).to_have_value('60')
+    assert timeout.locator('option').evaluate_all('opts=>opts.map(o=>o.value)') == ['30','60','300','900','off']
+    timeout.select_option('300')
+    for target in [root, page.locator('#crimson-core-settings'), page.locator('#crimson-core-sample')]:
+        expect(target).to_have_attribute('data-crimson-core-idle-motion','300')
+    expect(field('performance')).to_have_value('balanced')
     open_section(page, 'profiles')
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'
+    open_section(page, 'performance')
+    rate.select_option('30')
+    expect(field('performance')).to_have_value('custom')
+    open_section(page, 'effects')
+    field('particles').uncheck()
+    expect(rate).to_have_value('30')
+    field('particles').check()
+    open_section(page, 'profiles')
     page.locator('#cc-name').fill('Blue server')
+    # The input serves three actions. Enter must not save server-wide changes.
+    page.evaluate("""() => {
+      window.profileSubmits = 0;
+      document.addEventListener('submit', () => window.profileSubmits++, true);
+    }""")
+    page.locator('#cc-name').press('Enter')
+    assert page.evaluate('window.profileSubmits') == 0
+    expect(page.locator('#cc-name')).to_have_value('Blue server')
+    assert read()['profiles'] == '[]' and json.loads(config.read_text()) == defaults
     page.locator('#cc-capture').click()
     page.locator('#cc-saved button:text-is("Copy")').click()
     expect(page.locator('#cc-saved .cc-tools')).to_have_count(2)
     page.locator('#cc-name').fill('Evening')
     page.locator('#cc-saved button:text-is("Rename")').last.click()
     page.locator('[data-preset=emerald]').click()
+    open_section(page, 'performance')
+    rate.select_option('15')
+    open_section(page, 'profiles')
     page.locator('#cc-saved button:text-is("Update")').last.click()
     page.locator('#cc-saved button:text-is("Blue server")').click()
     submit(page,'save')
     assert read()==json.loads(config.read_text())
     saved=read()
+    assert saved['motionRate']=='30' and saved['performance']=='custom'
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','30')
+    assert saved['idleMotion']=='300'
+    expect(root).to_have_attribute('data-crimson-core-idle-motion','300')
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
     assert json.loads(saved['profiles'])[1]['values']['palette']=='emerald'
     expect(page.locator('[data-cc-section=profiles]')).to_be_visible()
@@ -55,11 +293,24 @@ def run(browser, engine, origin, tmp):
         buffer=b'{"format":"crimson-core","version":1,"values":{"enabled":false}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
+    import_file(dict(name='legacy.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"maximum"}}'))
+    expect(rate).to_have_value('full')
+    open_section(page, 'performance')
+    rate.select_option('auto')
+    open_section(page, 'profiles')
+    page.locator('#cc-name').fill('Adaptive custom')
+    page.locator('#cc-capture').click()
+    assert json.loads(read()['profiles'])[-1]['values']['motionRate']=='auto'
+    page.locator('button[type=reset]').click()
+    assert read()==saved
     if engine=='chromium':
         with page.expect_download() as download:
             page.locator('#cc-export').click()
         exported=json.loads(download.value.path().read_text())
         assert exported['values']['palette']=='cobalt' and 'enabled' not in exported['values']
+        assert 'idleMotion' not in exported['values']
+        assert exported['values']['motionRate']=='30'
         page.locator('[data-preset=rose]').click()
         import_file(download.value.path())
         expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
@@ -102,7 +353,10 @@ def run(browser, engine, origin, tmp):
             image=dict(name='file.png',mimeType='image/png',buffer=b'<svg/>'))).status==422
         assert page.request.post(origin+SAVE,form=BASIC | dict(action='upload',slot='../settings',clear='yes')).status==422
     open_section(page, 'performance')
+    timeout.select_option('off')
     field('performance').select_option('light')
+    expect(timeout).to_have_value('off')
+    expect(root).to_have_attribute('data-crimson-core-idle-motion','off')
     assert not read()['animated'] and not read()['effects']
     page.locator('#cc-device-palette').select_option('amber')
     page.locator('#cc-device-still').check()
@@ -125,16 +379,16 @@ def run(browser, engine, origin, tmp):
     page.emulate_media(color_scheme='dark')
     page.reload()
     expect(root).to_have_attribute('data-crimson-core','emerald')
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','15')
     page.emulate_media(color_scheme='light')
     expect(root).to_have_attribute('data-crimson-core','cobalt')
+    expect(root).to_have_attribute('data-crimson-core-motion-rate','30')
     if engine=='chromium':
-        import re
         from datetime import datetime,timezone
         fixed = int(datetime(2026,10,30,17,59,55,tzinfo=timezone.utc).timestamp()*1000)
         def server_clock(route):
             reply=route.fetch()
-            body=re.sub(r'data-zone="[^"]+" data-clock="\d+"',
-                        f'data-zone="UTC" data-clock="{fixed}"',reply.text())
+            body=replace_server_clock(reply.text(),fixed)
             route.fulfill(response=reply,body=body)
         page.route('**/Dashboard',server_clock)
         cfg=defaults|dict(schedule='time',clockDay='07:00',clockNight='18:00',
@@ -143,9 +397,36 @@ def run(browser, engine, origin, tmp):
         page.clock.install()
         page.goto(origin+'/Dashboard')
         expect(root).to_have_attribute('data-crimson-core','emerald')
+        expect(root).to_have_attribute('data-crimson-core-motion-rate','15')
+        page.evaluate("""() => {
+            window.profileEvents=0;
+            document.addEventListener('crimson-core:appearance', () => window.profileEvents++);
+        }""")
         page.clock.fast_forward(7100)
         expect(root).to_have_attribute('data-crimson-core','crimson')
+        expect(root).to_have_attribute('data-crimson-core-motion-rate','auto')
         expect(root).to_have_attribute('data-crimson-core-art','tower')
+        page.clock.fast_forward(61000)
+        assert page.evaluate('window.profileEvents') == 1
+        # Cross the same boundary in a hidden tab. Neither the palette nor
+        # the CSS artwork should change until the tab becomes visible again.
+        page.reload()
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        page.evaluate("""() => {
+            window.profileEvents=0;
+            document.addEventListener('crimson-core:appearance', () => window.profileEvents++);
+            Object.defineProperty(document,'hidden',{value:true,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        page.clock.fast_forward(7100)
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        assert page.evaluate('window.profileEvents') == 0
+        page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        expect(root).to_have_attribute('data-crimson-core','crimson')
+        assert page.evaluate('window.profileEvents') == 1
+        page.clock.fast_forward(13 * 3600000)
+        expect(root).to_have_attribute('data-crimson-core','emerald')
+        assert page.evaluate('window.profileEvents') == 2
         page.unroute('**/Dashboard')
         page.clock.resume()
     config.write_text(json.dumps(saved|dict(art='none',rotation='session',rotationList='forest,storm')))
@@ -177,6 +458,8 @@ if __name__=='__main__':
             try:
                 check_surfaces(browser)
                 with host() as (origin,tmp):
+                    check_backgrounds(browser,origin,tmp)
+                    check_art_galleries(browser,origin,tmp)
                     run(browser,engine,origin,tmp)
             finally:
                 browser.close()

@@ -98,7 +98,7 @@ The calendar uses actual dates, including weekends. See the [U.S. Office of Pers
 
 The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
 
-The head hook loads the versioned local `src/appearance.js` before the page body. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. The settings and schedule paths can load the animation controller even with motion currently disabled.
+The head hook loads `src/appearance-base.js` before the body on regular pages. Settings, holidays and schedules use the full `src/appearance.js`. Both share `scripts/appearance.js` and `scripts/list-start.js`. The full version adds `scripts/calendar-control.js` and uses server-provided day boundaries for the initial appearance. Docker and VM pages keep the static image while the native list initializes. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. The settings and schedule paths can load the animation controller even with motion currently disabled.
 
 Edit `scripts/holidays.js` for the WebGUI calendar, [Calendar.php](../src/lib/Calendar.php) for the login calendar and `scripts/holiday-art.js` for the vector compositions. Run `node scripts/login-holidays.cjs` and `python3 scripts/scenes.py` before rebuilding the preview and installer. Check both calendars with `node --test tests/login_calendar.test.cjs`.
 
@@ -117,28 +117,30 @@ Monospace, Unraid default, System UI and Serif use local font stacks. The first 
 | [Oxanium](https://fontsource.org/fonts/oxanium) | [oxanium.woff2](../src/assets/fonts/oxanium.woff2) | 200–800 |
 | [Space Grotesk](https://fontsource.org/fonts/space-grotesk) | [space-grotesk.woff2](../src/assets/fonts/space-grotesk.woff2) | 300–700 |
 | [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono) | [jetbrains-mono.woff2](../src/assets/fonts/jetbrains-mono.woff2) | 100–800 |
-| Inter (Dev) | [inter.woff2](../src/assets/fonts/inter.woff2) | 100–900 |
-| IBM Plex Sans (Dev) | [ibm-plex-sans.woff2](../src/assets/fonts/ibm-plex-sans.woff2) | 100–700 |
-| IBM Plex Mono (Dev) | [ibm-plex-mono.woff2](../src/assets/fonts/ibm-plex-mono.woff2) | 400 |
-| Fira Code (Dev) | [fira-code.woff2](../src/assets/fonts/fira-code.woff2) | 300–700 |
-| Rajdhani (Dev) | [rajdhani.woff2](../src/assets/fonts/rajdhani.woff2) | 400 |
-| Orbitron (Dev) | [orbitron.woff2](../src/assets/fonts/orbitron.woff2) | 400–900 |
-| Source Sans 3 (Dev) | [source-sans-3.woff2](../src/assets/fonts/source-sans-3.woff2) | 200–900 |
-| Exo 2 (Dev) | [exo-2.woff2](../src/assets/fonts/exo-2.woff2) | 100–900 |
+| Inter | [inter.woff2](../src/assets/fonts/inter.woff2) | 100–900 |
+| IBM Plex Sans | [ibm-plex-sans.woff2](../src/assets/fonts/ibm-plex-sans.woff2) | 100–700 |
+| IBM Plex Mono | [ibm-plex-mono.woff2](../src/assets/fonts/ibm-plex-mono.woff2) | 400 |
+| Fira Code | [fira-code.woff2](../src/assets/fonts/fira-code.woff2) | 300–700 |
+| Rajdhani | [rajdhani.woff2](../src/assets/fonts/rajdhani.woff2) | 400 |
+| Orbitron | [orbitron.woff2](../src/assets/fonts/orbitron.woff2) | 400–900 |
+| Source Sans 3 | [source-sans-3.woff2](../src/assets/fonts/source-sans-3.woff2) | 200–900 |
+| Exo 2 | [exo-2.woff2](../src/assets/fonts/exo-2.woff2) | 100–900 |
 
-The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every Dev installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
+The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
 
-The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
+Oxanium, Space Grotesk, JetBrains Mono and Inter include extended Latin subsets. Inter and JetBrains Mono also have dedicated italic files for both Latin subsets. These unmodified WOFF2 files come from the matching Fontsource variable packages (5.3.1 for the first three families and 6.0.0 for Inter). The installer and portable preview include all eight files. The installed WebGUI loads the appropriate files as text requires them.
+
+Chinese characters use system fonts installed on the viewing device. The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
 
 ## Color palettes
 
 ![Nine presets and a custom color swatch in Settings with Violet selected](../screenshots/palettes.png)
 
-The custom color picker stores a six-digit sRGB value. The [design code](../scripts/design.js) derives a family of dark surfaces and checks foreground contrast against the lightest base surface. It lightens colors as needed, preserving health hues. A holiday uses its own palette until the next local day. Rebuild the scene bundle after editing these calculations.
+The custom color picker accepts three or six hexadecimal digits with an optional leading hash. It stores a six-digit sRGB value. The [design code](../scripts/design.js) derives a family of dark surfaces and checks foreground contrast against the lightest base surface. It lightens colors as needed, preserving health hues. A holiday uses its own palette until the next local day. Rebuild the scene bundle after editing these calculations.
 
 The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
 
-Crimson preserves the original SVG colors. By default, other regular palettes blend their accent over the header and settings sample, including the optional wordmark. In Dev, choose **Original colors** to keep the original hues or use **Colors** to override the artwork tint. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
+Crimson preserves the original SVG colors. By default, other regular palettes blend their accent over the header and settings sample, including the optional wordmark. Choose **Original colors** to keep the original hues or use **Colors** to override the artwork tint. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
 
 ### Crimson palette
 

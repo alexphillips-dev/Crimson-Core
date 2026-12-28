@@ -21,18 +21,24 @@ def native(cpu, rank, strip):
     state = '<div id="pluginProgressTitle" class="nchan-state nchan-done"><i class="fa fa-check"></i>Done</div>'
     legacy = ' - <span id="pluginProgressTitle">Finished</span>'
     return f"""
-    <table id="db_box1" class="dashboard"><tbody><tr><td>
+    <table id="db_box1" class="dashboard"><tbody id="tblDiskLocation"><tr><td>Tray</td></tr></tbody><tbody><tr><td>
       <span class="tile-header-left"><i class="icon-cpu f32"></i><h3 class="tile-header-main">CPU</h3></span>
       <span id="{cpu}">40</span><span id="inbound">100</span><span class="gpu-util">25%</span>
     </td></tr></tbody></table>
     <table class="unraid disk_status"><thead><tr><td>Device</td></tr></thead>
       <tbody id="array_devices"><tr><td>Disk 1</td></tr><tr><td>Disk 2</td></tr></tbody></table>
     <table id="docker_containers" class="tablesorter shift"><tbody id="docker_list"><tr class="sortable"><td class="ct-name">
+      <span class="outer"><span class="inner"><span class="appname">Media</span>
+      <i class="started"></i><span class="state">Running</span></span></span>
       <span class="docker_readmore">Metadata</span></td></tr>
-      <tr class="sortable folder"><td class="folder-name">Folder</td></tr>
+      <tr class="sortable folder"><td class="folder-name">Folder<div class="folder-storage">
+      <table><tbody><tr class="sortable"><td class="ct-name" style="font-weight:400">
+        <span class="outer"><span class="inner"><span class="appname">Hidden member</span></span></span>
+      </td></tr></tbody></table></div></td></tr>
       <tr class="sortable"><td class="ct-name">Container</td></tr></tbody></table>
     <table id="kvm_table" class="tablesorter four shift"><tbody id="kvm_list"><tr class="sortable" parent-id="0">
-      <td class="vm-name">Guest</td><td><span class="vmgraphics">Display</span></td></tr></tbody></table>
+      <td class="vm-name"><span class="outer"><span class="inner"><a href="#">Guest</a></span></span></td>
+      <td><span class="vmgraphics">Display</span></td></tr></tbody></table>
     <table id="plugin_table" class="unraid tablesorter plugins shift"><tbody id="plugin_list">
       <tr id="alpha"><td><span class="desc_readmore">Summary</span></td><td id="vid-alpha">2026</td>
       <td id="sid-alpha" data="{rank}"><span style="color:#267ca8"><i class="fa fa-refresh fa-spin"></i>
@@ -94,7 +100,50 @@ COMPANIONS = """
 """
 
 
+def check_view_assets():
+    """Exercise the hook's real page routing for native and mounted tasks."""
+    routes = json.loads(subprocess.check_output(['php', '-r', r"""
+        namespace CrimsonCore;
+        require 'src/lib/Theme.php';
+        $result = [];
+        foreach ([
+            'Dashboard', 'Main', 'Shares', 'Plugins', 'Docker', 'VMs', 'Settings', 'CustomTask',
+            'CustomTask,DockerContainers,compose.manager', 'VMs,VMMachines', 'CustomTask,PluginsStale', 'AddContainer', 'AddVM', 'UpdateVM', 'Syslog', 'Processes', 'Diagnostics', 'Vars'
+        ] as $route) {
+            $result[$route] = runtimeAssets(DEFAULTS, false, false, explode(',', $route))[0];
+        }
+        $off = ['linkcompose'=>false,'linkts'=>false,'linkacp'=>false] + DEFAULTS;
+        $pages = ['Docker','compose.manager','AppdataCleanupPlus','Tailscale'];
+        $result['off'] = runtimeAssets($off, false, false, $pages)[0];
+        $result['striped'] = runtimeAssets(['stripes'=>true] + $off, false, false, $pages)[0];
+        $result['panel'] = runtimeAssets(DEFAULTS, false, true)[0];
+        $result['scheduled'] = runtimeAssets(['schedule'=>'time'] + $off, false, false, $pages)[0];
+        echo json_encode($result, JSON_THROW_ON_ERROR);
+    """], cwd=ROOT))
+    for route, view in {
+        'Dashboard':'dashboard', 'Main':'devices', 'Shares':'devices', 'Plugins':'plugins',
+        'Docker':'lists', 'VMs':'lists', 'Settings':None, 'CustomTask':None,
+        'CustomTask,DockerContainers,compose.manager':'lists', 'VMs,VMMachines':'lists',
+        'CustomTask,PluginsStale':'plugins', 'AddContainer':'editors', 'AddVM':'editors', 'UpdateVM':'editors',
+        'Syslog':'tools','Processes':'tools','Diagnostics':'tools','Vars':'tools'
+    }.items():
+        styles = routes[route]
+        assert 'views.css' in styles
+        selected = [s for s in styles if s.startswith('views-')]
+        assert selected == ([f'views-{view}.css'] if view else []), (route, styles)
+        # Keep list routes within 22 KiB. Dense widgets and storage tables
+        # get page-specific rules, still below the former shared 27 KB sheet.
+        limit = {'dashboard':25, 'devices':24}.get(view, 22)
+        size = sum((ROOT/'src'/s).stat().st_size for s in ['views.css', *selected])
+        assert size <= limit * 1024, (route, size, limit)
+    assert 'stripes.css' not in routes['off']
+    assert all('stripes.css' in routes[r] for r in ['striped', 'scheduled', 'panel'])
+    for sheet in ('integration-compose.css', 'integration-tables.css', 'integration-utilities.css'):
+        assert sheet not in routes['off'] and sheet in routes['scheduled'], sheet
+
+
 def check_surfaces(browser):
+    check_view_assets()
     defaults = json.loads(subprocess.check_output([
         'php', '-r', r"require 'src/lib/Integrations.php'; echo json_encode(\CrimsonCore\INTEGRATION_DEFAULTS);"
     ], cwd=ROOT))
@@ -110,7 +159,10 @@ def check_surfaces(browser):
               .asga-ct { background-color: rgb(1, 2, 3) }
               .asga-ct .ct-btn { background-color: rgb(4, 5, 6) }
             """)
-            for name in ('tokens', 'theme', 'views', 'artwork', 'extras', 'integration', 'apps'):
+            for name in ('tokens', 'theme', 'views', 'views-dashboard', 'views-lists',
+                         'views-devices', 'views-plugins', 'stripes', 'artwork', 'extras', 'integration',
+                         'integration-dashboard', 'integration-tables', 'integration-compose',
+                         'integration-utilities', 'integration-updates', 'apps'):
                 page.add_style_tag(path=ROOT / 'src' / (name + '.css'))
             page.evaluate("""defaults => {
               window.attr = (k,v) => document.documentElement.setAttribute('data-crimson-core-'+k,v);
@@ -126,13 +178,37 @@ def check_surfaces(browser):
               css('#db_box1 tbody','border-radius') === '16px',
               css('.disk_status thead td','box-shadow').includes('inset'),
               css('#array_devices tr:last-child','background-color') !== css('#array_devices tr:first-child','background-color'),
-              css('#docker_list tr:last-child','background-color') !== css('#docker_list .folder','background-color'),
+              css('#docker_list > tr:last-child','background-color') !== css('#docker_list .folder','background-color'),
+              css('#docker_list .appname','font-weight') === '600',
+              css('#docker_list .state','font-weight') === '600',
+              css('#docker_list .folder-storage .appname','font-weight') === '400',
+              css('#kvm_list .vm-name a','font-weight') === '600',
               ['#vid-alpha','.docker_readmore','.vmgraphics'].every(s => css(s,'font-variant-numeric')==='tabular-nums'),
               css('.desc_readmore','overflow-wrap') === 'anywhere',
               css('#sid-alpha span','color') !== 'rgb(38, 124, 168)',
               css('html','--crimson-core-api-version') === '1'
             ]""", options[0])
             assert all(result), (version, result)
+            # FolderView 1–3 restore members without the sortable class.
+            assert page.evaluate("""() => {
+              const root = document.documentElement;
+              const holder = document.querySelector('#docker_list .folder-storage tbody');
+              const row = holder.firstElementChild;
+              const vm = document.querySelector('#kvm_list > tr');
+              row.className = vm.className = 'folder-element';
+              const weight = r => getComputedStyle(r.querySelector('.appname,a')).fontWeight;
+              for (const edition of ['1','2','3']) {
+                root.dataset.ccFolderview = edition;
+                if (weight(row) !== '400' || weight(vm) !== '600') return false;
+                document.querySelector('#docker_list').append(row);
+                if (weight(row) !== '600') return false;
+                holder.append(row);
+                if (weight(row) !== '400') return false;
+              }
+              delete root.dataset.ccFolderview;
+              vm.className = row.className = 'sortable';
+              return true;
+            }"""), version
             page.locator('button[role="tab"]').first.focus()
             checks = page.evaluate("""strip => ({
               tabs: css('.tabs button','outline-offset') === '-3px' &&
@@ -176,10 +252,14 @@ def check_surfaces(browser):
           document.querySelector('form').dataset.ccComparing='';
           document.documentElement.removeAttribute('data-crimson-core');
         }""")
+        assert page.evaluate("!document.documentElement.hasAttribute('data-fvplus-theme-name') && window.fvChanges===3")
         page.evaluate("""() => {
           delete document.querySelector('form').dataset.ccComparing;
           document.documentElement.dataset.crimsonCore='crimson';
+          // settings.js resets its previous draft and announces the restored appearance.
+          document.dispatchEvent(new Event('crimson-core:appearance'));
         }""")
+        assert page.evaluate("document.documentElement.dataset.fvplusThemeName==='Crimson Core' && window.fvChanges===4")
         switches = page.evaluate("""() => {
           const probes = {
             fv:['html','--input-text-color'], ca:['.ca_holder','background-image'],
@@ -192,11 +272,14 @@ def check_surfaces(browser):
             files:['table.indexer','background-color'], gpu:['.gpu-util','letter-spacing'],
             nvidia:['td > p:has(input[name=drv_version])','box-shadow'], compose:['#PROJECTS_FOLDER','box-shadow'],
             ts:['#connectionTable','background-color'], connect:['#flashbackuptext','font-weight'],
+            disklocation:['#tblDiskLocation','--cc-disk-map'],
             zfs:['#zfs_master','background-color']
           };
           const result={};
           for (const [name,probe] of Object.entries(probes)) {
-            const key='link'+name, before=css(...probe);
+            const key='link'+name;
+            if (name === 'disklocation') attr(key,true);
+            const before=css(...probe);
             attr(key,false);
             document.dispatchEvent(new Event('crimson-core:appearance'));
             result[key]=[before,css(...probe)];
@@ -209,7 +292,7 @@ def check_surfaces(browser):
         assert set(switches) == {k for k in defaults if k.startswith('link')}
         for key, (on, off, restored) in switches.items():
             assert on != off and on == restored, (key, on, off, restored)
-        assert page.evaluate("window.ccChanges") == 1 + 2 * len(switches)
+        assert page.evaluate("window.ccChanges") == 2 + 2 * len(switches)
         # Both Browse.page versions (direct table and newer scroll wrapper)
         # and both ZFS tables use the same styling with opt-out intact.
         assert page.evaluate("""() => {

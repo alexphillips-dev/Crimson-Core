@@ -1,20 +1,33 @@
 """Measure the actual login stylesheet and installed browser scene inventory."""
 import json
-import re
 import subprocess
 
-from browser import ROOT
+from browser import ROOT, replace_server_clock
 
 
 def inventory():
+    # Protect the parser-blocking paths independently of the deferred scripts.
+    for script, kib in [('appearance-base.js', 18), ('appearance.js', 40), ('scenes.js', 15)]:
+        size = (ROOT / 'src' / script).stat().st_size
+        assert size <= kib * 1024, (script, size, kib)
     # Ask the runtime for real calendar dates, including the Father's Day overlap.
     result = json.loads(subprocess.check_output(['php', '-r', r"""
         namespace CrimsonCore;
         require 'src/lib/Login.php';
+        function measureScene($config, $date) {
+            $adaptive = loginCss($config, $date);
+            $full = loginCss(['motionRate'=>'full'] + $config, $date);
+            if (!$adaptive || strlen($adaptive) >= strlen($full)
+                || substr_count($adaptive, 'data:image/svg+xml;base64,') !== 1
+                || substr_count($full, 'data:image/svg+xml;base64,') !== 2) {
+                throw new \RuntimeException('Unexpected login artwork payload');
+            }
+            return strlen($full);
+        }
         $day = new \DateTimeImmutable('2026-01-01', new \DateTimeZone('UTC'));
         foreach (CHOICES['loginArt'] as $key => $_) {
             if ($key === 'upload') continue;
-            $styles[$key] = strlen(loginCss(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day));
+            $styles[$key] = measureScene(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day);
         }
         $overlap = new \DateTimeImmutable('2033-06-19',new \DateTimeZone('UTC'));
         foreach ([...new \DatePeriod($day,new \DateInterval('P1D'),364),$overlap] as $date) {
@@ -23,7 +36,7 @@ def inventory():
                 $key = loginHoliday($date,$cfg);
                 if (!$key || isset($dates[$key])) continue;
                 $dates[$key] = [$region, $date->getTimestamp()*1000];
-                $styles['holiday-'.$key] = strlen(loginCss($cfg,$date));
+                $styles['holiday-'.$key] = measureScene($cfg, $date);
             }
         }
         echo json_encode(['dates'=>$dates,'styles'=>$styles,
@@ -41,10 +54,8 @@ def inventory():
 def check_seasons(page, origin, file, cfg, dates):
     # Alter the fixture clock only, and let installed appearance.js select its art.
     def set_clock(route):
-        response = route.fetch()
-        body, count = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
-                              f'data-zone="UTC" data-clock="{stamp}"', response.text())
-        assert count == 1
+        response = route.fetch(headers={'X-Fixture-Date': '@' + str(stamp // 1000)})
+        body = replace_server_clock(response.text(), stamp)
         route.fulfill(response=response, body=body)
 
     page.route('**/Dashboard', set_clock)

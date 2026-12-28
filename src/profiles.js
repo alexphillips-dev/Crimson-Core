@@ -6,11 +6,13 @@
   const form = tools?.closest('form');
   const editor = form?.crimsonCoreEditor;
   if (!editor) return;
+  const {t} = editor;
   const offline = form.getAttribute('action') === '#settings';
   const fields = form.elements;
   const omit = new Set(JSON.parse(tools.dataset.exclude));
   const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
   const colors = JSON.parse(tools.dataset.colors);
+  const rates = JSON.parse(tools.dataset.motionRates);
   const msg = text => byId('profile-message').textContent = text;
   const button = (label, handler) => {
     const b = document.createElement('button');
@@ -33,22 +35,31 @@
   ];
   const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
   const profiles = () => JSON.parse(fields.profiles.value);
-  const values = () => Object.fromEntries(Object.entries(editor.read()).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+  function values() {
+    const cfg = editor.read();
+    const patch = Object.fromEntries(Object.entries(cfg).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+    // Save an explicit Adaptive choice even when older looks with this preset
+    // would have used the display rate.
+    if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
+    return patch;
+  }
   const images=JSON.parse(tools.dataset.images);
   if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
   function preview(patch, name) {
     if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
-      msg('This look needs a stored image. Upload the matching header or login image first.');
+      msg(t('This look needs a stored image. Upload the matching header or login image first.'));
       return;
     }
-    const look = {...defaults, ...patch};
+    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
     editor.apply(look);
-    msg(name + ' previewed. Save to apply or undo to go back.');
+    msg(t('{name} previewed. Save to apply or undo to go back.', {name}));
   }
+  byId('presets').dataset.keywords = looks.map(([title]) => title).join(' ');
   for (const [title,palette,surface,art,font,ambient] of looks) {
     const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
-    const b = button(title, () => preview(row,title));
+    const label = t(title);
+    const b = button(label, () => preview(row,label));
     b.dataset.preset = palette;
     const sample = document.createElement('span');
     sample.dataset.crimsonCore = palette;
@@ -62,48 +73,57 @@
   const capture = () => {
     const name = byId('name').value.trim();
     if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
-      msg('Enter a name of 1–36 characters, starting with a letter or digit.');
+      msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));
       return null;
     }
     return name;
   };
   function editList(list, patch={}) {
-    if (list.length>10) return msg('Keep up to ten saved looks.');
-    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg('Choose a different name.');
+    if (list.length>10) return msg(t('Keep up to ten saved looks.'));
+    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg(t('Choose a different name.'));
     const profiles = JSON.stringify(list);
-    if (new TextEncoder().encode(profiles).length>18000) return msg('Profile storage is full. Export or remove a look.');
+    if (new TextEncoder().encode(profiles).length>18000) return msg(t('Profile storage is full. Export or remove a look.'));
     editor.apply({profiles,...patch});
     byId('name').value = '';
-    msg('Profile list changed. Save changes to keep it.');
+    msg(t('Profile list changed. Save changes to keep it.'));
   }
+  // The same name is also used for Rename and Copy. Do not implicitly
+  // submit all server settings or guess which profile action is intended.
+  byId('name').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
+  });
   byId('capture').onclick = () => {
     const name=capture();
     if (name) editList([...profiles(),{name,id:id(),values:values()}]);
   };
-  let previous;
+  const rotation = [...form.querySelectorAll('[data-cc-rotate]')];
+  let previous, scheduleState, rotationState;
   function renderProfiles() {
-    const list = profiles();
-    if (previous !== fields.profiles.value) {
+    const profilesChanged = previous !== fields.profiles.value;
+    if (profilesChanged) {
+      const list = profiles();
       previous = fields.profiles.value;
       const area = byId('saved');
       area.replaceChildren();
-      if (!list.length) area.textContent = 'No saved looks yet.';
+      if (!list.length) area.textContent = t('No saved looks yet.');
       for (const item of list) {
         const row = document.createElement('div');
         row.className = 'cc-tools';
         const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
         row.append(button(item.name,()=>preview(item.values,item.name)),
-          button('Update',()=>patch({values:values()})),
-          button('Copy',()=>{
-            const name=byId('name').value ? capture() : item.name.slice(0,30)+' copy';
+          button(t('Update'),()=>patch({values:values()})),
+          button(t('Copy'),()=>{
+            const suffix = ' ' + t('copy');
+            const name = byId('name').value ? capture() :
+              Array.from(item.name).slice(0, 36 - Array.from(suffix).length).join('') + suffix;
             if (name) editList([...list,{...item,name,id:id()}]);
           }),
-          button('Rename',()=>{
+          button(t('Rename'),()=>{
             const name=capture();
             if (name) patch({name});
-            else { byId('name').value=item.name; byId('name').select(); msg('Edit the name, then choose Rename again.'); }
+            else { byId('name').value=item.name; byId('name').select(); msg(t('Edit the name, then choose Rename again.')); }
           }),
-          button('Remove',()=>{
+          button(t('Remove'),()=>{
             const reset={};
             for (const k of ['dayProfile','nightProfile']) if (fields[k].value===item.id) reset[k]='';
             if (Object.keys(reset).length) reset.schedule='off';
@@ -112,19 +132,27 @@
         area.append(row);
       }
       for (const key of ['dayProfile','nightProfile']) {
-        byId(key).replaceChildren(new Option('Base appearance',''), ...list.map(p=>new Option(p.name,p.id)));
+        byId(key).replaceChildren(new Option(t('Base appearance'),''), ...list.map(p=>new Option(p.name,p.id)));
       }
     }
-    for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
-    const timed=fields.schedule.value==='time';
-    for (const input of [fields.clockDay,fields.clockNight]) {
-      input.disabled=!timed;
-      input.required=timed;
+    const current = [fields.schedule.value,fields.clockDay.value,fields.clockNight.value,
+      fields.dayProfile.value,fields.nightProfile.value].join('/');
+    if (profilesChanged || scheduleState !== current) {
+      scheduleState = current;
+      for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
+      const timed=fields.schedule.value==='time';
+      for (const input of [fields.clockDay,fields.clockNight]) {
+        input.disabled=!timed;
+        input.required=timed;
+      }
+      fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
+        t('Choose different day and night start times.') : '');
     }
-    fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
-      'Choose different day and night start times.' : '');
-    const selected = fields.rotationList.value.split(',');
-    for (const input of form.querySelectorAll('[data-cc-rotate]')) input.checked=selected.includes(input.dataset.ccRotate);
+    if (rotationState !== fields.rotationList.value) {
+      rotationState = fields.rotationList.value;
+      const selected = rotationState.split(',');
+      for (const input of rotation) input.checked = selected.includes(input.dataset.ccRotate);
+    }
   }
   fields.schedule.addEventListener('change',()=>{
     for (const field of [fields.clockDay,fields.clockNight]) {
@@ -132,8 +160,8 @@
     }
   });
   for (const key of ['dayProfile','nightProfile']) byId(key).onchange=e=>editor.apply({[key]:e.target.value});
-  for (const input of form.querySelectorAll('[data-cc-rotate]')) input.onchange=()=>editor.apply({
-    rotationList:[...form.querySelectorAll('[data-cc-rotate]:checked')].map(i=>i.dataset.ccRotate).join(',')
+  for (const input of rotation) input.onchange=()=>editor.apply({
+    rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
   });
   byId('export').onclick=()=>{
     const a=document.createElement('a');
@@ -170,8 +198,8 @@
       if (doc.format!=='crimson-core' || ![0,1].includes(doc.version) || Object.keys(doc).length!==3 ||
           !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
           !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
-      preview(doc.values,'Imported theme');
-    } catch { msg('Invalid or unsupported appearance file. Your settings are unchanged.'); }
+      preview(doc.values,t('Imported theme'));
+    } catch { msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
   };
 
   const presets = {
@@ -179,11 +207,19 @@
     balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
     light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
   };
+  const motionFields = Object.keys({...presets.maximum,...presets.light,motionRate:true});
+  const presetValues = key => ({...presets[key], motionRate:rates[key]});
+  editor.resetEffects = patch => {
+    if (presets[patch.performance]) return {...patch, ...presetValues(patch.performance)};
+    const current = editor.read();
+    return motionFields.some(k => Object.hasOwn(patch,k) && patch[k] !== current[k]) ?
+      {...patch,performance:'custom'} : patch;
+  };
   fields.performance.addEventListener('change',()=>{
-    const patch=presets[fields.performance.value];
-    if (patch) editor.apply(patch);
+    const key=fields.performance.value;
+    if (presets[key]) editor.apply(presetValues(key));
   });
-  for (const name of Object.keys({...presets.maximum,...presets.light})) fields[name].addEventListener('change',()=>{
+  for (const name of motionFields) fields[name].addEventListener('change',()=>{
     fields.performance.value='custom';
   });
   const device='crimson-core-device-1';
@@ -197,43 +233,55 @@
   }
   loadDevice();
   form.addEventListener('reset',()=>{
-    colorState=undefined;
+    colorState = scheduleState = rotationState = undefined;
     setTimeout(()=>{loadDevice(); refreshColors();renderProfiles();},0);
   });
   byId('device-save').onclick=()=>{
     const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
     try {
       localStorage.setItem(device, JSON.stringify(prefs));
-      byId('device-status').textContent='Saved in this browser. Open another WebGUI page to see it.';
-    } catch { byId('device-status').textContent='This browser has disabled local storage.'; }
+      byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');
+    } catch { byId('device-status').textContent=t('This browser has disabled local storage.'); }
   };
   const inputs={};
-  for (const [key,title] of Object.entries(colors)) {
-    const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
-    label.textContent=title;
-    picker.type='color';
-    picker.onchange=()=>{
-      const color=picker.value;
-      if (surfaceKey(key) && Math.max(...channels(color))>112) {
-        picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
-      }
-      editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
-    };
-    label.append(picker);
-    row.append(label,button('Reset',()=>{
-      const map=JSON.parse(fields.colors.value);
-      delete map[key];
-      editor.apply({colors:JSON.stringify(map)});
-    }));
-    inputs[key]=picker;
-    byId('colors').append(row);
+  const colorPanel = byId('colors').closest('[data-cc-section]');
+  const sample = document.getElementById('crimson-core-sample');
+  // Keep titles searchable before the user first opens the color picker.
+  byId('colors').dataset.keywords = Object.values(colors).flatMap(title => [title,t(title)]).join(' ');
+  function buildColors() {
+    const rows = document.createDocumentFragment();
+    for (const [key,title] of Object.entries(colors)) {
+      const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
+      label.textContent=t(title);
+      picker.type='color';
+      picker.onchange=()=>{
+        const color=picker.value;
+        if (surfaceKey(key) && Math.max(...channels(color))>112) {
+          picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
+        }
+        editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
+      };
+      label.append(picker);
+      const reset=button(t('Reset'),()=>{
+        const map=JSON.parse(fields.colors.value);
+        delete map[key];
+        editor.apply({colors:JSON.stringify(map)});
+      });
+      reset.setAttribute('aria-label',t('Reset {title}', {title:label.textContent}));
+      row.append(label,reset);
+      inputs[key]=picker;
+      rows.append(row);
+    }
+    byId('colors').append(rows);
   }
   byId('generate').onclick=()=>editor.apply({palette:'custom',colors:'{}'});
   byId('clear-colors').onclick=()=>editor.apply({colors:'{}'});
   let colorState;
   function refreshColors() {
-    const sample=document.getElementById('crimson-core-sample');
-    const key=[fields.colors.value,sample.dataset.crimsonCore,fields.custom.value,fields.ambient.value].join('/');
+    if (colorPanel.hidden) return;
+    if (!colorState && !byId('colors').childElementCount) buildColors();
+    const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
+      fields.custom.value,fields.ambient.value,fields.contrast.checked].join('/');
     if (colorState===key) return;
     colorState=key;
     const overrides=JSON.parse(fields.colors.value);
@@ -241,16 +289,19 @@
     const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
     for (const [k,picker] of Object.entries(inputs)) {
       const value=overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
-      if (hex(value)) picker.value=value;
+      if (hex(value) && picker.value !== value.toLowerCase()) picker.value=value;
     }
     if (hex(get('text')) && hex(get('panel'))) {
       const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
-      const ratio=(lum(get('text'))+.05)/(lum(get('panel'))+.05);
-      byId('contrast').textContent='Text contrast on panel '+ratio.toFixed(1)+'∶1 · '+(ratio>=4.5?'Pass':'Check contrast');
+      const text=lum(get('text'))+.05, panel=lum(get('panel'))+.05;
+      const ratio=Math.max(text,panel)/Math.min(text,panel);
+      byId('contrast').textContent=t('Text contrast on panel {ratio}∶1 · {result}',
+        {ratio:ratio.toFixed(1), result:ratio>=4.5?t('Pass'):t('Check contrast')});
     }
   }
   document.addEventListener('crimson-core:appearance',()=>{ renderProfiles(); refreshColors(); });
   document.addEventListener('crimson-core:calendar', refreshColors);
+  colorPanel.addEventListener('crimson-core:section', refreshColors);
   renderProfiles();
   refreshColors();
 
@@ -260,22 +311,25 @@
     const slot=box.dataset.slot, login=slot==='login', name=login?'loginArt':'art';
     const status=box.querySelector('[role=status]');
     let lastUrl;
+    const uploadButton = box.querySelector('[data-upload]');
     const clearButton = box.querySelector('[data-clear]');
     clearButton.disabled = !images[slot];
     async function upload(clear) {
+      if (form.getAttribute('aria-busy') === 'true' || uploadButton.disabled) return;
       const controls=box.querySelectorAll('button,input');
       controls.forEach(b=>b.disabled=true);
       uploads++;
       uploadBusy();
+      let timeout, cancel;
       try {
         const file=box.querySelector('input').files[0];
         if (!clear) {
           if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
-            throw Error('Choose PNG, JPEG or WebP up to 1.5 MiB.');
+            throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));
           const bmp=await createImageBitmap(file);
           const ok=bmp.width*bmp.height<=16777216 && Math.max(bmp.width,bmp.height)<=8192;
           bmp.close();
-          if (!ok) throw Error('Use an image up to 16 megapixels with each side at most 8192 pixels.');
+          if (!ok) throw Error(t('Use an image up to 16 megapixels with each side at most 8192 pixels.'));
         }
         if (!offline) {
           const data=new FormData();
@@ -283,13 +337,27 @@
           data.set('action','upload'); data.set('slot',slot);
           data.set('imageRevision',images[slot]);
           if (clear) data.set('clear','yes'); else data.set('image',file);
-          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error'});
+          // Cancellation stops the wait, not necessarily the server write.
+          // Keep the old revision until the server confirms what it stored.
+          const controller=new AbortController();
+          cancel=button(t('Cancel upload'),()=>controller.abort());
+          clearButton.after(cancel);
+          status.textContent=t('Updating image…');
+          timeout=setTimeout(()=>controller.abort(),30000);
+          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
           const result=await response.json();
+          if (controller.signal.aborted || typeof result?.message!=='string' || !result.message) throw Error();
+          if (!response.ok && result.ok===false) {
+            status.textContent=result.message;
+            return;
+          }
+          const revision=result.imageRevision;
+          if (!response.ok || result.ok!==true || typeof revision!=='string' ||
+              (clear ? revision!=='' : !/^[0-9a-f]{64}$/.test(revision))) throw Error();
           status.textContent=result.message;
-          if (!response.ok || !result.ok) return;
-          images[slot] = result.imageRevision;
+          images[slot] = revision;
         } else {
-          status.textContent='Preview only. No image was uploaded.';
+          status.textContent=t('Preview only. No image was uploaded.');
           images[slot]=!clear;
         }
         if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
@@ -299,15 +367,20 @@
         else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
         if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
         document.dispatchEvent(new Event('crimson-core:upload'));
-      } catch (error) { status.textContent=error.message || 'Upload failed.'; }
+      } catch (error) {
+        status.textContent=cancel ? t('Image change unconfirmed. Reload Settings before trying again.') :
+          error.message || t('Upload failed.');
+      }
       finally {
+        clearTimeout(timeout);
+        cancel?.remove();
         controls.forEach(b=>b.disabled=false);
         clearButton.disabled = !images[slot];
         uploads--;
         uploadBusy();
       }
     }
-    box.querySelector('[data-upload]').onclick=()=>upload(false);
+    uploadButton.onclick=()=>upload(false);
     box.querySelector('[data-clear]').onclick=()=>upload(true);
   }
 })();

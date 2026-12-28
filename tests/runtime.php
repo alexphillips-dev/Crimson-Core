@@ -5,7 +5,7 @@ declare(strict_types=1);
 // directory, including on a host that has a real Unraid installation.
 namespace CrimsonCore\Tests;
 
-use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, SCHEME_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
 use CrimsonCore\StaleConfig;
 use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
@@ -34,6 +34,29 @@ function render(string $dir, bool $settings = false, array $state = [], array $q
     }
 }
 
+function testCalendarStartup(): void
+{
+    foreach ([
+        ['2026-06-29', 'ca', '', true],
+        ['2026-06-30', 'ca', '', false],
+        ['2026-07-01', 'ca', '', false],
+        ['2026-07-01', 'ca', 'canada', true],
+        ['2026-07-01', 'us', '', true],
+        ['2026-12-31', 'us', 'countdown', false], // New Year's Day follows.
+    ] as [$date, $region, $skip, $small]) {
+        $config = ['crimsonCoreHolidays'=>'on', 'crimsonCoreRegion'=>$region,
+            'crimsonCoreHolidaySkip'=>$skip, 'label'=>"A&B's <test>"];
+        ob_start();
+        \CrimsonCore\appearanceScript($config, true, now: new \DateTimeImmutable($date));
+        $html = ob_get_clean();
+        expect(str_contains($html, '/appearance-base.js?') === $small, "Controller for $date $region $skip");
+        expect(str_contains($html, ' data-calendar-src=') === $small, 'Defer the calendar only on ordinary days');
+        expect(substr_count($html, '/appearance.js?') === 1, 'Exactly one current calendar URL');
+        expect(preg_match("/ data-config='([^']+)'/", $html, $matches) === 1 &&
+            !str_contains($matches[1], '<') && json_decode($matches[1], true) === $config, 'Safe startup JSON round trip');
+    }
+}
+
 function validateSchema(): void
 {
     expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
@@ -46,7 +69,8 @@ function validateSchema(): void
     expect(validate(array_reverse(DEFAULTS, true)) === DEFAULTS, 'Canonical key order');
     foreach (CHOICES as $key => $choices) {
         foreach (array_keys($choices) as $choice) {
-            $candidate = array_replace(DEFAULTS, [$key => $choice]);
+            // PHP converts numeric option keys to integers. Select values remain strings.
+            $candidate = array_replace(DEFAULTS, [$key => (string)$choice]);
             expect(validate($candidate) === $candidate, "Valid option for $key");
         }
     }
@@ -96,12 +120,44 @@ function testPersistence(string $dir, array $active): void
     $cfg = ['schedule'=>'time','clockDay'=>'19:30','clockNight'=>'06:15','profiles'=>json_encode([$profile]),
             'dayProfile'=>$id,'palette'=>'amber','login'=>false] + DEFAULTS;
     expect(validate($cfg)!==null,'Accept a complete schedule');
+    expect(validate(['scheme'=>'time','lightStart'=>'23:00','darkStart'=>'03:01']+$cfg)!==null, 'Allow light across midnight');
+    expect(validate(['scheme'=>'time','lightStart'=>'19:00']+$cfg)===null, 'Reject ambiguous light schedule');
+    expect(validate(['scheme'=>'automatic']+$cfg)===null && validate(['darkStart'=>'24:00']+$cfg)===null, 'Strict scheme and hours');
+    file_put_contents($file, json_encode(array_diff_key($cfg,['lightStart'=>true])));
+    expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Reject partial appearance settings');
+    $previousSettings = json_encode(array_diff_key($cfg, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true, 'panelSearch'=>true, ...SCHEME_DEFAULTS]));
+    file_put_contents($file, $previousSettings);
+    expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
+        'Existing settings and profiles inherit a one-minute idle pause');
+    expect(file_get_contents($file)===$previousSettings, 'Idle pause migration is read-only');
+    foreach (['maximum'=>'full', 'custom'=>'full', 'light'=>'15', 'balanced'=>'auto'] as $preset=>$rate) {
+        $legacy = ['performance'=>$preset] + array_diff_key($cfg, ['motionRate'=>true]);
+        file_put_contents($file, json_encode($legacy));
+        expect(readConfig($dir) === [validate(['motionRate'=>$rate] + $legacy),false], "Upgrade $preset preset");
+        expect(file_get_contents($file) === json_encode($legacy), 'Rate migration remains read-only');
+        $look = \CrimsonCore\profileAppearance(['performance'=>$preset], $cfg);
+        expect($look['motionRate']===$rate, "Restore legacy $preset look");
+    }
+    foreach ([null, 15, 30, '0', '015', '60', 'system'] as $badRate) {
+        file_put_contents($file, json_encode(['motionRate'=>$badRate] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Do not migrate invalid frame rates');
+    }
+    foreach ([null, 60, '0', '1', '060', 'never'] as $badIdle) {
+        file_put_contents($file, json_encode(['idleMotion'=>$badIdle] + $cfg));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS,true], 'Do not migrate invalid idle settings');
+    }
+    $cfg['idleMotion'] = '300';
+    $cfg['motionRate'] = '30';
+    $profile['values'] += ['performance'=>'custom','motionRate'=>'15'];
+    $cfg['profiles'] = json_encode([$profile]);
     foreach (['06:14'=>'violet','06:15'=>'amber','19:29'=>'amber','19:30'=>'violet'] as $time=>$palette) {
         $resolved = \CrimsonCore\effectiveTheme($cfg,$dir,new \DateTimeImmutable("2026-10-01 $time UTC"));
+        expect($resolved['idleMotion']==='300', 'The idle pause survives scheduled profile changes');
+        expect($resolved['motionRate']===($palette==='violet'?'15':'30'), 'A schedule applies only the active rate');
         expect($resolved['palette']===$palette && !$resolved['login'], 'Overnight schedule and opt-out at '.$time);
     }
-    foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['profiles'=>'[]'],
-              ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
+    foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['idleMotion'=>'off'], ['profiles'=>'[]'],
+              ['motionRate'=>'120'], ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
         $invalid = ['profiles'=>json_encode([['values'=>$patch]+$profile])] + $cfg;
         expect(validate($invalid)===null,'Reject invalid or nested imported settings');
     }
@@ -209,15 +265,69 @@ function testBadConfig(string $dir, array $active): void
     $copies = array_diff(glob("$dir/settings.json.*.bak"), $backups);
     expect(count($copies) === 1 && file_get_contents(reset($copies)) === $bad, 'Back up malformed data before an explicit save');
     expect(file_get_contents($backups[0]) === $future, 'Keep older backups intact');
+
+    $file = "$dir/settings.json";
+    foreach ([
+        ['schedule'=>'time', 'clockNight'=>'07:00', 'scheme'=>'light'],
+        ['scheme'=>'time', 'darkStart'=>'07:00', 'schedule'=>'system'],
+    ] as $broken) {
+        $raw = json_encode($broken + $active);
+        file_put_contents($file, $raw);
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Reject identical start times before repair');
+        $before = glob("$file.*.bak");
+        expect(restoreNative($dir), 'An invalid clock must not block native recovery');
+        $expected = ['enabled'=>false] + (isset($broken['clockNight']) ? ['schedule'=>'off'] : ['scheme'=>'dark']);
+        expect(readConfig($dir) === [validate($expected + $broken + $active), false],
+            'Recovery disables only the ambiguous schedule and keeps the other appearance choices');
+        $copies = array_diff(glob("$file.*.bak"), $before);
+        expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw, 'Retain the broken clock for diagnosis');
+    }
+
+    $boundary = $active;
+    $boundary['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($active)) - 1) . '{}';
+    expect(storeConfig($boundary, $dir) && strlen(file_get_contents($file)) === \CrimsonCore\MAX_SETTINGS,
+        'Accept a complete document at the size limit');
+    expect(!storeConfig(['colors'=>$boundary['colors'].' '] + $boundary, $dir),
+        'Keep one byte available to disable an active document');
+    expect(restoreNative($dir) && readConfig($dir) === [['enabled'=>false] + $boundary, false],
+        'The extra byte in false cannot leave the theme enabled');
+
+    $legacy = array_diff_key($boundary, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true,
+        'panelSearch'=>true, ...SCHEME_DEFAULTS]);
+    $legacy['colors'] .= str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($legacy)));
+    $raw = json_encode($legacy);
+    file_put_contents($file, $raw);
+    expect(readConfig($dir)[0]['enabled'] && file_get_contents($file) === $raw,
+        'Upgrade a full-sized previous release in memory only');
+    $before = glob("$file.*.bak");
+    $smaller = array_replace($active, ['palette'=>'cobalt']);
+    $revision = configRevision(readConfig($dir)[0], false, $dir);
+    expect(storeConfig($smaller, $dir, revision: $revision) && readConfig($dir) === [$smaller, false],
+        'Allow a smaller enabled edit after migration exceeds the snapshot limit');
+    $copies = array_diff(glob("$file.*.bak"), $before);
+    expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw,
+        'Save the exact original before replacing an oversized migration');
+    file_put_contents($file, $raw);
+    $before = glob("$file.*.bak");
+    expect(restoreNative($dir) && readConfig($dir) === [NATIVE_DEFAULTS, false],
+        'Restore even if writing the migrated settings exceeds the size limit');
+    $copies = array_diff(glob("$file.*.bak"), $before);
+    expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw,
+        'A migrated document that outgrows the limit retains a byte-identical backup');
+    expect(storeConfig($active, $dir), 'Restore active fixture');
 }
 
 function testHead(string $dir, array $active): void
 {
-    $dashboard = render($dir);
-    expect(!str_contains($dashboard, 'apps.css') && str_contains($dashboard, 'integration.css') &&
+    ob_start();
+    head([], [], $dir, pageName: 'Dashboard');
+    $dashboard = ob_get_clean();
+    expect(str_contains($dashboard, 'dashboard.js'), 'Only the Dashboard gets the chart adapter');
+    expect(!str_contains(render($dir), 'dashboard.js'), 'No chart adapter on unrelated pages');
+    expect(!str_contains($dashboard, 'apps.css') && !str_contains($dashboard, 'apps.js') && str_contains($dashboard, 'integration.css') &&
         str_contains($dashboard, 'integration.js'), 'Other pages retain integrations without loading store styles');
     $html = render($dir, appsPage: true);
-    expect(preg_match('/data-config="([^"]+)"/', $html, $m) === 1,
+    expect(preg_match("/data-config='([^']+)'/", $html, $m) === 1,
         'Boot script must set the theme dataset');
     $expected = ['crimsonCore' => 'amber', 'crimsonCoreArt' => 'dial', 'crimsonCoreFont' => 'native',
                  'crimsonCoreWordmark' => 'on', 'crimsonCoreCompact' => 'on',
@@ -230,12 +340,21 @@ function testHead(string $dir, array $active): void
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
     preg_match_all('/(?:href|src)="([^"]+)"/', $html, $urls);
     $paths = array_map(fn($url) => parse_url($url, PHP_URL_PATH), $urls[1]);
-    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'appearance.js', 'integration.js', 'scenes.js'];
+    $assets = ['tokens.css', 'theme.css', 'views.css', 'integration.css', 'apps.css', 'appearance-base.js', 'integration.js', 'apps.js', 'scenes.js'];
     expect($paths === array_map(fn($s) => '/plugins/crimson-core/' . $s, $assets), 'Asset paths and load order');
     foreach ($urls[1] as $url) {
-        expect(str_starts_with($url, '/plugins/crimson-core/') && str_contains($url, '?v='),
-            'Use local versioned resources');
+        $path = basename(parse_url($url, PHP_URL_PATH));
+        $hash = substr(hash_file('sha256', __DIR__ . '/../src/' . $path), 0, 16);
+        expect($url === '/plugins/crimson-core/' . $path . '?v=' . $hash, 'Stable content version for ' . $path);
     }
+    foreach ([[true,false], [false,true], [false,false]] as [$ca,$modern]) {
+        expect(storeConfig(['linkca' => $ca, 'linkmodern' => $modern] + $active, $dir), 'Set store integrations');
+        $store = render($dir, appsPage: true);
+        expect(str_contains($store, 'apps.css') === ($ca || $modern), 'Only load enabled store styles');
+        expect(str_contains($store, 'apps.js') === $ca, 'Only CA needs badge classification');
+    }
+    [$scheduled] = \CrimsonCore\runtimeAssets(['schedule' => 'system', 'linkca' => false, 'linkmodern' => false] + $active, true, false);
+    expect(in_array('apps.css', $scheduled, true), 'Scheduled profiles can restore the store');
     expect(storeConfig(['integration' => false] + $active, $dir), 'Disable integration');
     $standalone = render($dir, appsPage: true);
     expect(!str_contains($standalone, 'apps.css') && !str_contains($standalone, 'integration.') && str_contains($standalone, 'theme.css'),
@@ -336,6 +455,7 @@ $active = ['enabled' => true, 'palette' => 'amber', 'art' => 'dial', 'wordmark' 
            'compact' => true, 'glow' => false, 'scan' => true, 'motion' => true] + DEFAULTS;
 try {
     validateSchema();
+    testCalendarStartup();
     testPersistence($dir, $active);
     testBadConfig($dir, $active);
     testHead($dir, $active);

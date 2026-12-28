@@ -1,0 +1,53 @@
+/* Loaded on native index pages only. Preserve the host's grid and order. */
+html[data-crimson-core] #displaybox .cc-filtered { display: none; }
+html[data-crimson-core] #displaybox .cc-panel-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-block: .5rem 1.5rem;
+  font: 500 1.4rem/1.4 var(--crimson-core-font);
+  & > input[type=search] {
+    flex: 1 1 12rem;
+    width: auto;
+    min-width: 0;
+    max-width: 36rem;
+    appearance: none;
+    font: inherit;
+    color: var(--crimson-core-text);
+    background: var(--crimson-core-panel);
+    border: 1px solid var(--crimson-core-border);
+    border-radius: 4px;
+    padding: .7rem 1.1rem;
+  }
+  & > input::-webkit-search-cancel-button { appearance: none; }
+  & > button {
+    font: inherit;
+    text-transform: none;
+    letter-spacing: normal;
+    padding-inline: 1.3rem;
+  }
+  & > :is(button,input[type=search]) { min-height: 4rem; box-sizing: border-box; }
+  & > [role=status] { color: var(--crimson-core-soft); font-variant-numeric: tabular-nums; }
+  & > [role=status]:empty { display: none; }
+}
+html[data-crimson-core] #displaybox .user-list {
+  & a > img[data-cc-portrait], & a > br { display: none; }
+  & .cc-initials {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--crimson-core-raised);
+    border: 1px solid var(--crimson-core-border);
+    box-sizing: border-box;
+    color: var(--crimson-core-soft);
+    font: 700 18px/1 var(--crimson-core-heading, var(--crimson-core-font));
+  }
+  & a.info > span { white-space: normal; max-width: min(32rem, 85vw); overflow-wrap: anywhere; }
+}
+html[data-crimson-core] #displaybox :is(.cc-panel-search > *, .user-list > a, .Panel > a):focus-visible {
+  outline: 2px solid var(--crimson-core-soft);
+  outline-offset: 2px;
+}

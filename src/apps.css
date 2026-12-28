@@ -92,7 +92,7 @@
       border-color: var(--cc-store-border);
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px #0008;
+      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & :is(.awesomplete li:hover,.awesomplete [aria-selected=true]:hover) {
       background: var(--crimson-core-hover);
@@ -164,12 +164,46 @@
     & .screenshot:is(:hover,:focus-visible) > img.screen { outline: 2px solid var(--crimson-core-soft); }
     & .caMenu .caMenuItem:focus-visible { outline-offset: -2px; }
     & .ca_displayIcon { object-fit: contain; }
+    /* Both Narrow skins allocate 24rem to the card, with 18.5rem above
+       the description. Keep the clickable wrapper and virtual row intact. */
+    & :is(.ca_holder,.dockerHubHolder) > :is(.cardDescription,.cardDescriptionRepo) > .cardDesc {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      line-clamp: 3;
+      overflow: hidden;
+      overflow-wrap: anywhere;
+      line-height: 1.5rem;
+      max-height: 4.5rem;
+      /* Stable CA paints a second ellipsis even for short descriptions. */
+      &::after { content: none; }
+    }
+    /* Stable's count shares the class with the pager. Only the control
+       row wraps. The next channel owns its own virtual scroll offsets. */
+    & .navigationSection .navigationArea > div.pageNavigation {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 4px;
+      & > .pageNumber {
+        display: inline-grid;
+        place-items: center;
+        min-inline-size: max(32px, 3ch);
+        min-block-size: 32px;
+        margin: 0;
+        padding-inline: 3px;
+        font-variant-numeric: tabular-nums;
+      }
+      & > .pageSelected { font-weight: 700; color: var(--crimson-core-soft); }
+      & > .pageNavNoClick:is(:hover,:focus) { background: none; box-shadow: none; }
+    }
   }
   /* CA measures fixed cards for virtualization. Compact uses tighter text
      and chips while retaining those offsets, touch targets and action slots. */
   html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkca="false"]) {
     & :is(.ca_holder,.dockerHubHolder) .ca_applicationName { font-size: 1.65rem; line-height: 1.2; }
-    & .cardDesc { font-size: 1.15rem; line-height: 1.25; }
+    & .cardDesc { font-size: 1.15rem; }
     & .ca_categories { font-style: normal; }
     & #apps .demo-store .ca_holder { padding: 14px; }
     & #apps .demo-store .ca_applicationName { margin-block: 6px 2px; }
@@ -209,6 +243,23 @@
       font-family: var(--crimson-core-font);
     }
     & :is(.asga-tile-facts,.asga-boot) { color: var(--crimson-core-soft); }
+    /* Modern already clamps descriptions to its subgrid. Preserve its
+       native three-line and two-line variants and custom tile layouts. */
+    & .asga-tile:not(.asga-ct) > .asga-tile-desc { overflow-wrap: anywhere; }
+    & #asga-pager .asga-page {
+      display: inline-grid;
+      place-items: center;
+      min-inline-size: 32px;
+      min-block-size: 32px;
+      box-sizing: border-box;
+      font-variant-numeric: tabular-nums;
+      &.asga-page-cur {
+        background: var(--crimson-core-action);
+        color: var(--crimson-core-bg);
+        border-color: var(--crimson-core-accent);
+      }
+      &:focus-visible { outline-offset: 1px; }
+    }
     & :is(.asga-refitem:hover,.asga-sortmenu-item:is(:hover,:focus-visible),.asga-sortmenu-cur) {
       background: var(--crimson-core-hover);
       color: var(--crimson-core-soft);
@@ -218,12 +269,14 @@
       border-color: var(--crimson-core-border);
       color: var(--crimson-core-text);
     }
+    /* Modern pins both native menus to the original Unraid body class. */
+    & :is(.asga-sortsel,.asga-settings-select) { color-scheme: var(--cc-scheme, dark); }
     & :is(.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
       background: var(--cc-store-fill);
       border-color: var(--cc-store-border);
       color: var(--crimson-core-text);
       backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px #0008;
+      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & :is(.asga-btn,.asga-modal-btn):not(.asga-ct *) {
       background: var(--crimson-core-raised) !important;
@@ -307,7 +360,7 @@
     }
     & body.ca_searchModalOpen #searchFilter {
       background: var(--crimson-core-panel);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px #0008;
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px var(--cc-shadow-color, #0008);
     }
     & body.ca_searchModalOpen #searchFilter .awesomplete > ul {
       background: transparent;
@@ -421,6 +474,7 @@
     --cc-chip-shine: transparent;
     --cc-chip-size: 2.3rem;
     --cc-chip-font: 1.1rem;
+    &[data-crimson-core-light="on"] { --cc-ink-orange: #913400; }
     &[data-crimson-core-apps="compact"] {
       --cc-chip-radius: 4px;
       --cc-chip-size: 1.9rem;
@@ -458,12 +512,12 @@
         --cc-row: 20%;
       }
       &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
-      &.LTOfficialCardBackground { --cc-kind: #ffab76; --cc-row: 40%; }
-      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: #c5a3ff; --cc-row: 50%; }
+      &.LTOfficialCardBackground { --cc-kind: var(--cc-ink-orange, #ffab76); --cc-row: 40%; }
+      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: var(--cc-ink-purple, #c5a3ff); --cc-row: 50%; }
       &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
       &.betaCardBackground[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
       /* CA's spotlightCardBackground actually means digitally signed. */
-      &.spotlightCardBackground { --cc-kind: #68dfd4; --cc-row: 90%; }
+      &.spotlightCardBackground { --cc-kind: var(--cc-ink-teal, #68dfd4); --cc-row: 90%; }
 
       & + :is(.ca_holder,.dockerHubHolder) { --cc-spot-top: 3.6rem; }
       &:has(+ :is(.ca_holder,.dockerHubHolder)) {
@@ -504,9 +558,11 @@
       gap: .35rem;
       pointer-events: none;
     }
-    & .ca_holder { anchor-scope: --cc-flags; }
+    /* Only Spotlight needs to follow the wrapped flag stack. Avoid setting
+       up anchor positioning on every card in a large search result. */
+    & .ca_holder:has(> .homespotlightIconArea) { anchor-scope: --cc-flags; }
     & .ca_holder > .cardFlagStack {
-      anchor-name: --cc-flags;
+      &:has(~ .homespotlightIconArea) { anchor-name: --cc-flags; }
       position: absolute;
       inset: .9rem .9rem auto auto;
       max-width: calc(100% - 12rem);
@@ -565,7 +621,7 @@
       & .spotlightInfoArea { flex: 1 1 18rem; margin: 0; padding: 0; min-width: 0; }
     }
     & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
-      --cc-kind: #ffd06a;
+      --cc-kind: var(--cc-ink-gold, #ffd06a);
       --cc-row: 70%;
       /* Keep CA's accessible image name, dates and click target. */
       & > div:has(> .spotlightIcon) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
@@ -578,13 +634,13 @@
         overflow: hidden;
         text-overflow: ellipsis;
         &::before {
-          content: "Spotlight";
+          content: var(--cc-spotlight-label, "Spotlight");
           display: inline-block;
           text-box: trim-both cap alphabetic;
           padding-block: .13em;
           padding-right: .55rem;
           margin-right: .55rem;
-          border-right: 1px solid #ffd06a60;
+          border-right: 1px solid color-mix(in srgb, var(--cc-kind) 38%, transparent);
           color: var(--cc-kind);
         }
       }

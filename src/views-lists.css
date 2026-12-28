@@ -1,0 +1,86 @@
+@media (forced-colors: none) {
+  html[data-crimson-core] :is(#docker_containers, #kvm_table) th:is(.tablesorter-headerAsc, .tablesorter-headerDesc) {
+    color: var(--crimson-core-soft);
+    box-shadow: inset 0 -2px var(--crimson-core-accent);
+  }
+
+  /* Only direct rows can be native list members. Moving a row into folder
+     storage breaks the child combinator without an ancestor scan per cell. */
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder) > td:not(.folder-name) {
+    text-align: start;
+  }
+
+  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.warn, .alert, .folder):is(:hover, :focus-within) {
+    background-color: var(--crimson-core-hover);
+  }
+
+  html[data-crimson-core] #docker_list > tr.sortable:is(:hover, :focus-within) > .ct-name:not(.folder-name),
+  html[data-crimson-core] #kvm_list > tr.sortable:is(:hover, :focus-within) > .vm-name:not(.folder-name) {
+    box-shadow: inset 2px 0 var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] #docker_list > tr.sortable:not(.folder) > .ct-name:not(.folder-name) .appname,
+  html[data-crimson-core] #kvm_list > tr.sortable:not(.folder) > .vm-name:not(.folder-name) .inner > a {
+    font-weight: 600;
+  }
+  /* The path column uses break-all on the cell. Keep IP and port columns
+     on their native nowrap rules while allowing long paths to break at need. */
+  html[data-crimson-core] #docker_list > tr.sortable:not(.folder) > td > .docker_readmore {
+    word-break: normal;
+    overflow-wrap: anywhere;
+  }
+
+  html[data-crimson-core] #kvm_list table.domdisk {
+    background-color: var(--crimson-core-panel);
+    border-left: 2px solid var(--crimson-core-border);
+  }
+  html[data-crimson-core] #kvm_list table.domdisk > thead.child th {
+    color: var(--crimson-core-soft);
+    font-family: var(--crimson-core-heading);
+    background-color: var(--crimson-core-raised);
+  }
+  html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder) {
+    & > :is(.ct-name,.vm-name):not(.folder-name) > .outer > .hand > img.img {
+      object-fit: contain;
+      border-radius: min(6px, var(--crimson-core-radius));
+    }
+    & > :is(.ct-name,.vm-name) > .outer > .inner > .state:not(.folder-state, [class*="-text"]) {
+      color: var(--crimson-core-muted);
+    }
+    & > :is(.ct-name,.vm-name) > .outer > .inner > i:is(.started,.stopped,.paused) + .state { font-weight: 600; }
+    & > .advanced > [class^="cpu-"], & > .advanced > [class^="mem-"],
+    & > td .docker_readmore, & > td .vmgraphics {
+      font-family: var(--crimson-core-numbers);
+      font-variant-numeric: tabular-nums;
+    }
+    & > td.updatecolumn .orange-text, & > td.updatecolumn .green-text { font-weight: 600; }
+    & > td.updatecolumn a.exec:is(:hover,:focus-visible) { text-underline-offset: .2em; text-decoration: underline; }
+    & > td.ct-name:not(.folder-name) > .advanced {
+      color: var(--crimson-core-muted);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* FolderView 1–3 remove sortable when they move members. Only restore
+     text styling on expanded rows. Plus owns its own member styles. */
+  html[data-crimson-core][data-cc-folderview]:not([data-crimson-core-linkfv="false"]) {
+    & #docker_list > tr.folder-element:not(.folder) > td.ct-name .appname,
+    & #kvm_list > tr.folder-element:not(.folder) > td.vm-name .inner > a {
+      font-weight: 600;
+    }
+  }
+
+  /* Plus includes fontVariant in the canvas font shorthand for these
+     labels. Inherited tabular-nums invalidates it and can force an extra
+     VM width correction. Keep tabular digits on metrics and native cells. */
+  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
+    :is(#docker_list, #kvm_list) tr.folder :is(.folder-appname, .folder-state) {
+    font-variant-numeric: normal;
+  }
+
+  /* Skip cosmetic transitions on frequently updated native meters. */
+  html[data-crimson-core][data-crimson-core-effects="true"] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder) {
+    & > td .usage-disk > span:first-child,
+    & > td .usage-bar > span:first-child { transition: none; }
+  }
+}

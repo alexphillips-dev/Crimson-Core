@@ -52,7 +52,16 @@ jobs:
           python3 -B .github/scripts/test_issues.py
           python3 -m playwright install --with-deps --only-shell chromium firefox webkit
       - name: Check source and run browser tests
+        env:
+          CRIMSON_CORE_REQUIRE_UPLOAD_STACK: "1"
         run: |
+          mkdir -p "$RUNNER_TEMP/upload-stack"
+          (cd "$RUNNER_TEMP/upload-stack"
+           sudo apt-get update -qq
+           apt-get download nginx php8.3-fpm
+           for pkg in *.deb; do dpkg-deb -x "$pkg" .; done
+           ln -s php-fpm8.3 usr/sbin/php-fpm)
+          export PATH="$RUNNER_TEMP/upload-stack/usr/sbin:$PATH"
           source "$RUNNER_TEMP/crimson-core-tests/bin/activate"
           python3 scripts/check.py
 

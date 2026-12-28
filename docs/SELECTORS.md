@@ -10,9 +10,27 @@ The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.
 
 The strip above uses the Unraid 7.4.1 navigation template rendered locally with all eleven tasks enabled. [Aurora's navigation](https://github.com/Tunefish92/Aurora-Theme/blob/main/unraid-tapeory.css#L6316-L6367) inspired the placement beside each label.
 
-In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php), task links have stable paths even when the titles are translated. `src/theme.css` matches those paths and six offline preview links. It excludes the utility area and leaves other routes alone. In the sidebar, the SVG occupies the existing font icon slot. Forced colors mode keeps the original navigation.
+In [Unraid's navigation template](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/include/DefaultPageLayout/Navigation/Main.php), task links have stable paths even when the titles are translated. `src/theme.css` matches those paths and six offline preview links. It excludes the utility area and leaves other routes alone. In the sidebar, the SVG occupies the existing font icon slot. Forced colors mode uses the available native glyphs. The optional compact sidebar also checks for missing icons when forced colors changes.
+
+The optional [sidebar](../src/sidebar.js) reuses the original task tile inside `#menu` or `#nav-block`. It leaves the utility tile in the top bar and keeps the original links, click handlers and plugin icons. Text-only tasks use a letter as their icon. The [sidebar styles](../src/sidebar.css) apply only while Crimson Core and the browser preference are both active. Comparing with Unraid, pausing the theme or using the recovery URL restores native navigation.
 
 Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. The link supplies the color through `currentColor`. Keep the row order, mask height and position intervals in sync with `check_navigation` in the browser tests.
+
+## Native search and navigation feedback
+
+**Layout → Search native panels** starts enabled. On the Tools and Users indexes, type words in any order. The native Settings index keeps its original layout. Crimson Core’s own editor still has a search field. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
+
+For a same-tab menu navigation that takes longer than 250 ms, browsers with compatible navigation events show a temporary status message. The message clears on page changes, cancellation, Escape or a four-second timeout.
+
+## Language selection
+
+The installed theme uses the language Unraid sets for the current session. Spanish and Simplified Chinese cover the editor, live previews, health and recovery controls, timing screens and theme-specific hints. The editor accepts both local and English control names. Searches ignore accents, so typing `tipografia` finds **Tipografía**. Changing languages keeps profile names, saved identifiers and diagnostic fields intact.
+
+English is the fallback for an unsupported locale, an unavailable catalog or a missing translation. Changelog entries, the portable HTML demo and documentation remain in English. Other plugins and Unraid retain control over their own labels and sign-in form.
+
+## Docker port hints
+
+Open **Show docker allocations** in the container editor to filter and sort the native list. Search by container, IP address, network, port or range. Port matches include overlapping ranges. Highlights indicate a possible overlap with an edited port. The list can include stopped containers and omit protocols. Check those details before assigning a new port. The filter makes no server requests and adds no values to the container configuration.
 
 ## Component colors
 
@@ -20,11 +38,13 @@ The design bundle derives space-separated HSL channels and CSS colors from the a
 
 The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
 
-CA shares markup between Running and Installed, and between Beta and Update. On Apps, `integration.js` matches those labels using the WebGUI translator. A one-millisecond CSS animation with no visible movement signals when CA inserts one of those badges. A single MutationObserver watches the text and children of these two badge types so reused elements and replaced labels get the correct icon. The handler records only the visual variant, without changing text, reading layout or polling the catalog. The initial pass covers cached results. Card hover movement is disabled in forced colors mode. Scoped CSS anchors place Spotlight below wrapped rows with a row-count fallback.
+CA shares markup between Running and Installed, and between Beta and Update. On Apps, `apps.js` matches those labels using the WebGUI translator. A one-millisecond CSS animation with no visible movement signals when CA inserts one of those badges. A single MutationObserver watches the text and children of these two badge types so reused elements and replaced labels get the correct icon. The handler records only the visual variant, without changing text, reading layout or polling the catalog. The initial pass covers cached results. Card hover movement is disabled in forced colors mode. Scoped CSS anchors place Spotlight below wrapped rows with a row-count fallback.
 
 ## How the styles attach
 
 `src/views.css` requires `html[data-crimson-core]` and defers to the browser in forced colors mode. It changes the visual treatment of existing nodes. Unraid still creates, sorts and replaces them, handles clicks, computes usage thresholds and updates the graphs. The CSS does not require a mutation observer or a translated label to identify a panel.
+
+The WebGUI hook checks the current task and its mounted subpages against `VIEW_SHEETS` in `src/lib/Theme.php`. Shared panel, dialog and meter styles remain available across the WebGUI. Dashboard widgets, Docker and VM lists, device and share tables, and Plugin Manager load their own `views-*.css` rules when present. The offline preview includes all four sheets because its tabs share one document. Companion styles also check their individual switches. A scheduled profile can turn a switch on later, so the current page keeps its matching companion styles available across schedule changes.
 
 | View | Native hooks | Upstream reference |
 | --- | --- | --- |
@@ -43,7 +63,7 @@ CA shares markup between Running and Installed, and between Beta and Update. On 
 - Unraid draws chart lines, grid and labels inside `#cpuchart` and `#netchart`. The theme styles the canvas surface and frame. White and Azure keep a light plotting area for their dark labels. Dynamic pie fills and usage percentages remain under WebGUI control.
 - Web components can isolate their internals. Native toast colors, actions, timing and placement remain under Unraid's control. Standalone windows and embedded applications that omit the standard layout keep their own styling.
 - Optional login styling scopes `src/login.css` to a body containing the native `section#login > .content > .form > form[action="/login"]`. The settings preview renders a separate inert sample in a shadow root. See [login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen).
-- The table styles retain native scrolling, column sizes and visibility rules. A narrow screen may require horizontal scrolling. FolderView Plus controls its own folder state and storage cells.
+- The table styles retain native scrolling, column sizes and visibility rules. A narrow screen may require horizontal scrolling. FolderView controls its own folder state and storage cells. See the [FolderView integration notes](FOLDERVIEW.md) for the legacy and Plus selectors. Optional alternating row rules live in `stripes.css`. Settings and scheduled themes can change them without a reload.
 - Shared properties follow [default-base.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-base.css), [default-dynamix.css](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix/styles/default-dynamix.css) and the [native theme styles](https://github.com/unraid/webgui/tree/7.2.0/emhttp/plugins/dynamix/styles/themes).
 
 ## Recheck after upgrading Unraid

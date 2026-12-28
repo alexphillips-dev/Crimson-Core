@@ -7,7 +7,8 @@ const test = require('node:test');
 
 const read = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
 const script = new vm.Script(read('integration.js'));
-const css = read('integration.css');
+const css = ['integration', 'integration-dashboard', 'integration-tables', 'integration-compose',
+  'integration-utilities', 'integration-updates'].map(name => read(name + '.css')).join('\n');
 const label = 'data-fvplus-theme-name';
 const eventName = 'folderviewplus:docker-host-compatibility';
 const asset = '/plugins/folderview.plus/scripts/docker.js?v=17';
@@ -75,6 +76,34 @@ test('FolderView Plus presence works in either script order and preserves lifecy
   }
 });
 
+test('native comparison releases the Plus identity and restores it on return', () => {
+  const f = fixture({assets:[{src:asset}]});
+  f.run();
+  f.document.querySelector = selector => selector.includes('data-cc-comparing') ? {} : null;
+  f.root.removeAttribute('data-crimson-core');
+  assert.equal(f.root.hasAttribute(label), false);
+  assert.equal(f.observers.size, 0);
+  f.document.querySelector = () => null;
+  f.root.setAttribute('data-crimson-core','teal');
+  f.document.dispatchEvent(new Event('crimson-core:appearance'));
+  assert.equal(f.observers.size, 1);
+  assert.deepEqual(f.changes, ['Crimson Core', null, 'Crimson Core']);
+});
+
+test('reacquiring the Plus declaration never stacks appearance observers', () => {
+  const f = fixture({assets:[{src:asset}]});
+  f.run();
+  for (let i=0; i<3; i++) {
+    f.root.removeAttribute(label);
+    f.document.dispatchEvent(new Event('crimson-core:appearance'));
+    assert.equal(f.observers.size, 1);
+  }
+  f.root.setAttribute('data-crimson-core-light','on');
+  const before = f.changes.length;
+  f.root.removeAttribute('data-crimson-core-light');
+  assert.equal(f.changes.length, before + 1);
+});
+
 test('the declared name is idempotent and separately owned names survive', () => {
   const f = fixture({ assets: [{ href: 'https://tower.local/plugins/folderview.plus/skin.css' }] });
   f.run();
@@ -111,16 +140,70 @@ test('the resolver, Settings root or Docker compatibility decision identifies Fo
   }
 });
 
-test('ignore unrelated, legacy, malformed and foreign plugin URLs', () => {
+test('legacy 1–3 use separate color inputs while preserving native events and hooks', () => {
+  for (const version of ['1', '2', '3']) {
+    const base = '/plugins/folder.view' + (version === '1' ? '' : version);
+    for (const resource of [{ src: base + '/scripts/docker.js?v=17' }, { href: base + '/styles/vm.css' }]) {
+      const f = fixture({ assets: [resource] });
+      f.run();
+      assert.equal(f.root.getAttribute('data-cc-folderview'), version);
+      assert.equal(f.root.hasAttribute(label), false);
+      assert.deepEqual(f.changes, []);
+      assert.equal(f.observers.size, 0);
+      for (const [key, fn] of Object.entries(f.hooks)) assert.equal(f.window[key], fn);
+      f.root.setAttribute('data-crimson-core-linkfv', 'false');
+      f.document.dispatchEvent(new Event('crimson-core:appearance'));
+      assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+      f.root.removeAttribute('data-crimson-core-linkfv');
+      f.document.dispatchEvent(new Event('crimson-core:appearance'));
+      assert.equal(f.root.getAttribute('data-cc-folderview'), version);
+      f.window.dispatchEvent(new Event(eventName));
+      assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+      assert.deepEqual(f.changes, ['Crimson Core']);
+    }
+  }
+});
+
+test('a broken optional resolver preserves the other adapters and the generic signal', () => {
+  const assets = ['3', '', '2'].map(v => ({src:'/plugins/folder.view'+v+'/scripts/docker.js'}));
+  const f = fixture({assets});
+  let changes = 0;
+  f.window.addEventListener('crimson-core:theme-change', () => changes++);
+  Object.defineProperty(f.window, 'FolderViewPlusThemeResolver', {get() { throw Error('unavailable'); }});
+  f.run();
+  assert.equal(f.root.getAttribute('data-cc-folderview'), '3');
+  assert.equal(changes, 1);
+  f.document.dispatchEvent(new Event('crimson-core:appearance'));
+  assert.equal(changes, 2);
+});
+
+test('Plus wins over legacy assets in either order without duplicate notifications', () => {
+  const assets = [{src:'/plugins/folder.view2/scripts/docker.js'}, {src:asset}];
+  for (const order of [assets, [...assets].reverse()]) {
+    const f = fixture({assets:order});
+    f.run();
+    for (const event of ['crimson-core:appearance','crimson-core:calendar']) {
+      f.document.dispatchEvent(new Event(event));
+    }
+    assert.deepEqual(f.changes, ['Crimson Core']);
+    assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+  }
+});
+
+test('ignore unrelated, malformed and foreign plugin URLs', () => {
   const f = fixture({ assets: [
     { src: 'https://elsewhere.example' + asset },
     { href: '/plugins/folder.view3/legacy.css' },
+    { src: 'https://elsewhere.example/plugins/folder.view2/scripts/docker.js' },
+    { src: '/plugins/folder.view30/scripts/docker.js' },
+    { src: '/plugins/other/boot.js?load=/plugins/folder.view/scripts/docker.js' },
     { src: '/plugins/folderview.plus.bak/script.js' },
     { src: '/plugins/other/boot.js?url=' + asset },
     { src: 'http://[' }
   ] });
   f.run();
   assert.deepEqual(f.changes, []);
+  assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
   assert.equal(f.observers.size, 0);
 });
 

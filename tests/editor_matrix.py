@@ -188,9 +188,98 @@ def check_dependencies(page):
     form.evaluate('form => form.requestSubmit()')
     expect(form.locator('#crimson-core-feedback')).to_contain_text('Updating image')
     pending.pop().fulfill(status=422, json={'ok':False,'message':'Test image rejected'})
+    status = upload.locator('[role=status]')
+    expect(status).to_have_text('Test image rejected')
     expect(form.locator('[value=save]')).to_be_enabled()
     expect(form.locator('[type=reset]')).to_be_enabled()
     assert not pending
+    # Keep real fetch and AbortController behavior. Trigger only the upload
+    # deadline without advancing all of the other clocks in the editor.
+    page.evaluate("""() => {
+      const schedule = window.setTimeout;
+      window.setTimeout = (fn, ms, ...args) => {
+        if (ms === 30000) window.uploadDeadline = fn;
+        return schedule(fn, ms, ...args);
+      };
+    }""")
+    def start(action='upload'):
+        with page.expect_request('**/save.php'):
+            upload.locator(f'[data-{action}]').click()
+        expect(form.locator('[value=restore]')).to_be_disabled()
+        return pending.pop()
+    for method in ['cancel', 'timeout', 'invalid']:
+        route = start()
+        if method == 'invalid':
+            route.fulfill(json={'ok':True, 'message':'Uploaded', 'imageRevision':'invalid'})
+        else:
+            if method == 'cancel':
+                upload.get_by_role('button', name='Cancel upload').click()
+            else:
+                page.evaluate('window.uploadDeadline()')
+            expect(status).to_contain_text('unconfirmed')
+            route.abort()
+        expect(status).to_contain_text('unconfirmed')
+        expect(upload.locator('[data-clear]')).to_be_disabled()
+        expect(form.locator('[name=art]')).to_have_value('tower')
+        for button in ['[value=save]', '[type=reset]', '[value=restore]']:
+            expect(form.locator(button)).to_be_enabled()
+    rev = '1'*64
+    start().fulfill(json={'ok':True, 'message':'Uploaded', 'imageRevision':rev})
+    expect(form.locator('[name=art]')).to_have_value('upload')
+    for revision in [rev, '']:
+        remove = start('clear')
+        assert rev.encode() in remove.request.post_data_buffer
+        remove.fulfill(json={'ok':True, 'message':'Removed', 'imageRevision':revision})
+        if revision:
+            expect(status).to_contain_text('unconfirmed')
+            expect(form.locator('[name=art]')).to_have_value('upload')
+    expect(form.locator('[name=art]')).to_have_value('tower')
+    expect(upload.locator('[data-clear]')).to_be_disabled()
+
+
+def check_offline_actions(page):
+    from browser import ROOT, open_section
+
+    compare = page.locator('#cc-compare')
+    compare.click()
+    search = page.locator('.cc-search input')
+    search.fill('rotation')
+    search.press('Escape')
+    expect(search).to_have_value('')
+    expect(compare).to_have_attribute('aria-pressed', 'true')
+    page.keyboard.press('Escape')
+    expect(compare).to_have_attribute('aria-pressed', 'false')
+    compare.click()
+    page.locator('[value=restore]').click()
+    expect(page.locator('#dashboard')).to_be_visible()
+    expect(page.locator('html[data-crimson-core]')).to_have_count(0)
+    expect(page.locator('#crimson-core-state')).to_have_text('Native preview')
+    page.evaluate("location.hash='settings'")
+    page.locator('#crimson-core-settings [type=reset]').click()
+    expect(page.locator('html[data-crimson-core]')).to_have_count(1)
+    page.evaluate("""() => {
+      window.blockedImages = [];
+      document.addEventListener('securitypolicyviolation', e => {
+        if (e.violatedDirective === 'img-src') window.blockedImages.push(e.blockedURI);
+      });
+    }""")
+    for slot,field in [('header','art'), ('login','loginArt')]:
+        open_section(page, slot)
+        group = page.locator(f'.cc-upload[data-slot={slot}]')
+        group.locator('summary').click()
+        group.locator('input').set_input_files(ROOT/'src/crimson-core.png')
+        group.locator('[data-upload]').click()
+        expect(page.locator(f'[name={field}]')).to_have_value('upload')
+        assert page.evaluate("""async slot => {
+          const image = new Image();
+          image.src = slot === 'login' ? document.getElementById('crimson-core-settings').ccLoginUrl :
+            document.documentElement.style.getPropertyValue('--cc-upload').slice(5,-2);
+          await image.decode();
+          return image.naturalWidth > 0;
+        }""", slot)
+        group.locator('[data-clear]').click()
+        expect(page.locator(f'[name={field}]')).to_have_value('tower')
+    assert not page.evaluate('window.blockedImages')
 
 
 def check_editor_matrix(browser, origin, tmp):
@@ -210,6 +299,8 @@ def check_editor_matrix(browser, origin, tmp):
         check_layout(page)
         page.goto((ROOT/'Crimson-Core-Preview.html').as_uri() + '#settings')
         expect(page.locator('#crimson-core-settings')).to_be_visible()
+        check_offline_actions(page)
+        page.reload()
         check_colors(page)
         assert not errors, errors
     finally:

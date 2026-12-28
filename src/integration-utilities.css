@@ -1,0 +1,111 @@
+@media (forced-colors: none) {
+  /* Appdata Cleanup Plus also mounts its confirmation dialogs outside #acp-app. */
+  html[data-crimson-core]:not([data-crimson-core-linkacp="false"]) body :is(#acp-app, .sweet-alert[class*="acp-"]) {
+    --background-color: var(--crimson-core-panel);
+    --mild-background-color: var(--crimson-core-bg);
+    --text-color: var(--crimson-core-text);
+    --alt-text-color: var(--crimson-core-muted);
+    --table-border-color: var(--crimson-core-border);
+    --border-color: var(--crimson-core-muted);
+    --input-border-color: var(--crimson-core-muted);
+    --focus-input-bg-color: var(--crimson-core-bg);
+    --link-text-color: var(--crimson-core-soft);
+    --button-text-color: var(--crimson-core-soft);
+    --acp-button-border: var(--crimson-core-muted);
+    --acp-safe-text: var(--crimson-core-success);
+    --acp-review-text: var(--crimson-core-warning);
+    --acp-purge-text: var(--cc-ink-gold, #ffd54f);
+    --acp-discovery-text: var(--crimson-core-info);
+    --acp-locked-text: var(--crimson-core-danger);
+    --acp-template-text: var(--cc-ink-purple, #d7b8ff);
+    --acp-zfs-text: var(--cc-ink-teal, #78e4d6);
+    color-scheme: var(--cc-scheme, dark);
+  }
+
+  /* ImpactGuard's embedded application has its own inherited color system. */
+  html[data-crimson-core]:not([data-crimson-core-linkig="false"]) body:not(.ig-standalone) #impactguard-app {
+    --ig-page: var(--crimson-core-bg);
+    --ig-panel: var(--crimson-core-panel);
+    --ig-inset: var(--crimson-core-bg);
+    --ig-control: var(--crimson-core-panel);
+    --ig-hover: var(--crimson-core-hover);
+    --ig-selected: color-mix(in srgb, var(--crimson-core-accent) 16%, var(--crimson-core-panel));
+    --ig-text: var(--crimson-core-text);
+    --ig-muted: var(--crimson-core-muted);
+    --ig-border: var(--crimson-core-border);
+    --ig-control-border: var(--crimson-core-muted);
+    --ig-accent: var(--crimson-core-soft);
+    --ig-accent-text: var(--crimson-core-bg);
+    --ig-success: var(--crimson-core-success);
+    --ig-success-surface: #10261c;
+    --ig-warning: var(--crimson-core-warning);
+    --ig-warning-surface: #352209;
+    --ig-danger: var(--crimson-core-danger);
+    --ig-danger-surface: #39101a;
+    --ig-kind-container: var(--crimson-core-info);
+    --ig-kind-storage-path: var(--cc-ink-gold, #ffcb78);
+    --ig-kind-network: var(--cc-ink-teal, #78e4d6);
+    --ig-kind-share: var(--cc-ink-purple, #d7b8ff);
+    --ig-kind-pool: #b5dc7d;
+    --ig-kind-disk: #ffacc6;
+    color-scheme: var(--cc-scheme, dark);
+  }
+  html[data-crimson-core][data-crimson-core-light="on"]:not([data-crimson-core-linkig="false"]) body:not(.ig-standalone) #impactguard-app {
+    --ig-success-surface: #e5f6ec;
+    --ig-warning-surface: #fff3da;
+    --ig-danger-surface: #ffe9ef;
+    --ig-kind-pool: #436017;
+    --ig-kind-disk: #92234d;
+  }
+
+  /* Keep native wrapping and visibility for long support data and threshold grids. */
+  html[data-crimson-core]:not([data-crimson-core-linkpct="false"]) .pct-plus :is(.pct-support-preview, .pct-schedule-result),
+  html[data-crimson-core]:not([data-crimson-core-linkdvm="false"]) #dvm-primary-thresholds :is(input[type="number"], input[type="text"]) {
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-text);
+    border-color: var(--crimson-core-muted);
+    font-family: var(--crimson-core-font);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-crimson-core]:not([data-crimson-core-linkdvm="false"]) .dvm-primary-threshold-scroll:focus-visible,
+  html[data-crimson-core]:not([data-crimson-core-linkpct="false"]) details.pct-plus > summary:focus-visible {
+    outline: 2px solid var(--crimson-core-soft);
+    outline-offset: 2px;
+  }
+  html[data-crimson-core][data-crimson-core-linkfcp="true"] .sweet-alert #currentTest {
+    color: var(--crimson-core-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linktemps="true"] select.align:is([name="cpu_temp"],[name="mb_temp"]),
+  html[data-crimson-core][data-crimson-core-linkfcp="true"] #excludedFoldersList,
+  html[data-crimson-core][data-crimson-core-linkcompose="true"] form[name="compose_manager_settings"] #PROJECTS_FOLDER,
+  html[data-crimson-core][data-crimson-core-linknvidia="true"] form#s select[name="updata_check_selected"] {
+    border-color: var(--crimson-core-border);
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+    border-radius: var(--crimson-core-radius);
+  }
+  /* The branch form starts between table and tr. HTML parsing closes it
+     before the radio rows, so scope by the plugin's actual control name. */
+  html[data-crimson-core][data-crimson-core-linknvidia="true"] td > p:has(> input[type="radio"][name="drv_version"]:checked) {
+    background-color: var(--crimson-core-raised);
+    box-shadow: -3px 0 var(--crimson-core-accent);
+  }
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] .editing #editScriptName {
+    font-family: var(--crimson-core-code);
+    color: var(--crimson-core-soft);
+  }
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] .editing #itemEditor {
+    box-shadow: 0 0 0 1px var(--crimson-core-border);
+    &:focus-within { box-shadow: 0 0 0 2px var(--crimson-core-soft); }
+  }
+  html[data-crimson-core][data-crimson-core-linkconnect="true"] #flashbackuptext {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linkconnect="true"] :is(#flashbackuperror,#flashbackupremoteerror):not(:empty) {
+    color: var(--crimson-core-danger);
+    overflow-wrap: anywhere;
+  }
+}

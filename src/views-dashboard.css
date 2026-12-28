@@ -1,0 +1,178 @@
+@media (forced-colors: none) {
+  /* A dashboard tile is a tbody. Keep the sortable groups and stopgap rows intact. */
+  html[data-crimson-core] table.dashboard > tbody {
+    border: 1px solid var(--crimson-core-border);
+    background-color: var(--crimson-core-panel);
+    font-variant-numeric: tabular-nums;
+  }
+
+  html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard { --crimson-core-pad: 5px; }
+  html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard { --crimson-core-pad: 16px; }
+  html[data-crimson-core][data-crimson-core-widgeticons="false"] table.dashboard .tile-header-left
+    > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,
+      .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]) {
+    display: none;
+  }
+  html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity) {
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible {
+    border-radius: 3px;
+    outline-offset: 3px;
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    padding-block: var(--crimson-core-pad);
+    background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel));
+    box-shadow: inset 3px 0 var(--crimson-core-accent), inset 0 -1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap) {
+    padding-top: var(--crimson-core-pad);
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-main {
+    font-family: var(--crimson-core-heading, var(--crimson-core-font));
+    overflow-wrap: anywhere;
+    letter-spacing: .065em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    color: var(--crimson-core-text);
+  }
+
+  /* Let the title give way to native action buttons. Keep controls together
+     and leave the plugin-owned quick rail at its measured width. */
+  html[data-crimson-core] table.dashboard {
+    & .tile-header-left, & .tile-header-left > .section, & .head_info {
+      min-width: 0;
+      max-width: 100%;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    & .tile-header-left > .section { flex: 1 1 9em; }
+    & .tile-header-right { max-width: 50%; }
+    & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) { flex-wrap: wrap; max-width: 100%; }
+    & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) > * { flex-shrink: 0; }
+    & .tile-header-right .tile-ctrl { justify-content: flex-end; }
+    & .head_gap.network-selects { flex-wrap: wrap; }
+    & .network-selects > select { max-width: 100%; }
+    /* DashStats toggles the tr, and updates the usage spans in place. Keep
+       those host elements intact, including the native bar widths. */
+    & tr.cpu_open > td:has(> .w26) {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: .25em .5em;
+      height: auto;
+    }
+    & tr.cpu_open > td > .w26 {
+      flex: 0 1 17ch;
+      min-width: 0;
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    & tr.cpu_open > td > :is(.w36,.w72) {
+      display: flex;
+      align-items: center;
+      flex: 1 1 6em;
+      min-width: 0;
+      max-width: none;
+      gap: .5em;
+    }
+    & tr.cpu_open .load.resize { width: auto; min-width: 4ch; }
+    & tr.cpu_open .usage-disk.sys { flex: 1; margin: 0; }
+    & tr.cpu_open > td > span, & td > span[id^="fan"], & span[id^="cpu-power"] {
+      font-variant-numeric: tabular-nums;
+      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
+    }
+    & td:has(> span.fan) > span {
+      display: inline-block;
+      width: 33.333%;
+      vertical-align: top;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      text-align: center;
+    }
+    & td > span[id^="fan"] { font-weight: 600; }
+    & td > span[data-cc-fan="zero"] { color: var(--crimson-core-soft); }
+    & td > span[data-cc-fan="missing"] { color: var(--crimson-core-muted); font-weight: 400; }
+    & td > span[data-cc-fan="missing"]:empty::after { content: "—"; }
+  }
+
+  html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
+    table.dashboard td.fv-dashboard-has-visible-quick-rail {
+    &.fv-dashboard-layout-inline-container {
+      padding-right: max(var(--fvplus-dashboard-quick-rail-gutter, 2rem), calc(var(--fvplus-dashboard-rail-width, 0px) + 6px));
+    }
+    & span.outer.solid > span.inner {
+      max-width: calc(100% - 4.4rem);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+  }
+
+  html[data-crimson-core] table.dashboard .tile-header-left > i.f32:not([class*="-text"]) {
+    color: var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core] table.dashboard :is(.tile-header-left .section, span.info, tr.header, span.header) {
+    color: var(--crimson-core-muted);
+  }
+
+  html[data-crimson-core] table.dashboard .control {
+    border-radius: 3px;
+    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+  }
+
+  html[data-crimson-core] table.dashboard .control:hover,
+  html[data-crimson-core] table.dashboard a:focus-visible .control {
+    color: var(--crimson-core-text);
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 0 0 1px var(--crimson-core-soft);
+    opacity: 1;
+  }
+
+  /* Only Black uses pale labels before the chart adapter starts. */
+  html[data-crimson-core] table.dashboard :is(#cpuchart, #netchart) {
+    background-color: var(--crimson-core-bg);
+    border-radius: 3px;
+    box-shadow: 0 0 0 1px var(--crimson-core-line);
+  }
+
+  html[data-crimson-core]:is(.Theme--black[data-crimson-core-light],
+    :is(.Theme--white,.Theme--azure,.Theme--gray):not([data-crimson-core-light]))
+    table.dashboard :is(#cpuchart,#netchart):not(.cc-chart) {
+    background-color: var(--crimson-core-text);
+  }
+  html[data-crimson-core] table.dashboard {
+    & .view4.red-text { color: var(--cc-dashboard-rx, var(--crimson-core-danger)); }
+    & .view4.orange-text { color: var(--cc-dashboard-tx, var(--crimson-core-warning)); }
+    & div.pie {
+      box-shadow: 0 0 0 1px var(--crimson-core-line);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+
+  /* Preserve each app's original icon, context menu target and live state. */
+  html[data-crimson-core] table.dashboard .inner > .state:not(.folder-state, .folder-storage *, [class*="-text"]) {
+    color: var(--crimson-core-muted);
+  }
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *) {
+    background-color: var(--crimson-core-panel);
+    box-shadow: inset 0 -1px var(--crimson-core-line);
+    padding-block: calc(var(--crimson-core-pad) * .5);
+  }
+
+  html[data-crimson-core] table.dashboard span.outer.solid:is(.apps, .vms, .vmsuse):not(.folder, .folder-storage *):is(:hover, :focus-within) {
+    background-color: var(--crimson-core-hover);
+    box-shadow: inset 0 -1px var(--crimson-core-soft);
+  }
+
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
+    border-start-start-radius: var(--crimson-core-radius);
+    border-start-end-radius: var(--crimson-core-radius);
+  }
+}

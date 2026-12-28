@@ -1,0 +1,24 @@
+@media (forced-colors: none) {
+  /* Native tables already tint raw even rows. Count only parent rows and
+     reset odd ones, so expansions and folders never shift the stronger stripes.
+     Keep the subject of the nested rules a tr so switch widgets and other
+     descendants skip these checks during row insertion. */
+  html[data-crimson-core][data-crimson-core-stripes="true"] {
+    & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
+      > tr:not(.tr_last,.pool_header),
+    & :is(#docker_list,#kvm_list) > tr.sortable:not(.folder),
+    & #plugin_list > tr[id] {
+      tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+        background-color: var(--crimson-core-bg);
+      }
+    }
+    & table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device)
+      > tr:nth-child(even of tr:not(.tr_last,.pool_header)),
+    & :is(#docker_list,#kvm_list) > tr:nth-child(even of tr.sortable:not(.folder)),
+    & #plugin_list > tr:nth-child(even of tr[id]) {
+      tr&:not(.alert,.warn,:hover,:focus-within,[aria-selected="true"]) {
+        background-color: color-mix(in srgb, var(--crimson-core-soft) 9%, var(--crimson-core-panel));
+      }
+    }
+  }
+}

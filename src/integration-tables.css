@@ -1,0 +1,34 @@
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linkud="true"] div.title.ud {
+    flex-wrap: wrap;
+    gap: .5em;
+    & > span.left { margin-inline-end: auto; overflow-wrap: anywhere; }
+    & > span.right.ud { flex-shrink: 0; }
+  }
+  /* Target only verified plugin hooks. Keep controls, widths, interactive
+     rows, inline status colors and any third-party editor themes intact. */
+  html[data-crimson-core][data-crimson-core-linkud="true"] :is(#disk-table-body, #remotes-table-body, #historical-table-body),
+  html[data-crimson-core][data-crimson-core-linkstreams="true"] table#active_streams.share_status,
+  html[data-crimson-core][data-crimson-core-linkinfo="true"] table.share_status.small:has(> tbody:is(#bios,#cpu,#memory,#cache,#mb,#device,#ethernet,#overview)),
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] .autoheight > table.indexer.tablesorter,
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] .autoheight > .TableContainer > table.indexer.tablesorter,
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] table#zfs_master:is(.zfs_table,.zfs_snap_table),
+  html[data-crimson-core][data-crimson-core-linkts="true"] table.unraid.statusTable:is(#connectionTable,#routesTable,#configTable,#statusTable) {
+    font-variant-numeric: tabular-nums;
+    background-color: var(--crimson-core-panel);
+    border-color: var(--crimson-core-border);
+    & > thead > tr > :is(td,th) {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+    }
+    & tr:not(.warn,.alert):is(:hover,:focus-within) > td:first-child {
+      box-shadow: inset 2px 0 var(--crimson-core-soft);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] #zfs-master-title :is(#zfsm-settings,#zfsm-refresh),
+  html[data-crimson-core][data-crimson-core-linkfiles="true"] #uploadStatus :is(.percent,.speed) {
+    color: var(--crimson-core-soft);
+    font-variant-numeric: tabular-nums;
+  }
+}

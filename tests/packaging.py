@@ -94,11 +94,15 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         vignette=False, halo=False, effects=True, reduce=False, login=True,
                         loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10,
                         contrast=False, stripes=False, widgeticons=True, widgetgap='auto', corners='auto',
-                        performance='balanced', presentation='panorama', ambientOpacity=100, ambientScale=100,
+                        performance='balanced', motionRate='auto', idleMotion='60', presentation='panorama',
+                        ambientOpacity=100, ambientScale=100,
                         ambientMotion=True, region='us', holidaySkip='', holidayMotion='normal',
                         profiles='[]', colors='{}', schedule='off', clockDay='07:00', clockNight='19:00',
                         dayProfile='', nightProfile='', rotation='off', rotationList='', rotateLogin=False,
                         imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
+        expected['linkdisklocation'] = False
+        expected['panelSearch'] = True
+        expected.update(scheme='dark', lightStart='07:00', darkStart='19:00')
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
             'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})
@@ -264,6 +268,23 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.assertEqual(self.style.read_bytes(), self.native)
         self.assertFalse(self.job.exists())
 
+    def test_login_crlf_markers_preserve_adjacent_rules(self):
+        self.login_host()
+        suffix = b"\r\n.other { color: navy }\r\n"
+
+        def convert():
+            css = self.style.read_bytes()
+            self.assertTrue(css.startswith(self.native))
+            self.style.write_bytes(self.native + css[len(self.native):].replace(b"\n", b"\r\n") + suffix)
+
+        convert()
+        self.refresh_login()
+        self.assertEqual(self.style.read_bytes().count(b"/* crimson-core:login:start */"), 1)
+        self.assertTrue(self.style.read_bytes().startswith(self.native + suffix))
+        self.style.write_bytes(self.style.read_bytes().replace(b"\n/* crimson-core:login:", b"\r\n/* crimson-core:login:"))
+        self.execute("remove")
+        self.assertEqual(self.style.read_bytes(), self.native + suffix)
+
     def test_login_refuses_damaged_or_redirected_styles(self):
         self.login_host()
         other = self.base / "unrelated.css"
@@ -355,7 +376,8 @@ exec /bin/mv "$@"
         source = ROOT / "src"
         expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
-        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status")})
+        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status"), Path("release.json")})
+        self.assertEqual((self.live / "release.json").read_bytes(), build.release_info(ROOT, "dev"))
         # This fixture omits the native login template. The failure must be
         # reported without storing raw exceptions or disabling the WebGUI.
         self.assertEqual(json.loads((self.live / ".login-status").read_text()), {"state": "failed-layout"})
@@ -366,8 +388,8 @@ exec /bin/mv "$@"
         for rel in expected:
             content = (source / rel).read_bytes()
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>Style Unraid with animated headers and login scenes, "
-                                          b"scheduled profiles, custom colors, 15 fonts and matching App Store cards.</div>\n")
+                self.assertEqual(content, b"<div>Style Unraid with light or dark colors, animated headers and login scenes, "
+                                          b"scheduled profiles, 15 fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
             self.assertEqual((self.live / rel).stat().st_mode & 0o777, 0o644)
@@ -519,6 +541,8 @@ exec /bin/mv "$@"
         # Source archives lack a Git index. The same manifest applies there.
         src = self.base / "src"
         shutil.copytree(ROOT / "src", src)
+        for name in ("VERSION", "CHANGELOG.md"):
+            shutil.copyfile(ROOT / name, self.base / name)
         self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
         for extra in ("lib/local.php", "assets/private.json", "node_modules/acme/package.json"):
             with self.subTest(path=extra):

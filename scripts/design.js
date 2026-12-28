@@ -37,39 +37,48 @@ function hsl(hex) {
   const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   return [(h * 60 + 360) % 360, s * 100, l * 100].map((n, i) => n.toFixed(2) + (i ? '%' : '')).join(' ');
 }
-function correctColors(colors) {
+function correctColors(colors, map = {}) {
   const surface = ['bg', 'panel', 'raised', 'hover'].map(k => colors[k])
     .reduce((a,b) => luminance(a) > luminance(b) ? a : b);
   for (const name of ['text','muted','soft','success','warning','danger','info']) {
     colors[name] = readable(colors[name], surface);
   }
   colors.accent = readable(colors.accent, colors.bg);
+  colors.link = map.link ? readable(map.link, surface) : colors.soft;
+  colors.tab = readable(map.tab || colors.accent, surface);
+  colors.scroll = map.scroll ? readable(map.scroll, surface) : colors.muted;
   return colors;
 }
 // Extracted from tokens.css at build time. Reading computed styles here would
 // force layout and require a second pass over the entire WebGUI.
+const tokens = [] /*TOKENS*/;
 const presets = {} /*PRESETS*/;
+function preset(name) {
+  const palette = presets[name];
+  return Object.fromEntries(tokens.map((key, i) => [key, palette?.[i] || presets.crimson[i]]));
+}
 
-function setupDesign() {
+function setupDesign(scheme) {
   const style = document.createElement('style');
   style.id = 'crimson-core-design';
   document.head.append(style);
-  function declaration(selector) {
+  function ruleFor(selector) {
     const sheet = style.sheet;
     return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
   }
-  const shared = declaration(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
-    'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
-  const art = declaration('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
-  const swatch = declaration('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
-  const palettes = new Map();
-  let lastPalette, lastSeed;
+  const shared = ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
+    'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
+  const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
+  const swatch = ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
+  const cache = new Map();
+  let lastKey, lastSeed;
 
   function set(rule, name, value) {
     const key = '--crimson-core-' + name;
     if (rule.getPropertyValue(key) !== String(value)) rule.setProperty(key, value);
   }
   return function applyDesign(d, holiday, panel) {
+    const day = scheme?.(d,panel);
     const seed = d.crimsonCoreCustom || '#29b3fa';
     if (panel && seed !== lastSeed) {
       lastSeed = seed;
@@ -78,31 +87,29 @@ function setupDesign() {
     const custom = d.crimsonCore === 'custom';
     const oled = d.crimsonCoreAmbient === 'oled';
     const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
-    const key = [d.crimsonCore, custom ? seed : '', oled, overrides].join('/');
-    if (key !== lastPalette) {
-      let vars = palettes.get(key);
+    const key = [d.crimsonCore, custom ? seed : '', oled, overrides, day && d.crimsonCoreContrast, !!day].join('/');
+    if (key !== lastKey) {
+      let vars = cache.get(key);
       if (!vars) {
-        const colors = {...presets.crimson, ...(holiday?.colors || (custom ? customColors(seed) : presets[d.crimsonCore]))};
+        const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(seed)))};
         const map = JSON.parse(overrides);
         for (const token of ['bg','panel','raised','soft','muted','border','text']) {
           if (map[token]) colors[token]=map[token];
         }
         if (oled) colors.bg = '#000000';
-        vars = correctColors(colors);
-        const surface = ['panel','bg','raised'].map(k=>colors[k]).reduce((a,b)=>luminance(a)>luminance(b)?a:b);
-        vars.link = readable(map.link || colors.soft, surface);
-        vars.tab = readable(map.tab || colors.accent, colors.bg);
+        vars = correctColors(colors, map);
         vars.artTint = map.artTint || colors.accent;
         vars.beacon = map.light || colors.accent;
-        vars.scroll = map.scroll || colors.border;
         vars.selection = readable(map.selection || colors.accent,colors.bg);
+        vars['login-accent'] = vars.accent;
+        day?.(vars, map);
         for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
         // A continuous color picker can produce thousands of unique seeds.
-        if (palettes.size >= 16) palettes.delete(palettes.keys().next().value);
-        palettes.set(key, vars);
+        if (cache.size >= 16) cache.delete(cache.keys().next().value);
+        cache.set(key, vars);
       }
       for (const [name, value] of Object.entries(vars)) set(shared, name, value);
-      lastPalette = key;
+      lastKey = key;
     }
     for (const role of ['Heading','Numbers','Code']) {
       const font = d['crimsonCore' + role];

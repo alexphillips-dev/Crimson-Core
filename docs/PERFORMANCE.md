@@ -2,13 +2,161 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance)
 
+## Measure Docker and VMs (Dev)
+
+Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Save any pending edits. Under **Page load timing**, choose **Measure Docker** or **Measure VMs**. Keep the tab visible until the result appears above the list. Use **Return to Crimson Core** to review it in Advanced.
+
+### Compare native and themed visits
+
+Choose **Compare Docker** or **Compare VMs** in Advanced. Save or discard pending edits first. Keep this tab visible for six visits to the chosen page. Crimson Core runs three pairs in the order Native/Themed, Themed/Native, Native/Themed. Each Native visit omits Crimson Core styling, artwork and integrations. The measuring scripts and other installed plugins stay active. No preference changes are made.
+
+The result opens automatically in Advanced. Each column shows the median of three visits. Change is the themed median minus the native median in milliseconds and as a percentage of the native median. A negative change means less time with the theme. A dash indicates missing data or an undefined percentage when the native time was zero. Normal browser caching stays enabled. Avoid other activity in the tab during the comparison.
+
+The grade uses the percentage change in **List frame at**. These thresholds help prioritize investigation. Three pairs can still be affected by other activity on the server or browser.
+
+| Grade | Change from native |
+| --- | --- |
+| Good | Faster, unchanged or up to 5% slower |
+| Review | More than 5% and up to 10% slower |
+| High overhead | More than 10% slower |
+| Ungraded | Zero native list frame time, missing row or folder counts, or changes in the reported workload or listing height. Repeat with the same list and folders open. |
+
+**Largest increase** compares four separate intervals from navigation to the measured list frame. These cover time before the list request, the request through download completion, processing, and frame wait. Each interval is measured per visit before taking medians. Independent medians can differ from the total when summed. Folder creation, long tasks and forced layout can overlap those intervals, so they appear separately for context. The grade and phase summary are calculated locally from the samples. The download format stays the same.
+
+**Download Docker results** or **Download VMs results** exports only that comparison with its six samples, medians, versions and browser family. **Download diagnostics** includes both comparisons, the single measurements and the usual health report. The results stay in this tab's session storage. **Clear timings** removes both types. Cancel, switch tabs or leave a measurement page to stop. An interrupted comparison preserves the last complete result.
+
+### Read a single measurement
+
+Use **List frame at** for elapsed time from navigation to the second animation frame after native rows appear in the DOM. This estimates when the list is visible. A browser can still be painting, loading icons or arranging folders. Times marked **at** share the navigation clock. Avoid adding overlapping timings.
+
+| Measurement | How to read it |
+| --- | --- |
+| DNS, connect, TLS, page requested at | Connection preparation. TLS is included in connect. A reused connection can show zero. |
+| Page wait, page first byte at, HTML download | Wait from sending the request to the first byte includes both server and network time. Download ends at the last HTML byte. |
+| HTML bytes | Transfer size includes response overhead. Encoded and decoded sizes refer to the HTML body before and after decompression. |
+| Interactive at, DOMContentLoaded at | Document readiness milestones. HTML to interactive measures time between document download completion and DOM interactive. |
+| First paint, first contentful paint | When supported, the browser's first paint and first contentful paint anywhere on the page. |
+| List requested at, list request setup, list wait | Start of the native fetch, time until it is sent (including browser queueing), then time to the first byte. Some browsers hide the send time. |
+| Download, processing, frame wait | Receiving the list, time from its last byte to observed row insertion, then the interval to the measured frame. Native code, plugins and scheduling can all contribute. |
+| Listing height, rows, folders | Counts include members in collapsed folders and distinguish nested folders, visible rows and collapsed rows. Other hidden or filtered rows may be in neither subset. Folder headers, preview copies and VM detail rows are excluded from the member total. |
+| Folder creation | The interval between FolderView pre- and post-creation events, when available. The next two animation frames estimate the wait after creation. Nested work can continue after the event. |
+| Long tasks and blocking | Tasks over 50 ms and total time beyond 50 ms per task. Up to 32 individual tasks show their start and duration. Phase 0 starts before list download completion, 1 during processing, 2 after observed row insertion. These timings span the whole page and cannot identify the responsible plugin. |
+| PHP theme hook | Time spent inside the Crimson Core page hook. Configuration, conflict scan, asset checks and appearance are parts of that time. Both comparison modes run the safety checks. Native skips the appearance step. |
+| Initial appearance and companion setup | Browser time to apply the initial design and initialize integrations. Calendar work is included in initial appearance. Fields ending in `Us` in the export use microseconds. The panel displays milliseconds. |
+| Long animation frames | When supported, the browser reports script time grouped by source and phase, including forced style and layout. These samples cover only work the browser can attribute within long frames. They can overlap long tasks. A missing field means the measurement is unavailable. |
+| Resources | Counts, transferred bytes and slowest duration by plugin group and type, sorted by slowest type first. Cache hits use delivery and size hints. Browser restrictions may hide sizes or timings. |
+| Live header at | Time to the first animated header mount when eligible. A static banner can appear earlier. |
+
+The list frame time stays fixed while the observer waits up to 1.5 seconds for a folder frame. A single run can wait up to 500 ms longer for an eligible animation. Comparisons allow an equal 500 ms after the list or folder measurement in both modes. The report records when observation ended. These extra intervals affect resource and task counts, and do not extend the recorded list frame time.
+
+If processing dominates with **Fixed** enabled, compare the same list using **Settings → Display Settings → Listing height → Automatic**. Unraid measures individual cells in Fixed mode. Crimson Core only reads this preference. Keep the container count and other plugins the same, then repeat the measurement to compare a first visit with a cached one.
+
+Each visit observes the existing list request once and stops if the tab is hidden or after 30 seconds. Ordinary visits skip both measuring scripts. Timing exports keep numeric measurements and predefined labels for pages, groups and resource types. Row names, request URLs, response contents and event payloads stay out of the report.
+
+### Docker and FolderView Plus benchmarks
+
+- The WebGUI loads shared styles and the styles for the active page. With Holidays enabled, ordinary days use the small startup script. The full calendar loads on holiday dates, the day before, in Settings and for scheduled themes. A tab left open can load it at the next server midnight.
+- The static header appears immediately. On Docker and VMs the animation and optional companion notification wait for the folder event or up to 1.2 seconds after native rows, then two frames. A three-second fallback covers an unavailable list or missing event. Narrow screens and reduced motion keep the static image.
+- CSS and JavaScript URLs use content hashes. The animation loader reuses cached illustrations and verifies their integrity before mounting them. A browser with caching disabled can transfer both the static and animated copies.
+- The Dashboard loads a deferred adapter for the native CPU and network charts, fan readings and optional Disk Location bay colors. Unraid retains sampling and redraw control. The adapter restores original chart options on deactivation. Docker and VM lists load neither this script nor the editor and system log styles.
+- The startup script budgets are 18 KiB for the small controller and 40 KiB for the full controller. Deferred scenes have a separate 15 KiB limit. Chromium traces style, layout and paint for 100 Docker rows with reduced motion, the technical grid, topography and high-contrast circuits.
+- Local Chromium tests exercise 25, 50, 100 and 200 rows with Automatic and Fixed height, cold and warm caches. They compare startup, switch creation, column sizing, processing and rendering against the same fixture with the theme bypassed. The cache-enabled test checks for duplicate transfers and requires zero theme transfers on repeat navigation.
+- In five paired Chrome 159 runs using FolderView Plus production scripts with simulated APIs, 100 members and 24 folders including six nested, median style recalculation dropped from 196.8 to 156.6 ms for Docker and 131.0 to 105.3 ms for VMs against Dev 2026.12.26.05. The checks cover navigation, folder membership, post-insertion time, long tasks and style work during expansion. Results vary with the host.
+
+### Docker and VM regression checks
+
+Set `CC_FV_CYCLES=5` for five expand and collapse cycles per visit. Each cycle opens a parent and nested folder and closes them in reverse order. The benchmark measures the synchronous event handler separately from the interval through the second browser frame. Style and layout totals include a further 100 ms for delayed column updates. The benchmark also verifies that Plus can measure the selected font, existing switches survive the toggles and disabling the integration releases the label styling. A load comparison alone does not exercise these interactions.
+
+The Plus benchmark includes 51 members in 24 collapsed folders with seven nested folders. It also runs 100 members in 24 folders with six nested. The smaller workload uses Automatic listing height, Obsidian, Relay, Monospace, Terminal, Technical grid and Holidays on an ordinary date. The benchmark uses simulated host services and the production Plus scripts. It exercises nested expansion and collapse, membership, native switch state and a single theme notification. The [FolderView compatibility guide](FOLDERVIEW.md) covers legacy tests.
+
+Use these optional controls with the commands below.
+
+- Set `CC_FV_SCENARIO=51` or `100` to select a workload. Set `CC_FV_BASELINE` to the previous trusted build’s extracted `src` directory for byte comparisons of collapsed and expanded table screenshots.
+- Set `CC_FV_PROFILE=1` for a separate Chromium selector trace and rotated tests that omit one stylesheet at a time. `Archives/Reports/styles-<page>-<members>.json` holds aggregate selector statistics and per-visit measurements. Trace overhead affects selector timings. Use the untraced runs for page comparisons.
+- The native widget test accepts `--focus` for 51 rows or `--stress` to add 60,000 unrelated hidden elements. The stress workload tests whether each widget mutation triggers expensive whole-document checks. Its duration does not predict a live server’s page time.
+- The Settings dialog selectors belong in the editor stylesheet. Alternating-row selectors are only needed when stripes are enabled or can be toggled without navigation. Native controls and folder placement stay with Unraid and the installed folder plugin.
+
+### Earlier baseline and reproduction commands
+
+On a local Chrome 159 fixture at 1920 × 911, the median time to build 100 Docker rows and controls went from 2,195 ms with the previous integration CSS to 226 ms with the scoped rules. Style recalculation fell from 2,001 ms to 77 ms. The comparison used Unraid 7.4.1 row markup, native autostart switches and readmore, Obsidian, the Relay header and grid. Five timed runs followed a warmup. This excludes the server request.
+
+The separate FolderView Plus test ran the runtime from `1ee178d7c` with simulated APIs, 100 entries, 10 folders including two nested folders and native switch widgets. The median of five navigation-to-ready samples fell from 2,302 to 799 ms on Docker and from 1,738 to 552 ms on VMs compared with Crimson Core `291cb70`. Each run also checks membership and expand/collapse. Times depend on the host, browser and workload.
+
+- Run `python3 -B tests/docker_performance.py` for the offline regression test. It times per-row switch layout against the same browser with Crimson Core bypassed. For the native widget mode supply trusted local files with `--plugins /path/to/emhttp/plugins --jquery /path/to/jquery.js --jquery-ui /path/to/jquery-ui.js`.
+- Run `python3 -B tests/page_timing.py` and `python3 -B tests/comparison.py` for page routing, timing, paired navigation, cancellation, median and privacy checks.
+- With an adjacent trusted FolderView Plus checkout and its Playwright dependencies installed, run `node tests/folderview_perf.mjs "../FolderView Plus"`. Set `CC_BROWSER_CHANNEL=chrome` to use installed Chrome. This optional test runs both production scripts with simulated services.
+
+## Dev stabilization measurements
+
+We compared Main 2026.12.26.01 with Dev 2026.12.27.07 in headless Chromium 161 on WSL. Both ran against the local PHP fixture at 1440 × 900 with holiday overrides off. Docker and VMs each had 100 sample rows. These results cover the browser workload. Server response time, actual folder creation and hardware power draw need separate live checks.
+
+| View | Active browser CPU, Main → Dev | Active GPU process CPU, Main → Dev | Idle browser CPU, Dev |
+| --- | ---: | ---: | ---: |
+| Dashboard | 21.93% → 13.29% | 18.61% → 9.97% | 0.00% |
+| Sign-in | 417.98% → 6.64% | 25.92% → 4.65% | 0.66% |
+| Docker | 21.26% → 14.61% | 17.94% → 11.96% | 0.00% |
+| VMs | 19.95% → 17.27% | 17.28% → 13.95% | 0.00% |
+
+Each cell uses the median of three 1.5-second samples. Browser CPU includes all Chromium processes. One fully busy logical core counts as 100%. Chromium used SwiftShader software rendering, so the GPU process column measures CPU time and cannot establish physical GPU utilization. The login scene showed the largest change, with about 54 style recalculations per second on Main and zero in the Dev active sample.
+
+Dev used Adaptive motion and the default 60-second timeout for Dashboard and sign-in. The Docker and VM checks used a 30-second timeout. After pausing, all four views had zero running document animations, median GPU process CPU of 0% and no measured layouts or style recalculations. Main lacks this idle setting.
+
+| Warm view | First paint, Main → Dev | DOMContentLoaded end, Main → Dev | Theme resources, Main → Dev | Decoded bytes, Main → Dev |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 32 → 36 ms | 12.6 → 17.9 ms | 10 → 13 | 160,732 → 152,184 |
+| Docker | 36 → 32 ms | 14.2 → 15.2 ms | 10 → 11 | 160,732 → 139,557 |
+| VMs | 36 → 36 ms | 12.6 → 14.7 ms | 10 → 12 | 160,732 → 141,406 |
+
+Startup values are medians of seven visits after one warm-up per view. All sampled warm medians showed zero theme bytes transferred. Dev loaded more individual resources and fewer decoded bytes. DOMContentLoaded took 1.0 to 5.3 ms longer. Paint results were mixed, and other tests ran concurrently. Use the six-visit comparison on the target server before drawing conclusions about real list loading.
+
 ## Theme performance and effects
 
 Choose **Lightweight** under **Performance** to turn off animated illustrations, particles, background movement, login movement and interactive effects. **Balanced** uses Subtle intensity and **Maximum** uses Dynamic intensity. The switches remain editable. The operating system's motion preference still applies. For a single browser, enable **Static** under **This browser only** and select **Apply locally**.
 
+### Artwork frame rate (Dev)
+
+Choose **Performance → Artwork frame rate** to adjust decorative motion independently of animation speed and the idle timeout. This setting leaves list refreshes, charts, native controls and other plugins alone.
+
+| Effects preset | Frame rate | What changes |
+| --- | --- | --- |
+| Balanced | Adaptive | Subtle motion. Targets 30 fps for the header and login effects, or 15 fps on large or high-density displays. |
+| Lightweight | 15 fps if re-enabled | Turns off motion, particles and interactive effects. Individual options can be switched back on. |
+| Maximum | Display rate | Dynamic motion, original animated login SVGs and uncapped header timelines. |
+
+Adaptive switches to 15 fps at a viewport width of 2560 CSS pixels, a height of 1440 CSS pixels or a pixel ratio of 2 or higher. This includes many high-density laptops. It adjusts when the window moves or resizes. Ambient effects, uploaded header movement and header particles target 15 fps in Adaptive. At 15 fps some repeated particle layers become static or use a single pass. The illustrations stay at full resolution.
+
+Choose **15 fps** or **30 fps** for a fixed target. Browsers decide when to present frames, so actual rates vary. Limited modes keep the detailed login illustration still and animate a smaller effect such as water reflections, drifting stars or falling snow. Choose **Display rate** to restore the original internal scene movements. Reduced motion and the idle timeout apply in every mode.
+
+New installations and existing Balanced settings use Adaptive. Older Maximum and Custom settings keep Display rate. Changing the rate directly switches the preset label to Custom and preserves other controls. Saved looks, shared profiles and schedules carry the rate. Reload other open pages after saving.
+
+### Measuring resource use
+
+With animation active, the following measurements compare Dev 2026.12.26.13 with Adaptive in Dev 2026.12.27.01. These percentages measure the Windows 3D engine for Chrome's GPU process. Each value is the median of three three-second samples after warmup, using Chrome 159 on an RTX 3090 and local sample pages. The control and candidate ran in separate batches. GPU clocks, other plugins and live data can change the results. These readings do not measure electrical power or the server's GPU.
+
+| Surface | Viewport | Previous | Adaptive |
+| --- | --- | ---: | ---: |
+| Dashboard | 1440 × 900 | 10.10% | 1.78% |
+| Login | 1440 × 900 | 12.79% | 2.21% |
+| Login preview | 1440 × 900 | 11.12% | 3.88% |
+| Deep Orbit header | 3440 × 1440 | 8.06% | 1.05% |
+| Dashboard | 3840 × 2160 | 7.98% | 1.03% |
+| Login | 3840 × 2160 | 21.67% | 1.29% |
+
 The automated Dashboard check limits decoded JavaScript to **64 KiB**. In an earlier local Chromium comparison with build `39e6e39`, decoded script size dropped from 96,788 to 56,575 bytes. The cold plugin resource transfer rose from 154,465 to 161,243 bytes, including styles and art. These are different measures. The default Dashboard skips optional stylesheets, and animated panoramas load on demand.
 
 Run `python3 -B tests/workloads.py` to record cold and repeat loads, first theme, frame intervals, settings edits, task time and listener and DOM counts after four cycles of adding and removing 500 synthetic Docker rows. Use `--gpu` to leave backend selection to Chromium. Timing samples from the local PHP fixture do not measure physical GPU performance, network latency or live Unraid responsiveness.
+
+### Foreground idle measurements
+
+Run `python3 -B tests/idle.py --channel chrome --seconds 5 --repeats 3` from the repository root with the browser test dependencies installed. Omit the channel to use Playwright Chromium. Use `--cases native static dashboard relay rain dust` to compare header and background costs or `--cases apps settings gallery login-preview login-gallery login login-static` to inspect other pages. The local login fixture loads the compiled stylesheet and a sample form. It never submits credentials.
+
+The test reports medians after a one-second warmup per visit. CPU percentages use one logical core as 100%. Browser CPU includes the GPU process. GPU process CPU measures driver and browser work on the processor. To measure graphics hardware separately, sample the graphics engine for the browser GPU process with an operating system performance counter. The renderer busy percentage covers main-thread tasks only. Layout and style counts are per second. Post-collection JavaScript heap, node and listener changes describe the sampled interval. Use the repeated workload checks for retention across navigations.
+
+Compare active artwork with `--motion-rate auto` and `--motion-rate full`, then try `--viewport 3840 2160` to exercise the large-screen threshold. Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview login` to sample after the default one-minute pause. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
+
+**Performance → Pause motion when idle** controls the visible header, background effects and login preview. The default is one minute, including for existing installations. Select 30 seconds, 5 minutes, 15 minutes or Never to change it. A single timer checks elapsed time since keyboard, pointer, touch or wheel input. List refreshes and scheduled updates do not count as activity. Returning to the tab restarts the delay. Hidden tabs, reduced motion and open galleries keep their independent motion limits. Presets, shared profiles and schedules leave the delay unchanged.
+
+The sign-in page uses a CSS delay from page load. A click or tap restarts the delay. The illustration switches to its still variant, particles disappear and uploaded images stop panning. No input handlers or extra scripts run on the sign-in page. The login preview also switches to still artwork when the gallery covers it.
 
 ### Regression limits
 
@@ -83,4 +231,4 @@ The tests ran in headless Chromium 151 on Ubuntu 24.04 under WSL, at 1920 × 108
 
 Run `python3 scripts/check.py` as described in [the build instructions](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow). [Browser checks](../tests/performance.py) exercise the actual CSS transitions, artwork keyframes, preview scheduling and resource selection. They avoid timing thresholds that fluctuate with CI load. The [store checks](../tests/ca_store.py) cover stable and beta layouts. See [validation](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing) for optional local stylesheets and the live server checklist.
 
-When changing the design system, regenerate both JavaScript bundles with `python3 scripts/scenes.py`. The first derives the preset table from `src/tokens.css`, handles startup and reuses the effective design for the settings preview. The second contains the local animations. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.
+Edit `scripts/settings.js` for the Settings editor. The build strips indentation and standalone comments for the installed script and offline preview. After editing CSS or JavaScript, run `python3 scripts/scenes.py` to refresh the content versions, both startup variants and the local animations. The startup variants share the preset table from `src/tokens.css` and the same controller. Keep the palette and artwork resolved before the body is parsed, including on a holiday. Avoid reading computed page styles or reinstalling the design stylesheet in input handlers.

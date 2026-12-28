@@ -9,3 +9,5 @@
 Crimson-Core-Preview.html linguist-generated=true
 src/scenes.js linguist-generated=true
 src/appearance.js linguist-generated=true
+src/appearance-base.js linguist-generated=true
+src/lib/AssetVersions.php linguist-generated=true

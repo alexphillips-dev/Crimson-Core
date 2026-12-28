@@ -1,0 +1,114 @@
+// Optional companion to the synchronous appearance controller. No computed style
+// reads, polling for fixed modes, or changes to saved palette/profile values.
+window.CrimsonLight = function (start, offset, mix, luminance) {
+  'use strict';
+  const accents = {
+    crimson:'#b21533', obsidian:'#813646', amber:'#984600', emerald:'#006842',
+    teal:'#006772', cobalt:'#174fbb', violet:'#672ebe', rose:'#ab185d', frost:'#365a79'
+  };
+  const white = '#ffffff';
+  const black = '#000000';
+  const media = matchMedia('(prefers-color-scheme: light)');
+  const root = document.documentElement;
+  let mode, begin, end, light, timer, formatter, swatches;
+  function resolve() {
+    clearTimeout(timer);
+    if (mode === 'system') return media.matches;
+    if (mode !== 'time') return mode === 'light';
+    const now = Date.now() + offset;
+    if (!document.hidden) timer = setTimeout(refresh, 60010 - now % 60000);
+    if (!begin || !end || begin === end) return false;
+    let time;
+    try {
+      formatter ??= new Intl.DateTimeFormat('en-US', {
+        timeZone:start?.dataset.zone, hourCycle:'h23', hour:'2-digit', minute:'2-digit'
+      });
+      const parts = formatter.formatToParts(now);
+      time = parts.find(p=>p.type==='hour').value + ':' + parts.find(p=>p.type==='minute').value;
+    } catch {
+      // Use the PHP clock even on browsers without this server's time zone.
+      time = new Date(now + Number(start?.dataset.utcOffset || 0)).toISOString().slice(11,16);
+    }
+    return begin < end ? time >= begin && time < end : time >= begin || time < end;
+  }
+  function refresh() {
+    if (document.hidden) return clearTimeout(timer);
+    if (resolve() !== light) document.dispatchEvent(new Event('crimson-core:appearance'));
+  }
+  media.addEventListener('change', () => { if (mode === 'system') refresh(); });
+  document.addEventListener('visibilitychange', refresh);
+  window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
+
+  // Determine contrast against the darkest interactive surface, including hover.
+  function palette(raw, map, high) {
+    const tint = (amount, key) => mix(white, map[key] || raw, amount);
+    const c = high ? {bg:white,panel:white,raised:'#f8f8f8',hover:'#ededed'} : {
+      bg:tint(.045,'bg'), panel:map.panel ? tint(.045,'panel') : white,
+      raised:tint(.08,'raised'), hover:tint(.12)
+    };
+    const floor = Math.min(...Object.values(c).map(luminance));
+    function ink(color, ratio = high ? 7.05 : 4.65) {
+      const max = (floor + .05) / ratio - .05;
+      if (luminance(color) <= max) return color;
+      let lo = 0, hi = 256;
+      while (hi - lo > 1) {
+        const step = (hi + lo) >> 1;
+        if (luminance(mix(color, black, step/256)) <= max) hi = step;
+        else lo = step;
+      }
+      return mix(color, black, hi/256);
+    }
+    c.accent = ink(raw);
+    c.text = high ? black : ink(map.text || mix('#151923',raw,.09));
+    c.muted = high ? '#262626' : ink(map.muted || mix('#475467',raw,.08));
+    c.line = high ? '#646464' : tint(.21);
+    c.border = high ? '#414141' : ink(map.border || mix('#89929e',raw,.24),3.05);
+    c.soft = ink(map.soft || mix(c.accent,'#192237',.15));
+    c.link = ink(map.link || c.soft);
+    c.tab = ink(map.tab || c.accent);
+    c.selection = ink(map.selection || c.accent);
+    c.scroll = ink(map.scroll || c.border, high ? 4.65 : 3.05);
+    c.success = ink('#006636');
+    c.warning = ink('#8a4700');
+    c.danger = ink('#b5182e');
+    c.info = ink('#1054ac');
+    return c;
+  }
+  function mark(target, on) {
+    if (!target) return;
+    if (on && target.dataset.crimsonCoreLight !== 'on') target.dataset.crimsonCoreLight = 'on';
+    if (!on && target.dataset.crimsonCoreLight) delete target.dataset.crimsonCoreLight;
+  }
+  return function scheme(d, panel) {
+    mode = d.crimsonCoreScheme;
+    begin = d.crimsonCoreLightStart;
+    end = d.crimsonCoreDarkStart;
+    light = resolve();
+    mark(root, light && root.hasAttribute('data-crimson-core'));
+    const seed = d.crimsonCoreCustom || '#29b3fa';
+    const high = d.crimsonCoreContrast === 'true';
+    if (panel) {
+      mark(panel, light);
+      mark(document.getElementById('crimson-core-sample'), light);
+      mark(document.getElementById('cc-background-renderer'), light);
+      const id = light ? seed + high : '';
+      if (id !== swatches) {
+        for (const label of panel.querySelectorAll('.crimson-core-choice label[data-crimson-core]')) {
+          const colors = light && palette(accents[label.dataset.crimsonCore] || seed, {}, high);
+          for (const name of ['text','muted','panel','raised','hover','accent','soft','border']) {
+            const key = '--crimson-core-' + name;
+            if (light) label.style.setProperty(key, colors[name]);
+            else label.style.removeProperty(key);
+          }
+        }
+        swatches = id;
+      }
+    }
+    if (!light) return null;
+    return (vars, map) => {
+      const key = d.crimsonCore;
+      const raw = key === 'custom' ? seed : accents[key] || vars.accent;
+      Object.assign(vars, palette(raw, map, high));
+    };
+  };
+};

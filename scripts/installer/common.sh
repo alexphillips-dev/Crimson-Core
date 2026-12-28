@@ -54,7 +54,19 @@ install_login_hook() {
 [[ ${1:-} == plugin && ( ${2:-} == install || ${2:-} == update ) && ${3:-} == crimson-core.plg ]] || exit 0
 rm -f -- "$0"
 [[ -z ${4:-} ]] || exit 0
-/usr/local/sbin/update_cron || echo "Crimson Core: schedule refresh failed. Save settings to retry." >&2
+if ! /usr/local/sbin/update_cron; then
+    echo "Crimson Core: schedule refresh failed. Retry in Theme health." >&2
+    # A job file alone cannot tell the next save whether Unraid loaded it.
+    # Record the failure in RAM under the same lock as the login worker.
+    plugins=$(cd -- "$(dirname -- "$0")/../.." && pwd) || exit 0
+    lock="$plugins/.crimson-core-login.lock"
+    [[ -f "$lock" && ! -L "$lock" ]] || exit 0
+    exec 8>>"$lock"
+    flock -w 10 8 || exit 0
+    helper="$plugins/crimson-core/lib/Login.php"
+    [[ -f "$helper" && ! -L "$helper" ]] || exit 0
+    php -r 'require $argv[1]; \CrimsonCore\recordLoginStatus(["state" => "failed-schedule"]);' "$helper"
+fi
 CRIMSON_CORE_HOOK
     chmod 755 "$stage/login-hook"
     ln -T -- "$stage/login-hook" "$hook" || fail "Could not prepare the login schedule."

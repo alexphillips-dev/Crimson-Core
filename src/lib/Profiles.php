@@ -7,15 +7,23 @@ const MAX_SETTINGS = 32768;
 const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>'Event Horizon',
     'ghost'=>'Ghost Station', 'divide'=>'Midnight Divide', 'iron'=>'Iron Cathedral', 'grid'=>'The Grid',
     'forest'=>'Silent Forest', 'station'=>'Orbital Station', 'stream'=>'Data Stream'];
+// Older settings and saved looks used the display rate for custom effects.
+const PRESET_RATES = ['balanced'=>'auto','light'=>'15','maximum'=>'full','custom'=>'full'];
+const SCHEME_DEFAULTS = ['scheme'=>'dark','lightStart'=>'07:00','darkStart'=>'19:00'];
 const EXTRA_DEFAULTS = [
-    'performance'=>'balanced', 'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
+    ...SCHEME_DEFAULTS,
+    'performance'=>'balanced', 'motionRate'=>PRESET_RATES['balanced'], 'idleMotion'=>'60',
+    'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
     'ambientMotion'=>true, 'region'=>'us', 'holidaySkip'=>'', 'holidayMotion'=>'normal',
     'profiles'=>'[]', 'colors'=>'{}', 'schedule'=>'off', 'clockDay'=>'07:00', 'clockNight'=>'19:00',
     'dayProfile'=>'', 'nightProfile'=>'', 'rotation'=>'off', 'rotationList'=>'', 'rotateLogin'=>false,
     'imageX'=>50, 'imageY'=>50, 'mobileX'=>50, 'mobileY'=>50, 'zoom'=>100, 'imageTint'=>false, 'imageMove'=>false,
 ];
 const EXTRA_CHOICES = [
+    'scheme'=>['dark'=>'Dark','light'=>'Light','system'=>'Follow system','time'=>'Scheduled'],
     'performance'=>['maximum'=>'Maximum', 'balanced'=>'Balanced', 'light'=>'Lightweight','custom'=>'Custom'],
+    'motionRate'=>['auto'=>'Adaptive', 15=>'15 fps', 30=>'30 fps', 'full'=>'Display rate'],
+    'idleMotion'=>[30=>'30 seconds', 60=>'1 minute', 300=>'5 minutes', 900=>'15 minutes', 'off'=>'Never'],
     'schedule'=>['off'=>'Off', 'time'=>'Server clock','system'=>'Device light and dark mode'],
     'rotation'=>['off'=>'Off', 'daily'=>'Daily', 'session'=>'Browser session', 'hour'=>'Hourly', 'quarter'=>'Every 15 minutes'],
     'presentation'=>['panorama'=>'Full panoramic','centered'=>'Centered illustration','minimal'=>'Minimal silhouette',
@@ -28,8 +36,8 @@ const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom
 const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Panel','raised'=>'Elevated surface',
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
     'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
-const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','holidays','region','holidaySkip','holidayMotion',
-    'schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
+const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
+    'scheme','lightStart','darkStart','schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 
 function validList(mixed $raw, array $options): bool
 {
@@ -44,7 +52,7 @@ function validExtra(string $key, mixed $raw): bool
     if (!is_string($raw)) return false;
     if ($key === 'holidaySkip') return validList($raw, HOLIDAY_LABELS);
     if ($key === 'rotationList') return validList($raw, array_diff_key(CHOICES['art'], ['none'=>1,'upload'=>1]));
-    if (str_starts_with($key, 'clock')) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
+    if (str_starts_with($key, 'clock') || in_array($key, ['lightStart','darkStart'], true)) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
     if (str_ends_with($key,'Profile')) return $raw === '' || (bool)preg_match('/^[a-f0-9]{16}$/D',$raw);
     if ($key === 'profiles' && $raw === '[]') return true;
     $data = json_decode($raw, false, 5);
@@ -108,11 +116,17 @@ function rotationOrder(array $cfg): array
     return $ids;
 }
 
+function legacyMotionRate(array $values): string
+{
+    $preset = $values['performance'] ?? DEFAULTS['performance'];
+    return is_string($preset) ? (PRESET_RATES[$preset] ?? DEFAULTS['motionRate']) : DEFAULTS['motionRate'];
+}
+
 // A stored look can request less motion or stronger contrast, but should
 // never silently turn off an accessibility preference on the server.
 function profileAppearance(array $values, array $base): array
 {
-    $look = $values + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
+    $look = $values + ['motionRate'=>legacyMotionRate($values)] + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
     foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
     return $look;
 }
@@ -170,58 +184,59 @@ function panelExtras(string $section, array $config, string $dir): void
                'header'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('header', $dir) : '',
                'login'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('login', $dir) : ''
              ])) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
+             data-motion-rates="<?= esc(json_encode(PRESET_RATES)) ?>"
              data-colors="<?= esc(json_encode(COLOR_LABELS)) ?>">
-          <small>Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.</small>
+          <small><?= esc(tr('Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.')) ?></small>
           <div class="cc-presets" id="cc-presets"></div>
-          <h4>Saved looks</h4>
+          <h4><?= esc(tr('Saved looks')) ?></h4>
           <div id="cc-saved"></div>
           <div class="cc-tools">
-            <input type="text" aria-label="Profile name" id="cc-name" maxlength="36" placeholder="Name this look">
-            <button type="button" id="cc-capture">Save as profile</button>
+            <input type="text" aria-label="<?= esc(tr('Profile name')) ?>" id="cc-name" maxlength="36" placeholder="<?= esc(tr('Name this look')) ?>">
+            <button type="button" id="cc-capture"><?= esc(tr('Save as profile')) ?></button>
           </div>
           <div class="cc-tools">
-            <button type="button" id="cc-export">Export appearance</button>
-            <button type="button" id="cc-import">Import JSON</button>
+            <button type="button" id="cc-export"><?= esc(tr('Export appearance')) ?></button>
+            <button type="button" id="cc-import"><?= esc(tr('Import JSON')) ?></button>
             <input type="file" id="cc-file" accept=".json,application/json" hidden>
           </div>
           <small role="status" id="cc-profile-message"></small>
-          <h4>Day and night</h4>
+          <h4><?= esc(tr('Day and night')) ?></h4>
           <?php dropdown($config,'schedule','Switch profiles'); ?>
-          <small>Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.</small>
+          <small><?= esc(tr('Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.')) ?></small>
           <?php foreach (['day'=>'Day','night'=>'Night'] as $id=>$name):
               $clock='clock'.$name; $key=$id.'Profile';
               $field($key); ?>
             <div class="cc-tools">
-              <label><?= $name ?> <input type="time" name="<?= $clock ?>" value="<?= esc($config[$clock]) ?>"></label>
-              <select aria-label="<?= $name ?> profile" id="cc-<?= $key ?>"></select>
+              <label><?= esc(tr($name)) ?> <input type="time" name="<?= $clock ?>" value="<?= esc($config[$clock]) ?>"></label>
+              <select aria-label="<?= esc(tr($name . ' profile')) ?>" id="cc-<?= $key ?>"></select>
             </div>
           <?php endforeach; ?>
         </div>
         <?php
     } elseif ($section === 'colors') {
         $field('colors'); ?>
-        <div class="cc-tools"><button type="button" id="cc-generate">Generate matching colors</button>
-        <button type="button" id="cc-clear-colors">Reset color overrides</button></div>
-        <small>The custom accent is the primary color. Dark surfaces are limited for readability. Text and status colors are contrast corrected.</small>
+        <div class="cc-tools"><button type="button" id="cc-generate"><?= esc(tr('Generate matching colors')) ?></button>
+        <button type="button" id="cc-clear-colors"><?= esc(tr('Reset color overrides')) ?></button></div>
+        <small><?= esc(tr('Surface overrides set the dark colors. Light mode derives matching tints. Text and status colors adjust for contrast.')) ?></small>
         <div id="cc-colors"></div><small role="status" id="cc-contrast"></small>
         <?php
     } elseif ($section === 'typography') {
-        echo '<div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>';
+        echo '<div class="cc-type-proof"><b>',esc(tr('Storage overview')),'</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [',esc(tr('online')),']</code></div>';
     } elseif ($section === 'header') {
         $field('rotationList');
         dropdown($config,'rotation','Rotate scenes');
         toggle($config,'rotateLogin','Match login artwork','Timed rotation only. Sessions use this browser tab.');
         ?>
-        <details><summary>Rotation selection</summary>
-          <small>Leave all unchecked to rotate through every built-in scene. Holidays take priority.</small>
+        <details><summary><?= esc(tr('Rotation selection')) ?></summary>
+          <small><?= esc(tr('Leave all unchecked to rotate through every built-in scene. Holidays take priority.')) ?></small>
           <div class="cc-rotation">
           <?php foreach (array_diff_key(CHOICES['art'],['none'=>1,'upload'=>1]) as $id=>$label): ?>
-            <label><input type="checkbox" data-cc-rotate="<?= esc($id) ?>"> <?= esc($label) ?></label>
+            <label><input type="checkbox" data-cc-rotate="<?= esc($id) ?>"> <?= esc(tr($label)) ?></label>
           <?php endforeach; ?>
           </div>
         </details>
-        <details><summary>Uploaded image framing</summary>
-          <small>Shared by the uploaded header and login image.</small>
+        <details><summary><?= esc(tr('Uploaded image framing')) ?></summary>
+          <small><?= esc(tr('Shared by the uploaded header and login image.')) ?></small>
           <?php
           foreach (['zoom'=>'Zoom','imageX'=>'Horizontal focus','imageY'=>'Vertical focus',
                     'mobileX'=>'Mobile horizontal focus','mobileY'=>'Mobile vertical focus'] as $key=>$label) slider($config,$key,$label);
@@ -233,31 +248,35 @@ function panelExtras(string $section, array $config, string $dir): void
     } elseif ($section === 'performance') {
         dropdown($config,'performance','Effects preset');
         ?>
-        <small>Choosing a preset adjusts the effects switches. Customize them individually at any time. Operating system motion preferences take priority.</small>
-        <h4>This browser only</h4>
-        <small>Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.</small>
+        <small><?= esc(tr('Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.')) ?></small>
+        <?php dropdown($config,'motionRate','Artwork frame rate'); ?>
+        <small><?= esc(tr('Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.')) ?></small>
+        <?php dropdown($config,'idleMotion','Pause motion when idle'); ?>
+        <small><?= esc(tr('Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.')) ?></small>
+        <h4><?= esc(tr('This browser only')) ?></h4>
+        <small><?= esc(tr('Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.')) ?></small>
         <div class="cc-tools">
-          <select id="cc-device-palette" aria-label="Local palette">
-            <option value="">Server palette</option>
+          <select id="cc-device-palette" aria-label="<?= esc(tr('Local palette')) ?>">
+            <option value=""><?= esc(tr('Server palette')) ?></option>
             <?php foreach (CHOICES['palette'] as $id=>$label) if ($id!=='custom'): ?>
-              <option value="<?= esc($id) ?>"><?= esc($label) ?></option>
+              <option value="<?= esc($id) ?>"><?= esc(tr($label)) ?></option>
             <?php endif; ?>
           </select>
-          <label><input type="checkbox" id="cc-device-compact"> Compact</label>
-          <label><input type="checkbox" id="cc-device-still"> Static</label>
-          <button type="button" id="cc-device-save">Apply locally</button>
+          <label><input type="checkbox" id="cc-device-compact"> <?= esc(tr('Compact')) ?></label>
+          <label><input type="checkbox" id="cc-device-still"> <?= esc(tr('Static')) ?></label>
+          <button type="button" id="cc-device-save"><?= esc(tr('Apply locally')) ?></button>
         </div>
         <small id="cc-device-status" role="status"></small>
         <?php
     }
     if ($section==='header' || $section==='login') {
         ?>
-        <details class="cc-upload" data-slot="<?= $section ?>"><summary>Upload <?= $section ?> image</summary>
-          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
+        <details class="cc-upload" data-slot="<?= $section ?>"><summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>
+          <small><?= esc(tr('PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.')) ?></small>
           <div class="cc-tools">
-            <input type="file" aria-label="<?= ucfirst($section) ?> image" accept="image/png,image/jpeg,image/webp">
-            <button type="button" data-upload>Upload image</button>
-            <button type="button" data-clear>Remove</button>
+            <input type="file" aria-label="<?= esc(tr(ucfirst($section) . ' image')) ?>" accept="image/png,image/jpeg,image/webp">
+            <button type="button" data-upload><?= esc(tr('Upload image')) ?></button>
+            <button type="button" data-clear><?= esc(tr('Remove')) ?></button>
           </div>
           <small role="status"></small>
         </details>

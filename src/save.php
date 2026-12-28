@@ -10,7 +10,7 @@ header('Cache-Control: no-store');
 function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false, ?string $imageRevision = null): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $code === 200, 'message' => $message, 'conflicts' => $conflicts,
+    echo json_encode(['ok' => $code === 200, 'message' => tr($message), 'conflicts' => $conflicts,
                       'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision]));
     exit;
 }
@@ -19,8 +19,10 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
     header('Allow: POST');
     reply(405, 'Use POST.');
 }
+$action = $_POST['action'] ?? null;
+$sessionAction = in_array($action, ['pause-session','resume-session'], true);
 if (session_status() !== PHP_SESSION_ACTIVE) {
-    session_start(['read_and_close' => true]);
+    session_start(['read_and_close' => !$sessionAction]);
 }
 if (empty($_SESSION['unraid_user'])) {
     reply(403, 'Sign in to Unraid again.');
@@ -32,10 +34,38 @@ $posted = $_POST['crimson_core_csrf'] ?? null;
 if (!is_string($token) || $token === '' || !is_string($posted) || !hash_equals($token, $posted)) {
     reply(403, 'Your session changed. Refresh this page and try again.');
 }
-$action = $_POST['action'] ?? null;
+if ($sessionAction) {
+    if (session_status() !== PHP_SESSION_ACTIVE) reply(503, 'Session unavailable. Sign in again.');
+    if ($action === 'pause-session') $_SESSION['crimson_core_paused'] = true;
+    else unset($_SESSION['crimson_core_paused']);
+    if (!session_write_close()) reply(503, 'Could not update the browser session.');
+    header('Location: /Settings/CrimsonCore', true, 303);
+    exit;
+}
 if ($action === 'upload') {
     if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();
+}
+if ($action === 'repair-login') {
+    // Repair the persisted appearance without saving the browser's draft or
+    // creating another settings revision. All requests use the checks above.
+    try {
+        if (missingAssets(['lib/Login.php', 'login-sync.php', 'lib/Health.php'])) {
+            reply(503, 'Reinstall Crimson Core to repair login styling.');
+        }
+        require_once __DIR__ . '/lib/Login.php';
+        require_once __DIR__ . '/lib/Health.php';
+        if (readConfig()[1] || !is_file(DIRECTORY . '/settings.json')) {
+            reply(409, 'Invalid preferences. Reload before saving.');
+        }
+        syncLogin(DIRECTORY, $state, refreshSchedule: true);
+        if (!in_array(loginStatus()['state'] ?? '', ['active','native','paused'], true)) {
+            throw new \RuntimeException();
+        }
+    } catch (\Throwable $e) {
+        reply(503, 'Login repair failed. Check the login artwork and schedule in Theme health.');
+    }
+    reply(200, 'Login styling refreshed.');
 }
 if ($action === 'save') {
     $json = $_POST['settings'] ?? null;

@@ -37,6 +37,22 @@ def fresh_defaults():
         r"require 'src/lib/Theme.php'; echo json_encode(\CrimsonCore\DEFAULTS);"], cwd=ROOT))
 
 
+def replace_server_clock(html, stamp, zone='UTC'):
+    """Never mix a simulated clock with today's actual PHP calendar boundaries."""
+    from datetime import datetime, timezone
+    import re
+    fields = f'data-zone="{zone}" data-clock="{stamp}"'
+    if zone == 'UTC':
+        start = stamp - stamp % 86400000
+        day = datetime.fromtimestamp(stamp / 1000, timezone.utc).date()
+        fields += f' data-day="{day}" data-day-start="{start}" data-midnight="{start + 86400000}"'
+    # Non-UTC mocks exercise the time-zone fallback used after server midnight.
+    html, count = re.subn(r'data-zone="[^"]+" data-clock="\d+" data-day="[^"]+" '
+                          r'data-day-start="\d+" data-midnight="\d+"', fields, html)
+    assert count == 1
+    return html
+
+
 @contextmanager
 def host():
     with tempfile.TemporaryDirectory(prefix='crimson-core-browser-') as temp:
@@ -60,6 +76,17 @@ def host():
             contents = filename.read_text()
             assert contents.count(old) == 1 and "'" not in str(new)
             filename.write_text(contents.replace(old, str(new)))
+        # PHP now selects the first-paint bundle by server date. Only the
+        # disposable fixture accepts this simulated clock.
+        theme = live / 'lib/Theme.php'
+        marker = r'$now ??= new \DateTimeImmutable();'
+        contents = theme.read_text()
+        assert contents.count(marker) == 1
+        theme.write_text(contents.replace(marker, r"""
+            if (isset($_SERVER['HTTP_X_FIXTURE_DATE'])) {
+                $now = new \DateTimeImmutable($_SERVER['HTTP_X_FIXTURE_DATE']);
+            }
+        """ + marker))
         if os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
             css = Path(os.environ['CRIMSON_CORE_NATIVE_CSS'])
             for sheet in ['default-color-palette', 'default-base', 'default-dynamix', 'black', 'gray', 'white', 'azure']:
@@ -68,8 +95,13 @@ def host():
             sock.bind(('127.0.0.1', 0))
             port = sock.getsockname()[1]
         with tempfile.TemporaryFile() as log:
-            proc = subprocess.Popen(['php', '-d', 'display_errors=1', '-d', 'error_reporting=-1',
-                                     '-d', f'session.save_path={tmp}', '-S', f'127.0.0.1:{port}', 'router.php'],
+            # The same temporary PHP endpoints are rewritten between tests.
+            # cli-server can serve a stale response even with enable_cli off.
+            proc = subprocess.Popen(['php', '-d', 'opcache.enable=0', '-d', 'display_errors=1', '-d', 'error_reporting=-1',
+                                     # Quote Windows short paths containing "~". Nested
+                                     # endpoints need the same absolute session directory.
+                                     '-d', f'session.save_path="{tmp.as_posix()}"',
+                                     '-S', f'127.0.0.1:{port}', 'router.php'],
                                     cwd=tmp, stderr=log, stdout=log)
             try:
                 for _ in range(120):
@@ -212,6 +244,26 @@ def check_unraid_banner(browser, origin, tmp):
         cfg = json.loads(saved) | dict(enabled=True, art='none', holidays=False, animated=True,
                                       scan=True, wordmark=True, reduce=False)
         file.write_text(json.dumps(cfg))
+        colors = tmp / 'banner-colors.json'
+        colors.write_text(json.dumps(dict(header='aBc', headermetacolor='ffdd33', background='123456')))
+        p.goto(origin + SETTINGS)
+        for el in (header, sample):
+            expect(el).to_have_css('background-color', 'rgb(18, 52, 86)')
+        expect(header).to_have_css('color', 'rgb(170, 187, 204)')
+        p.add_style_tag(content='.uh-version{--color-header-text-secondary:var(--color-header-text-primary);color:var(--color-header-text-secondary)}')
+        header.evaluate('h=>h.append(Object.assign(document.createElement("span"),{className:"uh-version",textContent:"Version"}))')
+        expect(header.locator('.uh-version')).to_have_css('color','rgb(255, 221, 51)')
+        expect(sample.locator('.cc-banner-copy')).to_have_css('color','rgb(170, 187, 204)')
+        expect(sample.locator('.cc-banner-copy span')).to_have_css('color', 'rgb(255, 221, 51)')
+        open_section(p, 'header')
+        art.select_option('tower')
+        expect(sample.locator('.cc-banner-copy')).to_be_hidden()
+        expect(header).not_to_have_css('color','rgb(170, 187, 204)')
+        colors.write_text(json.dumps(dict(header=['abc'],background='fff;}body{display:none',headermetacolor='abc')))
+        p.reload()
+        assert header.evaluate("h=>getComputedStyle(h).getPropertyValue('--cc-banner-bg')") == ''
+        assert header.evaluate("h=>getComputedStyle(h).getPropertyValue('--header-text-secondary').trim()") == '#abc'
+        colors.unlink()
         for route, width in [('/Dashboard?base=gray', 1600), (SETTINGS, 1440), (SETTINGS, 375)]:
             p.set_viewport_size({'width': width, 'height': 920})
             p.goto(origin + route)
@@ -247,6 +299,7 @@ def check_unraid_banner(browser, origin, tmp):
     finally:
         p.close()
         banner.unlink(missing_ok=True)
+        (tmp/'banner-colors.json').unlink(missing_ok=True)
         file.write_bytes(saved)
     print('PASS  Custom banner, native sizing, scene switching and Show banner preference')
 
@@ -596,6 +649,7 @@ def check_motion(p):
     expect(p.locator('.crimson-core-live')).to_have_count(0)
     expect(p.locator('[name=animated]')).to_be_disabled()
     p.locator('[type=reset]').click()
+    h.scroll_into_view_if_needed()
     expect(stage).to_have_attribute('data-scene', 'tower')
     p.set_viewport_size({'width': 850, 'height': 820})
     expect(stage).to_have_count(0)
@@ -687,6 +741,11 @@ def check_settings_safety(browser, origin, tmp):
         old.goto(origin + SETTINGS)
         p.goto(origin + SETTINGS)
         field = p.locator('#crimson-core-hex')
+        for short in ('#e1D','e1d'):
+            field.fill(short)
+            expect(p.locator('[name=custom]')).to_have_value('#ee11dd')
+            field.blur()
+            expect(field).to_have_value('#ee11dd')
         field.fill('#19b6ce')
         with p.expect_navigation(wait_until='load'):
             field.press('Enter')
@@ -788,7 +847,7 @@ def check_runtime_recovery(browser, origin, tmp):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        optional = ('scenes.js', 'integration.js', 'integration.css', 'apps.css', 'extras.css', 'artwork.css',
+        optional = ('dashboard.js', 'scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
         for name in ('theme.css', 'appearance.js', 'tokens.css', *optional,
                      'settings.css', 'settings.js', 'save.php'):
@@ -807,7 +866,7 @@ def check_runtime_recovery(browser, origin, tmp):
                     expect(p.locator('script[src*="/' + name + '"],link[href*="/' + name + '"]')).to_have_count(0)
                     if name == 'scenes.js':
                         expect(p.locator('.crimson-core-live')).to_have_count(0)
-                    if name in ('integration.js', 'integration.css', 'apps.css'):
+                    if name in ('integration.js', 'integration.css', 'apps.css', 'apps.js'):
                         p.goto(origin + '/Apps')
                         assert p.locator('html').get_attribute('data-crimson-core')
                         expect(p.locator('link[href*="/apps.css"]')).to_have_count(0)
@@ -913,6 +972,31 @@ def check_login_recovery(browser, origin, tmp):
             assert json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['login'] == 'failed-layout'
             expect(p.locator('[name=compact]')).to_be_checked()
             expect(p.locator('[value=save]')).to_be_disabled()
+            # A login-only retry operates on committed settings and never posts edits.
+            open_section(p, 'advanced')
+            repair = p.locator('[data-repair-login]')
+            saved = file.read_bytes()
+            with p.expect_response(lambda r: r.url.endswith('/save.php')) as failed:
+                repair.click()
+            assert failed.value.status == 503
+            assert file.read_bytes() == saved
+            template.write_bytes(contents)
+            (file.parent / 'login.cron').unlink(missing_ok=True)
+            open_section(p, 'layout')
+            p.locator('[name=compact]').uncheck()
+            open_section(p, 'advanced')
+            repair.click()
+            expect(p.locator('#crimson-core-health-message')).to_contain_text('Save or discard')
+            assert not (file.parent / 'login.cron').exists()
+            open_section(p, 'layout')
+            p.locator('[name=compact]').check()
+            open_section(p, 'advanced')
+            with p.expect_navigation(), p.expect_response(lambda r: r.url.endswith('/save.php')) as retry:
+                repair.click()
+            assert retry.value.status == 200 and 'settings=' not in retry.value.request.post_data
+            assert file.read_bytes() == saved and (file.parent / 'login.cron').is_file()
+            assert json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['login'] == 'active'
+            expect(warning).to_have_count(0)
             open_login()
             p.locator('[name=login]').uncheck()
             submit(p, 'save')
@@ -1588,7 +1672,6 @@ def check_design(browser, origin, tmp):
 def check_holidays(browser, origin, tmp):
     """Drive the clock at the fixture boundary. No date override exists in the plugin."""
     import datetime
-    import re
     file = tmp / 'config' / 'settings.json'
     stored = json.loads(file.read_text())
     normal = stored | dict(enabled=True, art='none', palette='violet', animated=True, holidays=False)
@@ -1601,11 +1684,9 @@ def check_holidays(browser, origin, tmp):
     server = '2026-12-23T23:59:55-05:00'
 
     def fake_server_clock(route):
-        response = route.fetch()
+        response = route.fetch(headers={'X-Fixture-Date': server})
         stamp = int(datetime.datetime.fromisoformat(server).timestamp() * 1000)
-        body, n = re.subn(r'data-zone="[^"]+" data-clock="\d+"',
-                          f'data-zone="America/New_York" data-clock="{stamp}"', response.text())
-        assert n == 1
+        body = replace_server_clock(response.text(), stamp, 'UTC' if server.endswith('+00:00') else 'America/New_York')
         route.fulfill(response=response, body=body)
     p.route('**/Settings/CrimsonCore*', fake_server_clock)
     p.route('**/Dashboard*', fake_server_clock)
@@ -1746,6 +1827,57 @@ def check_holidays(browser, origin, tmp):
     appearance('violet', 'none')
     assert json.loads(file.read_text()) == normal | {'compact': True}
     file.write_text(json.dumps(expected))
+    # Ordinary dates avoid the holiday bundle. Bind it once at the next
+    # midnight, then cross the holiday boundary without a second navigation.
+    server = '2026-10-29T23:59:55+00:00'
+    calendars = []
+    p.on('request', lambda req: calendars.append(req.url) if '/appearance.js?' in req.url else None)
+    p.goto(origin + '/Dashboard')
+    start = p.locator('#crimson-core-start')
+    assert 'appearance-base.js' in start.get_attribute('src')
+    assert start.get_attribute('data-calendar-src')
+    appearance('violet', 'none')
+    assert not calendars
+    with p.expect_response(lambda response: '/appearance.js?' in response.url) as calendar:
+        p.clock.fast_forward(6100)
+    assert calendar.value.ok
+    p.wait_for_function("!document.querySelector('script[src*=\"/appearance.js?\"]')")
+    p.clock.fast_forward(86400000)
+    appearance('holiday-halloween', 'holiday-halloween')
+    p.clock.fast_forward(86400000)
+    appearance('violet', 'none')
+    assert len(calendars) == 1
+    # A failed lazy download gets one retry deadline, regardless of how often
+    # the tab is restored. If the deadline expires in the background, catch up
+    # on the next visible frame, including a missed holiday boundary.
+    calendars.clear()
+    p.goto(origin + '/Dashboard')
+    p.route('**/appearance.js?*', lambda route: route.abort(), times=6)
+    def hide(hidden):
+        p.evaluate("""value => {
+            Object.defineProperty(document,'hidden',{value,configurable:true});
+            document.dispatchEvent(new Event('visibilitychange'));
+        }""", hidden)
+    for attempt, delay in enumerate((60, 120, 240, 300, 300, None), 1):
+        with p.expect_event('requestfailed', predicate=lambda req: '/appearance.js?' in req.url):
+            p.clock.fast_forward(6100 if attempt == 1 else 12000)
+        p.wait_for_function("!document.querySelector('script[src*=\"/appearance.js?\"]')")
+        if delay is None:
+            break
+        for _ in range(3):
+            hide(True)
+            p.clock.fast_forward(5000)
+            hide(False)
+        p.clock.fast_forward((delay - 25) * 1000)
+        assert len(calendars) == attempt
+    hide(True)
+    p.clock.fast_forward(86400000)
+    assert len(calendars) == 6
+    with p.expect_response(lambda response: '/appearance.js?' in response.url):
+        hide(False)
+    appearance('holiday-halloween', 'holiday-halloween')
+    p.clock.fast_forward(120000)
+    assert len(calendars) == 7
     p.goto(origin + SETTINGS + '?crimson-core=off')
     assert root.get_attribute('data-crimson-core') is None
     assert not errors, errors
@@ -1776,6 +1908,12 @@ def main():
                 check_design(browser, origin, tmp)
                 check_holidays(browser, origin, tmp)
                 check_ca_store(browser, origin, tmp)
+                from devices_tools import check_devices_tools
+                import native_widgets
+                from dashboard_widgets import check_dashboard_widgets
+                native_widgets.run(browser)
+                check_dashboard_widgets(browser)
+                check_devices_tools(browser, origin, tmp)
                 check_performance(browser, origin, tmp)
                 check_landscapes(browser, origin, tmp)
                 check_theme_conflicts(browser, origin, tmp, args.screenshots)

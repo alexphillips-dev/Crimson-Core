@@ -6,6 +6,42 @@ The maintainer confirmed completion of [live Unraid testing](https://github.com/
 
 Crimson Core targets the Unraid 7.2.0 WebGUI interface and later versions. Local verification of 2026.12.25.03 used Ubuntu 24.04 on WSL 2, PHP 8.3.6, Python 3.12.3, Node.js 24.14.1, Playwright 1.62.0 and Chromium 151. The browser fixture models the Unraid page lifecycle, including consumption of the standard form token before the plugin request handler. No production server credentials or data were used.
 
+## Dev 2026.12.27.08
+
+Local checks cover failed schedule registration, retry from Theme health, missing artwork, mixed line endings, snapshot integrity and oversized migrated preferences. Browser fixtures exercise profile naming, preset resets, image cancellation and revision checks, preview and comparison state, Docker port warnings, hidden tabs and calendar retries. The [live checklist](https://github.com/alexphillips-dev/Crimson-Core/wiki/Testing#dev-stabilization-checklist) covers this build.
+
+## Dev 2026.12.27.07
+
+The recovery tests cover coincident schedule times, maximum-size preferences, a byte-for-byte backup before fallback and disabled upgrades. The navigation fixtures check failed stylesheet loads and plugin links whose text or icon changes after load. FolderView Plus tests exercise release and reactivation during native comparison. Contrast checks include native form boundaries, active tabs and CPU pinning in forced colors.
+
+See the [local startup and rendering comparison](PERFORMANCE.md#dev-stabilization-measurements).
+
+## Sidebar checks on Dev
+
+Run `python3 tests/sidebar.py` to check both menu structures across Black, White, Gray and Azure in Chromium, Firefox and WebKit. The fixture can use a local Unraid styles directory through `CRIMSON_CORE_NATIVE_CSS`. Run `python3 tests/sidebar_preview.py --screenshots` to update the offline Dashboard example.
+
+On a live server, check the longest plugin label, open the utility menus and confirm the native lock action works. Test the drawer on a phone, switch back to Unraid default and check the original menu after reload.
+
+## Appearance checks on Dev
+
+Run **python3 tests/light_mode.py** for first paint, palette contrast, mode switching, device and server time differences, profile and holiday overlap, native bypass and the offline preview. The full check also runs the editor, login, artwork and integration tests.
+
+For a live check, switch between both system preferences on a Dashboard with open graphs. Check Docker and VM folder rows, Apps badges, dialog buttons and the login page. Set the next scheduled change a few minutes ahead, leave one tab in the background and bring it back after the change. Check a fresh login page after the minute sync. Verify that selecting Dark restores the previous appearance.
+
+## Interface and transport coverage
+
+Run `python3 scripts/check.py` to exercise native dialogs, editor layouts, navigation, CA cards, Dashboard charts, device status, logs and the FolderView matrix. The Dashboard checks use simulated host readings and verify chart rollback. Compare against real sensors, bay colors and delayed dashboard widgets on Unraid before a stable release.
+
+The upload test starts isolated nginx and PHP-FPM processes on loopback and a private socket. It uses a disposable session and plugin copy. Put both executables on PATH and set `CRIMSON_CORE_REQUIRE_UPLOAD_STACK=1` to require this check locally. CI extracts the binaries into the runner's temporary directory. The test verifies both artwork slots after rejected, interrupted, oversized and stale requests.
+
+The three-browser checks in `tests/ports.py`, `tests/panels.py`, `tests/navigation_feedback.py` and `tests/session_release.py` cover port ranges, native search, user portraits, VM detail state, navigation cancellation, release notes and session recovery. On Unraid, open the WebGUI in two separate signed-in browser sessions. Pause the first, refresh a tab in each session, verify the second remains themed and sign out of the first. Check the login screen and sign back in. Verify that the original appearance returns.
+
+## Languages and typefaces
+
+Run `python3 tests/locales.py`, `python3 tests/local_surfaces.py` and `python3 tests/fonts.py` for the editor, native pages and character coverage. These checks run in Chromium, Firefox and WebKit. The catalog checks verify matching keys across languages, duplicate entries and named placeholders. Chromium inspects the rendered faces for extended Latin and italic samples.
+
+On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings has no extra search field, that Tools and Users still filter locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Switch back to English and check saved values and profile names.
+
 ## Audit regressions
 
 Dev 2026.12.25.04 adds checks for missing WebGUI helpers during recovery, installer locks, login workers that outlive an upgrade, redirected preferences and competing repairs of malformed settings. The [performance baseline](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pre-release-baseline) records browser work before and after this revision. These are automated checks, separate from the earlier live review.
@@ -59,7 +95,9 @@ The .17 [performance checks](../tests/performance.py) run inside the browser sui
 
 The .16 browser suite uses [representative store markup](../tests/ca_store.py) with dynamically inserted results. It checks stable ribbons, beta search at 1440 and 375 pixels, stacked badges, layout and pointer behavior, drawer controls, confirmation text, gauges, change comparisons and the integration switch. Local checks used the shipped Community Applications 2026.12.24 and 2026.12.24b stylesheets. A separate beta pass covered Classic, Enhanced and Glass across four base themes in Chromium, Firefox and WebKit. These fixtures do not run a live catalog or install apps.
 
-To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CORE_NATIVE_CSS` and run `python3 tests/browser.py`. Put the CSS files from each package's `skins/Narrow/styles` in the corresponding `stable/` or `beta/` subdirectory under `CRIMSON_CORE_CA_CSS`. Include the stable `skins/Narrow/themes` CSS files directly in `stable/`. Without this variable the tests use minimal local styles.
+To repeat the stylesheet checks, set `CRIMSON_CORE_CA_CSS` alongside `CRIMSON_CORE_NATIVE_CSS` and run `python3 tests/browser.py`. Put the CSS files from each package's `skins/Narrow/styles` in the corresponding `stable/` or `beta/` subdirectory under `CRIMSON_CORE_CA_CSS`. Include the stable `skins/Narrow/themes` CSS files directly in `stable/`. To exercise Modern App Store with its own stylesheet, copy its `inject.css` to `modern.css` beside those directories. Set `CRIMSON_CORE_CA_SHOTS` to a local output directory such as `Archives/Reports/ca` to capture card and pagination screenshots.
+
+The offline fixtures model CA stable `8e8e110`, CA next `cae89b5` and Modern App Store `e0aac8b`. They use local layout metrics when package styles are absent. The checks cover short and translated descriptions, long uninterrupted text, complete lines, unchanged card dimensions, Compact and custom Modern tiles, wrapped pagination, focus and click targets. Beta uses virtual scrolling, so its checks preserve the card's content visibility and geometry. These fixtures do not execute third-party scripts. Verify actual store scrolling, navigation and installs on Unraid.
 
 The .15 regression test holds the animation request during initial navigation, reload and opening Settings. It checks the first palette and artwork assignments, computed header and sample backgrounds, the settings panel, the single active holiday stylesheet and the handoff to the animated layer. The saved custom color and Reactor selection must survive intact and return when Holidays is disabled.
 
@@ -117,11 +155,11 @@ Verify Plugin Manager download, update discovery and rollback on a lab host. Con
 
 The browser suite exercises the section navigator, eight preview modes, keyboard navigation, settings history, upload handling, login artwork, the ten additional moving panoramas, reduced motion and optional asset recovery. The PHP tests check upgrade behavior, disabled installations, invalid profile fields, duplicate IDs, overnight clock boundaries, snapshots and diagnostics.
 
-The profile and companion suites run in Chromium, Firefox and WebKit. The companion fixtures cover Unraid 7.2.0, 7.2.9, 7.3.6, 7.4.1 and the 7.4.2-rc.1.1 prerelease. They cover browser-local choices, scheduled profiles, cross-page session rotation, 21 integration switches and responsive widths. Chromium also tests export and import, the two uploaded image slots and a simulated clock transition. See [compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for the limits of fixture coverage.
+The profile and companion suites run in Chromium, Firefox and WebKit. The companion fixtures cover Unraid 7.2.0, 7.2.9, 7.3.6, 7.4.1 and the 7.4.2-rc.1.1 prerelease. They cover browser-local choices, scheduled profiles, cross-page session rotation, 22 integration switches and responsive widths. Chromium also tests export and import, the two uploaded image slots and a simulated clock transition. See [compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for the limits of fixture coverage.
 
 ## Dev stabilization checklist
 
-Use the current Dev build for this check. Earlier live results cover earlier builds. Back up `/boot/config/plugins/crimson-core/` privately, keep a signed-in tab open and record the plugin version, Unraid version, browser and Apps channel.
+Use Dev **2026.12.27.08** for this check. Earlier live results cover earlier builds. Back up `/boot/config/plugins/crimson-core/` privately, keep a signed-in tab open and record the plugin version, Unraid version, browser and Apps channel.
 
 1. Update from Plugins. Confirm **Crimson Core - Dev**, the expected version and your saved look. Open **Advanced → Theme health** and check for warnings.
 2. Cycle through Dashboard, Docker, VMs and Apps several times. Scroll the catalog, open Details and use your installed integrations. Check for lag, clipping, unexpected hover borders and repeated badges.
@@ -129,5 +167,11 @@ Use the current Dev build for this check. Earlier live results cover earlier bui
 4. Set a day/night switch a few minutes ahead. Watch another page and refresh a private login window after the scheduler runs. Check that reduced motion stays on. On an eligible holiday, verify that the holiday takes priority. Restore your preferred schedule afterward.
 5. If you have a spare image slot, try a public test image. Save a built-in scene before removing it. Check the snapshot details and preview a valid saved appearance. Confirm the schedule and profile library are intact.
 6. Check native login in a private window with login styling off. Re-enable it and confirm the sign-in controls work. Check the [recovery bypass](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery#open-settings-without-styling) and restore your preferred settings.
+7. Try Sidebar and Icons only. Check plugin icons, keyboard focus and the drawer at phone width. Switch back to Unraid default and reload. Verify the native links and utility actions.
+8. Change the system appearance while using Follow system. Check text and control borders in both modes. If using FolderView Plus, enter and leave native comparison and check inherited folder colors on Docker and VMs.
+9. Run the [Docker or VM comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev). With the page visible, compare active graphics work with the same view after the idle delay. Confirm artwork pauses and resumes on interaction. Repeat on the login screen in a private window.
+10. Pause styling in one signed-in browser. Confirm another session stays themed. Resume styling and check your saved look.
+11. With an unsaved color change, press Enter in a profile name. Confirm the edit stays local. Discard it and check that the saved look returns.
+12. If **Theme health** reports a failed login sync, resolve any missing images and choose **Repair login styling**. Confirm the saved look stays the same and refresh a private sign-in window.
 
 Report any failure with the step, expected result and a redacted screenshot. Keep credentials, server details and uploaded files private.

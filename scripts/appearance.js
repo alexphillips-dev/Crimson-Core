@@ -1,0 +1,165 @@
+// Resolve the server date before exposing either the palette or the artwork.
+// Settings and midnight changes use this same controller after the page loads.
+function setupAppearance(start, createCalendar) {
+  const root = document.documentElement;
+  const active = () => root.hasAttribute('data-crimson-core');
+  const data = start?.dataset || {};
+  const saved = data.config ? JSON.parse(data.config) : null;
+  const timing = saved?.ccTiming ? (start.ccTimings = {}) : null;
+  const began = timing && performance.now();
+  if (timing) delete saved.ccTiming;
+  const offset = data.clock ? data.clock - Date.now() : 0;
+  setupProfiles(start, saved, offset);
+  const apply = setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
+  let calendar = createCalendar?.(start, offset, refresh);
+  const later = data.calendarSrc;
+  let due = data.midnight - offset, retry, loading, backoff = 60000;
+  // Keep one deadline, even during continuous pointer movement. Updates to
+  // charts, artwork rotations and other DOM changes are not user activity.
+  let delay, timer, last, paused = false;
+  function play(stop) {
+    if (paused === stop) return;
+    paused = stop;
+    root.style.setProperty('--crimson-core-play', stop ? 'paused' : 'running');
+    document.dispatchEvent(new Event('crimson-core:motion'));
+  }
+  function settle() {
+    const left = last + delay - performance.now();
+    timer = left > 0 ? setTimeout(settle, Math.ceil(left)) : 0;
+    if (!timer) play(true);
+  }
+  function wake() {
+    if (document.hidden) return;
+    last = performance.now();
+    if (!timer && delay) timer = setTimeout(settle, delay);
+    if (paused) play(false);
+  }
+  function suspend() {
+    clearTimeout(timer);
+    clearTimeout(retry);
+    timer = 0;
+    play(true);
+  }
+  function configure(seconds) {
+    const next = Number(seconds) * 1000 || 0;
+    if (next === delay) return;
+    delay = next;
+    clearTimeout(timer);
+    timer = 0;
+    if (document.hidden) suspend();
+    else wake();
+  }
+  for (const type of ['pointerdown','pointermove','keydown','wheel','touchstart']) {
+    document.addEventListener(type, e => { if (delay && e.isTrusted) wake(); }, {capture:true, passive:true});
+  }
+  function refresh() {
+    if (document.hidden) return;
+    if (calendar) {
+      if (calendar.enabled !== false) update(true);
+    } else if (later && !loading) {
+      // Midnight and failed downloads share one deadline. Restoring the tab
+      // resumes the remaining delay instead of starting a new retry chain.
+      clearTimeout(retry);
+      const left = due - Date.now();
+      if (left > 0) {
+        retry = setTimeout(refresh, left + 10);
+        return;
+      }
+      loading = true;
+      const script = document.createElement('script');
+      script.src = later;
+      script.ccCalendar = create => { calendar = create(start, offset, refresh); };
+      script.onload = script.onerror = () => {
+        script.remove();
+        loading = false;
+        if (!calendar) {
+          due = Date.now() + backoff;
+          backoff = Math.min(300000, backoff * 2);
+        }
+        refresh();
+      };
+      document.head.append(script);
+    }
+  }
+  function update(checkDate = false) {
+    const panel = calendar && document.getElementById('crimson-core-settings');
+    const sample = panel && document.getElementById('crimson-core-sample');
+    const controls = panel?.elements;
+    const resolved = window.CrimsonProfile?.resolve?.(saved, panel);
+    const measureCalendar = timing && calendar && timing.appearanceUs === undefined;
+    const calendarStart = measureCalendar && performance.now();
+    const {id, key, theme, changed} = calendar?.resolve(saved, resolved, controls, checkDate) || {};
+    if (measureCalendar) timing.calendarUs = Math.round((performance.now() - calendarStart) * 1000);
+    if (saved && !panel?.hasAttribute('data-cc-comparing') && !controls?.enabled.disabled && !active()) {
+      const initial = {...saved, ...resolved};
+      if (key) initial.crimsonCore = initial.crimsonCoreArt = key;
+      Object.assign(root.dataset, initial);
+    }
+    if (!panel && !saved) return;
+    const palette = key || resolved?.crimsonCore || controls?.palette.value || saved.crimsonCore;
+    const art = key || resolved?.crimsonCoreArt || controls?.art.value || saved.crimsonCoreArt;
+    const targets = panel ? [panel, sample] : [];
+    if (active()) targets.push(root);
+    for (const target of targets) {
+      if (target.dataset.crimsonCore !== palette) target.dataset.crimsonCore = palette;
+      if (target !== panel && target.dataset.crimsonCoreArt !== art) target.dataset.crimsonCoreArt = art;
+    }
+    if (panel) calendar?.updateControls(panel, art, id, theme, changed);
+    const dataset = (sample || root).dataset;
+    configure(dataset.crimsonCoreIdleMotion);
+    apply(dataset, theme, panel);
+    ambient('--cc-ambient-opacity', dataset.crimsonCoreAmbientOpacity);
+    ambient('--cc-ambient-scale', dataset.crimsonCoreAmbientScale);
+    if (changed && (id || checkDate || panel)) document.dispatchEvent(new Event('crimson-core:calendar'));
+  }
+  function ambient(key, value) {
+    const percent = String((value ?? 100) / 100);
+    if (root.style.getPropertyValue(key) !== percent) root.style.setProperty(key, percent);
+  }
+  document.addEventListener('crimson-core:appearance', () => update());
+  function visibility() {
+    if (document.hidden) { clearNotice(); return suspend(); }
+    wake();
+    refresh();
+  }
+  document.addEventListener('visibilitychange', visibility);
+  // Observe the browser's accepted navigation, not every click. Links opened
+  // in another tab never navigate this window. Older engines stay native.
+  let notice, wait;
+  function clearNotice() {
+    clearTimeout(wait);
+    notice?.remove();
+    notice = null;
+  }
+  window.navigation?.addEventListener('navigate', event => {
+    clearNotice();
+    const link = event.sourceElement;
+    if (!event.canIntercept || event.destination.sameDocument || event.downloadRequest != null ||
+        !link?.matches('#menu .nav-tile:not(.right) > .nav-item:not(.util) > a[href]')) return;
+    event.signal.addEventListener('abort', clearNotice, {once: true});
+    wait = setTimeout(() => {
+      if (event.defaultPrevented || event.signal.aborted || document.hidden ||
+          !active()) return;
+      notice = document.createElement('div');
+      notice.id = 'cc-opening';
+      notice.setAttribute('role', 'status');
+      document.body.append(notice);
+      notice.textContent = (data.opening || 'Opening') + ' ' + link.textContent.trim() + '…';
+      // Some WebKit releases omit the abort event on browser Stop.
+      wait = setTimeout(clearNotice, 4000);
+    }, 250);
+  });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') clearNotice(); });
+  window.addEventListener('pagehide', () => { clearNotice(); suspend(); });
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) { clearNotice(); return visibility(); }
+    // Reveal a clipped task once, never moving the document or overriding an existing scroll.
+    const tab = document.querySelector('.Theme--nav-top[data-crimson-core] #menu>.nav-tile:not(.right)>.active');
+    const row = tab?.parentNode;
+    if (row && !row.scrollLeft && tab.offsetLeft + tab.offsetWidth > row.clientWidth)
+      row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
+  });
+  if (later) refresh();
+  update();
+  if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
+}

@@ -6,6 +6,10 @@
 
 The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
 
+Open **Background** to preview any of the 16 backgrounds with your current palette, opacity and scale. Choose **Expand preview** to see it at window size. Press Escape or **Close preview** to return. You can also select **Background** from the Live preview menu while editing other settings. Save changes when you are happy with the result.
+
+High contrast hides background effects. Floating particles and Data rain animate when background motion is enabled and neither the theme nor the operating system requests reduced motion.
+
 Use **Overview → Quick links** to open any of the 12 other tabs without saving or discarding edits. For example, **Choose a preset** opens Theme profiles, **Style plugins** opens Integrations and **Check theme health** opens Advanced. On smaller screens, the buttons keep their icons and labels and hide the extra hints.
 
 ![Overview quick links](../screenshots/overview.png)
@@ -13,6 +17,28 @@ Use **Overview → Quick links** to open any of the 12 other tabs without saving
 Search filters the categories and shows one match at a time. Clear the search or press Escape to return to your previous tab. With a tab focused, use the up and down arrows to switch tabs, or Home and End to reach the first and last tabs.
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
+
+## Navigation
+
+Open **Layout → Navigation**. **Unraid default** keeps the layout supplied by your base theme. **Sidebar** shows task icons and names. **Icons only** keeps a narrow column of icons. Hover or focus an icon to see its name. The button at the top of the column switches between the two views.
+
+At 900 pixels wide or less, either sidebar view becomes a drawer. Tap the menu button to open it. Choose a task, tap outside or press Escape to close it. Returning to a wider screen brings back the desktop layout you selected.
+
+Use Tab to reach the navigation button and Enter or Space to activate it. Within the task list, use the up and down arrows to move between links, Home or End to jump to either end and Enter to follow a link. Escape collapses an expanded desktop sidebar and returns focus to its button.
+
+This preference applies immediately, independently of **Save changes**, profile selection and **Discard**. The browser stores only the layout name in a first-party cookie named `cc_nav` for up to one year. All tabs on that host share the preference on their next page load. Select **Unraid default** to remove it. If cookies are blocked, changes apply to the current page only. The offline preview always resets on reload.
+
+## Light and dark mode
+
+![Light mode with the Cobalt palette and sample Dashboard data](../screenshots/light.png)
+
+Under **Colors → Appearance**, choose **Dark**, **Light**, **Follow system** or **Scheduled**. New installs and upgrades start in Dark. Follow system tracks each device’s preference. Scheduled uses the Unraid server clock, even if your browser is in a different time zone. The offline preview uses your device clock.
+
+Set different times for **Light starts** and **Dark starts**. The defaults give you light mode from 07:00 until 19:00. Set Light starts to 20:00 and Dark starts to 06:00 for light mode overnight. The WebGUI switches at the scheduled minute. A hidden tab catches up when you return. The login page uses the next minute sync and reflects the change when opened or refreshed.
+
+Appearance works independently of **Switch profiles**. For example, schedule a daytime profile with forest artwork and a nighttime profile with a city scene, then choose Follow system to keep the interface in sync with your laptop. Changing profiles preserves your mode and its hours. Holiday artwork and colors respect the current mode.
+
+All nine palettes and custom accents work in both modes. Surface overrides specify the dark base colors. Light mode derives pale tints and adjusts text, links and status colors for readability. Switching modes keeps the original colors saved. High contrast removes background effects in both modes.
 
 ## Profiles and schedules
 
@@ -34,5 +60,9 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 **Use Custom banner** keeps the banner managed by Unraid. To use separate images in Crimson Core, upload a still PNG, JPEG or WebP in **Header artwork** or **Login screen**. Each file must fit within 1.5 MiB, 16 megapixels and 8192 pixels per side. Set zoom, desktop and mobile focus, tint and movement under **Uploaded image framing**. The two images share those framing settings.
 
 **Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
+
+**Cancel upload** stops waiting for an image change. The editor also stops waiting after 30 seconds. If the result is unconfirmed, reload Settings and check the slot before retrying. The server may already have completed the change.
+
+Pressing Enter in a profile name leaves your server settings unchanged. Use **Save changes** to apply your edits. Resetting a performance preset also resets the effects it controls.
 
 **Anyone who can reach the login page can see the login image.** Use a public image with no private details. Crimson Core strips common metadata including EXIF, comments and XMP when saving or serving artwork. Existing files on flash stay unchanged until replaced. Export upright images and check the result because orientation tags and embedded color profiles can be removed. The offline demo only previews local files.

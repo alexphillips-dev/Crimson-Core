@@ -29,6 +29,9 @@ def check_performance(browser, origin, tmp):
             new URL(r.name).pathname.startsWith('/plugins/crimson-core/'))""")
         p.goto(origin + '/Dashboard')
         check_startup(p)
+        check_motion_rate(browser, origin, file, cfg)
+        check_idle_motion(browser, origin, file, cfg)
+        check_list_startup(browser, origin, tmp, file, cfg)
         assert p.evaluate('window.firstDesign')
         expect(p.locator('#header .crimson-core-live')).to_have_css('filter', 'none')
         assert p.evaluate("""()=>{
@@ -91,13 +94,215 @@ def check_performance(browser, origin, tmp):
     print('PASS  Native meter widths, early design, motion cost, asset selection and batched previews')
 
 
+def check_motion_rate(browser, origin, file, cfg):
+    """Check effective frame pacing, independent of the test machine's refresh rate."""
+    from browser import SETTINGS, open_section
+
+    p = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        base = cfg | dict(motionRate='auto', ambient='rain', ambientMotion=True, particles=True,
+                          speed='normal', intensity='subtle', contrast=False, ambientOpacity=100)
+        file.write_text(json.dumps(base))
+        p.goto(origin + SETTINGS)
+        layers = p.locator('.crimson-core-live')
+        rate = p.locator('[name=motionRate]')
+        def check(fps, rain):
+            expect(layers).to_have_count(2)
+            p.wait_for_function("""fps => [...document.querySelectorAll('.crimson-core-live')].every(el=>{
+                const animations=el.shadowRoot.getAnimations();
+                const particles=animations.filter(a=>a.effect.target.closest('.particles'));
+                return el.dataset.rate===String(fps || 'full') && particles.length===(fps===15?1:2) &&
+                  animations.every(a=>{
+                    const t=a.effect.getTiming();
+                    if (!fps) return a.playbackRate===1 && t.easing==='linear';
+                    const target=particles.includes(a)?15:fps;
+                    const steps=Math.round(target*t.duration/1000);
+                    return t.easing==='steps('+steps+')' &&
+                      Math.abs(steps*a.playbackRate*1000/t.duration-target)<.001;
+                  });
+            })""", arg=fps, timeout=5000)
+            assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == rain
+
+        check(30, 'steps(180)')
+        p.set_viewport_size(dict(width=2560,height=1000))
+        check(15, 'steps(180)')
+        open_section(p,'effects')
+        p.locator('[name=speed]').select_option('fast')
+        check(15, 'steps(180)')
+        open_section(p,'performance')
+        rate.select_option('30')
+        check(30, 'steps(360)')
+        rate.select_option('full')
+        check(0, 'linear')
+        rate.select_option('15')
+        p.set_viewport_size(dict(width=1440,height=900))
+        check(15, 'steps(180)')
+        open_section(p,'background')
+        expect(p.locator('#crimson-core-sample')).to_be_hidden()
+        p.locator('#cc-view').select_option('Dashboard')
+        check(15, 'steps(180)')
+        p.emulate_media(reduced_motion='reduce')
+        expect(layers).to_have_count(0)
+        p.emulate_media(reduced_motion='no-preference')
+        check(15, 'steps(180)')
+        assert not errors, errors
+        print('PASS  Adaptive and manual artwork rates, particle layers, background and preview resume')
+    finally:
+        p.close()
+        file.write_text(json.dumps(cfg))
+
+
+def check_idle_motion(browser, origin, file, cfg):
+    """Exercise both startup bundles and the independent login SVG timeline."""
+    from browser import SETTINGS, open_section
+
+    p = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    p.clock.install()
+    errors = []
+    p.on('pageerror', lambda error: errors.append(str(error)))
+    try:
+        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower', motionRate='full')))
+        p.goto(origin + '/Dashboard')
+        layer = p.locator('#header .crimson-core-live')
+        expect(layer).to_have_attribute('data-scene', 'tower')
+        p.evaluate("""() => {
+          window.changes = 0;
+          document.addEventListener('crimson-core:motion', () => changes++);
+        }""")
+        def verify(state):
+            expect(layer.locator('.corona')).to_have_css('animation-play-state', state)
+            assert p.evaluate("getComputedStyle(document.body,'::before').animationPlayState") == state
+            assert layer.evaluate('(el,s)=>el.shadowRoot.getAnimations().every(a=>a.playState===s)', state)
+
+        p.clock.fast_forward(40000)
+        p.mouse.move(90, 60)
+        p.clock.fast_forward(30000)
+        verify('running')
+        p.evaluate("""() => {
+          document.dispatchEvent(new Event('crimson-core:appearance'));
+          document.dispatchEvent(new PointerEvent('pointermove'));
+        }""")
+        p.clock.fast_forward(31000)
+        verify('paused')
+        p.clock.fast_forward(90000)
+        assert p.evaluate('changes') == 1
+        p.keyboard.press('Shift')
+        verify('running')
+        p.clock.fast_forward(61000)
+        verify('paused')
+        p.mouse.wheel(0, 1)
+        verify('running')
+        p.evaluate("""() => {
+          Object.defineProperty(document,'hidden',{configurable:true,value:true});
+          document.dispatchEvent(new Event('visibilitychange'));
+        }""")
+        p.mouse.move(95, 65)
+        verify('paused')
+        p.clock.fast_forward(61000)
+        p.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        verify('running')
+        p.clock.fast_forward(61000)
+        p.evaluate("window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}))")
+        verify('running')
+
+        p.goto(origin + SETTINGS)
+        open_section(p, 'performance')
+        timeout = p.locator('[name=idleMotion]')
+        timeout.select_option('30')
+        open_section(p, 'login')
+        preview = p.locator('#crimson-core-login-preview[data-scene]')
+        expect(preview).to_be_visible()
+        image = "el=>decodeURIComponent(el.shadowRoot.querySelector('.cc-screen').style.getPropertyValue('--cc-image'))"
+        moving = preview.evaluate(image)
+        assert '<animate' in moving
+        p.clock.fast_forward(31000)
+        still = preview.evaluate(image)
+        assert 'animation:none!important' in still and '<animate' not in still
+        p.mouse.move(120, 75)
+        assert preview.evaluate(image) == moving
+        open_section(p, 'performance')
+        timeout.select_option('off')
+        expect(p.locator('html')).to_have_attribute('data-crimson-core-idle-motion', 'off')
+        p.clock.fast_forward(1000000)
+        assert p.evaluate("document.documentElement.style.getPropertyValue('--crimson-core-play')") != 'paused'
+        assert not errors, errors
+        print('PASS  Foreground idle pause, activity, visibility, login preview and Never')
+    finally:
+        p.close()
+        file.write_text(json.dumps(cfg))
+
+
 def check_startup(p):
     # Measure decoded JavaScript independently of compression and runner speed.
     sizes = p.evaluate("""performance.getEntriesByType('resource').filter(r =>
       new URL(r.name).pathname.startsWith('/plugins/crimson-core/') && r.initiatorType==='script'
     ).map(r=>r.decodedBodySize)""")
-    assert len(sizes) == 3 and min(sizes) > 0 and sum(sizes) <= 64 * 1024, sizes
+    assert len(sizes) == 4 and min(sizes) > 0 and sum(sizes) <= 64 * 1024, sizes
     print(f'PASS  Dashboard loaded {len(sizes)} plugin scripts, {sum(sizes)} decoded bytes')
+
+
+def check_list_startup(browser, origin, tmp, file, cfg):
+    """Real hook and startup scripts. Drive FolderView's event contract without AJAX."""
+    page = browser.new_page(viewport=dict(width=1440, height=900), reduced_motion='no-preference')
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    workload = tmp / 'workload.html'
+    backup = workload.read_bytes() if workload.exists() else None
+    try:
+        page.add_init_script("""
+          window.clockReads=0;
+          Intl.DateTimeFormat=new Proxy(Intl.DateTimeFormat, {
+            construct(target,args) {
+              if (document.currentScript?.id==='crimson-core-start') clockReads++;
+              return Reflect.construct(target,args);
+            }
+          });
+        """)
+        for task, table, cell, signal in [('Docker','docker_list','ct-name','docker'),
+                                           ('VMs','kvm_list','vm-name','vm')]:
+            file.write_text(json.dumps(cfg | dict(holidays=True, schedule='off', rotation='off', linkfv=True)))
+            workload.write_text(f"""<table><tbody id="{table}"><tr><td class="{cell}"></td></tr></tbody></table>
+              <script>
+                window.FolderViewPlusThemeResolver = {{}};
+                const folderEvents = new EventTarget();
+                window.repaints=0;
+                window.addEventListener('crimson-core:theme-change',()=>repaints++);
+              </script>""")
+            page.goto(origin + '/' + task)
+            expect(page.locator('html')).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+            page.evaluate('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(done))))')
+            assert page.evaluate('clockReads===0 && repaints===0')
+            assert not page.locator('script[src*="/scenes.js"]').count()
+            page.evaluate("""event=>{
+                Object.defineProperty(document,'hidden',{configurable:true,value:true});
+                document.dispatchEvent(new Event('visibilitychange'));
+                folderEvents.dispatchEvent(new Event(event));
+                folderEvents.dispatchEvent(new Event(event));
+            }""", signal + '-post-folders-creation')
+            page.wait_for_function('repaints===1')
+            expect(page.locator('script[src*="/scenes.js"]')).to_have_count(0)
+            page.evaluate("""() => {
+                delete document.hidden;
+                document.dispatchEvent(new Event('visibilitychange'));
+                document.dispatchEvent(new Event('visibilitychange'));
+            }""")
+            expect(page.locator('#header .crimson-core-live')).to_have_count(1)
+            expect(page.locator('script[src*="/scenes.js"][fetchpriority=low]')).to_have_count(1)
+            assert page.evaluate("repaints===1 && !performance.getEntriesByName('crimson-core:art-ready').length")
+        # A loaded but inactive FolderView must not strand startup work.
+        page.reload()
+        expect(page.locator('#header .crimson-core-live')).to_have_count(1, timeout=4000)
+        assert page.evaluate('repaints===1')
+        assert not errors, errors
+    finally:
+        page.close()
+        file.write_text(json.dumps(cfg))
+        if backup is None:
+            workload.unlink(missing_ok=True)
+        else:
+            workload.write_bytes(backup)
 
 
 def check_login_edits(p):
@@ -217,7 +422,8 @@ def check_catalog_work(p, origin):
     }""")
     expect(p.locator('[data-cc-status=installed]')).to_have_count(180)
     after = p.evaluate("window.badgeStats")
-    assert after == dict(observe=180, callbacks=1, visits=360, signals=180), after
+    # Text-only updates reuse their live label references without a second scan.
+    assert after == dict(observe=180, callbacks=1, visits=180, signals=180), after
     # Virtualized lists can detach a wrapper, edit the label, then reinsert it.
     p.evaluate("""async () => {
       const badge = document.querySelector('.installedCardBackground');

@@ -8,11 +8,16 @@ function esc(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+function searchLabel(string $title): string
+{
+    return uiLocale() === 'en' ? '' : ' data-cc-english="' . esc($title) . '"';
+}
+
 function toggle(array $config, string $name, string $title, string $help, bool $disabled = false): void
 {
     ?>
-    <label class="crimson-core-option">
-      <span><strong><?= esc($title) ?></strong><small><?= esc($help) ?></small></span>
+    <label class="crimson-core-option"<?= searchLabel($title) ?>>
+      <span><strong><?= esc(tr($title)) ?></strong><small><?= esc(tr($help)) ?></small></span>
       <input type="checkbox" name="<?= esc($name) ?>" role="switch"
         <?= $name === 'enabled' && themeConflicts() ? 'aria-describedby="crimson-core-conflict"' : '' ?>
         <?= $config[$name] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
@@ -23,10 +28,10 @@ function toggle(array $config, string $name, string $title, string $help, bool $
 function dropdown(array $config, string $name, string $title): void
 {
     ?>
-    <label class="crimson-core-option"><strong><?= esc($title) ?></strong>
+    <label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong>
       <select name="<?= esc($name) ?>">
         <?php foreach (CHOICES[$name] as $id => $label): ?>
-          <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc($label) ?></option>
+          <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc(tr($label)) ?></option>
         <?php endforeach; ?>
       </select>
     </label>
@@ -37,8 +42,8 @@ function slider(array $config, string $name, string $title): void
 {
     [$min, $max] = RANGES[$name];
     ?>
-    <label class="crimson-core-option">
-      <strong><?= esc($title) ?></strong>
+    <label class="crimson-core-option"<?= searchLabel($title) ?>>
+      <strong><?= esc(tr($title)) ?></strong>
       <span class="crimson-core-slider">
         <input type="range" name="<?= esc($name) ?>" min="<?= $min ?>" max="<?= $max ?>" value="<?= $config[$name] ?>">
         <output><?= $config[$name] ?>%</output>
@@ -47,9 +52,9 @@ function slider(array $config, string $name, string $title): void
     <?php
 }
 
-function panel(array $state, array $query, string $dir = DIRECTORY): void
+function panel(array $state, array $query, string $dir = DIRECTORY, array $display = []): void
 {
-    [$config, $invalid] = readConfig($dir);
+    [$config, $invalid] = pageConfig($dir);
     $revision = configRevision($config, $invalid, $dir);
     $reason = bypass($state, $query, $dir);
     $conflicts = themeConflicts();
@@ -57,14 +62,19 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     $loginMissing = missingLoginAssets($config);
     $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
     if (is_readable(__DIR__ . '/Health.php')) require_once __DIR__ . '/Health.php';
+    $release = function_exists(__NAMESPACE__ . '\\releaseInfo') ? releaseInfo() : [];
+    $paused = sessionPaused();
+    $sessionControl = !empty($state['csrf_token']) && !in_array('save.php', $missing, true);
     $saveWarning = ($query['crimson-core-login'] ?? '') === 'warning';
     $loginWarning = $saveWarning ||
         (function_exists(__NAMESPACE__ . '\\loginHealthWarning') && loginHealthWarning($dir));
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
-    $active = $config['enabled'] && !$reason && !$blocked;
+    $active = $config['enabled'] && !$reason && !$blocked && !$paused;
+    if (!$active) bannerColors($display);
     $status = match (true) {
         (bool)$missing => 'Repair needed',
         (bool)$conflicts => 'Paused',
+        $paused => 'Browser paused',
         $reason !== '' => 'Bypassed',
         $active && ($loginMissing || $loginWarning) => 'Login needs repair',
         $active => 'Active',
@@ -74,27 +84,37 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         $config['enabled'] = false;
     }
     ?>
+    <?php if ($sessionControl): ?>
+    <form id="cc-session-form" action="<?= URL ?>save.php" method="post" hidden>
+      <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="crimson_core_csrf" value="<?= esc($state['csrf_token']) ?>">
+      <input type="hidden" name="action" value="<?= $paused ? 'resume-session' : 'pause-session' ?>">
+    </form>
+    <?php endif; ?>
     <?php if ($missing): ?>
     <div id="crimson-core-repair" role="alert">
-      <strong>Crimson Core could not load.</strong>
-      Missing or unreadable files include <?= esc(implode(', ', $missing)) ?>.
-      Reinstall Crimson Core from <a href="/Plugins">Plugins</a> to repair the installation.
-      Your preferences are preserved.
+      <strong><?= esc(tr('Crimson Core could not load.')) ?></strong>
+      <?= esc(tr('Missing or unreadable files include')) ?> <?= esc(implode(', ', $missing)) ?>.
+      <?= esc(tr('Reinstall Crimson Core from')) ?> <a href="/Plugins"><?= esc(tr('Plugins')) ?></a> <?= esc(tr('to repair the installation.')) ?>
+      <?= esc(tr('Your preferences are preserved.')) ?>
     </div>
     <?php if (array_intersect($missing, ['settings.js', 'save.php'])): ?>
+    <?php if ($sessionControl): ?>
+      <button type="submit" form="cc-session-form"><?= esc(tr($paused ? 'Resume Crimson Core' : 'Pause in this browser')) ?></button>
+    <?php endif; ?>
     <?php if ($loginWarning): ?>
-    <p role="alert">Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.</p>
+    <p role="alert"><?= esc(tr('Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.')) ?></p>
     <?php endif; ?>
     <?php if (!in_array('save.php', $missing, true) && !empty($state['csrf_token'])): ?>
     <form action="<?= URL ?>save.php" method="post">
       <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
       <input type="hidden" name="crimson_core_csrf" value="<?= esc($state['csrf_token']) ?>">
       <input type="hidden" name="recovery" value="1">
-      <button type="submit" name="action" value="restore">Restore native theme</button>
+      <button type="submit" name="action" value="restore"><?= esc(tr('Restore native theme')) ?></button>
     </form>
     <?php endif; ?>
-    <p>Settings are unavailable. To keep the native theme during repair, create
-      <code>/boot/config/plugins/crimson-core/DISABLE</code> and reload the WebGUI.</p>
+    <p><?= esc(tr('Settings are unavailable. To keep the native theme during repair, create')) ?>
+      <code>/boot/config/plugins/crimson-core/DISABLE</code> <?= esc(tr('and reload the WebGUI.')) ?></p>
     <?php return; endif; endif; ?>
     <?php if (!$active && !in_array('tokens.css', $missing, true)): ?>
     <link rel="stylesheet" href="<?= asset('tokens.css') ?>">
@@ -105,39 +125,45 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
     <?php if (!$active) foreach (array_diff(['extras.css','artwork.css'], $optional) as $file): ?>
     <link rel="stylesheet" href="<?= asset($file) ?>">
     <?php endforeach; ?>
-    <form id="crimson-core-settings" action="<?= URL ?>save.php" method="post" autocomplete="off"
+    <form id="crimson-core-settings" lang="<?= uiLocale() ?>" action="<?= URL ?>save.php" method="post" autocomplete="off"
           data-defaults="<?= esc(json_encode(DEFAULTS, JSON_THROW_ON_ERROR)) ?>"
           data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
       <div class="crimson-core-top">
-        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> WebGUI theme</span></div>
-        <span id="crimson-core-state"><?= $status ?></span>
+        <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> <?= esc(tr('WebGUI theme')) ?></span><?php if (($release['channel'] ?? '') === 'dev'): ?> <span class="cc-dev">Dev</span><?php endif; ?></div>
+        <span id="crimson-core-state"><?= esc(tr($status)) ?></span>
       </div>
+      <?php if ($paused): ?>
+      <div class="crimson-core-warning cc-session" role="status">
+        <span><?= esc(tr('Crimson Core is paused in this browser until sign-out. Changes you save still apply to everyone.')) ?></span>
+        <?php if ($sessionControl): ?><button type="submit" form="cc-session-form"><?= esc(tr('Resume Crimson Core')) ?></button><?php endif; ?>
+      </div>
+      <?php endif; ?>
       <div id="crimson-core-conflict" role="alert" <?= $conflicts ? '' : 'hidden' ?>>
-        <strong>Crimson Core is paused</strong>
-        <div>To prevent conflicting WebGUI styles, Crimson Core stays off while these themes are installed.</div>
+        <strong><?= esc(tr('Crimson Core is paused')) ?></strong>
+        <div><?= esc(tr('To prevent conflicting WebGUI styles, Crimson Core stays off while these themes are installed.')) ?></div>
         <b><?= esc(implode(', ', $conflicts)) ?></b>
-        <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
+        <div><?= esc(tr('Uninstall the listed themes in')) ?> <a href="/Plugins"><?= esc(tr('Plugins')) ?></a><?= esc(tr(', then reload this page to restore your saved setting.')) ?></div>
       </div>
-      <?php if ($reason): ?><div class="crimson-core-warning" role="status"><?= esc($reason) ?></div><?php endif; ?>
+      <?php if ($reason): ?><div class="crimson-core-warning" role="status"><?= esc(tr($reason)) ?></div><?php endif; ?>
       <?php if ($optional): ?>
-        <div class="crimson-core-warning" role="status">Some optional features are unavailable. Reinstall to restore <?= esc(implode(', ', $optional)) ?>.</div>
+        <div class="crimson-core-warning" role="status"><?= esc(tr('Some optional features are unavailable. Reinstall to restore')) ?> <?= esc(implode(', ', $optional)) ?>.</div>
       <?php endif; ?>
       <?php if ($loginMissing || $loginWarning): ?>
         <div class="crimson-core-warning" id="crimson-core-login-repair" role="alert">
           <?php if ($saveWarning): ?>
-            <strong>Preferences saved, but login styling could not be refreshed.</strong>
+            <strong><?= esc(tr('Preferences saved, but login styling could not be refreshed.')) ?></strong>
           <?php elseif ($loginWarning): ?>
-            <strong>The last login theme sync failed.</strong>
+            <strong><?= esc(tr('The last login theme sync failed.')) ?></strong>
           <?php endif; ?>
           <?php if ($loginMissing): ?>
-            Login styling needs repair. Missing or unreadable files include <?= esc(implode(', ', $loginMissing)) ?>.
+            <?= esc(tr('Login styling needs repair. Missing or unreadable files include')) ?> <?= esc(implode(', ', $loginMissing)) ?>.
           <?php endif; ?>
-          You can turn off <b>Theme the login screen</b> under Login screen and save again.
-          Reinstall Crimson Core from <a href="/Plugins">Plugins</a> if the problem persists.
+          <?= esc(tr('You can turn off')) ?> <b><?= esc(tr('Theme the login screen')) ?></b> <?= esc(tr('under Login screen and save again.')) ?>
+          <?= esc(tr('Reinstall Crimson Core from')) ?> <a href="/Plugins"><?= esc(tr('Plugins')) ?></a> <?= esc(tr('if the problem persists.')) ?>
         </div>
       <?php endif; ?>
       <?php if ($invalid): ?>
-        <div class="crimson-core-warning" role="alert">Preferences could not be read. Saving or restoring backs up the original as <code>settings.json.*.bak</code> before replacing it.</div>
+        <div class="crimson-core-warning" role="alert"><?= esc(tr('Preferences could not be read. Saving or restoring backs up the original as')) ?> <code>settings.json.*.bak</code> <?= esc(tr('before replacing it.')) ?></div>
       <?php endif; ?>
       <?php
       $sections = [
@@ -155,92 +181,118 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           'performance' => ['Performance', 'Performance', 'M3 19a10 10 0 1 1 18 0H3ZM12 16l5-7M6 13h1M10 8l1 1'],
           'advanced' => ['Advanced', 'Recovery', 'M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4h4v4H9zM15 10h4v4h-4zM6 16h4v4H6z'],
       ];
+      // These common search terms supplement the original English control labels.
+      $aliases = [
+          'profiles'=>'Presets|Saved looks|Schedule|Import JSON|Export appearance',
+          'colors'=>'Color palette|Custom accent|Color overrides',
+          'header'=>'Upload header image',
+          'login'=>'Upload login image',
+          'background'=>'Technical grid|Circuit board|Topography',
+          'performance'=>'Local palette',
+          'advanced'=>'Reset appearance|Theme health|Page load timing|Diagnostics|Recovery|Backup',
+      ];
       ?>
       <fieldset id="crimson-core-controls">
         <div class="cc-workspace">
           <div class="cc-navigation">
             <label class="cc-search">
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
-              <input type="search" aria-label="Search settings" placeholder="Search">
+              <input type="search" aria-label="<?= esc(tr('Search settings')) ?>" placeholder="<?= esc(tr('Search')) ?>">
             </label>
-            <nav role="tablist" aria-label="Appearance settings" aria-orientation="vertical">
+            <nav role="tablist" aria-label="<?= esc(tr('Appearance settings')) ?>" aria-orientation="vertical">
               <?php foreach ($sections as $id => [$title, , $icon]): ?>
                 <button type="button" role="tab" data-cc-go="<?= $id ?>" aria-controls="cc-section-<?= $id ?>"
                         aria-selected="<?= $id === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $id === 'overview' ? '0' : '-1' ?>">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg><?= esc($title) ?>
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg><?= esc(tr($title)) ?>
                 </button>
               <?php endforeach; ?>
             </nav>
-            <select id="cc-jump" aria-label="Settings category">
+            <select id="cc-jump" aria-label="<?= esc(tr('Settings category')) ?>">
               <?php foreach ($sections as $id => [$title]): ?>
-                <option value="<?= $id ?>"><?= esc($title) ?></option>
+                <option value="<?= $id ?>"><?= esc(tr($title)) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
-          <div class="cc-monitor" role="region" aria-label="Live preview and palette">
+          <div class="cc-monitor" role="region" aria-label="<?= esc(tr('Live preview and palette')) ?>">
             <div class="cc-monitor-title">
-              <strong>Live preview</strong>
-              <select aria-label="Preview page" id="cc-view">
-                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Login'] as $view): ?>
+              <strong><?= esc(tr('Live preview')) ?></strong>
+              <select aria-label="<?= esc(tr('Preview page')) ?>" id="cc-view">
+                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background', 'Login'] as $view): ?>
                   <?php if ($view !== 'Login' || $previewAvailable): ?>
-                    <option><?= $view ?></option>
+                    <option value="<?= $view ?>"><?= esc(tr($view)) ?></option>
                   <?php endif; ?>
                 <?php endforeach; ?>
               </select>
             </div>
-            <div id="crimson-core-sample" aria-label="Appearance preview with sample data">
-              <div class="crimson-core-brand" aria-hidden="true"></div>
-              <div class="crimson-core-sample-row"><b>Array</b><span>Sample data</span></div>
-              <div class="crimson-core-sample-row"><span>Disk 1</span><span class="crimson-core-ok">● Online</span><span>31 °C</span></div>
-              <div class="crimson-core-sample-row"><span>Disk 2</span><span class="crimson-core-check">▲ Check</span><span>46 °C</span></div>
+            <div id="cc-background-monitor" hidden>
+              <div id="cc-background-slot">
+                <div id="cc-background-renderer" role="img" aria-label="<?= esc(tr('Background preview')) ?>">
+                  <div class="cc-background-canvas"></div>
+                </div>
+              </div>
+              <div class="cc-background-tools">
+                <small id="cc-background-caption" role="status"></small>
+                <button type="button" id="cc-background-expand" aria-haspopup="dialog"><?= esc(tr('Expand preview')) ?></button>
+              </div>
+              <dialog id="cc-background-dialog" aria-label="<?= esc(tr('Full background preview')) ?>">
+                <button type="button" autofocus><?= esc(tr('Close preview')) ?></button>
+              </dialog>
+            </div>
+            <div id="crimson-core-sample" aria-label="<?= esc(tr('Appearance preview with sample data')) ?>">
+              <div class="crimson-core-brand" aria-hidden="true">
+                <div class="cc-banner-copy"><span><?= esc(tr('Uptime 24 days')) ?></span><?= esc(tr('Media server')) ?></div>
+              </div>
+              <div class="crimson-core-sample-row"><b><?= esc(tr('Array')) ?></b><span><?= esc(tr('Sample data')) ?></span></div>
+              <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 1')) ?></span><span class="crimson-core-ok"><?= esc(tr('● Online')) ?></span><span>31 °C</span></div>
+              <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 2')) ?></span><span class="crimson-core-check"><?= esc(tr('▲ Check')) ?></span><span>46 °C</span></div>
               <div class="crimson-core-track"><span></span></div>
-              <div class="crimson-core-sample-row"><span>7.2 TB used</span><b>60%</b></div>
+              <div class="crimson-core-sample-row"><span><?= esc(tr('7.2 TB used')) ?></span><b>60%</b></div>
             </div>
             <?php if ($previewAvailable): ?>
               <div id="cc-login-monitor" hidden>
                 <div id="crimson-core-login-slot">
-                  <div id="crimson-core-login-preview" role="img" aria-label="Login design preview with sample data"></div>
+                  <div id="crimson-core-login-preview" role="img" aria-label="<?= esc(tr('Login design preview with sample data')) ?>"></div>
                 </div>
                 <small id="crimson-core-login-caption" role="status"></small>
-                <button type="button" id="crimson-core-login-expand">Expand preview</button>
-                <dialog id="crimson-core-login-dialog" aria-label="Login screen preview">
-                  <button type="button">Close preview</button>
+                <button type="button" id="crimson-core-login-expand"><?= esc(tr('Expand preview')) ?></button>
+                <dialog id="crimson-core-login-dialog" aria-label="<?= esc(tr('Login screen preview')) ?>">
+                  <button type="button"><?= esc(tr('Close preview')) ?></button>
                 </dialog>
               </div>
             <?php endif; ?>
             <div class="cc-preview-buttons">
-              <button type="button" id="cc-compare" aria-pressed="false">Compare with Unraid</button>
-              <button type="button" id="cc-undo" aria-label="Undo" title="Undo" disabled>↶</button>
-              <button type="button" id="cc-redo" aria-label="Redo" title="Redo" disabled>↷</button>
+              <button type="button" id="cc-compare" aria-pressed="false"><?= esc(tr('Compare with Unraid')) ?></button>
+              <button type="button" id="cc-undo" aria-label="<?= esc(tr('Undo')) ?>" title="<?= esc(tr('Undo')) ?>" disabled>↶</button>
+              <button type="button" id="cc-redo" aria-label="<?= esc(tr('Redo')) ?>" title="<?= esc(tr('Redo')) ?>" disabled>↷</button>
             </div>
             <div class="cc-swatches">
               <fieldset class="crimson-core-choice" aria-describedby="crimson-core-holiday-status">
-                <legend>Color palette</legend>
+                <legend><?= esc(tr('Color palette')) ?></legend>
                 <?php foreach (CHOICES['palette'] as $id => $label): ?>
                   <label data-crimson-core="<?= $id ?>">
                     <input type="radio" name="palette" value="<?= $id ?>" <?= $config['palette'] === $id ? 'checked' : '' ?>>
-                    <span class="crimson-core-swatches" aria-hidden="true"></span><?= $label ?>
+                    <span class="crimson-core-swatches" aria-hidden="true"></span><?= esc(tr($label)) ?>
                   </label>
                 <?php endforeach; ?>
                 <div class="crimson-core-picker">
-                  <input type="color" name="custom" aria-label="Custom accent" value="<?= esc($config['custom']) ?>">
-                  <input type="text" aria-label="Custom hex color" aria-describedby="cc-hex-help" id="crimson-core-hex" maxlength="7"
-                         spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?[0-9a-fA-F]{6}">
+                  <input type="color" name="custom" aria-label="<?= esc(tr('Custom accent')) ?>" value="<?= esc($config['custom']) ?>">
+                  <input type="text" aria-label="<?= esc(tr('Custom hex color')) ?>" aria-describedby="cc-hex-help" id="crimson-core-hex" maxlength="7"
+                         spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?([0-9a-fA-F]{3}){1,2}">
                 </div>
               </fieldset>
-              <small id="cc-hex-help">Choose a swatch or enter a six-digit hex color.</small>
+              <small id="cc-hex-help"><?= esc(tr('Choose a swatch or enter a three- or six-digit hex color.')) ?></small>
             </div>
             <small id="crimson-core-holiday-status" role="status" hidden></small>
           </div>
-          <div class="cc-editor" aria-label="Theme controls" role="region" tabindex="0">
-            <p role="status" id="cc-no-results" hidden>No matching settings. Try a shorter search.</p>
+          <div class="cc-editor" aria-label="<?= esc(tr('Theme controls')) ?>" role="region" tabindex="0">
+            <p role="status" id="cc-no-results" hidden><?= esc(tr('No matching settings. Try a shorter search.')) ?></p>
             <?php foreach ($sections as $id => [$title, $wiki]): ?>
-              <section role="tabpanel" data-cc-section="<?= $id ?>" id="cc-section-<?= $id ?>"
+              <section role="tabpanel" data-cc-section="<?= $id ?>"<?= searchLabel($title . '|' . ($aliases[$id] ?? '')) ?> id="cc-section-<?= $id ?>"
                        aria-labelledby="cc-label-<?= $id ?>"<?= $id === 'overview' ? '' : ' hidden' ?>>
                 <div class="cc-heading">
-                  <strong id="cc-label-<?= $id ?>" tabindex="-1" role="heading" aria-level="3"><?= esc($title) ?></strong>
-                  <button type="button" data-cc-reset-section="<?= $id ?>" aria-label="Reset <?= esc($title) ?>" hidden>Reset</button>
-                  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/<?= $wiki ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= esc($title) ?> guide in the wiki">Guide ↗</a>
+                  <strong id="cc-label-<?= $id ?>" tabindex="-1" role="heading" aria-level="3"><?= esc(tr($title)) ?></strong>
+                  <button type="button" data-cc-reset-section="<?= $id ?>" aria-label="<?= esc(tr('Reset {section}', ['section'=>tr($title)])) ?>" hidden><?= esc(tr('Reset')) ?></button>
+                  <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/<?= $wiki ?>" target="_blank" rel="noopener noreferrer" aria-label="<?= esc(tr('{section} guide in the wiki', ['section'=>tr($title)])) ?>"><?= esc(tr('Guide ↗')) ?></a>
                 </div>
                 <?php
                 switch ($id) {
@@ -262,24 +314,61 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         ];
                         ?>
                         <div class="cc-links-heading">
-                          <strong id="cc-links-title">Quick links</strong>
+                          <strong id="cc-links-title"><?= esc(tr('Quick links')) ?></strong>
                           <small id="cc-deviations"></small>
                         </div>
                         <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title">
                           <?php foreach ($shortcuts as $target => [$action, $hint]): ?>
                             <button type="button" data-cc-link="<?= $target ?>" aria-controls="cc-section-<?= $target ?>">
                               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sections[$target][2] ?>"/></svg>
-                              <span><?= esc($action) ?><small><?= esc($hint) ?></small></span>
+                              <span><?= esc(tr($action)) ?><small><?= esc(tr($hint)) ?></small></span>
                             </button>
                           <?php endforeach; ?>
                         </div>
+                        <?php if ($release): ?>
+                        <details id="cc-news" data-version="<?= esc($release['version']) ?>">
+                          <summary><?= esc(tr('What’s new')) ?> · <?= esc($release['version']) ?> <span></span></summary>
+                          <?php foreach ($release['changes'] as $version => $lines): ?>
+                            <div data-release="<?= esc($version) ?>"<?= $version === $release['version'] ? '' : ' hidden' ?>>
+                              <?php if ($version !== $release['version']): ?><strong><?= esc($version) ?></strong><?php endif; ?>
+                              <ul><?php foreach ($lines as $line): ?><li><?= esc($line) ?></li><?php endforeach; ?></ul>
+                            </div>
+                          <?php endforeach; ?>
+                        </details>
+                        <?php endif; ?>
                         <?php
                         break;
                     case 'colors':
-                        ?><small>Choose a palette in Live preview, then refine your colors here.</small><?php
+                        dropdown($config, 'scheme', 'Appearance');
+                        $timed = $config['scheme'] === 'time';
+                        ?>
+                        <div id="cc-scheme-hours"<?= $timed ? '' : ' hidden' ?>>
+                          <small id="cc-scheme-hint"><?= esc(tr('Hours use the Unraid server clock and can cross midnight.')) ?></small>
+                          <?php foreach (['lightStart'=>'Light starts', 'darkStart'=>'Dark starts'] as $field => $title): ?>
+                            <label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong>
+                              <input type="time" name="<?= $field ?>" value="<?= esc($config[$field]) ?>"
+                                     aria-describedby="cc-scheme-hint" <?= $timed ? 'required' : 'disabled' ?>>
+                            </label>
+                          <?php endforeach; ?>
+                        </div>
+                        <small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');
+                        if (!array_intersect(['sidebar.js','sidebar.css'], $optional)): ?>
+                          <label class="crimson-core-option"<?= searchLabel('Navigation') ?>>
+                            <span><strong><?= esc(tr('Navigation')) ?></strong>
+                              <small><?= esc(tr('Applies immediately in this browser. On small screens, use the menu button to open the sidebar.')) ?></small>
+                              <small id="cc-nav-status" role="status"></small>
+                            </span>
+                            <select id="cc-navigation" data-nav-labels="<?= navigationLabels() ?>"
+                                    data-script="<?= asset('sidebar.js') ?>" data-style="<?= asset('sidebar.css') ?>">
+                              <?php foreach (['native'=>'Unraid default', 'sidebar'=>'Sidebar', 'compact'=>'Icons only'] as $mode=>$caption): ?>
+                                <option value="<?= $mode ?>" <?= navigationMode() === $mode ? 'selected' : '' ?>><?= esc(tr($caption)) ?></option>
+                              <?php endforeach; ?>
+                            </select>
+                          </label>
+                        <?php endif;
                         toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
                         break;
@@ -287,7 +376,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         dropdown($config, 'font', 'Body typeface');
                         ?>
                         <details>
-                          <summary>Advanced typography</summary>
+                          <summary><?= esc(tr('Advanced typography')) ?></summary>
                           <?php
                           dropdown($config, 'heading', 'Headings');
                           dropdown($config, 'numbers', 'Numbers and meters');
@@ -295,7 +384,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                           dropdown($config, 'size', 'Text scale');
                           dropdown($config, 'weight', 'Body weight');
                           ?>
-                          <small>Typography sets the body font. Match body follows that selection.</small>
+                          <small><?= esc(tr('Typography sets the body font. Match body follows that selection.')) ?></small>
                         </details>
                         <?php
                         break;
@@ -308,18 +397,18 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         break;
                     case 'login':
                         ?>
-                        <details id="crimson-core-login-options">
-                          <summary>Login screen options</summary>
+                        <details id="crimson-core-login-options"<?php if ($previewAvailable): ?> data-preview-src="<?= asset('login-preview.js') ?>"<?php endif; ?>>
+                          <summary><?= esc(tr('Login screen options')) ?></summary>
                           <?php
                           toggle($config, 'login', 'Theme the login screen', 'Applies to everyone before sign-in. Unraid keeps its native login form, SSO and password recovery.');
-                          if (!$previewAvailable): ?><small>Login preview unavailable until the missing files are restored.</small><?php endif;
+                          if (!$previewAvailable): ?><small><?= esc(tr('Login preview unavailable until the missing files are restored.')) ?></small><?php endif;
                           dropdown($config, 'loginArt', 'Login artwork');
                           dropdown($config, 'loginLayout', 'Panel position');
                           dropdown($config, 'loginStyle', 'Panel style');
                           slider($config, 'loginDim', 'Background dimming');
                           toggle($config, 'loginMotion', 'Animate background', 'Independent of banner motion. Respects Reduce motion and your device preferences.');
                           ?>
-                          <small>Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.</small>
+                          <small><?= esc(tr('Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.')) ?></small>
                         </details>
                         <?php
                         break;
@@ -335,7 +424,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         toggle($config, 'glow', 'Accent glow', 'Highlight the active tab and focused settings cards.');
                         ?>
                         <details>
-                          <summary>Artwork and effects</summary>
+                          <summary><?= esc(tr('Artwork and effects')) ?></summary>
                           <?php
                           slider($config, 'brightness', 'Brightness');
                           slider($config, 'saturation', 'Saturation');
@@ -348,14 +437,14 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                           ?>
                         </details>
                         <fieldset class="crimson-core-animation">
-                          <legend>Artwork motion</legend>
+                          <legend><?= esc(tr('Artwork motion')) ?></legend>
                           <?php
                           toggle($config, 'animated', 'Animated artwork', 'Bring the landscape and foreground to life.');
                           toggle($config, 'particles', 'Atmospheric particles', 'Add drifting dust, sparks or shooting stars.');
                           dropdown($config, 'intensity', 'Animation intensity');
                           dropdown($config, 'speed', 'Animation speed');
                           ?>
-                          <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
+                          <small class="crimson-core-reduced"><?= esc(tr('Your system’s reduced motion setting pauses animations and flicker.')) ?></small>
                         </fieldset>
                         <?php
                         break;
@@ -366,11 +455,11 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                             dropdown($config, 'holidayMotion', 'Holiday motion');
                             ?>
                             <details class="cc-exclusions">
-                              <summary>Skip selected holidays</summary>
+                              <summary><?= esc(tr('Skip selected holidays')) ?></summary>
                               <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
-                              <small>Checked dates keep your everyday appearance.</small>
+                              <small><?= esc(tr('Checked dates keep your everyday appearance.')) ?></small>
                               <?php foreach (HOLIDAY_LABELS as $key => $holiday): ?>
-                                <label><input type="checkbox" data-cc-skip="<?= esc($key) ?>"> <?= esc($holiday) ?></label>
+                                <label><input type="checkbox" data-cc-skip="<?= esc($key) ?>"> <?= esc(tr($holiday)) ?></label>
                               <?php endforeach; ?>
                             </details>
                             <?php
@@ -380,14 +469,14 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
                         toggle($config, 'integration', 'Plugin integration', 'Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.');
                         dropdown($config, 'apps', 'App Store cards');
                         if (function_exists(__NAMESPACE__ . '\\integrationControls')) {
-                            ?><fieldset id="cc-integration-options"><legend>Companion plugins</legend><?php
+                            ?><fieldset id="cc-integration-options"><legend><?= esc(tr('Companion plugins')) ?></legend><?php
                             integrationControls($config);
                             ?></fieldset><?php
                         }
                         break;
                     case 'advanced':
-                        ?><button type="button" id="cc-factory">Reset appearance to defaults</button>
-                        <small>Keep your saved profiles and current activation state. Review the changes before saving.</small><?php
+                        ?><button type="button" id="cc-factory"><?= esc(tr('Reset appearance to defaults')) ?></button>
+                        <small><?= esc(tr('Keep your saved profiles and current activation state. Review the changes before saving.')) ?></small><?php
                         if (function_exists(__NAMESPACE__ . '\\healthPanel')) healthPanel($state, $dir);
                         break;
                 }
@@ -398,17 +487,23 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
           </div>
         </div>
         <dialog id="cc-gallery" aria-labelledby="cc-gallery-title">
-          <div class="cc-heading"><strong id="cc-gallery-title"></strong><button type="button" id="cc-gallery-close">Close</button></div>
+          <div class="cc-heading"><strong id="cc-gallery-title"></strong><button type="button" id="cc-gallery-close"><?= esc(tr('Close')) ?></button></div>
           <div class="cc-gallery-grid"></div>
         </dialog>
       </fieldset>
       <div class="crimson-core-actions">
-        <button type="button" value="restore">Restore native theme</button>
-        <span id="crimson-core-feedback" role="status" aria-live="polite">No changes</span>
-        <button type="reset">Discard</button>
-        <button type="submit" value="save">Save changes</button>
+        <button type="button" value="restore"><?= esc(tr('Restore native theme')) ?></button>
+        <span id="crimson-core-feedback" role="status" aria-live="polite"><?= esc(tr('No changes')) ?></span>
+        <button type="reset"><?= esc(tr('Discard')) ?></button>
+        <button type="submit" value="save"><?= esc(tr('Save changes')) ?></button>
       </div>
-      <small class="crimson-core-help">For recovery, open <a href="/Settings/CrimsonCore?crimson-core=off">this page without the theme</a>. Restore keeps your appearance preferences.</small>
+      <?php if ($sessionControl && !$paused): ?>
+      <div class="crimson-core-help cc-session">
+        <span><?= esc(tr('Pause styling in this browser until sign-out. Other sessions and the login screen stay unchanged. Save or discard edits first.')) ?></span>
+        <button type="submit" form="cc-session-form"><?= esc(tr('Pause in this browser')) ?></button>
+      </div>
+      <?php endif; ?>
+      <small class="crimson-core-help"><?= esc(tr('For recovery, open')) ?> <a href="/Settings/CrimsonCore?crimson-core=off"><?= esc(tr('this page without the theme')) ?></a><?= esc(tr('. Restore keeps your appearance preferences.')) ?></small>
     </form>
     <?php
     if (!$active && !in_array('appearance.js', $missing, true)) {
@@ -418,12 +513,10 @@ function panel(array $state, array $query, string $dir = DIRECTORY): void
         }
     }
     ?>
+    <?php localeScript('editor'); ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php if (!in_array('profiles.js', $optional, true)): ?>
     <script defer src="<?= asset('profiles.js') ?>"></script>
-    <?php endif; ?>
-    <?php if ($previewAvailable): ?>
-    <script defer src="<?= asset('login-preview.js') ?>"></script>
     <?php endif; ?>
     <?php
 }
