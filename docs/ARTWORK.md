@@ -117,18 +117,18 @@ Monospace, Unraid default, System UI and Serif use local font stacks. The first 
 | [Oxanium](https://fontsource.org/fonts/oxanium) | [oxanium.woff2](../src/assets/fonts/oxanium.woff2) | 200–800 |
 | [Space Grotesk](https://fontsource.org/fonts/space-grotesk) | [space-grotesk.woff2](../src/assets/fonts/space-grotesk.woff2) | 300–700 |
 | [JetBrains Mono](https://fontsource.org/fonts/jetbrains-mono) | [jetbrains-mono.woff2](../src/assets/fonts/jetbrains-mono.woff2) | 100–800 |
-| Inter (Dev) | [inter.woff2](../src/assets/fonts/inter.woff2) | 100–900 |
-| IBM Plex Sans (Dev) | [ibm-plex-sans.woff2](../src/assets/fonts/ibm-plex-sans.woff2) | 100–700 |
-| IBM Plex Mono (Dev) | [ibm-plex-mono.woff2](../src/assets/fonts/ibm-plex-mono.woff2) | 400 |
-| Fira Code (Dev) | [fira-code.woff2](../src/assets/fonts/fira-code.woff2) | 300–700 |
-| Rajdhani (Dev) | [rajdhani.woff2](../src/assets/fonts/rajdhani.woff2) | 400 |
-| Orbitron (Dev) | [orbitron.woff2](../src/assets/fonts/orbitron.woff2) | 400–900 |
-| Source Sans 3 (Dev) | [source-sans-3.woff2](../src/assets/fonts/source-sans-3.woff2) | 200–900 |
-| Exo 2 (Dev) | [exo-2.woff2](../src/assets/fonts/exo-2.woff2) | 100–900 |
+| Inter | [inter.woff2](../src/assets/fonts/inter.woff2) | 100–900 |
+| IBM Plex Sans | [ibm-plex-sans.woff2](../src/assets/fonts/ibm-plex-sans.woff2) | 100–700 |
+| IBM Plex Mono | [ibm-plex-mono.woff2](../src/assets/fonts/ibm-plex-mono.woff2) | 400 |
+| Fira Code | [fira-code.woff2](../src/assets/fonts/fira-code.woff2) | 300–700 |
+| Rajdhani | [rajdhani.woff2](../src/assets/fonts/rajdhani.woff2) | 400 |
+| Orbitron | [orbitron.woff2](../src/assets/fonts/orbitron.woff2) | 400–900 |
+| Source Sans 3 | [source-sans-3.woff2](../src/assets/fonts/source-sans-3.woff2) | 200–900 |
+| Exo 2 | [exo-2.woff2](../src/assets/fonts/exo-2.woff2) | 100–900 |
 
-The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every Dev installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
+The [additional font notices](../src/assets/fonts/Additional-OFL.txt) travel with every installation and the standalone preview. The eight additional families include two regular-weight files. The browser loads only fonts it uses.
 
-On Dev, Oxanium, Space Grotesk, JetBrains Mono and Inter include extended Latin subsets. Inter and JetBrains Mono also have dedicated italic files for both Latin subsets. These unmodified WOFF2 files come from the matching Fontsource variable packages (5.3.1 for the first three families and 6.0.0 for Inter). The installer and portable preview include all eight files. The installed WebGUI loads the appropriate files as text requires them.
+Oxanium, Space Grotesk, JetBrains Mono and Inter include extended Latin subsets. Inter and JetBrains Mono also have dedicated italic files for both Latin subsets. These unmodified WOFF2 files come from the matching Fontsource variable packages (5.3.1 for the first three families and 6.0.0 for Inter). The installer and portable preview include all eight files. The installed WebGUI loads the appropriate files as text requires them.
 
 Chinese characters use system fonts installed on the viewing device. The browser falls back to local fonts for other scripts. Each typography role can use its own local typeface or follow the body selection. The settings panel keeps its own controls legible while the sample reflects the selection.
 
@@ -140,7 +140,7 @@ The custom color picker accepts three or six hexadecimal digits with an optional
 
 The three bands on each swatch use the same border, accent and link colors as the WebGUI. Emerald pairs forest green with mint, Teal uses blue-green surfaces and turquoise, and Cobalt pairs deep navy with bright blue. Violet uses dark plum and lavender, Rose combines burgundy with pink, and Frost pairs slate with ice blue.
 
-Crimson preserves the original SVG colors. By default, other regular palettes blend their accent over the header and settings sample, including the optional wordmark. In Dev, choose **Original colors** to keep the original hues or use **Colors** to override the artwork tint. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
+Crimson preserves the original SVG colors. By default, other regular palettes blend their accent over the header and settings sample, including the optional wordmark. Choose **Original colors** to keep the original hues or use **Colors** to override the artwork tint. This keeps the highlights and shadows in the original artwork. The effect is limited to the decorative background. Native controls, status indicators and the nine palette swatches retain their own colors.
 
 ### Crimson palette
 
