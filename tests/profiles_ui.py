@@ -20,6 +20,7 @@ def check_backgrounds(browser, origin, tmp):
     config.write_text(json.dumps(defaults | dict(ambient='grid', palette='obsidian', holidays=False)))
     page = browser.new_page(viewport=dict(width=1340, height=850))
     page.set_default_timeout(5000)
+    page.add_init_script('window.FolderViewPlusThemeResolver = {}')
     page.goto(origin + SETTINGS)
     view = page.locator('#cc-view')
     view.select_option('Docker')
@@ -121,10 +122,14 @@ def check_backgrounds(browser, origin, tmp):
         else:
             page.keyboard.press('Escape')
         expect(page.locator('#cc-background-slot .cc-background-canvas')).to_be_visible()
+    root = page.locator('html')
+    expect(root).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
     page.locator('#cc-compare').click()
+    expect(page.locator('html[data-fvplus-theme-name]')).to_have_count(0)
     # Firefox serializes the repeated size for each background layer.
     assert canvas.evaluate("n=>getComputedStyle(n).backgroundSize.split(',').every(s=>s.trim()==='64px 64px')")
     page.locator('#cc-compare').click()
+    expect(root).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
     open_section(page, 'overview')
     expect(view).to_have_value('Docker')
     expect(canvas).to_be_hidden()

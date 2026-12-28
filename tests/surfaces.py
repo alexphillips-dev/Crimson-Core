@@ -252,10 +252,14 @@ def check_surfaces(browser):
           document.querySelector('form').dataset.ccComparing='';
           document.documentElement.removeAttribute('data-crimson-core');
         }""")
+        assert page.evaluate("!document.documentElement.hasAttribute('data-fvplus-theme-name') && window.fvChanges===3")
         page.evaluate("""() => {
           delete document.querySelector('form').dataset.ccComparing;
           document.documentElement.dataset.crimsonCore='crimson';
+          // settings.js resets its previous draft and announces the restored appearance.
+          document.dispatchEvent(new Event('crimson-core:appearance'));
         }""")
+        assert page.evaluate("document.documentElement.dataset.fvplusThemeName==='Crimson Core' && window.fvChanges===4")
         switches = page.evaluate("""() => {
           const probes = {
             fv:['html','--input-text-color'], ca:['.ca_holder','background-image'],
@@ -288,7 +292,7 @@ def check_surfaces(browser):
         assert set(switches) == {k for k in defaults if k.startswith('link')}
         for key, (on, off, restored) in switches.items():
             assert on != off and on == restored, (key, on, off, restored)
-        assert page.evaluate("window.ccChanges") == 1 + 2 * len(switches)
+        assert page.evaluate("window.ccChanges") == 2 + 2 * len(switches)
         # Both Browse.page versions (direct table and newer scroll wrapper)
         # and both ZFS tables use the same styling with opt-out intact.
         assert page.evaluate("""() => {

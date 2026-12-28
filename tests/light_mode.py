@@ -10,6 +10,8 @@ from visual_regressions import compare_screenshot
 
 
 def luminance(hex_color):
+    if len(hex_color) == 4:
+        hex_color = '#' + ''.join(c * 2 for c in hex_color[1:])
     rgb = bytes.fromhex(hex_color[1:])
     assert len(rgb) == 3
     def linear(c):
@@ -30,6 +32,40 @@ def contrast(page, high=False):
         minimum = 3 if key in ['border','scroll'] else 7 if high else 4.5
         assert ratio >= minimum, (key, hex_color, ratio, colors)
     return colors['accent']
+
+
+def native_controls(page):
+    pairs = page.evaluate("""() => {
+        const css = getComputedStyle(document.documentElement);
+        const read = k => css.getPropertyValue('--' + k).trim();
+        return ['checkbox-color','input-border-color','textarea-border-color',
+                'scrollbar-color','crimson-core-scroll'].flatMap(key =>
+            ['bg','panel','raised','hover'].map(surface => [key, read(key), read('crimson-core-' + surface)]));
+    }""")
+    for key, ink, surface in pairs:
+        ratio = (luminance(ink) + .05)/(luminance(surface) + .05)
+        assert max(ratio, 1/ratio) >= 3, (key, ink, surface, ratio)
+
+
+def pinning_focus(page):
+    # CPUset.php applies opacity zero to the input and uses its sibling as the marker.
+    page.evaluate("""() => {
+        const box = document.createElement('div');
+        box.innerHTML = '<button id="start">Start</button><label class="checkbox">' +
+            '<input id="cpu" style="opacity:0" type="checkbox"><span class="checkmark"></span></label>';
+        document.body.append(box);
+    }""")
+    marker = page.locator('#cpu + .checkmark')
+    page.locator('#start').focus()
+    page.keyboard.press('Tab')
+    expect(page.locator('#cpu')).to_be_focused()
+    expect(marker).to_have_css('outline-style', 'solid')
+    expect(marker).to_have_css('border-top-width', '2px')
+    page.emulate_media(forced_colors='active')
+    page.keyboard.press('Space')
+    expect(page.locator('#cpu')).to_be_checked()
+    expect(marker).to_have_css('border-top-width', '7px')
+    page.emulate_media(forced_colors='none')
 
 
 def check(browser, origin, tmp, screenshots):
@@ -56,9 +92,17 @@ def check(browser, origin, tmp, screenshots):
 
     assert visit() == 'dark'
     assert not page.locator('script[src*="/light.js"]').count()
-    for palette in 'crimson obsidian amber emerald teal cobalt violet rose frost custom'.split():
-        assert visit(scheme='light', palette=palette) == 'on'
-        contrast(page)
+    for scheme in ['dark','light']:
+        for high in [False, True]:
+            for palette in 'crimson obsidian amber emerald teal cobalt violet rose frost custom'.split():
+                assert visit(scheme=scheme, palette=palette, contrast=high) == ('on' if scheme == 'light' else 'dark')
+                native_controls(page)
+                if scheme == 'light':
+                    contrast(page, high)
+            pinning_focus(page)
+    assert visit(scheme='dark', palette='custom', custom='#000000',
+                 colors=json.dumps(dict(bg='#706000', panel='#707070', scroll='#706000'))) == 'dark'
+    native_controls(page)
     overrides = dict(bg='#000000', panel='#707070', raised='#004411',
                      text='#ffffff', muted='#fdfdfd', border='#eeeeee', tab='#f0f0f0',
                      link='#fcfcfc', selection='#ffff99', scroll='#ffffff')

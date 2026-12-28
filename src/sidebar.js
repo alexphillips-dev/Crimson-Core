@@ -9,7 +9,13 @@
   const status = document.getElementById('cc-nav-status');
   const labels = JSON.parse((choice || document.currentScript).dataset.navLabels);
   if (choice?.dataset.bound || !tasks || tasks.id || !tasks.querySelector('.nav-item > a[href]')) return;
-  if (!offline && !document.getElementById('cc-nav-style')?.sheet) return;
+  // An aborted same-origin stylesheet can still expose a sheet object.
+  // Keep the original menu intact unless the sidebar rules are available.
+  if (!offline) {
+    try {
+      if (!document.getElementById('cc-nav-style')?.sheet?.cssRules.length) return;
+    } catch { return; }
+  }
   const landmark = !menu.matches('nav,[role=navigation]') && !tasks.hasAttribute('role') && !tasks.hasAttribute('aria-label');
   const small = matchMedia('(max-width: 900px)');
   const button = document.createElement('button');
@@ -43,14 +49,22 @@
     }
     render();
   }
-  function syncLinks() {
-    for (const link of current) link.removeAttribute('aria-current');
-    current.clear();
+  function syncLinks(records) {
+    const items = mounted ? links() : [];
+    for (const link of current) {
+      if (items.includes(link) && link.parentElement.classList.contains('active')) continue;
+      link.removeAttribute('aria-current');
+      current.delete(link);
+    }
     if (!mounted) return;
-    const items = links();
-    // Batch icon checks before writing fallbacks for text-only plugin tasks.
-    const plain = items.filter(a => !a.hasAttribute('data-cc-initial') &&
-      !a.querySelector('svg,img,i,b') && ['none','normal'].includes(getComputedStyle(a,'::before').content));
+    // A plugin can insert an icon or translate a title after registering its
+    // task. Recheck only the affected links and batch style reads together.
+    const changed = records ? items.filter(a => records.some(r =>
+      r.type === 'attributes' ? a === r.target || a.parentElement === r.target :
+        a.contains(r.target) || Array.from(r.addedNodes).some(node => node.contains(a)))) : items;
+    for (const a of changed) delete a.dataset.ccInitial;
+    const plain = changed.filter(a => !a.querySelector('svg,img,i,b') &&
+      ['none','normal'].includes(getComputedStyle(a,'::before').content));
     for (const link of plain) link.dataset.ccInitial = Array.from(link.textContent.trim())[0] || '•';
     for (const link of items) {
       if (link.parentElement.classList.contains('active') && !link.hasAttribute('aria-current')) {
@@ -64,7 +78,6 @@
   // text initial wherever an icon would otherwise disappear in compact mode.
   matchMedia('(forced-colors: active)').addEventListener('change', () => {
     if (!mounted) return;
-    for (const a of links()) delete a.dataset.ccInitial;
     syncLinks();
   });
   function reveal() {
@@ -111,7 +124,7 @@
       }
       tasks.before(button);
       syncLinks();
-      changes.observe(tasks,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+      changes.observe(tasks,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class','href']});
     }
     if (opened) {
       tasks.style.setProperty('--cc-drawer-top', menu.getBoundingClientRect().bottom + 'px');

@@ -155,6 +155,12 @@ def check_sidebar(browser, origin, tmp, base):
             '<div class="nav-item"><a href="/Late">Late tab</a></div>')""")
         late = drawer.locator('a[href="/Late"]')
         expect(late).to_have_attribute('data-cc-initial', 'L')
+        late.evaluate('a => a.firstChild.data = "Translated task"')
+        expect(late).to_have_attribute('data-cc-initial', 'T')
+        late.evaluate('''a => a.insertAdjacentHTML('afterbegin','<svg aria-hidden="true"></svg>')''')
+        expect(late).not_to_have_attribute('data-cc-initial', 'T')
+        late.evaluate('a => a.firstChild.remove()')
+        expect(late).to_have_attribute('data-cc-initial', 'T')
         dashboard.focus()
         page.keyboard.press('ArrowUp')
         expect(late).to_be_focused()
@@ -241,6 +247,19 @@ def check_recovery(browser, origin, tmp):
         expect(page.locator('html')).to_have_attribute('data-cc-nav', 'compact')
         expect(page.locator('#cc-nav-toggle')).to_have_count(1)
         expect(page.locator('#cc-nav-status')).not_to_contain_text('Could not load')
+        # A saved preference uses head assets. Network failures here must not
+        # leave a nonfunctional menu or silently erase the stored preference.
+        for asset in (STYLESHEET, re.compile(r'/sidebar\.js(?:\?|$)')):
+            page.route(asset, lambda route: route.abort())
+            page.reload()
+            open_section(page, 'layout')
+            expect(page.locator('#cc-nav-toggle')).to_have_count(0)
+            expect(page.locator('#cc-nav-status')).to_contain_text('Could not load')
+            expect(page.locator('#menu a[href="/Settings"]')).to_be_visible()
+            expect(field).to_have_value('compact')
+            page.unroute(asset)
+        page.reload()
+        expect(page.locator('#cc-nav-toggle')).to_have_count(1)
     finally:
         page.context.close()
 

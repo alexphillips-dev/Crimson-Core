@@ -265,6 +265,47 @@ function testBadConfig(string $dir, array $active): void
     $copies = array_diff(glob("$dir/settings.json.*.bak"), $backups);
     expect(count($copies) === 1 && file_get_contents(reset($copies)) === $bad, 'Back up malformed data before an explicit save');
     expect(file_get_contents($backups[0]) === $future, 'Keep older backups intact');
+
+    $file = "$dir/settings.json";
+    foreach ([
+        ['schedule'=>'time', 'clockNight'=>'07:00', 'scheme'=>'light'],
+        ['scheme'=>'time', 'darkStart'=>'07:00', 'schedule'=>'system'],
+    ] as $broken) {
+        $raw = json_encode($broken + $active);
+        file_put_contents($file, $raw);
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true], 'Reject identical start times before repair');
+        $before = glob("$file.*.bak");
+        expect(restoreNative($dir), 'An invalid clock must not block native recovery');
+        $expected = ['enabled'=>false] + (isset($broken['clockNight']) ? ['schedule'=>'off'] : ['scheme'=>'dark']);
+        expect(readConfig($dir) === [validate($expected + $broken + $active), false],
+            'Recovery disables only the ambiguous schedule and keeps the other appearance choices');
+        $copies = array_diff(glob("$file.*.bak"), $before);
+        expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw, 'Retain the broken clock for diagnosis');
+    }
+
+    $boundary = $active;
+    $boundary['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($active)) - 1) . '{}';
+    expect(storeConfig($boundary, $dir) && strlen(file_get_contents($file)) === \CrimsonCore\MAX_SETTINGS,
+        'Accept a complete document at the size limit');
+    expect(!storeConfig(['colors'=>$boundary['colors'].' '] + $boundary, $dir),
+        'Keep one byte available to disable an active document');
+    expect(restoreNative($dir) && readConfig($dir) === [['enabled'=>false] + $boundary, false],
+        'The extra byte in false cannot leave the theme enabled');
+
+    $legacy = array_diff_key($boundary, ['idleMotion'=>true, 'motionRate'=>true, 'linkdisklocation'=>true,
+        'panelSearch'=>true, ...SCHEME_DEFAULTS]);
+    $legacy['colors'] .= str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($legacy)));
+    $raw = json_encode($legacy);
+    file_put_contents($file, $raw);
+    expect(readConfig($dir)[0]['enabled'] && file_get_contents($file) === $raw,
+        'Upgrade a full-sized previous release in memory only');
+    $before = glob("$file.*.bak");
+    expect(restoreNative($dir) && readConfig($dir) === [NATIVE_DEFAULTS, false],
+        'Restore even if writing the migrated settings exceeds the size limit');
+    $copies = array_diff(glob("$file.*.bak"), $before);
+    expect(count($copies) === 1 && file_get_contents(reset($copies)) === $raw,
+        'A migrated document that outgrows the limit retains a byte-identical backup');
+    expect(storeConfig($active, $dir), 'Restore active fixture');
 }
 
 function testHead(string $dir, array $active): void

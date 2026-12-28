@@ -34,13 +34,18 @@
   }
   const offline = form.getAttribute('action') === '#settings';
   const navChoice = form.querySelector('#cc-navigation');
+  const navError = () => {
+    form.querySelector('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+  };
+  if (navChoice && !navChoice.dataset.bound && document.getElementById('cc-nav-style')) navError();
   // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
   if (!offline && navChoice) navChoice.addEventListener('change', () => {
     if (navChoice.dataset.bound || navChoice.dataset.pending) return;
     // Recovery pages do not load the controller. Allow reset even there.
     if (navChoice.value === 'native') {
       try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
-      navChoice.selectedOptions[0].defaultSelected = true;
+      for (const option of navChoice.options) option.defaultSelected = option.value === 'native';
+      one('#cc-nav-status').textContent = '';
       return;
     }
     document.getElementById('cc-nav-style')?.remove();
@@ -51,13 +56,14 @@
       sheet.remove();
       script.remove();
       navChoice.value = 'native';
-      one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+      navError();
     };
     navChoice.dataset.pending = '1';
     sheet.id = 'cc-nav-style';
     sheet.rel = 'stylesheet';
     sheet.href = navChoice.dataset.style;
     sheet.onerror = script.onerror = failed;
+    script.onload = () => { if (!navChoice.dataset.bound) failed(); };
     script.src = navChoice.dataset.script;
     sheet.onload = () => document.head.append(script);
     document.head.append(sheet);

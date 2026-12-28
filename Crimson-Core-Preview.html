@@ -1415,7 +1415,7 @@ html[data-crimson-core] {
   --hr-color: var(--crimson-core-line);
   --inverse-border-color: var(--crimson-core-border);
   --input-border-color: var(--crimson-core-muted);
-  --textarea-border-color: var(--crimson-core-border);
+  --textarea-border-color: var(--crimson-core-muted);
   --input-bg-color: var(--crimson-core-bg);
   --focus-input-border-color: var(--crimson-core-soft);
   --focus-input-background-color: var(--crimson-core-raised);
@@ -1423,7 +1423,7 @@ html[data-crimson-core] {
   --disabled-input-background-color: var(--crimson-core-line);
   --disabled-input-border-color: color-mix(in srgb, var(--crimson-core-muted) 50%, var(--crimson-core-panel));
   --radio-background-color: var(--crimson-core-raised);
-  --checkbox-color: color-mix(in srgb, var(--crimson-core-muted) 55%, var(--crimson-core-panel));
+  --checkbox-color: var(--crimson-core-muted);
   --checkbox-hover-color: var(--crimson-core-soft);
   --brand-orange: var(--crimson-core-soft);
   --brand-red: var(--crimson-core-accent);
@@ -1440,7 +1440,7 @@ html[data-crimson-core] {
   --title-header-background-color: var(--crimson-core-panel);
   --footer-text: var(--crimson-core-muted);
   --footer-background-color: var(--crimson-core-bg);
-  --scrollbar-color: color-mix(in srgb, var(--crimson-core-border) 60%, var(--crimson-core-muted));
+  --scrollbar-color: var(--crimson-core-scroll, var(--crimson-core-muted));
   --scrollbar-hover-color: var(--crimson-core-muted);
   --small-shadow: 0 4px 14px var(--cc-shadow-color, #0007);
   --dynamix-select-bg-color: var(--crimson-core-bg);
@@ -1489,6 +1489,22 @@ html[data-crimson-core] {
   }
 }
 html[data-crimson-core].Theme--sidebar { --button-border: var(--crimson-core-soft); }
+/* CPUset.php hides the native input. Show focus on its visible marker and
+   distinguish a hollow unchecked position from a filled selection. */
+html[data-crimson-core] label.checkbox > input[type=checkbox] + span.checkmark {
+  box-sizing: border-box;
+  border: 2px solid var(--checkbox-color);
+}
+html[data-crimson-core] label.checkbox > input[type=checkbox]:not(:checked) + span.checkmark {
+  background: transparent;
+}
+html[data-crimson-core] label.checkbox:hover > input[type=checkbox] + span.checkmark {
+  border-color: var(--checkbox-hover-color);
+}
+html[data-crimson-core] label.checkbox > input[type=checkbox]:focus-visible + span.checkmark {
+  outline: 2px solid var(--crimson-core-text);
+  outline-offset: 2px;
+}
 html[data-crimson-core] body {
   background-color: var(--crimson-core-bg);
   color: var(--crimson-core-text);
@@ -1914,6 +1930,7 @@ html[data-crimson-core] {
   html[data-crimson-core] #menu .nav-item::after { transition: none; }
 }
 @media (forced-colors: active) {
+  html[data-crimson-core] label.checkbox > input[type=checkbox]:checked + span.checkmark { border-width: 7px; }
   html[data-crimson-core] #menu .nav-item.active a { text-decoration: underline; }
   html[data-crimson-core] :focus-visible { outline-color: Highlight; }
 }
@@ -6544,13 +6561,18 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
   }
   const offline = form.getAttribute('action') === '#settings';
   const navChoice = form.querySelector('#cc-navigation');
+  const navError = () => {
+    form.querySelector('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+  };
+  if (navChoice && !navChoice.dataset.bound && document.getElementById('cc-nav-style')) navError();
   // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
   if (!offline && navChoice) navChoice.addEventListener('change', () => {
     if (navChoice.dataset.bound || navChoice.dataset.pending) return;
     // Recovery pages do not load the controller. Allow reset even there.
     if (navChoice.value === 'native') {
       try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
-      navChoice.selectedOptions[0].defaultSelected = true;
+      for (const option of navChoice.options) option.defaultSelected = option.value === 'native';
+      one('#cc-nav-status').textContent = '';
       return;
     }
     document.getElementById('cc-nav-style')?.remove();
@@ -6561,13 +6583,14 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
       sheet.remove();
       script.remove();
       navChoice.value = 'native';
-      one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+      navError();
     };
     navChoice.dataset.pending = '1';
     sheet.id = 'cc-nav-style';
     sheet.rel = 'stylesheet';
     sheet.href = navChoice.dataset.style;
     sheet.onerror = script.onerror = failed;
+    script.onload = () => { if (!navChoice.dataset.bound) failed(); };
     script.src = navChoice.dataset.script;
     sheet.onload = () => document.head.append(script);
     document.head.append(sheet);
@@ -7453,13 +7476,16 @@ const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - 
 const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
 return[(h * 60 + 360)% 360,s * 100,l * 100].map((n,i)=>n.toFixed(2)+(i?'%':'')).join(' ');
 }
-function correctColors(colors){
+function correctColors(colors,map={}){
 const surface=['bg','panel','raised','hover'].map(k=>colors[k])
 .reduce((a,b)=>luminance(a)>luminance(b)?a:b);
 for(const name of['text','muted','soft','success','warning','danger','info']){
 colors[name]=readable(colors[name],surface);
 }
 colors.accent=readable(colors.accent,colors.bg);
+colors.link=map.link?readable(map.link,surface):colors.soft;
+colors.tab=readable(map.tab||colors.accent,surface);
+colors.scroll=map.scroll?readable(map.scroll,surface):colors.muted;
 return colors;
 }
 const tokens=["bg","panel","raised","border","line","hover","accent","soft","text","muted","success","warning","danger","info"];
@@ -7506,13 +7532,9 @@ for(const token of['bg','panel','raised','soft','muted','border','text']){
 if(map[token])colors[token]=map[token];
 }
 if(oled)colors.bg='#000000';
-vars=correctColors(colors);
-const surface=['panel','bg','raised'].map(k=>colors[k]).reduce((a,b)=>luminance(a)>luminance(b)?a:b);
-vars.link=readable(map.link||colors.soft,surface);
-vars.tab=readable(map.tab||colors.accent,colors.bg);
+vars=correctColors(colors,map);
 vars.artTint=map.artTint||colors.accent;
 vars.beacon=map.light||colors.accent;
-vars.scroll=map.scroll||colors.border;
 vars.selection=readable(map.selection||colors.accent,colors.bg);
 vars['login-accent']=vars.accent;
 day?.(vars,map);
@@ -8834,7 +8856,13 @@ if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
   const status = document.getElementById('cc-nav-status');
   const labels = JSON.parse((choice || document.currentScript).dataset.navLabels);
   if (choice?.dataset.bound || !tasks || tasks.id || !tasks.querySelector('.nav-item > a[href]')) return;
-  if (!offline && !document.getElementById('cc-nav-style')?.sheet) return;
+  // An aborted same-origin stylesheet can still expose a sheet object.
+  // Keep the original menu intact unless the sidebar rules are available.
+  if (!offline) {
+    try {
+      if (!document.getElementById('cc-nav-style')?.sheet?.cssRules.length) return;
+    } catch { return; }
+  }
   const landmark = !menu.matches('nav,[role=navigation]') && !tasks.hasAttribute('role') && !tasks.hasAttribute('aria-label');
   const small = matchMedia('(max-width: 900px)');
   const button = document.createElement('button');
@@ -8868,14 +8896,22 @@ if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
     }
     render();
   }
-  function syncLinks() {
-    for (const link of current) link.removeAttribute('aria-current');
-    current.clear();
+  function syncLinks(records) {
+    const items = mounted ? links() : [];
+    for (const link of current) {
+      if (items.includes(link) && link.parentElement.classList.contains('active')) continue;
+      link.removeAttribute('aria-current');
+      current.delete(link);
+    }
     if (!mounted) return;
-    const items = links();
-    // Batch icon checks before writing fallbacks for text-only plugin tasks.
-    const plain = items.filter(a => !a.hasAttribute('data-cc-initial') &&
-      !a.querySelector('svg,img,i,b') && ['none','normal'].includes(getComputedStyle(a,'::before').content));
+    // A plugin can insert an icon or translate a title after registering its
+    // task. Recheck only the affected links and batch style reads together.
+    const changed = records ? items.filter(a => records.some(r =>
+      r.type === 'attributes' ? a === r.target || a.parentElement === r.target :
+        a.contains(r.target) || Array.from(r.addedNodes).some(node => node.contains(a)))) : items;
+    for (const a of changed) delete a.dataset.ccInitial;
+    const plain = changed.filter(a => !a.querySelector('svg,img,i,b') &&
+      ['none','normal'].includes(getComputedStyle(a,'::before').content));
     for (const link of plain) link.dataset.ccInitial = Array.from(link.textContent.trim())[0] || '•';
     for (const link of items) {
       if (link.parentElement.classList.contains('active') && !link.hasAttribute('aria-current')) {
@@ -8889,7 +8925,6 @@ if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
   // text initial wherever an icon would otherwise disappear in compact mode.
   matchMedia('(forced-colors: active)').addEventListener('change', () => {
     if (!mounted) return;
-    for (const a of links()) delete a.dataset.ccInitial;
     syncLinks();
   });
   function reveal() {
@@ -8936,7 +8971,7 @@ if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
       }
       tasks.before(button);
       syncLinks();
-      changes.observe(tasks,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+      changes.observe(tasks,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['class','href']});
     }
     if (opened) {
       tasks.style.setProperty('--cc-drawer-top', menu.getBoundingClientRect().bottom + 'px');

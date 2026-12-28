@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.27.07
+
+- Restore the native theme even when schedules have identical times or a settings file reaches the size limit. Preserve a backup before falling back to defaults.
+- Improve form borders, checkboxes, scrollbar and link contrast in dark and light mode. Make CPU pinning selections and keyboard focus visible in forced colors.
+- Release the FolderView Plus theme when comparing with Unraid. Prevent duplicate theme notifications when restoring it.
+- Keep native navigation usable when a sidebar download fails. Refresh fallback letters when plugins change their names or load icons later.
+
 ## 2026.12.27.06
 
 - Choose Unraid default, Sidebar or Icons only under Layout. Each browser remembers its own choice without changing server profiles.

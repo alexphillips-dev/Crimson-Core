@@ -53,7 +53,7 @@ On Dev, **Pause in this browser** temporarily restores the native WebGUI for you
 
 ## Customize your workspace
 
-On Dev, open **Colors → Appearance** to choose **Dark**, **Light**, **Follow system** or **Scheduled**. Follow system uses each device’s appearance. Scheduled uses Unraid’s clock, with light mode from 07:00 to 19:00 by default. You can change both times. The [appearance settings](docs/PROFILES.md#light-and-dark-mode) work with any palette, including custom accents and holidays.
+On Dev, open **Colors → Appearance** to choose **Dark**, **Light**, **Follow system** or **Scheduled**. Follow system uses each device’s appearance. Scheduled uses Unraid’s clock, with light mode from 07:00 to 19:00 by default. You can change both times. The [appearance settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#light-and-dark-mode-on-dev) work with any palette, including custom accents and holidays.
 
 The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) uses the full WebGUI content width. Each of its 13 searchable tabs shows its own settings. [Overview quick links](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) open any of the other 12 tabs. Edits stay in place when you switch tabs. Compare eight preview views, undo or redo changes, reset individual controls and compare with the native layout. Start with a preset, save up to ten looks and switch by server time or device appearance. Export a look as JSON or keep a palette and motion preference in one browser.
 
@@ -79,7 +79,7 @@ Download **Crimson-Core-Preview.html** from the [gallery](https://github.com/ale
 
 [Colors, fonts and layout](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) · [Header artwork](https://github.com/alexphillips-dev/Crimson-Core/wiki/Header-Artwork) · [Apps and badges](https://github.com/alexphillips-dev/Crimson-Core/wiki/Apps)
 
-On Dev, choose **Layout → Navigation** to keep **Unraid default**, open a labeled **Sidebar** or show **Icons only**. The button above the tasks switches between the two sidebar views. On phones and small tablets the same button opens a drawer. The change takes effect immediately and stays in this browser. [Navigation controls and shortcuts](docs/PROFILES.md#navigation)
+On Dev, choose **Layout → Navigation** to keep **Unraid default**, open a labeled **Sidebar** or show **Icons only**. The button above the tasks switches between the two sidebar views. On phones and small tablets the same button opens a drawer. The change takes effect immediately and stays in this browser. [Navigation controls and shortcuts](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#sidebar-navigation-on-dev)
 
 [![The optional sidebar in the offline Dashboard preview](screenshots/sidebar.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 

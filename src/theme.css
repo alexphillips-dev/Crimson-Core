@@ -28,7 +28,7 @@ html[data-crimson-core] {
   --hr-color: var(--crimson-core-line);
   --inverse-border-color: var(--crimson-core-border);
   --input-border-color: var(--crimson-core-muted);
-  --textarea-border-color: var(--crimson-core-border);
+  --textarea-border-color: var(--crimson-core-muted);
   --input-bg-color: var(--crimson-core-bg);
   --focus-input-border-color: var(--crimson-core-soft);
   --focus-input-background-color: var(--crimson-core-raised);
@@ -36,7 +36,7 @@ html[data-crimson-core] {
   --disabled-input-background-color: var(--crimson-core-line);
   --disabled-input-border-color: color-mix(in srgb, var(--crimson-core-muted) 50%, var(--crimson-core-panel));
   --radio-background-color: var(--crimson-core-raised);
-  --checkbox-color: color-mix(in srgb, var(--crimson-core-muted) 55%, var(--crimson-core-panel));
+  --checkbox-color: var(--crimson-core-muted);
   --checkbox-hover-color: var(--crimson-core-soft);
   --brand-orange: var(--crimson-core-soft);
   --brand-red: var(--crimson-core-accent);
@@ -53,7 +53,7 @@ html[data-crimson-core] {
   --title-header-background-color: var(--crimson-core-panel);
   --footer-text: var(--crimson-core-muted);
   --footer-background-color: var(--crimson-core-bg);
-  --scrollbar-color: color-mix(in srgb, var(--crimson-core-border) 60%, var(--crimson-core-muted));
+  --scrollbar-color: var(--crimson-core-scroll, var(--crimson-core-muted));
   --scrollbar-hover-color: var(--crimson-core-muted);
   --small-shadow: 0 4px 14px var(--cc-shadow-color, #0007);
   --dynamix-select-bg-color: var(--crimson-core-bg);
@@ -102,6 +102,22 @@ html[data-crimson-core] {
   }
 }
 html[data-crimson-core].Theme--sidebar { --button-border: var(--crimson-core-soft); }
+/* CPUset.php hides the native input. Show focus on its visible marker and
+   distinguish a hollow unchecked position from a filled selection. */
+html[data-crimson-core] label.checkbox > input[type=checkbox] + span.checkmark {
+  box-sizing: border-box;
+  border: 2px solid var(--checkbox-color);
+}
+html[data-crimson-core] label.checkbox > input[type=checkbox]:not(:checked) + span.checkmark {
+  background: transparent;
+}
+html[data-crimson-core] label.checkbox:hover > input[type=checkbox] + span.checkmark {
+  border-color: var(--checkbox-hover-color);
+}
+html[data-crimson-core] label.checkbox > input[type=checkbox]:focus-visible + span.checkmark {
+  outline: 2px solid var(--crimson-core-text);
+  outline-offset: 2px;
+}
 html[data-crimson-core] body {
   background-color: var(--crimson-core-bg);
   color: var(--crimson-core-text);
@@ -527,6 +543,7 @@ html[data-crimson-core] {
   html[data-crimson-core] #menu .nav-item::after { transition: none; }
 }
 @media (forced-colors: active) {
+  html[data-crimson-core] label.checkbox > input[type=checkbox]:checked + span.checkmark { border-width: 7px; }
   html[data-crimson-core] #menu .nav-item.active a { text-decoration: underline; }
   html[data-crimson-core] :focus-visible { outline-color: Highlight; }
 }

@@ -86,6 +86,29 @@ The separate FolderView Plus test ran the runtime from `1ee178d7c` with simulate
 - Run `python3 -B tests/page_timing.py` and `python3 -B tests/comparison.py` for page routing, timing, paired navigation, cancellation, median and privacy checks.
 - With an adjacent trusted FolderView Plus checkout and its Playwright dependencies installed, run `node tests/folderview_perf.mjs "../FolderView Plus"`. Set `CC_BROWSER_CHANNEL=chrome` to use installed Chrome. This optional test runs both production scripts with simulated services.
 
+## Dev stabilization measurements
+
+We compared Main 2026.12.26.01 with Dev 2026.12.27.07 in headless Chromium 161 on WSL. Both ran against the local PHP fixture at 1440 × 900 with holiday overrides off. Docker and VMs each had 100 sample rows. These results cover the browser workload. Server response time, actual folder creation and hardware power draw need separate live checks.
+
+| View | Active browser CPU, Main → Dev | Active GPU process CPU, Main → Dev | Idle browser CPU, Dev |
+| --- | ---: | ---: | ---: |
+| Dashboard | 21.93% → 13.29% | 18.61% → 9.97% | 0.00% |
+| Sign-in | 417.98% → 6.64% | 25.92% → 4.65% | 0.66% |
+| Docker | 21.26% → 14.61% | 17.94% → 11.96% | 0.00% |
+| VMs | 19.95% → 17.27% | 17.28% → 13.95% | 0.00% |
+
+Each cell uses the median of three 1.5-second samples. Browser CPU includes all Chromium processes. One fully busy logical core counts as 100%. Chromium used SwiftShader software rendering, so the GPU process column measures CPU time and cannot establish physical GPU utilization. The login scene showed the largest change, with about 54 style recalculations per second on Main and zero in the Dev active sample.
+
+Dev used Adaptive motion and the default 60-second timeout for Dashboard and sign-in. The Docker and VM checks used a 30-second timeout. After pausing, all four views had zero running document animations, median GPU process CPU of 0% and no measured layouts or style recalculations. Main lacks this idle setting.
+
+| Warm view | First paint, Main → Dev | DOMContentLoaded end, Main → Dev | Theme resources, Main → Dev | Decoded bytes, Main → Dev |
+| --- | ---: | ---: | ---: | ---: |
+| Dashboard | 32 → 36 ms | 12.6 → 17.9 ms | 10 → 13 | 160,732 → 152,184 |
+| Docker | 36 → 32 ms | 14.2 → 15.2 ms | 10 → 11 | 160,732 → 139,557 |
+| VMs | 36 → 36 ms | 12.6 → 14.7 ms | 10 → 12 | 160,732 → 141,406 |
+
+Startup values are medians of seven visits after one warm-up per view. All sampled warm medians showed zero theme bytes transferred. Dev loaded more individual resources and fewer decoded bytes. DOMContentLoaded took 1.0 to 5.3 ms longer. Paint results were mixed, and other tests ran concurrently. Use the six-visit comparison on the target server before drawing conclusions about real list loading.
+
 ## Theme performance and effects
 
 Choose **Lightweight** under **Performance** to turn off animated illustrations, particles, background movement, login movement and interactive effects. **Balanced** uses Subtle intensity and **Maximum** uses Dynamic intensity. The switches remain editable. The operating system's motion preference still applies. For a single browser, enable **Static** under **This browser only** and select **Apply locally**.

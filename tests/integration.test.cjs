@@ -76,6 +76,34 @@ test('FolderView Plus presence works in either script order and preserves lifecy
   }
 });
 
+test('native comparison releases the Plus identity and restores it on return', () => {
+  const f = fixture({assets:[{src:asset}]});
+  f.run();
+  f.document.querySelector = selector => selector.includes('data-cc-comparing') ? {} : null;
+  f.root.removeAttribute('data-crimson-core');
+  assert.equal(f.root.hasAttribute(label), false);
+  assert.equal(f.observers.size, 0);
+  f.document.querySelector = () => null;
+  f.root.setAttribute('data-crimson-core','teal');
+  f.document.dispatchEvent(new Event('crimson-core:appearance'));
+  assert.equal(f.observers.size, 1);
+  assert.deepEqual(f.changes, ['Crimson Core', null, 'Crimson Core']);
+});
+
+test('reacquiring the Plus declaration never stacks appearance observers', () => {
+  const f = fixture({assets:[{src:asset}]});
+  f.run();
+  for (let i=0; i<3; i++) {
+    f.root.removeAttribute(label);
+    f.document.dispatchEvent(new Event('crimson-core:appearance'));
+    assert.equal(f.observers.size, 1);
+  }
+  f.root.setAttribute('data-crimson-core-light','on');
+  const before = f.changes.length;
+  f.root.removeAttribute('data-crimson-core-light');
+  assert.equal(f.changes.length, before + 1);
+});
+
 test('the declared name is idempotent and separately owned names survive', () => {
   const f = fixture({ assets: [{ href: 'https://tower.local/plugins/folderview.plus/skin.css' }] });
   f.run();

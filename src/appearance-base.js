@@ -133,13 +133,16 @@ const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - 
 const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
 return[(h * 60 + 360)% 360,s * 100,l * 100].map((n,i)=>n.toFixed(2)+(i?'%':'')).join(' ');
 }
-function correctColors(colors){
+function correctColors(colors,map={}){
 const surface=['bg','panel','raised','hover'].map(k=>colors[k])
 .reduce((a,b)=>luminance(a)>luminance(b)?a:b);
 for(const name of['text','muted','soft','success','warning','danger','info']){
 colors[name]=readable(colors[name],surface);
 }
 colors.accent=readable(colors.accent,colors.bg);
+colors.link=map.link?readable(map.link,surface):colors.soft;
+colors.tab=readable(map.tab||colors.accent,surface);
+colors.scroll=map.scroll?readable(map.scroll,surface):colors.muted;
 return colors;
 }
 const tokens=["bg","panel","raised","border","line","hover","accent","soft","text","muted","success","warning","danger","info"];
@@ -186,13 +189,9 @@ for(const token of['bg','panel','raised','soft','muted','border','text']){
 if(map[token])colors[token]=map[token];
 }
 if(oled)colors.bg='#000000';
-vars=correctColors(colors);
-const surface=['panel','bg','raised'].map(k=>colors[k]).reduce((a,b)=>luminance(a)>luminance(b)?a:b);
-vars.link=readable(map.link||colors.soft,surface);
-vars.tab=readable(map.tab||colors.accent,colors.bg);
+vars=correctColors(colors,map);
 vars.artTint=map.artTint||colors.accent;
 vars.beacon=map.light||colors.accent;
-vars.scroll=map.scroll||colors.border;
 vars.selection=readable(map.selection||colors.accent,colors.bg);
 vars['login-accent']=vars.accent;
 day?.(vars,map);

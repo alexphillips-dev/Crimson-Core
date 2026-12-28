@@ -48,6 +48,32 @@ class ReleaseChecks(unittest.TestCase):
                 else:
                     release.passed("main", "abc")
 
+    def test_dev_preflight_verifies_published_bytes_without_actions(self):
+        for action in ("prepare", "archive"):
+            argv = ["release.py", action, "--note", "Test candidate"]
+            with self.subTest(action=action), patch.object(sys, "argv", argv), \
+                    patch.object(release, "refresh"), patch.object(release, "git", return_value="dev"), \
+                    patch.object(release, "run"), patch.object(release, "archive"), \
+                    patch.object(release, "prepare"), patch.object(release.package, "verify_remote") as remote, \
+                    patch.object(release, "gh") as gh:
+                release.main()
+                remote.assert_called_once_with("dev")
+                gh.assert_not_called()
+        with patch.object(release, "gh") as gh, self.assertRaises(SystemExit):
+            release.passed("dev", "abc")
+        gh.assert_not_called()
+
+    def test_sync_preserves_main_validation_and_pushes_dev_without_hooks(self):
+        with patch.object(sys, "argv", ["release.py", "sync"]), patch.object(release, "refresh"), \
+                patch.object(release, "git", return_value="abc"), patch.object(release, "on_branch"), \
+                patch.object(release, "run") as run, patch.object(release, "passed") as passed, \
+                patch.object(release, "verify") as verify, patch.object(release, "prepare"), \
+                patch.object(release.package, "verify_remote"):
+            release.main()
+            passed.assert_called_once_with("main", "abc")
+            verify.assert_called_once_with("v" + self.version)
+            run.assert_any_call("git", "push", "--no-verify", "origin", "HEAD:refs/heads/dev")
+
     def test_release_title_is_the_numeric_version(self):
         tag = "v" + self.version
         for title in (self.version, tag, "Crimson Core " + self.version, ""):

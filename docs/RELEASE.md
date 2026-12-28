@@ -54,15 +54,15 @@ The dev installer published as `2026.12.25.01` before Eastern midnight was relab
 
 Running `scripts/build.py` alone rebuilds the current version. For a detached checkout or source ZIP the builder reads the existing channel, or accepts an explicit `--branch dev` or `--branch main`.
 
-After a push, the finalizer compares the fetched dev commit with HEAD and verifies the raw URL byte for byte. If GitHub still serves a cached build, wait for the branch URL to refresh and rerun `python3 scripts/package.py verify-remote --branch dev`.
+Dev pushes use `--no-verify` after local validation. Dev preparation and export never query hosted checks. Main and its release PR retain their separate validation requirements. After a push, the finalizer compares the fetched dev commit with HEAD and verifies the raw URL byte for byte. If GitHub still serves a cached build, wait for the branch URL to refresh and rerun `python3 scripts/package.py verify-remote --branch dev`.
 
-After changing `src/assets/icon.svg`, run `python3 tests/browser.py --icon-only` before rebuilding the installer. Regenerate the portable HTML with `python3 scripts/preview.py` after editing the preview, styles, artwork or settings panel. To refresh the sample screenshots run `python3 tests/browser.py --screenshots`. Verify the images before committing them.
+After changing `src/assets/icon.svg`, run `python3 tests/browser.py --icon-only` before rebuilding the installer. Regenerate the portable HTML with `python3 scripts/preview.py` after editing the preview, styles, artwork or settings panel. To refresh the sample screenshots run `python3 tests/browser.py --screenshots`, `python3 tests/light_mode.py --screenshots` and `python3 tests/sidebar_preview.py --screenshots`. Verify the images before committing them.
 
 The installer contains a checksummed, base64-encoded tar.xz payload in an inline Bash script. Both channels work without a second package download. The packaging tests execute installer and removal scripts against temporary directories, including a simulated failure during directory replacement. After calendar or palette edits, regenerate the login scenes and catalogs with the first two build commands. Rebuild the offline preview after any login artwork or CSS edit.
 
 ## Export a development ZIP
 
-After the Dev push passes CI, run `python3 scripts/release.py archive` from the synchronized Dev checkout. The script checks the origin, remote hash, CI run and installer, exports only tracked files, verifies the ZIP contents against the commit and writes a SHA-256 sidecar. The ignored `Archives/` folder keeps previous exports. Existing files are never overwritten.
+After verifying the Dev push, run `python3 scripts/release.py archive` from the synchronized Dev checkout. The script checks the origin, remote hash and published installer, exports only tracked files, verifies the ZIP contents against the commit and writes a SHA-256 sidecar. The ignored `Archives/` folder keeps previous exports. Existing files are never overwritten.
 
 ## Stable release workflow
 
@@ -72,7 +72,7 @@ Run the [release tool](../scripts/release.py) from a clean Linux checkout with G
 
 | Command | Effect |
 | --- | --- |
-| `python3 scripts/release.py prepare --note "Describe the stable release."` | Starts on current Dev after successful CI. Creates a local release branch, prepares a higher Eastern revision, switches the installer and CA metadata to Main, validates the candidate and commits it locally. Repeat `--note` as needed. |
+| `python3 scripts/release.py prepare --note "Describe the stable release."` | Starts on synchronized Dev and verifies the published installer. Creates a local release branch, prepares a higher Eastern revision, switches the installer and CA metadata to Main, validates the candidate and commits it locally. Repeat `--note` as needed. |
 | `python3 scripts/release.py propose` | Pushes the prepared branch and opens a PR into Main. Review the exact package and [first release notes](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases#first-stable-release-highlights). |
 | `python3 scripts/release.py promote` | Checks that Dev is still the parent and only release files changed. Requires a matching open PR and passing checks. Merges the exact head with a merge commit and compares the Main tree with the reviewed tree. This publishes the Main installer to Plugin Manager. |
 | `git switch main && git pull --ff-only origin main` | Synchronizes the local Main checkout. Wait for the Main push validation to pass. |

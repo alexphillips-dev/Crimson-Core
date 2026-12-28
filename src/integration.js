@@ -11,7 +11,7 @@
   // repaint a canvas without polling, storing settings or scanning the DOM.
   const announce = () => window.dispatchEvent(new Event('crimson-core:theme-change'));
   const edition = 'data-cc-folderview';
-  let folderView;
+  let folderView, observer;
   // Third-party globals can be unavailable or throw during upgrades. Keep the
   // generic theme signal independent of the FolderView adapter.
   function attach() {
@@ -41,30 +41,22 @@
     if (!enabled('fv') || !root.hasAttribute('data-crimson-core') || root.hasAttribute(label) ||
         document.body?.hasAttribute(label)) return;
 
+    // A host can clear its declaration and request a fresh appearance before
+    // the next observer delivery. Drop stale records before reclaiming it.
+    observer?.disconnect();
     root.setAttribute(label, name);
-    // Saving settings normally reloads the document. Also handle in-place
-    // removal of the theme marker, without deleting another theme's identity.
-    const observer = new MutationObserver(() => {
-      if (root.hasAttribute('data-crimson-core')) {
-        if (enabled('fv')) {
-          // FolderView watches standard theme attributes, but cannot see
-          // Crimson Core's palette attributes or in-place CSSOM updates.
-          // Notify once per batch, only while we own its host declaration.
-          if (root.getAttribute(label) === name) notify();
-          return;
-        }
-      } else if (document.querySelector('#crimson-core-settings[data-cc-comparing]')) {
-        // The panel reinstates the marker without reloading on release.
-        return;
-      }
-      observer.disconnect();
-      if (root.getAttribute(label) === name) {
+    observer ??= new MutationObserver(() => {
+      if (root.getAttribute(label) !== name) return observer.disconnect();
+      // Native comparison also releases our identity. The editor dispatches
+      // an appearance event when it restores the theme.
+      if (!root.hasAttribute('data-crimson-core') || !enabled('fv')) {
+        observer.disconnect();
         root.removeAttribute(label);
-        notify();
       }
+      notify();
     });
     observer.observe(root, { attributes: true, attributeFilter: [
-      'data-crimson-core', 'data-crimson-core-light', 'data-crimson-core-linkfv', 'data-crimson-core-custom',
+      label, 'data-crimson-core', 'data-crimson-core-light', 'data-crimson-core-linkfv', 'data-crimson-core-custom',
       'data-crimson-core-colors', 'data-crimson-core-contrast', 'data-crimson-core-ambient',
       'data-crimson-core-surface', 'data-crimson-core-corners', 'data-crimson-core-font'
     ] });

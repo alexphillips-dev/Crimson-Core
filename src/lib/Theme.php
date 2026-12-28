@@ -151,9 +151,21 @@ function readConfig(string $dir = DIRECTORY): array
 }
 
 // Stored settings and recovery copies share the same bounded, read-only migrations.
-function decodeSettings(string|false $raw): ?array
+function decodeSettings(string|false $raw, bool $recover = false): ?array
 {
     $saved = is_string($raw) && strlen($raw) <= MAX_SETTINGS ? json_decode($raw, true, 8) : null;
+    if ($recover && is_array($saved)) {
+        // Explicit native recovery can salvage a previous schema or a
+        // malformed schedule. Never apply these repairs during normal reads.
+        $saved = array_intersect_key($saved, DEFAULTS);
+        $saved['enabled'] = false;
+        if (($saved['schedule'] ?? '') === 'time' && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) {
+            $saved['schedule'] = 'off';
+        }
+        if (($saved['scheme'] ?? '') === 'time' && ($saved['lightStart'] ?? '') === ($saved['darkStart'] ?? '')) {
+            $saved['scheme'] = 'dark';
+        }
+    }
     // Only migrate complete pre-animation schemas, in memory. Respect an old motion opt-out.
     if (is_array($saved) && !array_key_exists('holidays', $saved)) {
         if (!array_intersect_key($saved, ANIMATION_DEFAULTS)) {
@@ -216,16 +228,11 @@ function restoreNative(string $dir = DIRECTORY): bool
     // Recovery must work from an old tab without undoing newer appearance edits.
     return updateConfig($dir, static function (array $previous, bool $invalid) use ($dir): array {
         if ($invalid && is_file($dir . '/settings.json')) {
-            // A newer version may have added keys. Preserve the compatible fields
-            // only if the entire known schema still validates, with activation off.
             $raw = @file_get_contents($dir . '/settings.json', false, null, 0, MAX_SETTINGS + 1);
-            $saved = is_string($raw) && strlen($raw) <= MAX_SETTINGS ? json_decode($raw, true, 8) : null;
-            if (is_array($saved)) {
-                $previous = validate(array_intersect_key($saved, DEFAULTS)) ?? $previous;
-            }
+            $previous = decodeSettings($raw, recover: true) ?? $previous;
         }
         return ['enabled' => false] + $previous;
-    });
+    }, restoring: true);
 }
 
 // Retain the exact original on flash before replacing unsupported settings.
@@ -251,7 +258,7 @@ function backupInvalidConfig(string $file): bool
     return false;
 }
 
-function updateConfig(string $dir, callable $update): bool
+function updateConfig(string $dir, callable $update, bool $restoring = false): bool
 {
     if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
         return false;
@@ -284,8 +291,16 @@ function updateConfig(string $dir, callable $update): bool
         if (!$invalid && $previous === $config) {
             return true; // Avoid an unnecessary flash write.
         }
-        $data = json_encode($config, JSON_THROW_ON_ERROR) . "\n";
-        if (strlen($data) > MAX_SETTINGS) return false;
+        $data = json_encode($config, JSON_THROW_ON_ERROR);
+        // Reserve one byte for changing true to false on a future restore.
+        if (strlen($data) > MAX_SETTINGS - (int)$config['enabled']) {
+            if (!$restoring) return false;
+            // A previous schema can fit on disk but exceed the limit after
+            // migration. Use the verified backup path before falling back.
+            $invalid = true;
+            $data = json_encode(NATIVE_DEFAULTS, JSON_THROW_ON_ERROR);
+        }
+        if (strlen($data) < MAX_SETTINGS) $data .= "\n";
         $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
         $stream = @fopen($tmp, 'xb');
         if (!$stream) {
