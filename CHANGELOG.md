@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.27.10
+
+- Resume development after 2026.12.27.09. This build has the same theme features and settings as the stable release and follows the Dev update channel.
+
 ## 2026.12.27.09
 
 - Feature — Choose Dark, Light, Follow system or Scheduled under Colors. Set light hours using the Unraid clock independently of profile schedules. Existing installations stay dark. The WebGUI and sign-in page adapt custom accents, holiday artwork and status colors.
