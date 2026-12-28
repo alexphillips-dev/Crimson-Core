@@ -1,5 +1,30 @@
 # Changelog
 
+## 2026.12.27.09
+
+- Feature — Choose Dark, Light, Follow system or Scheduled under Colors. Set light hours using the Unraid clock independently of profile schedules. Existing installations stay dark. The WebGUI and sign-in page adapt custom accents, holiday artwork and status colors.
+- Feature — Keep Unraid’s navigation or switch to Sidebar or Icons only under Layout. Each browser remembers its choice. Use arrow keys on desktop and a drawer on smaller screens. Native links remain available if the sidebar fails to load, and plugin icons can arrive after the page opens.
+- Feature — Check Docker host ports while adding or editing containers from Docker or Apps. Crimson Core checks TCP and UDP separately, catches invalid and duplicate ranges, and flags active listeners. Amber means ownership or availability needs review. Unraid keeps control of Apply.
+- Feature — Search and sort Docker allocations by container, network, address or port. Searching for one port also finds ranges that contain it. Review overlaps alongside the editor’s inline hints.
+- Feature — Compare Docker or VMs over three native and three themed visits. Review medians, percentage changes, a performance grade and the largest delay. Cancel without changing preferences or download all six samples.
+- Diagnostics — Advanced can measure the page request, list download, processing and first frame. See PHP theme work, paint, long tasks, resource groups, folder creation and supported layout timings. Inactive comparisons stop collecting samples. Exports omit server identifiers and script paths.
+- Compatibility — FolderView 1, 2 and 3 gain graph colors and list timing support alongside native FolderView Plus integration. Counts include collapsed and nested members and exclude preview copies. Plus releases the theme during native comparison and restores it once afterward.
+- Performance — Docker and VM lists take priority over optional animation. The static header stays visible while rows load. Smaller startup scripts, page-specific styles and narrower table selectors reduce repeated work during switch setup and folder creation. VM folder labels use the font Plus measures.
+- Performance — Choose Adaptive, 15 fps, 30 fps or Display rate for artwork. Adaptive targets 30 fps on typical screens and 15 fps on large or high-density displays. Lighter particles and localized login effects reduce continuous graphics work. Display rate keeps the original animated scenes.
+- Performance — Header motion, ambient effects and the login preview pause after one idle minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. A click or tap restarts sign-in motion, including holiday scenes and uploaded backgrounds.
+- Feature — Preview all 16 WebGUI backgrounds at full size before saving. Technical grid has both axes again, Blueprint lines align and all six Starfield layers repeat. Circuit board traces and Topography contours now connect across tile edges.
+- Fix — The background picker, expanded preview and WebGUI use matching artwork. Zero opacity and High contrast hide effects. Floating particles scale together. Zoomed header uploads stay within the page and custom Unraid banners remain visible.
+- Feature — Pause styling in one signed-in browser without changing the server or sign-in page. Resume from Settings or sign out. Overview shows the installed channel and recent changes, including skipped updates.
+- Feature — Search Tools and Users locally, retain account portraits with fallback initials and see VM detail state. Slow navigation shows a quiet progress indicator. The native Settings index stays clear and the Crimson Core editor keeps its own search.
+- Localization — Settings, previews, health reports, port hints, holiday notices and navigation follow Unraid’s Spanish or Simplified Chinese selection. Search accepts translated and English control names. Extended Latin, italic and Chinese font coverage improves readability.
+- Design — Dashboard charts, native controls, dialogs, tooltips and companion panels follow the palette. Drive health, array activity, logs and dense Dashboard metrics are easier to read. Disk Location gains optional bay contrast. Keyboard focus and CPU pinning remain visible in forced colors.
+- Fix — Apps descriptions, paging, badges and Docker and VM editors fit narrow screens. Spotlight badge layout runs only where needed. Unused store styles and covered previews skip work. Artwork galleries load nearby thumbnails and the login preview loads on demand.
+- Reliability — Theme health groups status details, identifies FolderView providers and recognizes dotted Unraid prerelease versions. Repair login styling retries the saved appearance and refreshes its schedule without rewriting preferences. Failed registration and temporarily missing artwork can recover.
+- Recovery — Restore the native theme even when schedule times coincide or settings reach the size limit. Crimson Core backs up oversized preferences, verifies saved recovery contents and protects the last good appearance during theme conflicts. Login cleanup handles mixed line endings.
+- Fix — Enter in a profile name no longer saves server-wide changes. Resetting a performance preset updates its effects together. Undo, redo, search and native comparison preserve the intended draft. The offline preview supports local images and returns to the selected theme.
+- Reliability — Cancel a stalled image request or let the editor stop waiting after 30 seconds. Revisions are checked before selecting the image. Reload Settings if the outcome is uncertain, since the server may already have completed the change.
+- Maintenance — Hidden tabs suspend scheduled profile changes and calendar retries back off after failures. The Settings script is smaller. Updated guides, screenshots, the offline preview and regression tests cover recovery, uploads, rendering and integrations.
+
 ## 2026.12.27.08
 
 - Prevent Enter in a profile name from saving the server theme. Reset effects presets together and keep search and comparison shortcuts independent.
