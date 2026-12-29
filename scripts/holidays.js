@@ -1,58 +1,66 @@
-// The initial paint and midnight timer use the same server calendar and illustration.
-function baseHoliday(year, month, day) {
-  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
-  const week = Math.ceil(day / 7);
-  const fixed = {
-    101: 'newyear', 214: 'valentine', 317: 'patrick', 619: 'juneteenth', 704: 'fourth',
-    1031: 'halloween', 1111: 'veterans', 1224: 'eve', 1225: 'christmas', 1231: 'countdown'
-  };
-  if (weekday === 1) {
-    if (month === 1 && week === 3) return 'king';
-    if (month === 2 && week === 3) return 'presidents';
-    if (month === 5 && day >= 25) return 'memorial';
-    if (month === 9 && week === 1) return 'labor';
-    if (month === 10 && week === 2) return 'october';
+// The same event records drive the WebGUI, login and settings calendar.
+const calendars = globalThis.ccCalendars ??= {};
+function holidayPreferences(raw, region) {
+  return raw?.startsWith('{') ? JSON.parse(raw)[region] || {} : {off:raw};
+}
+function holidayDate(rule, year) {
+  if (Array.isArray(rule)) return rule[year-2024] || 0;
+  if (typeof rule === 'number') return rule;
+  if (rule === 'easter') {
+    const floor = Math.floor;
+    const a = year % 19, b = floor(year / 100), c = year % 100;
+    const g = floor((b - floor((b + 8) / 25) + 1) / 3);
+    const h = (19*a + b - floor(b/4) - g + 15) % 30;
+    const l = (32 + 2*(b % 4) + 2*floor(c/4) - h - c % 4) % 7;
+    const easter = h + l - 7*floor((a + 11*h + 22*l)/451) + 114;
+    return floor(easter/31)*100 + easter%31 + 1;
   }
-  if (month === 11 && weekday === 4 && week === 4) return 'thanksgiving';
-  if (weekday === 0) {
-    if (month === 5 && week === 2) return 'mothers';
-    if (month === 6 && week === 3) return day === 19 ? 'joint' : 'fathers';
-    // Gregorian Easter (Meeus/Jones/Butcher). All arithmetic is calendar-only.
-    if (month === 3 || month === 4) {
-      const floor = Math.floor;
-      const a = year % 19, b = floor(year / 100), c = year % 100;
-      const g = floor((b - floor((b + 8) / 25) + 1) / 3);
-      const h = (19*a + b - floor(b/4) - g + 15) % 30;
-      const l = (32 + 2*(b % 4) + 2*floor(c/4) - h - c % 4) % 7;
-      const date = h + l - 7*floor((a + 11*h + 22*l)/451) + 114;
-      if (month === floor(date / 31) && day === date % 31 + 1) return 'easter';
+  const [m,w,n] = rule.split(':').map(Number);
+  const d = 1 + (w+7-new Date(Date.UTC(year,m-1,1)).getUTCDay())%7;
+  return m*100+d+7*(n?n-1:Math.floor((new Date(Date.UTC(year,m,0)).getUTCDate()-d)/7));
+}
+function holidayEnabled(e,p) {
+  return !(p.off||'').split(',').includes(e.id) && ((p.on||'').split(',').includes(e.id) ||
+    !(p.groups??'international').split(',').includes(e.category));
+}
+function holidayDates(e,y,p) {
+  const date = holidayDate(e.date,y);
+  const shifts = p.mode && p.mode!=='actual' && e.observed;
+  const shift = shifts && shifts[y-2024];
+  const list = [];
+  if (date && (!shift || p.mode!=='observed')) {
+    list.push(date);
+    if (e.days && p.span!=='first') {
+      for (let i=1;i<e.days;i++) {
+        const d = new Date(Date.UTC(y,Math.floor(date/100)-1,date%100+i));
+        if (d.getUTCFullYear()===y) list.push((d.getUTCMonth()+1)*100+d.getUTCDate());
+      }
     }
   }
-  return fixed[month * 100 + day] || null;
+  if (shifts) {
+    if (shift && shift<=1231) list.push(shift);
+    for (const n of [y-1,y+1]) {
+      const adjacent = shifts[n-2024];
+      if (Math.floor(adjacent/10000)===y) list.push(adjacent%10000);
+    }
+  }
+  return [...new Set(list)].sort((a,b)=>a-b);
 }
-
-function holidayOn(year, month, day, region = 'us', skip = '') {
-  let id = baseHoliday(year, month, day);
-  const excluded = skip.split(',');
-  if (id === 'joint') {
-    const dad = !excluded.includes('fathers');
-    const june = region === 'us' && !excluded.includes('juneteenth');
-    id = dad ? (june ? 'joint' : 'fathers') : (june ? 'juneteenth' : null);
+function holidayMatch(events,y,day,p) {
+  let best=null,rank=-1,june,father;
+  for (const e of events) {
+    if ((e.areas && !e.areas.includes(p.area)) || !holidayEnabled(e,p) || !holidayDates(e,y,p).includes(day)) continue;
+    if (e.id==='juneteenth') june=true;
+    if (e.id==='fathers') father=true;
+    const score = ({regional:4,national:3,international:0})[e.category] ?? (['newyear','christmas'].includes(e.id)?2:1);
+    if (score>rank) { rank=score; best=e; }
   }
-  const shared = ['newyear','valentine','patrick','easter','halloween','eve','christmas','countdown'];
-  const family = id === 'mothers' || (id === 'fathers' && region === 'ca');
-  if (region !== 'us' && !shared.includes(id) && !(family && region !== 'international')) {
-    if (region === 'ca') {
-      if (month === 7 && day === 1) id = 'canada';
-      else if (id === 'october') id = 'thanksgiving';
-      else if (id !== 'labor') id = null;
-    } else if (region === 'au') {
-      if (month === 1 && day === 26) id = 'australia';
-      else if (month === 9 && day <= 7 && !new Date(Date.UTC(year, 8, day)).getUTCDay()) id = 'fathers';
-      else id = null;
-    } else id = null;
-  }
-  return excluded.includes(id) ? null : id;
+  return june && father ? {id:'joint',name:'Juneteenth and Father’s Day',art:'joint'} : best;
+}
+function holidayOn(year,month,day,region='us',skip='') {
+  const event=holidayMatch(calendars[region]?.events||[],year,month*100+day,holidayPreferences(skip,region));
+  holidayOn.label=event?.name;
+  return event?.art || null;
 }
 
 function calendarFormat(zone) {

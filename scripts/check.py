@@ -56,7 +56,9 @@ def main():
     run('php', '-d', 'error_reporting=-1', 'tests/health.php')
     run('php', '-d', 'error_reporting=-1', 'tests/upload_assets.php')
     run('php', '-d', 'error_reporting=-1', 'tests/conflicts.php')
-    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs', 'tests/login_calendar.test.cjs')
+    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs',
+        'tests/login_calendar.test.cjs', 'tests/regional_calendars.test.cjs')
+    run(sys.executable, 'scripts/calendars.py', '--check')
     run('node', 'scripts/login-holidays.cjs', '--check')
     run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
@@ -76,6 +78,8 @@ def main():
     run(sys.executable, 'tests/folderview_matrix.py')
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
+    run(sys.executable, 'tests/holiday_manager.py')
+    run(sys.executable, 'tests/holiday_preview.py')
     run(sys.executable, 'tests/profiles_ui.py')
     for case in ('mode','editor','login','art','surfaces'):
         run(sys.executable, f'tests/light_{case}.py')

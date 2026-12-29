@@ -144,9 +144,13 @@ Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/L
 
 ## Holidays
 
-Open **Settings → User Utilities → Crimson Core (Theme)**, switch on **Holidays** and select **Save changes**. The calendar follows the server’s local date. The offline preview uses your browser’s date. The holiday artwork and colors only appear on their dates and have no manual selection controls.
+Open **Settings → User Utilities → Crimson Core (Theme) → Holidays**. Choose one of 31 countries or **International**, then select a local area where available. The [holiday calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) includes 185 areas across nine countries and 41 illustrations shared by the WebGUI and themed login screen.
 
-On a holiday the page starts directly with the seasonal colors and artwork, even while animations load. The usual palette and artwork controls show your saved choices and stay locked. Switch off **Holidays** to return immediately, then save to keep it off. Other preferences, including reduced motion, continue to apply. Open WebGUI pages switch at midnight. The themed login screen follows the same [calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) with 22 designs across the United States, Canada, Australia and International calendars. Select a region, skip individual holidays and choose how seasonal scenes move. Allow up to a minute for the scheduled check and refresh an already open login screen to see the change.
+- Browse months and years, filter upcoming or skipped dates and use **Preview** to see a holiday header or login background. **Today** returns to your current theme. Previewing a date never activates it.
+- Switch off individual occasions or groups of dates. **Advanced calendar settings** lets you choose actual or observed dates, both, and the duration of multi-day celebrations. Individual overrides take priority over category defaults.
+- Turn on **Holidays** and save to enable automatic switching. It follows the server’s local date. The offline demo uses the browser’s clock. The holiday temporarily takes over the palette and artwork while your usual choices stay saved.
+
+The calendar contains selected illustrated occasions. Some future dates have limited coverage. See the [calendar notes](docs/ARTWORK.md#holiday-calendar) for details. Open WebGUI pages update at midnight. Allow up to a minute for login synchronization and refresh an already open login screen.
 
 ## Compatibility and privacy
 

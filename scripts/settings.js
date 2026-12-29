@@ -204,9 +204,7 @@
     else queuePreview();
   });
   form.addEventListener('change', ({target}) => {
-    if (target.hasAttribute('data-cc-skip')) {
-      form.elements.holidaySkip.value = exclusions.filter(el => el.checked).map(el => el.dataset.ccSkip).join(',');
-    } else if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+    if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
     update();
     remember();
   });
@@ -231,7 +229,6 @@
   // accessibility labels and third-party sections all use the same inputs.
   const integrationOptions = one('#cc-integration-options');
   let syncPlugins, filterPlugins;
-  const exclusions = all('[data-cc-skip]');
   const editor = one('.cc-editor');
   const search = one('.cc-search input');
   const jump = one('#cc-jump');
@@ -294,6 +291,21 @@
     }
     if (jump.value !== id) jump.value = id;
     jump.toggleAttribute('disabled', !id);
+    if (id === 'holidays') {
+      const host = one('#cc-holiday-manager');
+      if (host?.dataset.script && !host.loaded) {
+        host.loaded = true;
+        for (const [src,href] of [[host.dataset.festivals],[host.dataset.preview,host.dataset.css],[host.dataset.script,host.dataset.style]]) {
+          if (!href && globalThis.ccFestivals) continue;
+          const script = create('script');
+          script.async = false;
+          script.src = src;
+          script.onerror = () => { host.loaded = false; if (!host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.'); };
+          if (href) document.head.append(Object.assign(create('link'), {rel:'stylesheet',href}));
+          document.head.append(script);
+        }
+      }
+    }
     sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
     one('#cc-no-results').toggleAttribute('hidden', !!id);
     editor.scrollTop = 0;
@@ -807,8 +819,6 @@
       const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
       if (item.hidden !== hidden) item.hidden = hidden;
     }
-    const skipped = (cfg.holidaySkip || '').split(',');
-    for (const option of exclusions) option.checked = skipped.includes(option.dataset.ccSkip);
     const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
     const message = !count ? t('Using the default appearance.') : count === 1
       ? t('{count} setting differs from defaults. Use ↺ to reset.', {count})

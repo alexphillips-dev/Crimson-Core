@@ -1,0 +1,165 @@
+/* Loaded with the Holidays tab. All colors follow the editor's effective palette. */
+#cc-holiday-manager { container: cc-holidays / inline-size; }
+#cc-holiday-manager .cc-hm-area {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 58px;
+  border-top: 1px solid var(--crimson-core-line);
+}
+#cc-holiday-manager .cc-hm-area select {
+  appearance: auto;
+  min-width: 0;
+  width: 224px;
+  max-width: 56%;
+  margin: 0;
+  padding: 8px;
+  height: auto;
+  font: 14px/1.4 var(--crimson-core-ui);
+  color: var(--crimson-core-text);
+  background: var(--crimson-core-bg);
+  border: 1px solid var(--crimson-core-control-border);
+  border-radius: 4px;
+}
+#cc-holiday-manager .cc-hm-overview {
+  margin: 8px 0 12px;
+  padding: 12px 14px;
+  border-inline-start: 3px solid var(--crimson-core-accent);
+  background: var(--crimson-core-raised);
+  border-radius: 3px;
+}
+#cc-holiday-manager .cc-hm-overview small { margin-top: 4px; }
+#cc-holiday-manager :is(.cc-hm-empty,.cc-hm-status) { padding-block: 12px; }
+#cc-holiday-manager :is(.cc-hm-filters,.cc-hm-actions,.cc-hm-month-tools) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+#crimson-core-settings #cc-holiday-manager button {
+  font-size: 13px;
+  padding: 8px;
+  min-height: 34px;
+}
+#cc-holiday-manager .cc-hm-filters button { flex: 1 1 auto; }
+#crimson-core-settings #cc-holiday-manager button[aria-pressed=true] {
+  border-color: var(--crimson-core-soft);
+  background: var(--crimson-core-raised);
+  box-shadow: inset 0 -2px var(--crimson-core-accent);
+}
+#cc-holiday-manager :is(summary,.cc-hm-filters button) span {
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--crimson-core-bg);
+  color: var(--crimson-core-soft);
+  font: 12px/1 var(--crimson-core-mono);
+  white-space: nowrap;
+}
+#crimson-core-settings #cc-holiday-manager .cc-hm-actions button:last-child { margin-inline-start: auto; }
+#crimson-core-settings #cc-holiday-manager details {
+  border: 1px solid var(--crimson-core-line);
+  margin: 8px 0;
+  border-radius: 4px;
+  position: relative;
+}
+#crimson-core-settings #cc-holiday-manager summary { padding: 15px 12px; color: var(--crimson-core-text); }
+#cc-holiday-manager [open] summary { background: var(--crimson-core-raised); }
+#cc-holiday-manager summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#crimson-core-settings #cc-holiday-manager .cc-hm-month-tools button { padding: 5px 8px; font-size: 12px; }
+#cc-holiday-manager .cc-hm-month-tools { margin: 7px 10px; }
+#cc-holiday-manager .cc-hm-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid var(--crimson-core-line);
+  padding-inline: 12px;
+}
+#cc-holiday-manager .cc-hm-row label {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  gap: 12px;
+  min-width: 0;
+  padding: 11px 0;
+  margin: 0;
+  cursor: pointer;
+}
+#cc-holiday-manager time {
+  flex: 0 0 70px;
+  font: 13px/1.35 var(--crimson-core-mono);
+  color: var(--crimson-core-soft);
+}
+#cc-holiday-manager .cc-hm-row label > span { flex: 1; min-width: 0; }
+#cc-holiday-manager .cc-hm-row:has(input:not(:checked)) :is(time,strong) { color: var(--crimson-core-muted); }
+#cc-holiday-manager .cc-hm-advanced > :not(summary) { margin-inline: 12px; }
+#cc-holiday-manager .cc-hm-advanced > strong { display: block; margin-top: 12px; }
+#cc-holiday-manager .cc-hm-advanced > small { padding-bottom: 12px; }
+#cc-holiday-manager .cc-hm-categories {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: 6px;
+  padding-block: 10px;
+}
+#cc-holiday-manager .cc-hm-categories label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  margin: 0;
+  background: var(--crimson-core-raised);
+  border-radius: 4px;
+  cursor: pointer;
+}
+#cc-holiday-manager .cc-hm-row .cc-hm-overlap { color: var(--crimson-core-soft); }
+#crimson-core-settings #cc-holiday-manager .cc-hm-row button[data-cc-holiday-action=inherit] {
+  font-size: 17px;
+  justify-content: center;
+}
+@container cc-holidays (min-width: 580px) {
+  #cc-holiday-manager .cc-hm-month-tools { position: absolute; inset-block-start: 0; inset-inline-end: 0; }
+  #crimson-core-settings #cc-holiday-manager [data-cc-month] summary { padding-inline-end: 320px; }
+}
+@container cc-holidays (max-width: 460px) {
+  #cc-holiday-manager .cc-hm-area { flex-direction: column; gap: 6px; align-items: stretch; padding-block: 10px; }
+  #cc-holiday-manager .cc-hm-area select { width: 100%; max-width: none; }
+  #cc-holiday-manager .cc-hm-row { padding-inline: 8px; }
+  #cc-holiday-manager .cc-hm-row label { gap: 6px; }
+  #cc-holiday-manager time { flex-basis: 54px; }
+  #crimson-core-settings #cc-holiday-manager button { min-height: 42px; flex: 1 1 auto; }
+}
+
+#cc-holiday-manager .cc-hm-calendar .cc-hm-actions { padding-inline: 10px; align-items: center; }
+#cc-holiday-manager .cc-hm-calendar select { width: auto; max-width: 100%; }
+#cc-holiday-manager .cc-hm-grid {
+  display: grid;
+  grid-template-columns: repeat(7,minmax(0,1fr));
+  gap: 3px;
+  align-items: center;
+  text-align: center;
+  padding: 8px;
+  font-variant-numeric: tabular-nums;
+}
+#crimson-core-settings #cc-holiday-manager .cc-hm-grid > * {
+  min-width: 0;
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+#cc-holiday-manager .cc-hm-grid [aria-current] { outline: 2px solid var(--crimson-core-accent); }
+#cc-holiday-manager .cc-hm-grid .cc-hm-skipped { text-decoration: line-through; opacity: .7; }
+#crimson-core-settings #cc-holiday-manager .cc-hm-row button {
+  padding: 4px 8px;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+#cc-holiday-manager .cc-hm-row img { object-fit: cover; width: 68px; height: 28px; }
+@container cc-holidays (max-width: 540px) {
+  #cc-holiday-manager .cc-hm-row img { display:none; }
+}
+@container cc-holidays (max-width: 380px) {
+  #cc-holiday-manager .cc-hm-row { flex-wrap: wrap; padding-bottom: 8px; gap: 0; }
+  #cc-holiday-manager .cc-hm-row label { flex-basis: 100%; }
+}

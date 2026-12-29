@@ -11,3 +11,7 @@ src/scenes.js linguist-generated=true
 src/appearance.js linguist-generated=true
 src/appearance-base.js linguist-generated=true
 src/lib/AssetVersions.php linguist-generated=true
+src/calendars/*.json linguist-generated=true
+src/lib/CalendarIndex.php linguist-generated=true
+src/assets/login-holidays/*.svg linguist-generated=true
+src/login-holidays.json linguist-generated=true

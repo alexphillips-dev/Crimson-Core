@@ -28,7 +28,8 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
             *(f"lang/{locale}/{group}.json" for locale in LANGUAGES for group in CATALOGS),
             *(f"assets/fonts/{face}-ext.woff2" for face in ("oxanium", "space-grotesk", "jetbrains-mono", "inter")),
             *(f"assets/fonts/{face}-{suffix}.woff2" for face in ("jetbrains-mono", "inter") for suffix in ("italic", "ext-italic")),
-            "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
+            "festivals.js", "holiday-preview.js", "holiday-preview.css", "holiday-manager.js", "holiday-manager.css", "calendar-license.txt", "lib/CalendarIndex.php", *(f"calendars/{key}.json" for key in
+                 "us international ca au gb ie de fr nl be ch at es pt it pl se no dk fi mx nz jp kr cn tw sg in ph br ar za".split()), "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
             "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "timing.js", "compare.js", "apps.js", "appearance-base.js", "lib/AssetVersions.php",
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",
@@ -46,7 +47,10 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
             *(f"assets/login-holidays/{day}.svg" for day in (
                 "newyear", "king", "valentine", "presidents", "patrick", "easter", "mothers", "memorial",
                 "fathers", "juneteenth", "joint", "fourth", "labor", "october", "halloween", "veterans",
-                "thanksgiving", "eve", "christmas", "countdown")),
+                "thanksgiving", "eve", "christmas", "countdown",
+                "anzac", "bastille", "bonfire", "carnival", "diwali", "festive", "harvest", "heritage",
+                "kingsday", "lanterns", "lights", "lunar", "matariki", "midautumn", "midsummer",
+                "muertos", "remember", "spring", "winter")),
             "lib/Conflicts.php", "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "apps.css", "assets/grain.svg", "assets/navigation.svg", "assets/badges.svg", "integration.js", "integration.css", "settings.css", "settings.js", "appearance.js", "scenes.js",
             "assets/dial.svg", "assets/signal-tower.svg", "assets/wordmark.svg", "assets/icon.svg",

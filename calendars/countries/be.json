@@ -1,0 +1,20 @@
+{
+  "name": "Belgium",
+  "events": [
+    {
+      "id": "belgium",
+      "name": "Belgian National Day",
+      "date": 721,
+      "art": "festive",
+      "category": "national"
+    },
+    {
+      "id": "armistice",
+      "name": "Armistice Day",
+      "date": 1111,
+      "art": "remember",
+      "category": "memorial"
+    }
+  ],
+  "observed": {}
+}

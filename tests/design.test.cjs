@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const context = {};
+vm.runInNewContext(fs.readFileSync(__dirname + '/../src/festivals.js', 'utf8'), context);
 for (const name of ['design', 'holiday-art']) {
   vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + name + '.js', 'utf8'), context);
 }
@@ -31,10 +32,14 @@ function check(theme) {
 test('all standard and calendar palettes keep normal text readable', () => {
   assert.equal(presets.length, 9);
   for (const colors of presets) check(colors);
-  const source = fs.readFileSync(__dirname + '/../scripts/holiday-art.js', 'utf8');
-  const days = [...source.matchAll(/^    (\w+): \['/gm)];
-  assert.equal(days.length, 22);
-  for (const [,id] of days) check(holidayArt(id).colors);
+  const catalog = JSON.parse(fs.readFileSync(__dirname+'/../src/login-holidays.json','utf8'));
+  assert.equal(Object.keys(catalog).length,41);
+  for (const [id,entry] of Object.entries(catalog)) {
+    const {colors,svg} = holidayArt(id);
+    check(colors);
+    assert.deepEqual({...colors},entry.colors);
+    assert.doesNotMatch(svg,/undefined|NaN|<script|<foreignObject|href="(?!#)/i);
+  }
 });
 test('custom colors include dark, saturated and near-white extremes', () => {
   for (const r of ['00','44','88','cc','ff']) for (const g of ['00','44','88','cc','ff']) {

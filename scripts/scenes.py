@@ -52,8 +52,13 @@ def compact_startup(source):
     if chr(96) in source or '\\\n' in source:
         return source
     spaces = re.compile(r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(?<=[(){}\[\]=;,:?!<>|&]) +| +(?=[(){}\[\]=;,:?!<>|&])""")
-    return ''.join(line if '/' in line else spaces.sub(lambda m: m[1] or '', line)
-                   for line in source.splitlines(keepends=True))
+    def compact_line(line):
+        if '/' in line:
+            return line
+        line = spaces.sub(lambda m: m[1] or '', line)
+        # These boundaries are explicit, independent of automatic semicolon insertion.
+        return line[:-1] if line.endswith((';\n', ',\n', '{\n')) else line
+    return ''.join(map(compact_line,source.splitlines(keepends=True)))
 
 
 def compact_css(name):
@@ -78,7 +83,10 @@ def render():
     calendar = compact_startup(module_source('holidays.js') + module_source('calendar-control.js'))
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')
     calendar = calendar.replace("'' /*WORDMARK*/", json.dumps(title))
-    artwork = (SCRIPTS / 'holiday-art.js').read_text(encoding='utf-8')
+    # The only multi-line strings in this source are SVG templates where
+    # indentation is immaterial. Preserve SVG attributes and path spacing.
+    artwork = ''.join(line.lstrip() for line in (SCRIPTS / 'holiday-art.js').read_text('utf-8').splitlines(True)
+                      if not line.lstrip().startswith('//'))
     design = module_source('design.js')
     # Presets remain authored once in tokens.css. The first paint must never
     # depend on measuring the cascading styles of a partially rendered page.

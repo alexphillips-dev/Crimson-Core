@@ -3,8 +3,10 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const vm = require('node:vm');
+const ccCalendars = Object.fromEntries(fs.readdirSync(__dirname+'/../src/calendars').map(file =>
+  [file.slice(0,-5),JSON.parse(fs.readFileSync(__dirname+'/../src/calendars/'+file,'utf8'))]));
 
-const web = {};
+const web = {ccCalendars};
 for (const file of ['holidays.js', 'design.js']) {
   vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + file, 'utf8'), web);
 }

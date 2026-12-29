@@ -109,7 +109,7 @@ def check_adaptive_login(browser):
             if ($art !== 'upload') $scenes[$art] = loginCss(['loginArt'=>$art] + DEFAULTS, $start);
         }
         foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
-            foreach (['us','ca','au'] as $region) {
+            foreach (array_keys(HOLIDAY_REGIONS) as $region) {
                 $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
                 $id = loginHoliday($day, $cfg);
                 if ($id) $scenes[$id] ??= loginCss($cfg, $day);
@@ -117,7 +117,7 @@ def check_adaptive_login(browser):
         }
         echo json_encode($scenes);
     '''], cwd=ROOT))
-    assert len(scenes) == 38
+    assert len(scenes) == 57
     page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
@@ -136,7 +136,7 @@ def check_adaptive_login(browser):
             assert frame(250) != frame(3250), name
     finally:
         page.close()
-    print('PASS  All 38 adaptive login scenes move without an embedded SVG clock')
+    print('PASS  All 57 adaptive login scenes move without an embedded SVG clock')
 
 
 def check_idle_login(browser):

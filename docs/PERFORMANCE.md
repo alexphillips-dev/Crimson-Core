@@ -171,7 +171,7 @@ Run `python3 -B tests/workloads.py --cycles 8` for a longer comparison. Chromium
 
 After warm-up, each workload allows growth of up to 120 nodes, three listeners, one document and 384 KiB of JavaScript heap. An eight-round local run covered 24 navigations, 80 preset changes, 128 scene switches and 2,400 catalog cards. Listener and document counts finished at their warm values. A longer session on a real server can behave differently.
 
-The 16 header scenes share layers and reuse repeated SVG scenery. The suite limits their combined unique layer downloads to 160 KiB. It also checks the generated CSS for each of 38 login scenes and the rendered size and animation count for 22 holiday headers. Switching scenes clears the old animations before removing their host.
+The 16 header scenes share layers and reuse repeated SVG scenery. The suite limits their combined unique layer downloads to 160 KiB. It also checks the generated CSS for each of 57 login scenes and the rendered size and animation count for 41 holiday headers. Switching scenes clears the old animations before removing their host.
 
 ## Pre-release baseline
 

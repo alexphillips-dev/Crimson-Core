@@ -1,7 +1,8 @@
 // Original vector panoramas. Only the current date's artwork is constructed.
 // Each row defines the UI accent, sky light, night ink and landscape.
 function holidayArt(id) {
-  const [name, a, b, ink, land] = {
+  const regional = globalThis.ccFestivals?.[id];
+  const [name, a, b, ink, land] = regional || {
     newyear: ['New Year’s Day', '#ffd075', '#82e6ff', '#0b1028', 'city'],
     king: ['Martin Luther King Jr. Day', '#f4b662', '#e4d2ff', '#211335', 'hills'],
     valentine: ['Valentine’s Day', '#ff598c', '#ffbaaa', '#28081e', 'garden'],
@@ -50,7 +51,7 @@ function holidayArt(id) {
     line('M-27-20 0-40 27-20','#e2f7ff',3) + path('M-15-16h7v9h-7zm23 0h7v9H8zM-3 0v-15h6V0', '#ffbe61');
   const medal = path('M-24-32H-5L9-7-1 6ZM5-32H24L1 6-10-7Z',b) +
     dot(0,10,24,ink) + dot(0,10,21,a) + dot(0,10,18,ink) + at(0,10,1.5,star);
-  const fireworks = ['newyear','fourth','countdown','canada','australia'].includes(id);
+  const fireworks = regional?.[6] || ['newyear','fourth','countdown','canada','australia'].includes(id);
   const burst = spin(18, path('M-1-11 0-38 1-11Z',a)+dot(0,-41,1.3,'#fff6cd'));
   const blaze = spin(12,path('M-5-20 0-31 5-20Z', '#fff4dc')) + dot(0,0,21,'#fff4dc') +
     dot(0,0,19,ink) + at(0,0,1.53,star);
@@ -79,7 +80,8 @@ function holidayArt(id) {
     poppies: repeat(11,i=>at(i*33,0,.44+(i%4)*.24,line('M0 0V-28',ink,2)+at(0,-28,1,flower))),
     hills: ridge
   }[land];
-  const emblem = {
+  const [center, side] = regional?.[5]({a,b,ink,at,path,line,dot,star,leaf,spin,repeat}) || [];
+  const emblem = center || {
     newyear: spin(16,line('M0-24V-35',a,2)) + at(0,0,2.1,star) +
       line('M-26 28H26M-17 33H17M-7 38H7',b,2),
     king: path('M-45 6Q-22 6-15 0Q-29-10-29-33L-17-21-18-32 0-11Q14-3 19-10Q23-18 31-13L38-10 31-7Q20-4 17 6Q4 23-16 12L-41 26-36 15Z','#fff4dc') +
@@ -114,7 +116,7 @@ function holidayArt(id) {
     countdown: dot(0,0,35,ink)+dot(0,0,32,a)+dot(0,0,30,ink)+spin(12,line('M0-24V-29',a,2))+
       line('M-9-18 0 0V-23','#fff6ca',3)+dot(0,0,3,b)
   }[id];
-  const motif = {
+  const motif = side || {
     canada:leaf, valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
     memorial:flower, christmas:star, veterans:star, labor:star, fathers:pine, joint:star
   }[id] || star;

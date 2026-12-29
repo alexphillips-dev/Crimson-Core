@@ -116,7 +116,7 @@ function setupAppearance(start, createCalendar) {
     const percent = String((value ?? 100) / 100);
     if (root.style.getPropertyValue(key) !== percent) root.style.setProperty(key, percent);
   }
-  document.addEventListener('crimson-core:appearance', () => update());
+  document.addEventListener('crimson-core:appearance', event => update(event.detail?.calendarLoaded === true));
   function visibility() {
     if (document.hidden) { clearNotice(); return suspend(); }
     wake();

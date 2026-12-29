@@ -27,6 +27,7 @@ tar --touch -xJf "$stage/payload.tar.xz" -C "$stage/new" --no-same-owner
    -s "$stage/new/appearance.js" && -s "$stage/new/scenes.js" &&
    -s "$stage/new/appearance-base.js" && -s "$stage/new/lib/AssetVersions.php" &&
    -s "$stage/new/lib/Companions.php" && -s "$stage/new/lib/Integrations.php" &&
+   -s "$stage/new/lib/CalendarIndex.php" && -s "$stage/new/calendars/us.json" &&
    -s "$stage/new/integration-storage.css" && -s "$stage/new/integration-monitor.css" &&
    -s "$stage/new/integration-companions.css" &&
    -s "$stage/new/panels.css" && -s "$stage/new/panels.js" && -s "$stage/new/disclosures.js" &&

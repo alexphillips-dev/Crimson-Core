@@ -1,0 +1,1391 @@
+{
+  "areas": {
+    "AK": "Alaska",
+    "AL": "Alabama",
+    "AR": "Arkansas",
+    "AZ": "Arizona",
+    "CA": "California",
+    "CO": "Colorado",
+    "CT": "Connecticut",
+    "DC": "District of Columbia",
+    "DE": "Delaware",
+    "FL": "Florida",
+    "GA": "Georgia",
+    "HI": "Hawaii",
+    "IA": "Iowa",
+    "ID": "Idaho",
+    "IL": "Illinois",
+    "IN": "Indiana",
+    "KS": "Kansas",
+    "KY": "Kentucky",
+    "LA": "Louisiana",
+    "MA": "Massachusetts",
+    "MD": "Maryland",
+    "ME": "Maine",
+    "MI": "Michigan",
+    "MN": "Minnesota",
+    "MO": "Missouri",
+    "MS": "Mississippi",
+    "MT": "Montana",
+    "NC": "North Carolina",
+    "ND": "North Dakota",
+    "NE": "Nebraska",
+    "NH": "New Hampshire",
+    "NJ": "New Jersey",
+    "NM": "New Mexico",
+    "NV": "Nevada",
+    "NY": "New York",
+    "OH": "Ohio",
+    "OK": "Oklahoma",
+    "OR": "Oregon",
+    "PA": "Pennsylvania",
+    "RI": "Rhode Island",
+    "SC": "South Carolina",
+    "SD": "South Dakota",
+    "TN": "Tennessee",
+    "TX": "Texas",
+    "UT": "Utah",
+    "VA": "Virginia",
+    "VT": "Vermont",
+    "WA": "Washington",
+    "WI": "Wisconsin",
+    "WV": "West Virginia",
+    "WY": "Wyoming"
+  },
+  "events": [
+    {
+      "id": "rusakalaskaday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Alaska Day",
+      "date": 1018,
+      "areas": [
+        "AK"
+      ],
+      "observed": [
+        0,
+        1017,
+        1019,
+        0,
+        0,
+        0,
+        0,
+        1017,
+        0,
+        0,
+        0,
+        0,
+        1017,
+        1019,
+        0,
+        0,
+        0,
+        0,
+        1017,
+        1019,
+        0,
+        0,
+        0,
+        0,
+        1019,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rusaksewardsday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Seward's Day",
+      "date": [
+        325,
+        331,
+        330,
+        329,
+        327,
+        326,
+        325,
+        331,
+        329,
+        328,
+        327,
+        326,
+        331,
+        330,
+        329,
+        328,
+        326,
+        325,
+        331,
+        330,
+        328,
+        327,
+        326,
+        325,
+        330,
+        329,
+        328
+      ],
+      "areas": [
+        "AK"
+      ]
+    },
+    {
+      "id": "rusalalabamastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Alabama statehood anniversary",
+      "date": 1214,
+      "areas": [
+        "AL"
+      ]
+    },
+    {
+      "id": "rusararkansasstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Arkansas statehood anniversary",
+      "date": 615,
+      "areas": [
+        "AR"
+      ]
+    },
+    {
+      "id": "rusazarizonastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Arizona statehood anniversary",
+      "date": 214,
+      "areas": [
+        "AZ"
+      ]
+    },
+    {
+      "id": "ruscadiwali",
+      "category": "regional",
+      "art": "diwali",
+      "name": "Diwali",
+      "date": [
+        0,
+        0,
+        1108,
+        1029,
+        1017,
+        1105,
+        1026,
+        1114,
+        1102,
+        1022,
+        1110,
+        1030,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "areas": [
+        "CA"
+      ]
+    },
+    {
+      "id": "ruscasusanbanthonyday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Susan B. Anthony Day",
+      "date": 215,
+      "areas": [
+        "CA",
+        "FL",
+        "NY",
+        "WI"
+      ]
+    },
+    {
+      "id": "ruscadayafterthanksgiving",
+      "category": "regional",
+      "art": "harvest",
+      "name": "Day After Thanksgiving",
+      "date": [
+        1129,
+        1128,
+        1127,
+        1126,
+        1124,
+        1123,
+        1129,
+        1128,
+        1126,
+        1125,
+        1124,
+        1123,
+        1128,
+        1127,
+        1126,
+        1125,
+        1123,
+        1129,
+        1128,
+        1127,
+        1125,
+        1124,
+        1123,
+        1129,
+        1127,
+        1126,
+        1125
+      ],
+      "areas": [
+        "CA",
+        "DE",
+        "MI",
+        "NC",
+        "NH",
+        "OK",
+        "PA",
+        "VA",
+        "WV"
+      ]
+    },
+    {
+      "id": "ruscofrancesxaviercabriniday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Frances Xavier Cabrini Day",
+      "date": [
+        1007,
+        1006,
+        1005,
+        1004,
+        1002,
+        1001,
+        1007,
+        1006,
+        1004,
+        1003,
+        1002,
+        1001,
+        1006,
+        1005,
+        1004,
+        1003,
+        1001,
+        1007,
+        1006,
+        1005,
+        1003,
+        1002,
+        1001,
+        1007,
+        1005,
+        1004,
+        1003
+      ],
+      "areas": [
+        "CO"
+      ]
+    },
+    {
+      "id": "ruscocoloradostatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Colorado statehood anniversary",
+      "date": 801,
+      "areas": [
+        "CO"
+      ]
+    },
+    {
+      "id": "rusctlincolnsbirthday",
+      "category": "regional",
+      "art": "lights",
+      "name": "Lincoln's Birthday",
+      "date": 212,
+      "areas": [
+        "CT",
+        "IA",
+        "IL",
+        "NJ",
+        "NY"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        0,
+        211,
+        0,
+        0,
+        0,
+        0,
+        211,
+        213,
+        0,
+        0,
+        0,
+        0,
+        211,
+        213,
+        0,
+        0,
+        0,
+        0,
+        213,
+        0,
+        0,
+        0,
+        0,
+        211
+      ]
+    },
+    {
+      "id": "rusctgoodfriday",
+      "category": "regional",
+      "art": "spring",
+      "name": "Good Friday",
+      "date": [
+        329,
+        418,
+        403,
+        326,
+        414,
+        330,
+        419,
+        411,
+        326,
+        415,
+        407,
+        323,
+        411,
+        403,
+        423,
+        408,
+        330,
+        419,
+        404,
+        327,
+        415,
+        407,
+        323,
+        412,
+        403,
+        416,
+        408
+      ],
+      "areas": [
+        "CT",
+        "DE",
+        "IN",
+        "KY",
+        "LA",
+        "NC",
+        "NJ",
+        "TN",
+        "TX"
+      ]
+    },
+    {
+      "id": "rusdcemancipationday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Emancipation Day",
+      "date": 416,
+      "areas": [
+        "DC"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        0,
+        417,
+        0,
+        0,
+        0,
+        0,
+        415,
+        417,
+        0,
+        0,
+        0,
+        0,
+        415,
+        0,
+        0,
+        0,
+        0,
+        415,
+        417,
+        0,
+        0,
+        0,
+        0,
+        415
+      ]
+    },
+    {
+      "id": "rusflfloridastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Florida statehood anniversary",
+      "date": 303,
+      "areas": [
+        "FL"
+      ]
+    },
+    {
+      "id": "rusgageorgiastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Georgia statehood anniversary",
+      "date": 102,
+      "areas": [
+        "GA"
+      ]
+    },
+    {
+      "id": "rushikamehamehaday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Kamehameha Day",
+      "date": 611,
+      "areas": [
+        "HI"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        0,
+        612,
+        0,
+        0,
+        0,
+        0,
+        610,
+        612,
+        0,
+        0,
+        0,
+        0,
+        610,
+        0,
+        0,
+        0,
+        0,
+        610,
+        612,
+        0,
+        0,
+        0,
+        0,
+        610
+      ]
+    },
+    {
+      "id": "rushiprincejonahkuhiokalanianaoleday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Prince Jonah Kuhio Kalanianaole Day",
+      "date": 326,
+      "areas": [
+        "HI"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        0,
+        327,
+        0,
+        0,
+        0,
+        0,
+        325,
+        327,
+        0,
+        0,
+        0,
+        0,
+        325,
+        0,
+        0,
+        0,
+        0,
+        325,
+        327,
+        0,
+        0,
+        0,
+        0,
+        325
+      ]
+    },
+    {
+      "id": "rusiaiowastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Iowa statehood anniversary",
+      "date": 1228,
+      "areas": [
+        "IA"
+      ]
+    },
+    {
+      "id": "rusididahostatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Idaho statehood anniversary",
+      "date": 703,
+      "areas": [
+        "ID"
+      ]
+    },
+    {
+      "id": "rusilcasimirpulaskiday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Casimir Pulaski Day",
+      "date": [
+        304,
+        303,
+        302,
+        301,
+        306,
+        305,
+        304,
+        303,
+        301,
+        307,
+        306,
+        305,
+        303,
+        302,
+        301,
+        307,
+        305,
+        304,
+        303,
+        302,
+        307,
+        306,
+        305,
+        304,
+        302,
+        301,
+        307
+      ],
+      "areas": [
+        "IL"
+      ]
+    },
+    {
+      "id": "rusinlincolnsbirthday",
+      "category": "regional",
+      "art": "lights",
+      "name": "Lincoln's Birthday",
+      "date": [
+        1129,
+        1128,
+        1127,
+        1126,
+        1124,
+        1123,
+        1129,
+        1128,
+        1126,
+        1125,
+        1124,
+        1123,
+        1128,
+        1127,
+        1126,
+        1125,
+        1123,
+        1129,
+        1128,
+        1127,
+        1125,
+        1124,
+        1123,
+        1129,
+        1127,
+        1126,
+        1125
+      ],
+      "areas": [
+        "IN"
+      ]
+    },
+    {
+      "id": "ruskskansasstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Kansas statehood anniversary",
+      "date": 129,
+      "areas": [
+        "KS"
+      ]
+    },
+    {
+      "id": "ruskykentuckystatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Kentucky statehood anniversary",
+      "date": 601,
+      "areas": [
+        "KY"
+      ]
+    },
+    {
+      "id": "ruslamardigras",
+      "category": "regional",
+      "art": "carnival",
+      "name": "Mardi Gras",
+      "date": [
+        213,
+        304,
+        217,
+        209,
+        229,
+        213,
+        305,
+        225,
+        210,
+        301,
+        221,
+        206,
+        226,
+        217,
+        309,
+        222,
+        214,
+        305,
+        218,
+        210,
+        301,
+        221,
+        206,
+        226,
+        218,
+        302,
+        222
+      ],
+      "areas": [
+        "LA"
+      ]
+    },
+    {
+      "id": "rusmapatriotsday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Patriots' Day",
+      "date": [
+        415,
+        421,
+        420,
+        419,
+        417,
+        416,
+        415,
+        421,
+        419,
+        418,
+        417,
+        416,
+        421,
+        420,
+        419,
+        418,
+        416,
+        415,
+        421,
+        420,
+        418,
+        417,
+        416,
+        415,
+        420,
+        419,
+        418
+      ],
+      "areas": [
+        "MA",
+        "ME"
+      ]
+    },
+    {
+      "id": "rusmamassachusettsstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Massachusetts statehood anniversary",
+      "date": 206,
+      "areas": [
+        "MA"
+      ]
+    },
+    {
+      "id": "rusmdamericanindianheritageday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "American Indian Heritage Day",
+      "date": [
+        1129,
+        1128,
+        1127,
+        1126,
+        1124,
+        1123,
+        1129,
+        1128,
+        1126,
+        1125,
+        1124,
+        1123,
+        1128,
+        1127,
+        1126,
+        1125,
+        1123,
+        1129,
+        1128,
+        1127,
+        1125,
+        1124,
+        1123,
+        1129,
+        1127,
+        1126,
+        1125
+      ],
+      "areas": [
+        "MD"
+      ]
+    },
+    {
+      "id": "rusmdmarylandstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Maryland statehood anniversary",
+      "date": 428,
+      "areas": [
+        "MD"
+      ]
+    },
+    {
+      "id": "rusmemainestatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Maine statehood anniversary",
+      "date": 315,
+      "areas": [
+        "ME"
+      ]
+    },
+    {
+      "id": "rusmimichiganstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Michigan statehood anniversary",
+      "date": 126,
+      "areas": [
+        "MI"
+      ]
+    },
+    {
+      "id": "rusmnminnesotastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Minnesota statehood anniversary",
+      "date": 511,
+      "areas": [
+        "MN"
+      ]
+    },
+    {
+      "id": "rusmotrumanday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Truman Day",
+      "date": 508,
+      "areas": [
+        "MO"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        507,
+        0,
+        0,
+        0,
+        0,
+        507,
+        509,
+        0,
+        0,
+        0,
+        0,
+        507,
+        509,
+        0,
+        0,
+        0,
+        0,
+        509,
+        0,
+        0,
+        0,
+        0,
+        507,
+        509
+      ]
+    },
+    {
+      "id": "rusmomissouristatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Missouri statehood anniversary",
+      "date": 810,
+      "areas": [
+        "MO"
+      ]
+    },
+    {
+      "id": "rusmsmississippistatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Mississippi statehood anniversary",
+      "date": 1210,
+      "areas": [
+        "MS"
+      ]
+    },
+    {
+      "id": "rusmtmontanastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Montana statehood anniversary",
+      "date": 1108,
+      "areas": [
+        "MT"
+      ]
+    },
+    {
+      "id": "rusndnorthdakotastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "North Dakota statehood anniversary",
+      "date": 1102,
+      "areas": [
+        "ND"
+      ]
+    },
+    {
+      "id": "rusnearborday",
+      "category": "regional",
+      "art": "spring",
+      "name": "Arbor Day",
+      "date": [
+        426,
+        425,
+        424,
+        430,
+        428,
+        427,
+        426,
+        425,
+        430,
+        429,
+        428,
+        427,
+        425,
+        424,
+        430,
+        429,
+        427,
+        426,
+        425,
+        424,
+        429,
+        428,
+        427,
+        426,
+        424,
+        430,
+        429
+      ],
+      "areas": [
+        "NE"
+      ]
+    },
+    {
+      "id": "rusnenebraskastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Nebraska statehood anniversary",
+      "date": 301,
+      "areas": [
+        "NE"
+      ]
+    },
+    {
+      "id": "rusnhnewhampshirestatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "New Hampshire statehood anniversary",
+      "date": 621,
+      "areas": [
+        "NH"
+      ]
+    },
+    {
+      "id": "rusnmnewmexicostatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "New Mexico statehood anniversary",
+      "date": 106,
+      "areas": [
+        "NM"
+      ]
+    },
+    {
+      "id": "rusnvnevadaday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Nevada Day",
+      "date": [
+        1025,
+        1031,
+        1030,
+        1029,
+        1027,
+        1026,
+        1025,
+        1031,
+        1029,
+        1028,
+        1027,
+        1026,
+        1031,
+        1030,
+        1029,
+        1028,
+        1026,
+        1025,
+        1031,
+        1030,
+        1028,
+        1027,
+        1026,
+        1025,
+        1030,
+        1029,
+        1028
+      ],
+      "areas": [
+        "NV"
+      ]
+    },
+    {
+      "id": "rusnvfamilyday",
+      "category": "regional",
+      "art": "spring",
+      "name": "Family Day",
+      "date": [
+        1129,
+        1128,
+        1127,
+        1126,
+        1124,
+        1123,
+        1129,
+        1128,
+        1126,
+        1125,
+        1124,
+        1123,
+        1128,
+        1127,
+        1126,
+        1125,
+        1123,
+        1129,
+        1128,
+        1127,
+        1125,
+        1124,
+        1123,
+        1129,
+        1127,
+        1126,
+        1125
+      ],
+      "areas": [
+        "NV"
+      ]
+    },
+    {
+      "id": "rusohohiostatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Ohio statehood anniversary",
+      "date": 301,
+      "areas": [
+        "OH"
+      ]
+    },
+    {
+      "id": "rusokoklahomastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Oklahoma statehood anniversary",
+      "date": 1116,
+      "areas": [
+        "OK"
+      ]
+    },
+    {
+      "id": "rusororegonstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Oregon statehood anniversary",
+      "date": 214,
+      "areas": [
+        "OR"
+      ]
+    },
+    {
+      "id": "ruspapennsylvaniastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Pennsylvania statehood anniversary",
+      "date": 1212,
+      "areas": [
+        "PA"
+      ]
+    },
+    {
+      "id": "rusrivictoryday",
+      "category": "regional",
+      "art": "remember",
+      "name": "Victory Day",
+      "date": [
+        812,
+        811,
+        810,
+        809,
+        814,
+        813,
+        812,
+        811,
+        809,
+        808,
+        814,
+        813,
+        811,
+        810,
+        809,
+        808,
+        813,
+        812,
+        811,
+        810,
+        808,
+        814,
+        813,
+        812,
+        810,
+        809,
+        808
+      ],
+      "areas": [
+        "RI"
+      ]
+    },
+    {
+      "id": "rusrirhodeislandstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Rhode Island statehood anniversary",
+      "date": 529,
+      "areas": [
+        "RI"
+      ]
+    },
+    {
+      "id": "russcsouthcarolinastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "South Carolina statehood anniversary",
+      "date": 523,
+      "areas": [
+        "SC"
+      ]
+    },
+    {
+      "id": "russdsouthdakotastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "South Dakota statehood anniversary",
+      "date": 1102,
+      "areas": [
+        "SD"
+      ]
+    },
+    {
+      "id": "rustntennesseestatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Tennessee statehood anniversary",
+      "date": 601,
+      "areas": [
+        "TN"
+      ]
+    },
+    {
+      "id": "rustxtexasindependenceday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Texas Independence Day",
+      "date": 302,
+      "areas": [
+        "TX"
+      ]
+    },
+    {
+      "id": "rustxsanjacintoday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "San Jacinto Day",
+      "date": 421,
+      "areas": [
+        "TX"
+      ]
+    },
+    {
+      "id": "rusutpioneerday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Pioneer Day",
+      "date": 724,
+      "areas": [
+        "UT"
+      ],
+      "observed": [
+        0,
+        0,
+        0,
+        723,
+        0,
+        0,
+        0,
+        0,
+        723,
+        725,
+        0,
+        0,
+        0,
+        0,
+        723,
+        725,
+        0,
+        0,
+        0,
+        0,
+        725,
+        0,
+        0,
+        0,
+        0,
+        723,
+        725
+      ]
+    },
+    {
+      "id": "rusututahstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Utah statehood anniversary",
+      "date": 104,
+      "areas": [
+        "UT"
+      ]
+    },
+    {
+      "id": "rusvavirginiastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Virginia statehood anniversary",
+      "date": 625,
+      "areas": [
+        "VA"
+      ]
+    },
+    {
+      "id": "rusvtbenningtonbattleday",
+      "category": "regional",
+      "art": "remember",
+      "name": "Bennington Battle Day",
+      "date": 816,
+      "areas": [
+        "VT"
+      ],
+      "observed": [
+        0,
+        815,
+        817,
+        0,
+        0,
+        0,
+        0,
+        815,
+        0,
+        0,
+        0,
+        0,
+        815,
+        817,
+        0,
+        0,
+        0,
+        0,
+        815,
+        817,
+        0,
+        0,
+        0,
+        0,
+        817,
+        0,
+        0
+      ]
+    },
+    {
+      "id": "rusvttownmeetingday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Town Meeting Day",
+      "date": [
+        305,
+        304,
+        303,
+        302,
+        307,
+        306,
+        305,
+        304,
+        302,
+        301,
+        307,
+        306,
+        304,
+        303,
+        302,
+        301,
+        306,
+        305,
+        304,
+        303,
+        301,
+        307,
+        306,
+        305,
+        303,
+        302,
+        301
+      ],
+      "areas": [
+        "VT"
+      ]
+    },
+    {
+      "id": "ruswanativeamericanheritageday",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Native American Heritage Day",
+      "date": [
+        1129,
+        1128,
+        1127,
+        1126,
+        1124,
+        1123,
+        1129,
+        1128,
+        1126,
+        1125,
+        1124,
+        1123,
+        1128,
+        1127,
+        1126,
+        1125,
+        1123,
+        1129,
+        1128,
+        1127,
+        1125,
+        1124,
+        1123,
+        1129,
+        1127,
+        1126,
+        1125
+      ],
+      "areas": [
+        "WA"
+      ]
+    },
+    {
+      "id": "ruswawashingtonstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Washington statehood anniversary",
+      "date": 1111,
+      "areas": [
+        "WA"
+      ]
+    },
+    {
+      "id": "ruswiwisconsinstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Wisconsin statehood anniversary",
+      "date": 529,
+      "areas": [
+        "WI"
+      ]
+    },
+    {
+      "id": "ruswvwestvirginiastatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "West Virginia statehood anniversary",
+      "date": 620,
+      "areas": [
+        "WV"
+      ]
+    },
+    {
+      "id": "ruswywyomingstatehoodanniversary",
+      "category": "regional",
+      "art": "heritage",
+      "name": "Wyoming statehood anniversary",
+      "date": 710,
+      "areas": [
+        "WY"
+      ]
+    }
+  ]
+}

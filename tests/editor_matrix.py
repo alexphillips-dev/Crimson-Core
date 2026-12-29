@@ -129,7 +129,10 @@ def check_colors(page):
         '01-01','01-19','02-14','02-16','03-17','04-05','05-10','05-25','06-19','06-21',
         '07-04','09-07','10-12','10-31','11-11','11-26','12-24','12-25','12-31')]
     dates += ['2022-06-19','2026-07-01','2026-01-26']
-    expected = set(page.locator('[data-cc-skip]').evaluate_all('els => els.map(el => el.dataset.ccSkip)')) | {'joint'}
+    from browser import ROOT
+    expected = {row['id'] for row in json.loads((ROOT/'calendars/core.json').read_text('utf8'))} | {'joint'}
+    page.evaluate("data=>Object.assign(window.ccCalendars,data)", {
+        region:json.loads((ROOT/f'src/calendars/{region}.json').read_text('utf8')) for region in ('us','au','ca')})
     seen = set()
     for date in dates:
         region = {'2026-07-01':'ca','2026-01-26':'au'}.get(date, 'us')

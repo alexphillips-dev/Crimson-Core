@@ -14,7 +14,7 @@ const check = process.argv.includes('--check');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const shared = vm.createContext({});
 vm.runInContext(read('design.js'), shared);
-vm.runInContext(read('holidays.js'), shared);
+vm.runInContext(fs.readFileSync(path.join(src, 'festivals.js'), 'utf8'), shared);
 
 // Expose the original vector shapes while compiling, without adding fields,
 // code or weight to the theme script delivered to every WebGUI page.
@@ -121,7 +121,7 @@ function landscape(id, theme) {
       const launch = (duration, delay) => cycle('scale', '.12;.94;1.16', duration, delay, .4, use('burst', 0, 0));
       lights = at(865, 234, launch(4, 1), 1.2) + at(1720, 179, launch(5.3, 3.8), .96);
     }
-    if (!fireworks && !snow) {
+    if (!fireworks && !snow && !['remember', 'anzac'].includes(id)) {
       const trail = fill(glint, 'M0 0L188-75 2 3Z') + dot('url(#halo)', 0, 0, 13);
       lights += at(1010, 135, motion('meteor', trail)) + at(1670, 184, motion('meteor late', trail), .78);
     }
@@ -134,7 +134,8 @@ function landscape(id, theme) {
   // Place buildings and the campsite on land, while the celestial motifs
   // sit within a slowly revolving instrument dial above the distant ridges.
   const grounded = {presidents: 33, easter: 34, fathers: 24, joint: 24,
-    halloween: 32, thanksgiving: 26, eve: 29, christmas: 35, memorial: 32};
+    halloween: 32, thanksgiving: 26, eve: 29, christmas: 35, memorial: 32,
+    bastille: 32, heritage: 34, bonfire: 30, diwali: 33, remember: 32, anzac: 30};
   function focus() {
     if (grounded[id]) {
       const s = {presidents: 5.7, fathers: 6, joint: 5, eve: 6, christmas: 7.4, thanksgiving: 5}[id] || 5.35;
@@ -301,16 +302,19 @@ function landscape(id, theme) {
   }
 
   function air() {
-    const fall = snow || land === 'autumn';
+    // Reuse the three wind layers for drifting confetti, lamps and embers.
+    const lamps = ['lunar', 'midautumn', 'lanterns', 'diwali'].includes(id);
+    const fall = !lamps && (snow || land === 'autumn' || id === 'carnival');
+    const icons = lamps || snow || summer || ['patrick','halloween','carnival','bonfire'].includes(id);
     if (snow) {
       defs.push(symbol('flake', line(glint, 'M-8 0H8M-4-7 4 7M-4 7 4-7M-6-3-3 0-6 3M6-3 3 0 6 3', 1.5)));
     }
     const flecks = repeat(3, j => {
       const dust = line(glint, repeat(55, () => `M${roll(1920)} ${roll(1240)-80}h${1+roll(3)}`), j+1);
-      const shapes = (snow || summer || ['patrick','halloween'].includes(id)) ?
+      const shapes = icons ?
         repeat(snow ? 24 : 10, i => use(snow ? 'flake' : 'icon',
-          snow ? 480 + roll(1440) : (i%2 ? 652 : 1620) + roll(380), roll(1080), .28 + roll(70)/100)) : '';
-      const wind = fall ? '-70 -235;34 0;7 235' : '-55 120;82 -135';
+          snow ? 480 + roll(1440) : (i%2 ? 652 : 1620) + roll(380), roll(1080), (lamps ? .6 : .28) + roll(70)/100)) : '';
+      const wind = lamps ? '-20 215;16 0;4 -205' : fall ? '-70 -235;34 0;7 235' : '-55 120;82 -135';
       return cycle('translate', wind, [8, 6.7, 5.4][j], [4, 6, .9][j], .24, dust + shapes);
     });
     return layer(.82, flecks);
@@ -334,18 +338,13 @@ function emit(file, data) {
   } else fs.writeFileSync(file, data);
 }
 
-// A four-year cycle through 2033 includes the shared June celebration.
-const days = new Set();
-for (let year = 2030; year <= 2033; year++) {
-  for (let date = Date.UTC(year, 0, 1); date < Date.UTC(year + 1, 0, 1); date += 86400000) {
-    const day = new Date(date);
-    const key = shared.holidayOn(year, day.getUTCMonth() + 1, day.getUTCDate());
-    if (key) days.add(key);
-  }
-}
-days.add(shared.holidayOn(2030, 7, 1, 'ca'));
-days.add(shared.holidayOn(2030, 1, 26, 'au'));
-assert.equal(days.size, 22);
+// Include even rare subdivision events, plus the Father's Day and Juneteenth overlap.
+const calendars = path.join(src, 'calendars');
+const artwork = fs.readdirSync(calendars).filter(file => file.endsWith('.json')).flatMap(file =>
+  JSON.parse(fs.readFileSync(path.join(calendars, file), 'utf8')).events.map(event => event.art));
+const days = new Set(['joint', ...artwork].sort());
+for (const id of Object.keys(shared.ccFestivals)) assert(days.has(id), 'Orphaned holiday artwork: ' + id);
+assert.equal(days.size, 41);
 if (!check) fs.mkdirSync(output, {recursive: true});
 const catalog = {};
 for (const id of days) {

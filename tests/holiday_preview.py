@@ -1,0 +1,128 @@
+"""Isolated holiday samples cannot activate a theme or change the preferences."""
+import json
+
+from playwright.sync_api import expect, sync_playwright
+from browser import ROOT, SETTINGS, host, open_section, no_overflow
+from profiles_ui import seed
+
+
+def check(browser, url, file=None):
+    page = browser.new_page(viewport=dict(width=1480, height=920), reduced_motion='no-preference')
+    errors, requests = [], []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.on('request', lambda request: requests.append((request.method, request.url)))
+    page.set_default_timeout(4500)
+    original = file.read_bytes() if file else None
+    page.goto(url)
+    if file:
+        assert not any('holiday-preview' in path for _, path in requests)
+    open_section(page, 'holidays')
+    panel = page.locator('#cc-holiday-preview')
+    expect(panel).to_be_visible()
+    regular = page.locator('#crimson-core-sample')
+    expect(regular).to_be_visible()
+    snapshot = """() => [document.getElementById('crimson-core-settings').crimsonCoreEditor.read(),
+       document.documentElement.dataset.crimsonCore, document.documentElement.dataset.crimsonCoreArt,
+       document.getElementById('crimson-core-sample').dataset.crimsonCore]"""
+    before = page.evaluate(snapshot)
+    def button(key):
+        return panel.locator(f'[data-cc-hp="{key}"]')
+    def preview(key):
+        page.locator(f'[data-cc-event="{key}"] [data-cc-holiday-action=preview]').click()
+    def picture():
+        return panel.locator('img').evaluate('e=>decodeURIComponent(e.src)')
+    def login_requests():
+        return [path for _,path in requests if '/assets/login-holidays/' in path]
+    frame = panel.locator('.cc-hp-frame')
+    preview('christmas')
+    expect(panel.locator('.cc-hp-heading')).to_contain_text('Christmas')
+    expect(regular).not_to_be_visible()
+    expect(panel.locator('.cc-hp-dashboard')).to_be_visible()
+    expect(panel.locator('.cc-hp-colors span')).to_have_count(7)
+    assert panel.locator('.cc-hp-sample').evaluate("s=>s.style.getPropertyValue('--hp-accent')") == '#55e195'
+    assert 'Christmas' in picture() and not login_requests()
+    expect(frame).to_have_attribute('data-moving', '')
+    button('pause').click()
+    expect(frame).not_to_have_attribute('data-moving', '')
+    button('replay').click()
+    expect(frame).to_have_attribute('data-moving', '')
+    button('previous').click()
+    expect(panel.locator('.cc-hp-heading')).to_contain_text('Christmas Eve')
+    button('next').click()
+    button('login').click()
+    expect(panel.locator('.cc-hp-card')).to_be_visible()
+    expect(panel.locator('input,form')).to_have_count(0)
+    page.wait_for_function("""() => decodeURIComponent(document.querySelector('#cc-holiday-preview img').src)
+        .includes('animation:none!important')""")
+    assert '<animate' not in picture()
+    assert len(login_requests()) == (1 if file else 0)
+    button('header').click()
+    button('login').click()
+    assert len(login_requests()) == (1 if file else 0)
+    page.emulate_media(reduced_motion='reduce')
+    expect(button('replay')).to_be_disabled()
+    expect(frame).not_to_have_attribute('data-moving', '')
+    page.emulate_media(reduced_motion='no-preference')
+    expect(frame).to_have_attribute('data-moving', '')
+    page.evaluate("""() => {
+      Object.defineProperty(document,'hidden',{configurable:true,value:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    expect(frame).not_to_have_attribute('data-moving', '')
+    page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    expect(frame).to_have_attribute('data-moving', '')
+    button('header').click()
+    button('today').click()
+    expect(regular).to_be_visible()
+    if button('scheduled').is_enabled():
+        button('scheduled').click()
+        expect(page.locator('[data-previewed] input')).to_be_checked()
+    page.locator('.cc-hm-calendar summary').click()
+    year = page.locator('#cc-holiday-year')
+    original_year = year.input_value()
+    year.select_option(index=0)
+    if int(year.input_value()) < int(original_year):
+        expect(button('scheduled')).to_be_disabled()
+    year.select_option(original_year)
+    page.locator('.cc-hm-calendar summary').click()
+    expect(regular).to_be_visible()
+    preview('newyear')
+    page.set_viewport_size(dict(width=375,height=790))
+    panel.scroll_into_view_if_needed()
+    no_overflow(page)
+    assert panel.evaluate("e=>e.scrollWidth <= e.clientWidth + 1")
+    if file:
+        page.route('**/assets/login-holidays/newyear.svg*', lambda route: route.abort())
+        button('login').click()
+        expect(panel).to_contain_text('Artwork unavailable')
+    assert before == page.evaluate(snapshot)
+    open_section(page, 'overview')
+    expect(panel).to_be_hidden()
+    expect(regular).to_be_visible()
+    expect(frame).not_to_have_attribute('data-moving', '')
+    open_section(page, 'holidays')
+    page.locator('[name=region]').select_option('fr')
+    preview('bastille')
+    button('header').click()
+    assert 'Bastille' in picture()
+    page.locator('[name=region]').select_option('us')
+    expect(page.locator('[data-cc-event=king]')).to_have_count(1)
+    expect(regular).to_be_visible()
+    assert not any(method == 'POST' for method, _ in requests)
+    if file:
+        assert file.read_bytes() == original
+    else:
+        assert not any(path.startswith('http') for _,path in requests)
+    assert not errors, errors
+    page.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw, host() as (origin,tmp):
+        browser = pw.chromium.launch()
+        path, defaults = seed(tmp)
+        path.write_text(json.dumps(defaults | dict(holidays=False,holidaySkip='christmas')))
+        check(browser, origin + SETTINGS, path)
+        check(browser, (ROOT/'Crimson-Core-Preview.html').as_uri()+'#settings')
+        browser.close()
+    print('PASS installed and offline holiday previews, motion, fallback, isolation and mobile')

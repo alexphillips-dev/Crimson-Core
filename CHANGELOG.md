@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.29.06
+
+- Choose from 31 country calendars and International, with local dates for 185 areas in nine countries. Existing holiday skips carry forward.
+- Browse the calendar by month and year, filter upcoming and skipped dates, adjust categories and preview header and login artwork without changing your saved theme.
+- Adds 19 illustrated themes for a total of 41. Actual, observed and multi-day options use the same offline calendar for the WebGUI and login screen.
+- Loads the full holiday editor and regional illustrations on demand and respects reduced motion.
+
 ## 2026.12.29.05
 
 - Add 28 companion integrations for storage, backups, Docker, monitoring, networking and utilities. Keep their styles off unrelated pages.

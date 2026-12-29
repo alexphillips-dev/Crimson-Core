@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
+require_once __DIR__ . '/CalendarIndex.php';
+
 const MAX_SETTINGS = 32768;
 const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>'Event Horizon',
     'ghost'=>'Ghost Station', 'divide'=>'Midnight Divide', 'iron'=>'Iron Cathedral', 'grid'=>'The Grid',
@@ -30,7 +32,7 @@ const EXTRA_CHOICES = [
     'rotation'=>['off'=>'Off', 'daily'=>'Daily', 'session'=>'Browser session', 'hour'=>'Hourly', 'quarter'=>'Every 15 minutes'],
     'presentation'=>['panorama'=>'Full panoramic','centered'=>'Centered illustration','minimal'=>'Minimal silhouette',
         'cinematic'=>'Cinematic','mono'=>'Monochrome','duo'=>'Duotone','original'=>'Original colors'],
-    'region'=>['us'=>'United States','international'=>'International','ca'=>'Canada','au'=>'Australia'],
+    'region'=>HOLIDAY_REGIONS,
     'holidayMotion'=>['normal'=>'Follow header','still'=>'Still','subtle'=>'Subtle','cinematic'=>'Cinematic','dynamic'=>'Dynamic'],
 ];
 const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom'=>[100,200],
@@ -54,7 +56,7 @@ function validExtra(string $key, mixed $raw): bool
     if (!is_string($raw)) return false;
     if ($key === 'paletteName') return (bool)preg_match('/^[\pL\pN][\pL\pM\pN .()_-]{0,31}$/uD', $raw);
     if (isset(NAMED_PALETTE[$key])) return (bool)preg_match('/^#[\da-f]{6}$/iD', $raw);
-    if ($key === 'holidaySkip') return validList($raw, HOLIDAY_LABELS);
+    if ($key === 'holidaySkip') return validHolidayPreferences($raw);
     if ($key === 'rotationList') return validList($raw, array_diff_key(CHOICES['art'], ['none'=>1,'upload'=>1]));
     if (str_starts_with($key, 'clock') || in_array($key, ['lightStart','darkStart'], true)) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
     if (str_ends_with($key,'Profile')) return $raw === '' || (bool)preg_match('/^[a-f0-9]{16}$/D',$raw);

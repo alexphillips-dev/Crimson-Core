@@ -1,257 +1,92 @@
 {
-  "newyear": {
-    "name": "New Year’s Day",
+  "anzac": {
+    "name": "Anzac Day",
     "colors": {
-      "bg": "#060815",
-      "panel": "#0b1028",
-      "raised": "#282731",
-      "line": "#3e3838",
-      "border": "#685945",
-      "hover": "#393437",
-      "accent": "#ffd075",
-      "soft": "#ffe0a5",
-      "text": "#fffaf0",
-      "muted": "#d4cbbd"
+      "bg": "#140a10",
+      "panel": "#27141e",
+      "raised": "#412026",
+      "line": "#54292d",
+      "border": "#793939",
+      "hover": "#50272b",
+      "accent": "#ff7664",
+      "soft": "#ffa69a",
+      "text": "#fff0ee",
+      "muted": "#d4b6b9"
     }
   },
-  "king": {
-    "name": "Martin Luther King Jr. Day",
+  "australia": {
+    "name": "Australia Day",
     "colors": {
-      "bg": "#110a1c",
-      "panel": "#211335",
-      "raised": "#3a273a",
-      "line": "#4d353e",
-      "border": "#715146",
-      "hover": "#49323e",
-      "accent": "#f4b662",
-      "soft": "#f8d099",
-      "text": "#fef7ee",
-      "muted": "#d1c5b8"
+      "bg": "#041310",
+      "panel": "#08251e",
+      "raised": "#263a24",
+      "line": "#3c4a28",
+      "border": "#666830",
+      "hover": "#374627",
+      "accent": "#ffd54e",
+      "soft": "#ffe48c",
+      "text": "#fffaec",
+      "muted": "#d4ccb4"
     }
   },
-  "valentine": {
-    "name": "Valentine’s Day",
+  "bastille": {
+    "name": "Bastille Day",
     "colors": {
-      "bg": "#150410",
-      "panel": "#28081e",
-      "raised": "#42122b",
-      "line": "#551935",
-      "border": "#7a2748",
-      "hover": "#511733",
-      "accent": "#ff598c",
-      "soft": "#ff93b4",
-      "text": "#ffedf2",
-      "muted": "#d4afc2"
+      "bg": "#040e1c",
+      "panel": "#081a35",
+      "raised": "#152e4d",
+      "line": "#1f3c5f",
+      "border": "#325882",
+      "hover": "#1d395b",
+      "accent": "#76beff",
+      "soft": "#a6d5ff",
+      "text": "#f0f8ff",
+      "muted": "#b4c6dc"
     }
   },
-  "presidents": {
-    "name": "Presidents’ Day",
+  "bonfire": {
+    "name": "Bonfire Night",
     "colors": {
-      "bg": "#040a19",
-      "panel": "#081431",
-      "raised": "#19284a",
-      "line": "#26365c",
-      "border": "#3e527f",
-      "hover": "#233358",
-      "accent": "#95b7ff",
-      "soft": "#bad0ff",
-      "text": "#f3f7ff",
-      "muted": "#bcc5dc"
+      "bg": "#110918",
+      "panel": "#21112f",
+      "raised": "#3c2131",
+      "line": "#502d32",
+      "border": "#754435",
+      "hover": "#4b2a32",
+      "accent": "#ff963f",
+      "soft": "#ffbb82",
+      "text": "#fff3ea",
+      "muted": "#d4bdb0"
     }
   },
-  "patrick": {
-    "name": "St. Patrick’s Day",
+  "canada": {
+    "name": "Canada Day",
     "colors": {
-      "bg": "#02120b",
-      "panel": "#042216",
-      "raised": "#0e3922",
-      "line": "#154b2a",
-      "border": "#226c3b",
-      "hover": "#134728",
-      "accent": "#54e477",
-      "soft": "#90eda7",
-      "text": "#ecfcf0",
-      "muted": "#adcfbd"
+      "bg": "#14050f",
+      "panel": "#27091d",
+      "raised": "#411326",
+      "line": "#541a2c",
+      "border": "#792738",
+      "hover": "#50182b",
+      "accent": "#ff5965",
+      "soft": "#ff939b",
+      "text": "#ffedee",
+      "muted": "#d4afb9"
     }
   },
-  "easter": {
-    "name": "Easter",
+  "carnival": {
+    "name": "Carnival",
     "colors": {
-      "bg": "#110a1c",
-      "panel": "#201436",
-      "raised": "#34244e",
-      "line": "#433060",
-      "border": "#604682",
-      "hover": "#402d5c",
-      "accent": "#c998ff",
-      "soft": "#dcbcff",
-      "text": "#f9f4ff",
-      "muted": "#c7bedc"
-    }
-  },
-  "mothers": {
-    "name": "Mother’s Day",
-    "colors": {
-      "bg": "#1a0916",
-      "panel": "#32122b",
-      "raised": "#4b233d",
-      "line": "#5d304a",
-      "border": "#804962",
-      "hover": "#592e47",
-      "accent": "#ffa3bd",
-      "soft": "#ffc3d4",
-      "text": "#fff5f8",
-      "muted": "#d4c0cd"
-    }
-  },
-  "memorial": {
-    "name": "Memorial Day",
-    "colors": {
-      "bg": "#0d070e",
-      "panel": "#190e1a",
-      "raised": "#351923",
-      "line": "#492129",
-      "border": "#703035",
-      "hover": "#451f27",
-      "accent": "#ff6861",
-      "soft": "#ff9d98",
-      "text": "#ffeeee",
-      "muted": "#d4b3b8"
-    }
-  },
-  "fathers": {
-    "name": "Father’s Day",
-    "colors": {
-      "bg": "#050e16",
-      "panel": "#0a1b2b",
-      "raised": "#153044",
-      "line": "#1d3f58",
-      "border": "#2d5d7c",
-      "hover": "#1b3c53",
-      "accent": "#66c8ff",
-      "soft": "#9cdbff",
-      "text": "#eef9ff",
-      "muted": "#b1c9dc"
-    }
-  },
-  "juneteenth": {
-    "name": "Juneteenth",
-    "colors": {
-      "bg": "#080e21",
-      "panel": "#101b40",
-      "raised": "#2d2444",
-      "line": "#422a48",
-      "border": "#6b364e",
-      "hover": "#3d2947",
-      "accent": "#ff6364",
-      "soft": "#ff9a9a",
-      "text": "#ffeeee",
-      "muted": "#d4b2b9"
-    }
-  },
-  "fourth": {
-    "name": "Independence Day",
-    "colors": {
-      "bg": "#040716",
-      "panel": "#080e2b",
-      "raised": "#152044",
-      "line": "#1e2e58",
-      "border": "#30477c",
-      "hover": "#1c2b53",
-      "accent": "#71a5ff",
-      "soft": "#a3c5ff",
-      "text": "#eff5ff",
-      "muted": "#b3c1dc"
-    }
-  },
-  "labor": {
-    "name": "Labor Day",
-    "colors": {
-      "bg": "#081217",
-      "panel": "#10232c",
-      "raised": "#2d322f",
-      "line": "#423e32",
-      "border": "#6b5436",
-      "hover": "#3d3c31",
-      "accent": "#ffa447",
-      "soft": "#ffc487",
-      "text": "#fff5eb",
-      "muted": "#d4c0b2"
-    }
-  },
-  "october": {
-    "name": "Indigenous Peoples’ Day",
-    "colors": {
-      "bg": "#050f14",
-      "panel": "#0a1c27",
-      "raised": "#13333a",
-      "line": "#1a4548",
-      "border": "#266662",
-      "hover": "#184144",
-      "accent": "#54dfc2",
-      "soft": "#90ead7",
-      "text": "#ecfbf8",
-      "muted": "#adcece"
-    }
-  },
-  "halloween": {
-    "name": "Halloween",
-    "colors": {
-      "bg": "#0f0517",
-      "panel": "#1c0a2d",
-      "raised": "#37192d",
-      "line": "#4c242c",
-      "border": "#723a2b",
-      "hover": "#47222c",
-      "accent": "#ff8829",
-      "soft": "#ffb274",
-      "text": "#fff2e7",
-      "muted": "#d4baab"
-    }
-  },
-  "veterans": {
-    "name": "Veterans Day",
-    "colors": {
-      "bg": "#060e1b",
-      "panel": "#0b1b34",
-      "raised": "#262e3b",
-      "line": "#3a3d40",
-      "border": "#605849",
-      "hover": "#353a3f",
-      "accent": "#eabc6c",
-      "soft": "#f1d39f",
-      "text": "#fdf8ef",
-      "muted": "#cfc6bb"
-    }
-  },
-  "thanksgiving": {
-    "name": "Thanksgiving",
-    "colors": {
-      "bg": "#180808",
-      "panel": "#2e1010",
-      "raised": "#472017",
-      "line": "#5a2d1c",
-      "border": "#7d4425",
-      "hover": "#562a1b",
-      "accent": "#ff9848",
-      "soft": "#ffbc88",
-      "text": "#fff4eb",
-      "muted": "#d4beb2"
-    }
-  },
-  "eve": {
-    "name": "Christmas Eve",
-    "colors": {
-      "bg": "#060b1c",
-      "panel": "#0b1536",
-      "raised": "#192d4e",
-      "line": "#243f60",
-      "border": "#386182",
-      "hover": "#213b5c",
-      "accent": "#81deff",
-      "soft": "#adeaff",
-      "text": "#f1fbff",
-      "muted": "#b7cedc"
+      "bg": "#110827",
+      "panel": "#21104b",
+      "raised": "#262a5c",
+      "line": "#293e69",
+      "border": "#306382",
+      "hover": "#283a67",
+      "accent": "#48ebdc",
+      "soft": "#88f2e8",
+      "text": "#ebfdfb",
+      "muted": "#aad1d4"
     }
   },
   "christmas": {
@@ -284,6 +119,141 @@
       "muted": "#d4cab5"
     }
   },
+  "diwali": {
+    "name": "Diwali",
+    "colors": {
+      "bg": "#16071a",
+      "panel": "#2b0e32",
+      "raised": "#442235",
+      "line": "#583238",
+      "border": "#7c4f3d",
+      "hover": "#532e37",
+      "accent": "#ffb84e",
+      "soft": "#ffd18c",
+      "text": "#fff7ec",
+      "muted": "#d4c5b4"
+    }
+  },
+  "easter": {
+    "name": "Easter",
+    "colors": {
+      "bg": "#110a1c",
+      "panel": "#201436",
+      "raised": "#34244e",
+      "line": "#433060",
+      "border": "#604682",
+      "hover": "#402d5c",
+      "accent": "#c998ff",
+      "soft": "#dcbcff",
+      "text": "#f9f4ff",
+      "muted": "#c7bedc"
+    }
+  },
+  "eve": {
+    "name": "Christmas Eve",
+    "colors": {
+      "bg": "#060b1c",
+      "panel": "#0b1536",
+      "raised": "#192d4e",
+      "line": "#243f60",
+      "border": "#386182",
+      "hover": "#213b5c",
+      "accent": "#81deff",
+      "soft": "#adeaff",
+      "text": "#f1fbff",
+      "muted": "#b7cedc"
+    }
+  },
+  "fathers": {
+    "name": "Father’s Day",
+    "colors": {
+      "bg": "#050e16",
+      "panel": "#0a1b2b",
+      "raised": "#153044",
+      "line": "#1d3f58",
+      "border": "#2d5d7c",
+      "hover": "#1b3c53",
+      "accent": "#66c8ff",
+      "soft": "#9cdbff",
+      "text": "#eef9ff",
+      "muted": "#b1c9dc"
+    }
+  },
+  "festive": {
+    "name": "Celebration",
+    "colors": {
+      "bg": "#070e1e",
+      "panel": "#0d1a39",
+      "raised": "#173051",
+      "line": "#1e4163",
+      "border": "#2d6084",
+      "hover": "#1d3d5f",
+      "accent": "#60d3ff",
+      "soft": "#98e2ff",
+      "text": "#eefaff",
+      "muted": "#afcbdc"
+    }
+  },
+  "fourth": {
+    "name": "Independence Day",
+    "colors": {
+      "bg": "#040716",
+      "panel": "#080e2b",
+      "raised": "#152044",
+      "line": "#1e2e58",
+      "border": "#30477c",
+      "hover": "#1c2b53",
+      "accent": "#71a5ff",
+      "soft": "#a3c5ff",
+      "text": "#eff5ff",
+      "muted": "#b3c1dc"
+    }
+  },
+  "halloween": {
+    "name": "Halloween",
+    "colors": {
+      "bg": "#0f0517",
+      "panel": "#1c0a2d",
+      "raised": "#37192d",
+      "line": "#4c242c",
+      "border": "#723a2b",
+      "hover": "#47222c",
+      "accent": "#ff8829",
+      "soft": "#ffb274",
+      "text": "#fff2e7",
+      "muted": "#d4baab"
+    }
+  },
+  "harvest": {
+    "name": "Harvest",
+    "colors": {
+      "bg": "#130c16",
+      "panel": "#24182b",
+      "raised": "#3e2c30",
+      "line": "#523b34",
+      "border": "#77573b",
+      "hover": "#4e3833",
+      "accent": "#ffbf55",
+      "soft": "#ffd591",
+      "text": "#fff8ec",
+      "muted": "#d4c7b5"
+    }
+  },
+  "heritage": {
+    "name": "Heritage",
+    "colors": {
+      "bg": "#071319",
+      "panel": "#0d2430",
+      "raised": "#153941",
+      "line": "#1c494e",
+      "border": "#286767",
+      "hover": "#1a454b",
+      "accent": "#53d3c0",
+      "soft": "#8fe2d6",
+      "text": "#ecfaf8",
+      "muted": "#accbce"
+    }
+  },
   "joint": {
     "name": "Juneteenth and Father’s Day",
     "colors": {
@@ -299,34 +269,349 @@
       "muted": "#d4bcbd"
     }
   },
-  "canada": {
-    "name": "Canada Day",
+  "juneteenth": {
+    "name": "Juneteenth",
     "colors": {
-      "bg": "#14050f",
-      "panel": "#27091d",
-      "raised": "#411326",
-      "line": "#541a2c",
-      "border": "#792738",
-      "hover": "#50182b",
-      "accent": "#ff5965",
-      "soft": "#ff939b",
-      "text": "#ffedee",
-      "muted": "#d4afb9"
+      "bg": "#080e21",
+      "panel": "#101b40",
+      "raised": "#2d2444",
+      "line": "#422a48",
+      "border": "#6b364e",
+      "hover": "#3d2947",
+      "accent": "#ff6364",
+      "soft": "#ff9a9a",
+      "text": "#ffeeee",
+      "muted": "#d4b2b9"
     }
   },
-  "australia": {
-    "name": "Australia Day",
+  "king": {
+    "name": "Martin Luther King Jr. Day",
     "colors": {
-      "bg": "#041310",
-      "panel": "#08251e",
-      "raised": "#263a24",
-      "line": "#3c4a28",
-      "border": "#666830",
-      "hover": "#374627",
-      "accent": "#ffd54e",
-      "soft": "#ffe48c",
-      "text": "#fffaec",
-      "muted": "#d4ccb4"
+      "bg": "#110a1c",
+      "panel": "#211335",
+      "raised": "#3a273a",
+      "line": "#4d353e",
+      "border": "#715146",
+      "hover": "#49323e",
+      "accent": "#f4b662",
+      "soft": "#f8d099",
+      "text": "#fef7ee",
+      "muted": "#d1c5b8"
+    }
+  },
+  "kingsday": {
+    "name": "King’s Day",
+    "colors": {
+      "bg": "#091124",
+      "panel": "#122046",
+      "raised": "#2e2e45",
+      "line": "#443844",
+      "border": "#6c4c43",
+      "hover": "#3f3644",
+      "accent": "#ff933e",
+      "soft": "#ffb982",
+      "text": "#fff3ea",
+      "muted": "#d4bdb0"
+    }
+  },
+  "labor": {
+    "name": "Labor Day",
+    "colors": {
+      "bg": "#081217",
+      "panel": "#10232c",
+      "raised": "#2d322f",
+      "line": "#423e32",
+      "border": "#6b5436",
+      "hover": "#3d3c31",
+      "accent": "#ffa447",
+      "soft": "#ffc487",
+      "text": "#fff5eb",
+      "muted": "#d4c0b2"
+    }
+  },
+  "lanterns": {
+    "name": "Lantern festival",
+    "colors": {
+      "bg": "#120a20",
+      "panel": "#23143e",
+      "raised": "#3d2244",
+      "line": "#512c48",
+      "border": "#774050",
+      "hover": "#4d2a47",
+      "accent": "#ff886d",
+      "soft": "#ffb2a0",
+      "text": "#fff2ef",
+      "muted": "#d4babb"
+    }
+  },
+  "lights": {
+    "name": "Starlight",
+    "colors": {
+      "bg": "#0c091d",
+      "panel": "#171238",
+      "raised": "#2e2350",
+      "line": "#402f62",
+      "border": "#614784",
+      "hover": "#3c2d5e",
+      "accent": "#d99eff",
+      "soft": "#e6c0ff",
+      "text": "#fbf4ff",
+      "muted": "#cbbfdc"
+    }
+  },
+  "lunar": {
+    "name": "Lunar New Year",
+    "colors": {
+      "bg": "#150612",
+      "panel": "#280c23",
+      "raised": "#421729",
+      "line": "#551f2e",
+      "border": "#7a2f36",
+      "hover": "#511d2d",
+      "accent": "#ff6856",
+      "soft": "#ff9d91",
+      "text": "#ffeeec",
+      "muted": "#d4b3b5"
+    }
+  },
+  "matariki": {
+    "name": "Matariki",
+    "colors": {
+      "bg": "#040e1f",
+      "panel": "#081b3b",
+      "raised": "#183353",
+      "line": "#244664",
+      "border": "#3b6985",
+      "hover": "#224260",
+      "accent": "#8fe7ff",
+      "soft": "#b6efff",
+      "text": "#f3fcff",
+      "muted": "#bad0dc"
+    }
+  },
+  "memorial": {
+    "name": "Memorial Day",
+    "colors": {
+      "bg": "#0d070e",
+      "panel": "#190e1a",
+      "raised": "#351923",
+      "line": "#492129",
+      "border": "#703035",
+      "hover": "#451f27",
+      "accent": "#ff6861",
+      "soft": "#ff9d98",
+      "text": "#ffeeee",
+      "muted": "#d4b3b8"
+    }
+  },
+  "midautumn": {
+    "name": "Mid-Autumn Festival",
+    "colors": {
+      "bg": "#0c0a1b",
+      "panel": "#171434",
+      "raised": "#332a3d",
+      "line": "#483b43",
+      "border": "#6f5a4f",
+      "hover": "#433742",
+      "accent": "#ffcd7c",
+      "soft": "#ffdfaa",
+      "text": "#fffaf1",
+      "muted": "#d4cabe"
+    }
+  },
+  "midsummer": {
+    "name": "Midsummer",
+    "colors": {
+      "bg": "#08151a",
+      "panel": "#0f2932",
+      "raised": "#2c3e38",
+      "line": "#414d3d",
+      "border": "#6a6a45",
+      "hover": "#3d493c",
+      "accent": "#ffd464",
+      "soft": "#ffe39a",
+      "text": "#fffaee",
+      "muted": "#d4ccb9"
+    }
+  },
+  "mothers": {
+    "name": "Mother’s Day",
+    "colors": {
+      "bg": "#1a0916",
+      "panel": "#32122b",
+      "raised": "#4b233d",
+      "line": "#5d304a",
+      "border": "#804962",
+      "hover": "#592e47",
+      "accent": "#ffa3bd",
+      "soft": "#ffc3d4",
+      "text": "#fff5f8",
+      "muted": "#d4c0cd"
+    }
+  },
+  "muertos": {
+    "name": "Día de los Muertos",
+    "colors": {
+      "bg": "#16071c",
+      "panel": "#2a0e35",
+      "raised": "#441e39",
+      "line": "#572a3c",
+      "border": "#7b4041",
+      "hover": "#52273b",
+      "accent": "#ff9254",
+      "soft": "#ffb890",
+      "text": "#fff3ec",
+      "muted": "#d4bcb5"
+    }
+  },
+  "newyear": {
+    "name": "New Year’s Day",
+    "colors": {
+      "bg": "#060815",
+      "panel": "#0b1028",
+      "raised": "#282731",
+      "line": "#3e3838",
+      "border": "#685945",
+      "hover": "#393437",
+      "accent": "#ffd075",
+      "soft": "#ffe0a5",
+      "text": "#fffaf0",
+      "muted": "#d4cbbd"
+    }
+  },
+  "october": {
+    "name": "Indigenous Peoples’ Day",
+    "colors": {
+      "bg": "#050f14",
+      "panel": "#0a1c27",
+      "raised": "#13333a",
+      "line": "#1a4548",
+      "border": "#266662",
+      "hover": "#184144",
+      "accent": "#54dfc2",
+      "soft": "#90ead7",
+      "text": "#ecfbf8",
+      "muted": "#adcece"
+    }
+  },
+  "patrick": {
+    "name": "St. Patrick’s Day",
+    "colors": {
+      "bg": "#02120b",
+      "panel": "#042216",
+      "raised": "#0e3922",
+      "line": "#154b2a",
+      "border": "#226c3b",
+      "hover": "#134728",
+      "accent": "#54e477",
+      "soft": "#90eda7",
+      "text": "#ecfcf0",
+      "muted": "#adcfbd"
+    }
+  },
+  "presidents": {
+    "name": "Presidents’ Day",
+    "colors": {
+      "bg": "#040a19",
+      "panel": "#081431",
+      "raised": "#19284a",
+      "line": "#26365c",
+      "border": "#3e527f",
+      "hover": "#233358",
+      "accent": "#95b7ff",
+      "soft": "#bad0ff",
+      "text": "#f3f7ff",
+      "muted": "#bcc5dc"
+    }
+  },
+  "remember": {
+    "name": "Remembrance",
+    "colors": {
+      "bg": "#0f0c15",
+      "panel": "#1d1729",
+      "raised": "#372334",
+      "line": "#4a2d3c",
+      "border": "#6f3f4b",
+      "hover": "#462b3a",
+      "accent": "#f57f83",
+      "soft": "#f9acae",
+      "text": "#fef1f1",
+      "muted": "#d2b8c0"
+    }
+  },
+  "spring": {
+    "name": "Spring blossom",
+    "colors": {
+      "bg": "#120b1b",
+      "panel": "#221634",
+      "raised": "#3d2746",
+      "line": "#503454",
+      "border": "#764c6e",
+      "hover": "#4c3151",
+      "accent": "#ffa5cd",
+      "soft": "#ffc5df",
+      "text": "#fff5fa",
+      "muted": "#d4c1d1"
+    }
+  },
+  "thanksgiving": {
+    "name": "Thanksgiving",
+    "colors": {
+      "bg": "#180808",
+      "panel": "#2e1010",
+      "raised": "#472017",
+      "line": "#5a2d1c",
+      "border": "#7d4425",
+      "hover": "#562a1b",
+      "accent": "#ff9848",
+      "soft": "#ffbc88",
+      "text": "#fff4eb",
+      "muted": "#d4beb2"
+    }
+  },
+  "valentine": {
+    "name": "Valentine’s Day",
+    "colors": {
+      "bg": "#150410",
+      "panel": "#28081e",
+      "raised": "#42122b",
+      "line": "#551935",
+      "border": "#7a2748",
+      "hover": "#511733",
+      "accent": "#ff598c",
+      "soft": "#ff93b4",
+      "text": "#ffedf2",
+      "muted": "#d4afc2"
+    }
+  },
+  "veterans": {
+    "name": "Veterans Day",
+    "colors": {
+      "bg": "#060e1b",
+      "panel": "#0b1b34",
+      "raised": "#262e3b",
+      "line": "#3a3d40",
+      "border": "#605849",
+      "hover": "#353a3f",
+      "accent": "#eabc6c",
+      "soft": "#f1d39f",
+      "text": "#fdf8ef",
+      "muted": "#cfc6bb"
+    }
+  },
+  "winter": {
+    "name": "Winter sky",
+    "colors": {
+      "bg": "#081121",
+      "panel": "#102040",
+      "raised": "#1d3557",
+      "line": "#284568",
+      "border": "#3b6289",
+      "hover": "#254164",
+      "accent": "#80ceff",
+      "soft": "#acdfff",
+      "text": "#f1faff",
+      "muted": "#b7cadc"
     }
   }
 }

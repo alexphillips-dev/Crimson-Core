@@ -41,9 +41,24 @@ function dropdown(array $config, string $name, string $title, ?array $fonts = nu
             <option selected disabled value="<?= esc($config[$name]) ?>"><?= esc(tr('Missing uploaded font')) ?></option>
           <?php endif; ?>
         <?php endif; ?>
-        <?php foreach (CHOICES[$name] as $id => $label): ?>
-          <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc(tr($label)) ?></option>
-        <?php endforeach; ?>
+        <?php
+        $groups = $name === 'region' ? [
+            ''=>'international', 'North America'=>'ca mx us', 'South America'=>'ar br',
+            'Europe'=>'at be dk fi fr de ie it nl no pl pt es se ch gb', 'Africa'=>'za',
+            'Asia'=>'cn in jp ph sg kr tw', 'Oceania'=>'au nz',
+        ] : [''=>null];
+        foreach ($groups as $group=>$codes):
+            $options = CHOICES[$name];
+            if ($codes) {
+                $options = array_intersect_key($options, array_flip(explode(' ', $codes)));
+                uasort($options, static fn($a,$b)=>strcasecmp(tr($a),tr($b)));
+            }
+            if ($group): ?><optgroup label="<?= esc(tr($group)) ?>"><?php endif;
+            foreach ($options as $id => $label): ?>
+              <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc(tr($label)) ?></option>
+            <?php endforeach;
+            if ($group): ?></optgroup><?php endif;
+        endforeach; ?>
       </select>
     </label>
     <?php
@@ -479,14 +494,10 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             dropdown($config, 'region', 'Holiday calendar');
                             dropdown($config, 'holidayMotion', 'Holiday motion');
                             ?>
-                            <details class="cc-exclusions">
-                              <summary><?= esc(tr('Skip selected holidays')) ?></summary>
-                              <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
-                              <small><?= esc(tr('Checked dates keep your everyday appearance.')) ?></small>
-                              <?php foreach (HOLIDAY_LABELS as $key => $holiday): ?>
-                                <label><input type="checkbox" data-cc-skip="<?= esc($key) ?>"> <?= esc(tr($holiday)) ?></label>
-                              <?php endforeach; ?>
-                            </details>
+                            <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
+                            <div id="cc-holiday-manager" data-version="<?= HOLIDAY_VERSION ?>"
+                                 data-festivals="<?= asset('festivals.js') ?>" data-preview="<?= asset('holiday-preview.js') ?>" data-css="<?= asset('holiday-preview.css') ?>"
+                                 data-script="<?= asset('holiday-manager.js') ?>" data-style="<?= asset('holiday-manager.css') ?>"></div>
                             <?php
                         }
                         break;
@@ -532,7 +543,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     </form>
     <?php
     if (!$active && !in_array('appearance.js', $missing, true)) {
-        appearanceScript();
+        appearanceScript(calendarRegion: $config['region'], calendarSkip: $config['holidaySkip']);
         if (!in_array('scenes.js', [...$missing, ...$optional], true)) {
             sceneScript();
         }

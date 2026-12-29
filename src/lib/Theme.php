@@ -384,7 +384,7 @@ function calendarClock(\DateTimeImmutable $now): string
 }
 
 function appearanceScript(?array $attributes = null, bool $base = false, string $listTarget = '', bool $scenes = false,
-                          ?\DateTimeImmutable $now = null): void
+                          ?\DateTimeImmutable $now = null, string $calendarRegion = 'us', string $calendarSkip = ''): void
 {
     $now ??= new \DateTimeImmutable();
     $config = '';
@@ -392,13 +392,18 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         // Single quotes avoid HTML entity expansion of every JSON key and value.
         $json = json_encode($attributes, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_THROW_ON_ERROR);
         $config = " data-config='" . $json . "'";
-        if ($base && isset($attributes['crimsonCoreHolidays'])) {
+        if (isset($attributes['crimsonCoreHolidays'])) {
             // Use the same server calendar as login. Include the full controller
             // the day before a holiday so midnight never waits for a download.
             $options = ['region' => $attributes['crimsonCoreRegion'], 'holidaySkip' => $attributes['crimsonCoreHolidaySkip']];
-            $base = !loginHoliday($now, $options) && !loginHoliday($now->modify('tomorrow'), $options);
+            $calendarScenes = [loginHoliday($now, $options), loginHoliday($now->modify('tomorrow'), $options)];
+            $base = $base && !array_filter($calendarScenes);
             if ($base) $config .= ' data-calendar-src="' . asset('appearance.js') . '"';
         }
+    }
+    if ($attributes === null || isset($attributes['crimsonCoreHolidays']) || isset($attributes['crimsonCoreEditor'])) {
+        $plan = activeCalendar($attributes['crimsonCoreRegion'] ?? $calendarRegion, $attributes['crimsonCoreHolidaySkip'] ?? $calendarSkip);
+        if ($plan) $config .= " data-calendar='" . json_encode($plan, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_THROW_ON_ERROR) . "'";
     }
     if ($listTarget !== '') {
         $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') . '"';
@@ -417,6 +422,18 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
     if (($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? 'dark') !== 'dark')
         && !missingAssets(['light.js'])) {
         echo '<script fetchpriority="high" src="', asset('light.js'), '"></script>', "\n";
+    }
+    // Only request the extra illustration library on dates which use it.
+    // Long-lived tabs can bring it in at midnight and the manager loads it
+    // with preview controls. Core artwork needs no additional request.
+    if (isset($calendarScenes)) {
+        $config .= ' data-festivals="' . asset('festivals.js') . '"';
+        foreach ($calendarScenes as $scene) {
+            if ($scene && $scene !== 'joint' && !isset(HOLIDAY_LABELS[$scene])) {
+                echo '<script fetchpriority="high" src="', asset('festivals.js'), '"></script>', "\n";
+                break;
+            }
+        }
     }
     // Resolve the effective design in the head, before any page content.
     echo '<script id="crimson-core-start" fetchpriority="high"', calendarClock($now), $config,
@@ -661,6 +678,10 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         if ($config[$flag]) {
             $attributes['crimsonCore' . ucfirst($flag)] = 'on';
         }
+    }
+    if (str_starts_with($config['holidaySkip'], '{')) {
+        $code = $config['region'];
+        $attributes['crimsonCoreHolidaySkip'] = json_encode([$code=>holidayPreferences($config['holidaySkip'], $code)]);
     }
     foreach ($css as $file) {
         echo '<link rel="stylesheet" href="', asset($file), '">', "\n";

@@ -1,0 +1,20 @@
+{
+  "name": "Spain",
+  "events": [
+    {
+      "id": "spain",
+      "name": "National Day of Spain",
+      "date": 1012,
+      "art": "festive",
+      "category": "national"
+    },
+    {
+      "id": "threekings",
+      "name": "Three Kings Day",
+      "date": 106,
+      "art": "lights",
+      "category": "cultural"
+    }
+  ],
+  "observed": {}
+}
