@@ -528,7 +528,6 @@
   "WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.": "支持不超过 1.5 MiB 的 WOFF2、WOFF、TTF 或 OTF。上传会立即替换此字体。移除使用中的字体前请先保存其他字体。离线演示仅预览文件。",
   "WebGUI hook": "WebGUI 挂钩",
   "WebGUI theme": "WebGUI 主题",
-  "What’s new": "更新内容",
   "Widget icons": "小组件图标",
   "Widget spacing": "小组件间距",
   "You can turn off": "可关闭",

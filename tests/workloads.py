@@ -221,7 +221,7 @@ if __name__=='__main__':
     if args.cycles<4:
         parser.error('--cycles must be at least 4')
     with sync_playwright() as pw, host() as (origin,tmp):
-        # Include the installer-generated notes, even when testing a source checkout.
+        # Include the installer-generated build identity when testing a source checkout.
         (tmp/'plugins/crimson-core/release.json').write_bytes(build.release_info(ROOT, 'dev'))
         browser=pw.chromium.launch(args=[] if args.gpu else ['--disable-gpu'])
         try:

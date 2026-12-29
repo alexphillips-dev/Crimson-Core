@@ -1,4 +1,4 @@
-"""Test the installed hook, authenticated session controls and bundled changes."""
+"""Test the installed hook, authenticated session controls and build identity."""
 import json
 import sys
 
@@ -16,7 +16,8 @@ def check(browser, origin, tmp):
     release = folder / 'release.json'
     release.write_bytes(build.release_info(ROOT, 'dev'))
     data = json.loads(release.read_bytes())
-    versions = list(data['changes'])
+    version = (ROOT / 'VERSION').read_text().strip()
+    assert data == {'version': version, 'channel': 'dev'}
     config, _ = seed(tmp)
     login = tmp / 'plugins/dynamix/include/.login.php'
     original = config.read_bytes(), login.read_bytes()
@@ -35,38 +36,30 @@ def check(browser, origin, tmp):
     for token in ('csrf_token', 'crimson_core_csrf'):
         assert page.request.post(endpoint, form=post | {token: 'no'}).status == 403
     expect(page.locator('.cc-dev')).to_have_text('Dev')
-    summary = page.locator('#cc-news summary')
-    notes = page.locator('#cc-news [data-release]:visible')
+    news = page.locator('#cc-news, [data-release]')
+    shortcuts = page.locator('#cc-section-overview [data-cc-link]')
+    expect(news).to_have_count(0)
+    expect(shortcuts).to_have_count(12)
+    expect(page.get_by_text(version + ' · dev', exact=True)).to_have_count(1)
+    # An upgraded browser and a legacy metadata file must not revive the panel.
     key = 'crimson-core:last-release'
-    assert page.evaluate('key => localStorage.getItem(key)', key) is None
-    summary.click()
-    expect(notes).to_have_count(1)
-    expect(notes.locator('li')).to_have_text(data['changes'][versions[0]])
-    page.wait_for_function('key => !!localStorage.getItem(key)', arg=key)
-    for old, count, label in [(versions[3], 3, 'Since ' + versions[3]), ('2000.01.01', 12, 'Recent updates'),
-                              ('9999.01.01', 1, 'Earlier version')]:
-        page.evaluate('pair => localStorage.setItem(...pair)', [key, old])
-        page.reload()
-        expect(summary).to_contain_text(label)
-        summary.click()
-        expect(notes).to_have_count(count)
-        page.wait_for_function('pair => localStorage.getItem(pair[0]) === pair[1]', arg=[key, versions[0]])
+    page.evaluate('key => localStorage.setItem(key, "2026.12.27.10")', key)
+    release.write_text(json.dumps(data | {'changes': {version: ['Legacy release entry']}}))
     page.reload()
-    expect(summary.locator('span')).to_be_empty()
+    expect(news).to_have_count(0)
+    assert 'Legacy release entry' not in page.content()
+    assert page.evaluate('key => localStorage.getItem(key)', key) == '2026.12.27.10'
     assert not remote, remote
     release.write_bytes(build.release_info(ROOT, 'main'))
     page.reload()
     expect(page.locator('.cc-dev')).to_have_count(0)
-    expect(summary).to_be_visible()
-    data['changes'][versions[0]] = ['<img onerror="throw 1">']
-    release.write_text(json.dumps(data))
+    expect(page.get_by_text(version + ' · main', exact=True)).to_have_count(1)
+    expect(news).to_have_count(0)
+    expect(shortcuts).to_have_count(12)
+    release.write_text('{"version":"<invalid>","channel":"dev"}')
     page.reload()
-    summary.click()
-    expect(notes).to_contain_text('<img')
-    expect(notes.locator('img')).to_have_count(0)
-    release.write_text('{"changes":{"x":[]}}')
-    page.reload()
-    expect(summary).to_have_count(0)
+    expect(page.locator('.cc-dev')).to_have_count(0)
+    expect(news).to_have_count(0)
     release.unlink()
 
     button = page.locator('[form="cc-session-form"]')
@@ -147,6 +140,6 @@ if __name__ == '__main__':
                 browser = getattr(pw, engine).launch()
                 try:
                     check(browser, origin, tmp)
-                    print('PASS', engine, 'session isolation, update history and page routing')
+                    print('PASS', engine, 'session isolation, Overview, build identity and page routing')
                 finally:
                     browser.close()

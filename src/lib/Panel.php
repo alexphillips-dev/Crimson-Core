@@ -349,17 +349,6 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             </button>
                           <?php endforeach; ?>
                         </div>
-                        <?php if ($release): ?>
-                        <details id="cc-news" data-version="<?= esc($release['version']) ?>">
-                          <summary><?= esc(tr('What’s new')) ?> · <?= esc($release['version']) ?> <span></span></summary>
-                          <?php foreach ($release['changes'] as $version => $lines): ?>
-                            <div data-release="<?= esc($version) ?>"<?= $version === $release['version'] ? '' : ' hidden' ?>>
-                              <?php if ($version !== $release['version']): ?><strong><?= esc($version) ?></strong><?php endif; ?>
-                              <ul><?php foreach ($lines as $line): ?><li><?= esc($line) ?></li><?php endforeach; ?></ul>
-                            </div>
-                          <?php endforeach; ?>
-                        </details>
-                        <?php endif; ?>
                         <?php
                         break;
                     case 'colors':

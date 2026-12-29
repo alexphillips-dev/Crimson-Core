@@ -11,10 +11,6 @@
 #crimson-core-settings .cc-dev{border: 1px solid currentColor;border-radius: 4px;padding: 1px 5px;color: var(--crimson-core-soft);font-size: 11px;vertical-align: 1px;}
 #crimson-core-settings .cc-session{display: flex;flex-wrap: wrap;align-items: center;gap: 8px 16px;font: 13px/1.5 var(--crimson-core-ui);}
 #crimson-core-settings .cc-session span{flex: 1 1 300px;}
-#crimson-core-settings #cc-news{margin-top: 16px;}
-#crimson-core-settings #cc-news summary span{color: var(--crimson-core-soft);}
-#crimson-core-settings #cc-news ul{padding-inline-start: 20px;margin: 4px 0 12px;}
-#crimson-core-settings #cc-news li{list-style: disc;margin-block: 6px;line-height: 1.5;}
 #crimson-core-settings .crimson-core-slashes{display: inline-block;width: 24px;height: 12px;margin-right: 6px;transform: skewX(-25deg);background: repeating-linear-gradient(to right,var(--crimson-core-accent) 0 4px,transparent 4px 8px);}
 #crimson-core-state{color: var(--crimson-core-soft);font-size: 12px;}
 #crimson-core-settings .crimson-core-option{display: flex;align-items: center;justify-content: space-between;gap: 18px;margin: 0;min-height: 58px;padding-block: 12px;cursor: pointer;}

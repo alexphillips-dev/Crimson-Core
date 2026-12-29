@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.29.02
+
+- Remove the release history panel from Settings Overview and keep release notes in the changelog and GitHub releases.
+
 ## 2026.12.29.01
 
 - Upload a WebGUI background image, preview it at screen size and adjust its opacity independently of the header and login screen.

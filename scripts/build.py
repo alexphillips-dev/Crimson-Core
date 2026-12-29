@@ -162,20 +162,9 @@ def release_notes(root):
 
 
 def release_info(root, branch):
-    """Bundle recent, plain-text changes for Settings without a runtime download."""
+    """Keep only the build identity used by Settings and diagnostics."""
     version, _ = release_notes(root)
-    changes = {}
-    entries = re.split(r"^## +", (root / "CHANGELOG.md").read_text(encoding="utf8"), flags=re.M)
-    for entry in entries[1:13]:
-        name, _, text = entry.partition("\n")
-        name = name.strip()
-        if not re.fullmatch(r"\d{4}\.\d\d\.\d\d(?:\.\d\d)?", name) or (changes and name >= min(changes)):
-            break
-        changes[name] = [line.removeprefix("- ").strip() for line in text.splitlines() if line.strip()]
-    data = json.dumps(dict(version=version, channel=branch, changes=changes), ensure_ascii=False).encode()
-    if len(data) > 65536:
-        raise ValueError("Release summary exceeds the Settings size limit")
-    return data
+    return json.dumps(dict(version=version, channel=branch)).encode()
 
 
 def manifest(root, payload, branch):

@@ -159,21 +159,14 @@ function releaseInfo(): array
     $cache = [];
     $file = dirname(__DIR__) . '/release.json';
     if (is_link($file) || !is_file($file)) return [];
-    $raw = (string)@file_get_contents($file, false, null, 0, 65537);
-    if (strlen($raw) > 65536) return [];
+    $raw = (string)@file_get_contents($file, false, null, 0, 1025);
+    if (strlen($raw) > 1024) return [];
     $info = json_decode($raw, true, 5);
-    $changes = $info['changes'] ?? null;
-    if (!is_array($changes) || !$changes || count($changes) > 12 ||
-        array_key_first($changes) !== ($info['version'] ?? null) ||
-        !in_array($info['channel'] ?? null, ['dev', 'main'], true)) return [];
-    $previous = null;
-    foreach ($changes as $version => $lines) {
-        if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
-            || ($previous && $previous <= $version) || !is_array($lines) || !$lines) return [];
-        foreach ($lines as $line) if (!is_string($line)) return [];
-        $previous = $version;
-    }
-    return $cache = $info;
+    $version = $info['version'] ?? null;
+    $channel = $info['channel'] ?? null;
+    if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
+        || !in_array($channel, ['dev', 'main'], true)) return [];
+    return $cache = ['version'=>$version, 'channel'=>$channel];
 }
 
 function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): array
@@ -217,8 +210,7 @@ function healthReport(array $state, string $dir): array
     foreach (INTEGRATION_DEFAULTS as $name => $_) {
         if (is_bool($config[$name])) $settings[$name] = $config[$name];
     }
-    $release = releaseInfo();
-    $build = $release ? ['version'=>$release['version'], 'channel'=>$release['channel']] : installedBuild();
+    $build = releaseInfo() ?: installedBuild();
     return $build + [
         'sessionPaused' => sessionPaused(),
         'unraid' => $unraid,

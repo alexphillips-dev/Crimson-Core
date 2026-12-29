@@ -57,10 +57,6 @@
   font: 13px/1.5 var(--crimson-core-ui);
 }
 #crimson-core-settings .cc-session span { flex: 1 1 300px; }
-#crimson-core-settings #cc-news { margin-top: 16px; }
-#crimson-core-settings #cc-news summary span { color: var(--crimson-core-soft); }
-#crimson-core-settings #cc-news ul { padding-inline-start: 20px; margin: 4px 0 12px; }
-#crimson-core-settings #cc-news li { list-style: disc; margin-block: 6px; line-height: 1.5; }
 #crimson-core-settings .crimson-core-slashes {
   display: inline-block;
   width: 24px;

@@ -28,7 +28,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 ### Updates
 
-The Settings header marks a development install with **Dev**. Expand **Overview → What’s new** for the current release notes. Opening the section records just the version in this browser’s local storage. After an upgrade, the section includes intervening releases from the last 12 bundled entries. An older build shows its own notes after a downgrade. If browser storage is unavailable, you can still read the current entry. Opening Settings makes no request to GitHub for these notes.
+The Settings header marks a development install with **Dev**. See the [release guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases) for stable notes and the development changelog.
 
 Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the chosen channel URL once over the old version. Leave your settings in place and run **Plugins → Check for Updates**.
 
