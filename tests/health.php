@@ -102,7 +102,7 @@ try {
     check(!healthReport([], $dir)['scheduleFile'], 'Never classify a truncated prefix as a complete schedule');
     unlink($job);
     $providers = [];
-    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.plus'=>'Plus'] as $slug=>$edition) {
+    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.pro'=>'Pro','folderview.plus'=>'Plus'] as $slug=>$edition) {
         mkdir("$dir/$slug");
         check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore empty plugin directories');
         touch("$dir/$slug/$slug.Docker.page");

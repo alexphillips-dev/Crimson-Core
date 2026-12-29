@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.29.05
+
+- Add 28 companion integrations for storage, backups, Docker, monitoring, networking and utilities. Keep their styles off unrelated pages.
+- Organize 50 switches by category with local detection, version and attention indicators, settings shortcuts and bulk actions.
+- Refresh Compose Manager Plus, ZFS Master NG, User Scripts Enhanced, CA Next and native File Manager coverage. Support both FanCtrl Plus editions and preserve FolderView Plus priority.
+
 ## 2026.12.29.04
 
 - Open Upload background image and Upload fonts by default in Settings. Both sections can still be collapsed.

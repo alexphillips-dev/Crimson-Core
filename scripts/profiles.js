@@ -1,6 +1,7 @@
 // Settings-only tools. Keep shared profiles declarative and free of image data.
 (() => {
   'use strict';
+  const create = tag => document.createElement(tag);
   const byId = name => document.getElementById('cc-' + name);
   const tools = byId('profile-tools');
   const form = tools?.closest('form');
@@ -15,7 +16,7 @@
   const rates = JSON.parse(tools.dataset.motionRates);
   const msg = text => byId('profile-message').textContent = text;
   const button = (label, handler) => {
-    const b = document.createElement('button');
+    const b = create('button');
     b.type = 'button';
     b.textContent = label;
     b.addEventListener('click', handler);
@@ -75,7 +76,7 @@
     const label = t(title);
     const b = button(label, () => preview(row,label));
     b.dataset.preset = palette;
-    const sample = document.createElement('span');
+    const sample = create('span');
     sample.dataset.crimsonCore = palette;
     sample.dataset.crimsonCoreArt = art;
     sample.dataset.crimsonCoreSurface = surface;
@@ -121,7 +122,7 @@
       area.replaceChildren();
       if (!list.length) area.textContent = t('No saved looks yet.');
       for (const item of list) {
-        const row = document.createElement('div');
+        const row = create('div');
         row.className = 'cc-tools';
         const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
         row.append(button(item.name,()=>preview(item.values,item.name)),
@@ -178,7 +179,7 @@
     rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
   });
   byId('export').onclick=()=>{
-    const a=document.createElement('a');
+    const a=create('a');
     a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
     a.download='Crimson-Core-theme.json';
     a.click();
@@ -268,7 +269,7 @@
   function buildColors() {
     const rows = document.createDocumentFragment();
     for (const [key,title] of Object.entries(colors)) {
-      const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
+      const row=create('div'), label=create('label'), picker=create('input');
       label.textContent=t(title);
       picker.type='color';
       picker.onchange=()=>{
@@ -430,11 +431,11 @@
     if (label!==option.label) for (const group of groups) group.children[i].textContent=label;
   });
   function listFont(id,label) {
-    const row=document.createElement('div');
+    const row=create('div');
     row.dataset.fontId=id;
-    const name=document.createElement('span');
+    const name=create('span');
     name.textContent=label;
-    const remove=document.createElement('button');
+    const remove=create('button');
     remove.type='button';
     remove.textContent=t('Remove');
     remove.dataset.clear='';
@@ -468,7 +469,7 @@
     document.fonts.add(face);
     faces.set(id,face);
     // Selectors and family names use validated IDs only. The label is plain text.
-    const style=document.createElement('style');
+    const style=create('style');
     style.id='cc-file-'+id;
     const token='--crimson-core-face-'+id;
     const selector=':is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample)';

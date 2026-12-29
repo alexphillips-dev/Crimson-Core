@@ -346,7 +346,7 @@ function testHead(string $dir, array $active): void
                  'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
                  'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
     foreach (DESIGN_DEFAULTS + \CrimsonCore\INTEGRATION_DEFAULTS + \CrimsonCore\EXTRA_DEFAULTS as $name => $value) {
-        if ($name === 'profiles' || $name === 'paletteName') continue;
+        if ($name === 'profiles' || $name === 'paletteName' || isset(\CrimsonCore\NEW_INTEGRATIONS[$name])) continue;
         $expected['crimsonCore' . ucfirst($name)] = $value;
     }
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');

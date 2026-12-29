@@ -34,7 +34,8 @@
     // Legacy editions read their graph colors from :root. Never advertise a
     // Plus host or emit Plus events on their behalf.
     if (folderView !== 'plus') {
-      if (!enabled('fv') || !root.hasAttribute('data-crimson-core')) root.removeAttribute(edition);
+      const active = folderView === 'pro' ? root.getAttribute('data-crimson-core-linkfvpro') === 'true' : enabled('fv');
+      if (!active || !root.hasAttribute('data-crimson-core')) root.removeAttribute(edition);
       else if (root.getAttribute(edition) !== folderView) root.setAttribute(edition, folderView);
       return;
     }
@@ -74,6 +75,7 @@
         const url = new URL(asset.src || asset.href, document.baseURI);
         if (url.origin !== location.origin) continue;
         if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'plus';
+        if (url.pathname.startsWith('/plugins/folderview.pro/')) legacy = 'pro';
         const match = /^\/plugins\/folder\.view([23]?)\/(?:scripts|styles)\//.exec(url.pathname);
         if (match && (!legacy || match[1] > legacy)) legacy = match[1] || '1';
       } catch { /* Ignore malformed links belonging to unrelated plugins. */ }

@@ -106,7 +106,10 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         expected.update(scheme='dark', lightStart='07:00', darkStart='19:00')
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
-            'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs')})
+            'info', 'streams', 'files', 'gpu', 'nvidia', 'compose', 'ts', 'connect', 'zfs',
+            'ab', 'mover', 'preclear', 'smb', 'recycle', 'vmbackup', 'easy', 'diskactivity', 'moverdash', 'integrity',
+            'sv', 'usb', 'ipmi', 'fan', 'nut', 'dockerstats', 'netstats', 'plex', 'kuma', 'clients', 'ports',
+            'networks', 'fvpro', 'folders', 'tips', 'cache', 'parity', 'viewer')})
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)

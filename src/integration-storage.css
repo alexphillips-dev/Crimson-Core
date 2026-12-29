@@ -1,0 +1,101 @@
+/* Color only the surfaces owned by each plugin. Leave progress widths, warning
+   banners, activity thresholds, destructive actions and disabled states alone. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linkab="true"] :is(.ab-status, .ab-restore-list, .ab-checklist),
+  html[data-crimson-core][data-crimson-core-linkeasy="true"] :is(#Chart_VM_Backup, #Chart_Container_Backup),
+  html[data-crimson-core][data-crimson-core-linkvmbackup="true"] :is(#vmbackup_settings_div, #vmbackup_other_settings_div, #manage_configs_div).wrapper_div,
+  html[data-crimson-core][data-crimson-core-linksmb="true"] #user-access-section.shade {
+    background-color: var(--crimson-core-panel);
+    color: var(--crimson-core-text);
+    border-color: var(--crimson-core-border);
+    border-radius: var(--crimson-core-radius);
+  }
+
+  html[data-crimson-core][data-crimson-core-linkpreclear="true"] table.preclear,
+  html[data-crimson-core][data-crimson-core-linkrecycle="true"] table#tblRecycleShares.recycle-bin,
+  html[data-crimson-core][data-crimson-core-linksmb="true"] table.tablesorter:is(.custom-shares-table, .backup-table),
+  html[data-crimson-core][data-crimson-core-linksmb="true"] table.permission-grid,
+  html[data-crimson-core][data-crimson-core-linkeasy="true"] :is(#vm_ignore_form, #container_ignore_form) table.disk_status,
+  html[data-crimson-core][data-crimson-core-linkeasy="true"] table.disk_status.wide:has([id^="view1_btn_createsnap_"]),
+  html[data-crimson-core][data-crimson-core-linkintegrity="true"] form:is([name="integrity_control"], [name="integrity_settings"]) table.share_status {
+    background-color: var(--crimson-core-panel);
+    border-color: var(--crimson-core-border);
+    font-variant-numeric: tabular-nums;
+    & > thead > tr > :is(th, td) {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+    }
+  }
+
+  html[data-crimson-core][data-crimson-core-linkab="true"] :is(#abSettingsForm, #abExtraForm) :is(.ab-cron, .ab-filter, textarea),
+  html[data-crimson-core][data-crimson-core-linkab="true"] #restoreBackupList,
+  html[data-crimson-core][data-crimson-core-linkmover="true"] :is(#moverDisabled, #tune_cronSchedule, #moverLogFile, #moverSettings select),
+  html[data-crimson-core][data-crimson-core-linkmover="true"] form:has(> input[value="plugins/ca.mover.tuning/cfgKeys.php"]) select,
+  html[data-crimson-core][data-crimson-core-linkpreclear="true"] :is(#preclear-dialog select.udsel, #multiple_preclear, .dl-dialog .uddd select.udsel),
+  html[data-crimson-core][data-crimson-core-linksmb="true"] form[action^="/plugins/custom.smb.shares/"] :is(input[type="text"], select),
+  html[data-crimson-core][data-crimson-core-linkrecycle="true"] form[name="recycle_bin_settings"] :is(select, input[type="text"]),
+  html[data-crimson-core][data-crimson-core-linkintegrity="true"] form[name="integrity_settings"] :is(select, input[type="text"]),
+  html[data-crimson-core][data-crimson-core-linkvmbackup="true"] :is(#vmbackup_settings_div, #vmbackup_other_settings_div, #manage_configs_div) :is(select, input[type="text"]),
+  html[data-crimson-core][data-crimson-core-linkvmbackup="true"] select[id^="current_config_"],
+  html[data-crimson-core][data-crimson-core-linkeasy="true"] #settings_form :is(#VM_BACKUP_PATH, #APPDATA_BACKUP_PATH, #FLASH_BACKUP_PATH),
+  html[data-crimson-core][data-crimson-core-linkdiskactivity="true"] form:has(> input[value="disk.activity/disk.activity.cfg"]) select {
+    &:enabled {
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-muted);
+      &:focus-visible { outline: 2px solid var(--crimson-core-soft); }
+    }
+  }
+
+  html[data-crimson-core][data-crimson-core-linkab="true"] #abLog.ab-log,
+  html[data-crimson-core][data-crimson-core-linkvmbackup="true"] #scripts_div :is(#pre_script_textarea, #post_script_textarea),
+  html[data-crimson-core][data-crimson-core-linkrecycle="true"] table.ups + pre.up:has(+ form[name="clear log"]),
+  html[data-crimson-core][data-crimson-core-linksmb="true"] :is(#importJsonText, #backupModal textarea) {
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-text);
+    font-family: var(--crimson-core-code);
+    border-color: var(--crimson-core-border);
+  }
+
+  html[data-crimson-core][data-crimson-core-linkab="true"] #abStep.ab-step,
+  html[data-crimson-core][data-crimson-core-linksmb="true"] :is(#create_mask_preview, #directory_mask_preview),
+  html[data-crimson-core][data-crimson-core-linkdiskactivity="true"] td.disk-activity-header {
+    color: var(--crimson-core-soft);
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-crimson-core][data-crimson-core-linkmover="true"] :is(.mt-own-stop input, #StartTuneMoverBtn):focus-visible,
+  html[data-crimson-core][data-crimson-core-linkpreclear="true"] #preclear-table-body a.exec:focus-visible,
+  html[data-crimson-core][data-crimson-core-linkrecycle="true"] #tblRecycleShares input:focus-visible,
+  html[data-crimson-core][data-crimson-core-linksmb="true"] table.custom-shares-table :is(a, input):focus-visible {
+    outline: 2px solid var(--crimson-core-soft);
+    outline-offset: 2px;
+  }
+  html[data-crimson-core][data-crimson-core-linkdiskactivity="true"] td.disk-activity-cell {
+    font-variant-numeric: tabular-nums;
+    & .disk-activity-na { color: var(--crimson-core-muted); }
+    & .disk-activity-bar {
+      background-color: var(--crimson-core-raised);
+      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
+      & .disk-activity-text { text-shadow: 0 0 2px #000, 0 1px 2px #000; }
+    }
+  }
+
+  /* Mover Dashboard owns the chart series and the warning colors. */
+  html[data-crimson-core][data-crimson-core-linkmoverdash="true"] #mm:is(.mm-dark, .mm-light) {
+    --mm-bg: var(--crimson-core-bg);
+    --mm-panel: var(--crimson-core-panel);
+    --mm-ink: var(--crimson-core-text);
+    --mm-muted: var(--crimson-core-muted);
+    --mm-line: var(--crimson-core-border);
+    --mm-track: var(--crimson-core-raised);
+    --mm-accent: var(--crimson-core-soft);
+    --mm-accent-soft: var(--crimson-core-hover);
+    --mm-display: var(--crimson-core-heading);
+    --mm-mono: var(--crimson-core-code);
+    & .mm-panel {
+      background-color: var(--mm-panel);
+      border-radius: var(--crimson-core-radius);
+    }
+  }
+}

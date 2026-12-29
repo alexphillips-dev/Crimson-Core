@@ -194,6 +194,7 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
+    if (is_array($saved) && !array_intersect_key($saved, NEW_INTEGRATIONS)) $saved += NEW_INTEGRATIONS;
     if (is_array($saved) && !array_intersect_key($saved, SCHEME_DEFAULTS)) $saved += SCHEME_DEFAULTS;
     if (is_array($saved) && ($saved['palette'] ?? '') !== 'named' && !array_intersect_key($saved, NAMED_PALETTE)) {
         $saved += NAMED_PALETTE;
@@ -460,7 +461,7 @@ function navigationLabels(): string
 }
 
 // The hook and panel must agree on whether the WebGUI can load this design.
-function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = []): array
+function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = [], ?string $plugins = null): array
 {
     $css = ['tokens.css', 'theme.css', 'views.css'];
     $required = ['appearance.js'];
@@ -492,6 +493,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         $optional[] = 'extras.css';
     }
     $companions = [];
+    $mounted = [];
     if ($config['integration']) {
         array_push($optional, 'integration.css', 'integration.js');
         // Only Community Applications needs the badge observer. A scheduled
@@ -507,12 +509,18 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
                 $optional[] = $file;
                 continue;
             }
+            $needed = false;
             foreach ($features as $flag => $owners) {
-                if (($dynamic || $config[$flag]) && array_intersect($pages, $owners)) {
-                    $optional[] = $file;
-                    $companions[] = $file;
-                    break;
+                if ((!$dynamic && !$config[$flag]) || !array_intersect($pages, $owners)) continue;
+                if (isset(EXTENDED_SHEETS[$file])) {
+                    if (!companionPresent($flag, $plugins ?? dirname(__DIR__, 2))) continue;
+                    $mounted[$flag] = true;
                 }
+                $needed = true;
+            }
+            if ($needed) {
+                $optional[] = $file;
+                $companions[] = $file;
             }
         }
     }
@@ -523,7 +531,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         $optional[] = 'scenes.js';
     }
     if ($settingsPage) {
-        array_push($required, 'settings.css', 'settings.js', 'save.php');
+        array_push($required, 'settings.css', 'settings.js', 'save.php', 'lib/Companions.php');
         array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
             'appearance-base.js', 'lib/AssetVersions.php');
     }
@@ -542,7 +550,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         if ($appsPage && in_array('apps.css', $optional, true) &&
             !array_intersect(['apps.css', 'apps.js'], $unavailable)) $css[] = 'apps.css';
     }
-    return [$css, $scenes && !in_array('scenes.js', $unavailable, true), $missing, $unavailable];
+    return [$css, $scenes && !in_array('scenes.js', $unavailable, true), $missing, $unavailable, $mounted];
 }
 
 function missingAssets(array $files): array
@@ -627,7 +635,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         return;
     }
     if ($timed) $clock[] = hrtime(true);
-    [$css, $scenes, $missing, $unavailable] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
+    [$css, $scenes, $missing, $unavailable, $mounted] = runtimeAssets($config, $appsPage, $settingsPage, [$pageName, ...$subpages]);
     if ($timed) $clock[] = hrtime(true);
     if ($missing) {
         return;
@@ -646,6 +654,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $attributes['crimsonCoreSpeed'] = $config['speed'];
     foreach (DESIGN_DEFAULTS + INTEGRATION_DEFAULTS + EXTRA_DEFAULTS as $name => $_) {
         if ($name === 'profiles' || $name === 'paletteName') continue;
+        if (isset(NEW_INTEGRATIONS[$name]) && !isset($mounted[$name])) continue;
         $attributes['crimsonCore' . ucfirst($name)] = $config[$name];
     }
     foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles', 'holidays'] as $flag) {

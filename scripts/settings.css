@@ -632,6 +632,71 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   padding: 4px 0; border: 0; border-top: 1px solid var(--crimson-core-line);
 }
 #crimson-core-settings #cc-integration-options legend { font: 600 14px var(--crimson-core-ui); color: var(--crimson-core-muted); padding-right: 8px; }
+#cc-integration-options { container: cc-plugins / inline-size; }
+#crimson-core-settings :is(.cc-plugin-filters,.cc-plugin-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-block: 9px 12px;
+}
+#crimson-core-settings .cc-plugin-actions small { margin-right: auto; }
+#crimson-core-settings :is(.cc-plugin-actions,.cc-plugin-filters) button { font-size: 13px; padding: 8px 10px; }
+#crimson-core-settings button[data-cc-filter] { flex: 1 1 auto; }
+#crimson-core-settings [data-cc-filter][aria-pressed=true] {
+  border-color: var(--crimson-core-soft);
+  background: var(--crimson-core-raised);
+  box-shadow: inset 0 -2px var(--crimson-core-accent);
+}
+#crimson-core-settings [data-cc-group] { border: 1px solid var(--crimson-core-line); border-radius: 4px; }
+#crimson-core-settings [data-cc-group] summary { padding: 12px; color: var(--crimson-core-text); }
+#crimson-core-settings [data-cc-group] summary:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+#crimson-core-settings [data-cc-group][open] summary { background: var(--crimson-core-raised); }
+#crimson-core-settings :is([data-cc-group] summary,[data-cc-filter]) span {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border-radius: 12px;
+  background: var(--crimson-core-bg);
+  color: var(--crimson-core-soft);
+  font: 12px var(--crimson-core-mono);
+}
+#crimson-core-settings [data-cc-plugin] {
+  display: grid;
+  grid-template-columns: 20px minmax(0,1fr);
+  gap: 4px 10px;
+  align-items: start;
+  padding: 12px;
+  border-top: 1px solid var(--crimson-core-line);
+}
+#crimson-core-settings [data-cc-plugin] svg {
+  grid-row: span 2;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--crimson-core-soft);
+  stroke-width: 1.65;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#crimson-core-settings [data-cc-plugin] .crimson-core-option { padding: 0; min-height: 42px; }
+#crimson-core-settings .cc-plugin-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  color: var(--crimson-core-muted);
+  font-size: 12px;
+}
+#crimson-core-settings .cc-plugin-meta span { border: 1px solid var(--crimson-core-border); border-radius: 4px; padding: 1px 6px; }
+#crimson-core-settings [data-cc-installed] .cc-plugin-meta span { color: var(--crimson-core-soft); }
+#crimson-core-settings [data-cc-attention] .cc-plugin-meta span { color: var(--crimson-core-warning); border-color: currentColor; }
+#crimson-core-settings .cc-plugin-meta bdi { font-family: var(--crimson-core-mono); }
+#crimson-core-settings .cc-plugin-meta a { color: var(--crimson-core-soft); padding: 5px 2px; }
+@container cc-plugins (max-width: 430px) {
+  #crimson-core-settings .cc-plugin-actions small { flex-basis: 100%; }
+  #crimson-core-settings [data-cc-plugin] { gap: 5px; padding: 9px 6px; }
+  #crimson-core-settings .cc-plugin-meta a { padding: 11px 4px; }
+}
 #crimson-core-settings .cc-exclusions[open] { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 #crimson-core-settings .cc-exclusions :is(summary,small) { grid-column: 1 / -1; }
 #crimson-core-settings .cc-exclusions label { display: flex; align-items: center; min-height: 38px; gap: 8px; }

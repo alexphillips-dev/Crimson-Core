@@ -5,16 +5,20 @@
   const form = document.getElementById('crimson-core-settings');
   if (!form || form.dataset.bound) return;
   form.dataset.bound = '1';
-  const sample = form.querySelector('#crimson-core-sample');
-  const feedback = form.querySelector('#crimson-core-feedback');
-  const save = form.querySelector('[value="save"]');
-  const discard = form.querySelector('[type="reset"]');
-  const restore = form.querySelector('[value="restore"]');
-  const sessionButton = form.querySelector('[form="cc-session-form"]');
+  const one = selector => form.querySelector(selector);
+  const all = selector => [...form.querySelectorAll(selector)];
+  const create = tag => document.createElement(tag);
+  const onClick = (target, fn) => target.addEventListener('click', fn);
+  const sample = one('#crimson-core-sample');
+  const feedback = one('#crimson-core-feedback');
+  const save = one('[value="save"]');
+  const discard = one('[type="reset"]');
+  const restore = one('[value="restore"]');
+  const sessionButton = one('[form="cc-session-form"]');
   const offline = form.getAttribute('action') === '#settings';
-  const navChoice = form.querySelector('#cc-navigation');
+  const navChoice = one('#cc-navigation');
   const navError = () => {
-    form.querySelector('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+    one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
   };
   if (navChoice && !navChoice.dataset.bound && document.getElementById('cc-nav-style')) navError();
   // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
@@ -28,8 +32,8 @@
       return;
     }
     document.getElementById('cc-nav-style')?.remove();
-    const sheet = document.createElement('link');
-    const script = document.createElement('script');
+    const sheet = create('link');
+    const script = create('script');
     const failed = () => {
       delete navChoice.dataset.pending;
       sheet.remove();
@@ -63,9 +67,9 @@
     return values;
   }
   const pickers = new Map();
-  const bands = form.querySelectorAll('.cc-band');
-  const editPalette = form.querySelector('#cc-edit-palette');
-  const paletteLabel = form.querySelector('#cc-palette-label');
+  const bands = all('.cc-band');
+  const editPalette = one('#cc-edit-palette');
+  const paletteLabel = one('#cc-palette-label');
   const paletteName = form.elements.paletteName;
   let validName = paletteName.value;
   paletteName.addEventListener('blur', () => {
@@ -79,12 +83,12 @@
     apply({palette:'named'});
     paletteName.select();
   };
-  for (const color of form.querySelectorAll('.crimson-core-picker [type=color]')) {
+  for (const color of all('.crimson-core-picker [type=color]')) {
     const hex = color.nextElementSibling;
     pickers.set(hex, color);
     hex.onblur = () => { hex.value = color.value; };
   }
-  form.querySelector('.cc-swatches').addEventListener('keydown', e => {
+  one('.cc-swatches').addEventListener('keydown', e => {
     if (!e.target.closest('.cc-band')) return;
     if (e.key === 'Enter' && e.target.type === 'text' && !e.isComposing) {
       e.preventDefault();
@@ -225,9 +229,8 @@
 
   // Section navigation leaves every setting mounted so native form state,
   // accessibility labels and third-party sections all use the same inputs.
-  const one = selector => form.querySelector(selector);
-  const all = selector => [...form.querySelectorAll(selector)];
   const integrationOptions = one('#cc-integration-options');
+  let syncPlugins, filterPlugins;
   const exclusions = all('[data-cc-skip]');
   const editor = one('.cc-editor');
   const search = one('.cc-search input');
@@ -242,11 +245,11 @@
   const backgroundDialog = one('#cc-background-dialog');
   const backgroundCaption = one('#cc-background-caption');
   let beforeBackground;
-  one('#cc-background-expand').addEventListener('click', () => {
+  onClick(one('#cc-background-expand'), () => {
     backgroundDialog.append(background);
     backgroundDialog.showModal();
   });
-  backgroundDialog.querySelector('button').addEventListener('click', () => backgroundDialog.close());
+  onClick(backgroundDialog.querySelector('button'), () => backgroundDialog.close());
   backgroundDialog.addEventListener('close', () => one('#cc-background-slot').append(background));
   const root = document.documentElement;
   const compareButton = one('#cc-compare');
@@ -303,11 +306,15 @@
       beforeBackground = null;
     }
     if (id === 'login' && !login.open) login.open = true;
+    if (id === 'integrations' && integrationOptions) {
+      if (!syncPlugins) bindPlugins();
+      syncPlugins(read());
+    }
     if (id === 'advanced') {
       const health = one('[data-health-src]');
       if (health && !health.dataset.loading) {
         health.dataset.loading = '1';
-        const script = document.createElement('script');
+        const script = create('script');
         script.src = health.dataset.healthSrc;
         script.onload = () => { health.inert = false; };
         script.onerror = () => {
@@ -332,7 +339,7 @@
     try { sessionStorage.setItem(lastSection, id); } catch { /* Storage may be disabled. */ }
   }
   for (const tab of navigation) {
-    tab.addEventListener('click', () => goTo(tab.dataset.ccGo));
+    onClick(tab, () => goTo(tab.dataset.ccGo));
     tab.addEventListener('keydown', event => {
       const visible = navigation.filter(item => !item.hidden);
       const i = visible.indexOf(tab);
@@ -347,7 +354,7 @@
     });
   }
   for (const link of all('[data-cc-link]')) {
-    link.addEventListener('click', () => {
+    onClick(link, () => {
       goTo(link.dataset.ccLink);
       const heading = sections.get(selected).querySelector('[role=heading]');
       heading.focus({preventScroll:true});
@@ -363,9 +370,65 @@
   }
   jump.addEventListener('change', () => goTo(jump.value));
 
+  // Filters change visibility only. Drafts, undo and save still see every switch.
+  function bindPlugins() {
+    const groups = all('#cc-integration-options details[data-cc-group]');
+    const filters = all('#cc-integration-options [data-cc-filter]');
+    const rows = all('#cc-integration-options [data-cc-plugin]');
+    const installed = rows.filter(row => row.hasAttribute('data-cc-installed')).map(row => row.dataset.ccPlugin);
+    const keys = rows.map(row => row.dataset.ccPlugin);
+    const patch = Object.fromEntries(keys.map(key => [key, defaults[key]]));
+    const count = one('#cc-plugins-enabled');
+    const enable = one('#cc-enable-installed');
+    const reset = one('#cc-reset-plugins');
+    onClick(enable, () => apply(Object.fromEntries(installed.map(key => [key, true]))));
+    onClick(reset, () => apply(patch));
+    syncPlugins = cfg => {
+      const enabled = installed.filter(key => cfg[key]).length;
+      const total = String(cfg.integration ? enabled : 0);
+      if (count.textContent !== total) count.textContent = total;
+      setDisabled(enable, enabled === installed.length);
+      setDisabled(reset, !keys.some(key => cfg[key] !== defaults[key]));
+    };
+    const storageKey = 'crimson-core:integration-groups';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    const state = {};
+    for (const group of groups) {
+      const name = group.dataset.ccGroup;
+      if (typeof saved[name] === 'boolean') {
+        state[name] = saved[name];
+        if (beforeSearch) {
+          if (saved[name]) beforeSearch.add(group);
+          else beforeSearch.delete(group);
+        } else group.open = saved[name];
+      }
+      group.addEventListener('toggle', () => {
+        if (beforeSearch || state[name] === group.open) return;
+        state[name] = group.open;
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+      });
+    }
+    filterPlugins = mode => {
+      for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.ccFilter === mode));
+      for (const row of rows) row.hidden = mode !== 'all' && !row.hasAttribute('data-cc-' + mode);
+      let visible = 0;
+      for (const group of groups) {
+        const size = group.querySelectorAll('[data-cc-plugin]:not([hidden])').length;
+        group.hidden = !size;
+        group.querySelector('summary span').textContent = size;
+        visible += size;
+      }
+      for (const note of all('[data-cc-empty]')) note.hidden = visible > 0 || mode !== note.dataset.ccEmpty;
+    };
+    for (const button of filters) onClick(button, () => filterPlugins(button.dataset.ccFilter));
+  }
+
   function filterSections() {
     const q = normalize(search.value);
     if (q && !beforeSearch) {
+      // A previous Installed filter must not hide a global settings match.
+      filterPlugins?.('all');
       // Index only when searching, after lazy tools and custom profile names
       // have had a chance to appear. Reuse the index as the user types.
       indexSections();
@@ -433,7 +496,7 @@
       update();
     }
   }
-  compareButton.addEventListener('click', compare);
+  onClick(compareButton, compare);
   document.addEventListener('keydown', e => {
     if (comparing && !e.defaultPrevented && e.key === 'Escape' && !one('dialog[open]')) compare();
   });
@@ -462,7 +525,7 @@
     Notifications: [['Array started','Online'], ['Parity check','Completed'], ['Drive temperature','Check']]
   };
   const span = (kind, text) => {
-    const el = document.createElement('span');
+    const el = create('span');
     el.className = kind;
     el.textContent = text;
     return el;
@@ -475,7 +538,7 @@
     const caption = one('#crimson-core-login-caption');
     caption.textContent = t('Loading login preview…');
     one('#crimson-core-login-expand').disabled = true;
-    const script = document.createElement('script');
+    const script = create('script');
     script.src = login.dataset.previewSrc;
     script.onerror = () => {
       script.remove();
@@ -507,7 +570,7 @@
     title.firstElementChild.textContent = view.selectedOptions[0].label;
     sample.append(title);
     for (const [label, status, value] of displays[name]) {
-      const row = document.createElement('div');
+      const row = create('div');
       row.className = 'crimson-core-sample-row';
       const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
         ['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
@@ -570,13 +633,13 @@
     try { apply(history[cursor]); } finally { stepping = false; }
     refreshHistory();
   }
-  undo.addEventListener('click', () => step(-1));
-  redo.addEventListener('click', () => step(1));
+  onClick(undo, () => step(-1));
+  onClick(redo, () => step(1));
   form.crimsonCoreEditor = {t, read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
-    const number = document.createElement('input');
+    const number = create('input');
     number.type = 'number';
     number.className = 'cc-value';
     number.inputMode = 'numeric';
@@ -613,7 +676,7 @@
     apply(form.crimsonCoreEditor.resetEffects?.(patch) ?? patch);
   }
   function makeButton(text, label) {
-    const button = document.createElement('button');
+    const button = create('button');
     button.type = 'button';
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -623,7 +686,7 @@
   for (const label of all('label.crimson-core-option')) {
     const input = label.querySelector('input[name],select[name]');
     if (!input || !fields.includes(input)) continue;
-    const row = document.createElement('div');
+    const row = create('div');
     row.className = 'cc-row';
     label.before(row);
     row.append(label);
@@ -633,13 +696,13 @@
       const gallery = makeButton('▦', t('Browse {title}', {title}));
       gallery.className = 'cc-gallery-button';
       gallery.setAttribute('aria-haspopup', 'dialog');
-      gallery.addEventListener('click', () => galleryFor(input, title));
+      onClick(gallery, () => galleryFor(input, title));
       row.append(gallery);
       galleries.set(input, gallery);
     }
     const reset = makeButton('↺', t('Reset {title}', {title}));
     reset.className = 'cc-reset';
-    reset.addEventListener('click', () => resetDefaults({[input.name]:defaults[input.name]}));
+    onClick(reset, () => resetDefaults({[input.name]:defaults[input.name]}));
     row.append(reset);
     resets.set(input, reset);
   }
@@ -650,10 +713,10 @@
     if (id === 'colors') names.push('palette', 'custom', 'paletteName', 'paletteBorder', 'paletteAccent', 'paletteSoft');
     const reset = section.querySelector('[data-cc-reset-section]');
     const patch = Object.fromEntries(names.filter(key => key !== 'profiles').map(key => [key, defaults[key]]));
-    reset.addEventListener('click', () => resetDefaults(patch));
+    onClick(reset, () => resetDefaults(patch));
     resetSections.set(reset, patch);
   }
-  one('#cc-factory').addEventListener('click', () => {
+  onClick(one('#cc-factory'), () => {
     const {profiles, enabled, ...appearance} = defaults;
     apply(appearance);
   });
@@ -667,7 +730,7 @@
   function explain(names, message, inactive, lock = true) {
     const controls = names.split(' ').map(name => form.elements.namedItem(name)).filter(Boolean);
     if (!controls.length) return;
-    const note = document.createElement('small');
+    const note = create('small');
     note.id = 'cc-help-' + controls[0].name;
     note.className = 'cc-dependency';
     note.hidden = true;
@@ -731,6 +794,7 @@
       if (cfg.integration) integrationOptions.removeAttribute('aria-describedby');
       else integrationOptions.setAttribute('aria-describedby', 'cc-help-apps');
     }
+    if (syncPlugins && !sections.get('integrations').hidden) syncPlugins(cfg);
     setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
     for (const [range, number] of numeric) setDisabled(number, range.disabled);
     for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
@@ -761,7 +825,7 @@
     posters = null;
     grid.replaceChildren();
   }
-  one('#cc-gallery-close').addEventListener('click', () => gallery.close());
+  onClick(one('#cc-gallery-close'), () => gallery.close());
   gallery.addEventListener('close', () => { if (!gallery.open) clearGallery(); });
   function galleryFor(select, title) {
     if (select.matches(':disabled')) return;
@@ -809,7 +873,7 @@
       }
       button.append(preview, span('', option.label));
       if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));
-      button.addEventListener('click', () => {
+      onClick(button, () => {
         if (!select.matches(':disabled')) {
           select.value = option.value;
           select.dispatchEvent(new Event('change', {bubbles:true}));
@@ -845,7 +909,7 @@
     try {
       await Promise.all([image.decode(), subject?.decode()]);
       if (!gallery.open || !preview.isConnected) return;
-      const canvas = document.createElement('canvas');
+      const canvas = create('canvas');
       canvas.width = 480;
       canvas.height = isLogin ? 270 : 124;
       const context = canvas.getContext('2d');
@@ -861,11 +925,11 @@
     event.preventDefault();
     persist('save');
   });
-  restore.addEventListener('click', () => persist('restore'));
+  onClick(restore, () => persist('restore'));
   form.crimsonCoreEditor.repairLogin = () => persist('repair-login');
   async function persist(action) {
     if (busy || uploading) return;
-    const controls = form.querySelector('#crimson-core-controls');
+    const controls = one('#crimson-core-controls');
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.
     const fields = new URLSearchParams({action, csrf_token: token, crimson_core_csrf: token});

@@ -26,6 +26,9 @@ tar --touch -xJf "$stage/payload.tar.xz" -C "$stage/new" --no-same-owner
 [[ -s "$stage/new/CrimsonCore.page" && -s "$stage/new/CrimsonCoreHook.page" &&
    -s "$stage/new/appearance.js" && -s "$stage/new/scenes.js" &&
    -s "$stage/new/appearance-base.js" && -s "$stage/new/lib/AssetVersions.php" &&
+   -s "$stage/new/lib/Companions.php" && -s "$stage/new/lib/Integrations.php" &&
+   -s "$stage/new/integration-storage.css" && -s "$stage/new/integration-monitor.css" &&
+   -s "$stage/new/integration-companions.css" &&
    -s "$stage/new/panels.css" && -s "$stage/new/panels.js" && -s "$stage/new/disclosures.js" &&
    -s "$stage/new/release.json" &&
    -s "$stage/new/dashboard.js" && -s "$stage/new/apps.js" && -s "$stage/new/integration.js" &&

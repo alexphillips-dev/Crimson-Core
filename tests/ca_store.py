@@ -27,7 +27,7 @@ SEARCH = """
 </div></div></div>
 """
 FLAGS = """
-<div class="installedCardBackground"><span class="installedCardText">RUNNING</span></div>
+<div class="installedCardBackground"><div class="installedCardText ca_center">RUNNING</div></div>
 <div class="greenCardBackground"><span class="installedCardText">Template</span></div>
 <div class="stoppedCardBackground"><span class="installedCardText">Stopped</span></div>
 <div class="warningCardBackground"><span class="installedCardText">Warning</span></div>

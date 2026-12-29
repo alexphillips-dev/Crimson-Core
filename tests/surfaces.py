@@ -289,7 +289,9 @@ def check_surfaces(browser):
           }
           return result;
         }""")
-        assert set(switches) == {k for k in defaults if k.startswith('link')}
+        # The page-gated companion styles have their own published DOM fixtures.
+        from companions import switches as companion_switches
+        assert set(switches) | set(companion_switches()) == {k for k in defaults if k.startswith('link')}
         for key, (on, off, restored) in switches.items():
             assert on != off and on == restored, (key, on, off, restored)
         assert page.evaluate("window.ccChanges") == 2 + 2 * len(switches)

@@ -63,7 +63,7 @@
 
   /* FolderView 1–3 remove sortable when they move members. Only restore
      text styling on expanded rows. Plus owns its own member styles. */
-  html[data-crimson-core][data-cc-folderview]:not([data-crimson-core-linkfv="false"]) {
+  html[data-crimson-core][data-cc-folderview]:not([data-cc-folderview="pro"],[data-crimson-core-linkfv="false"]) {
     & #docker_list > tr.folder-element:not(.folder) > td.ct-name .appname,
     & #kvm_list > tr.folder-element:not(.folder) > td.vm-name .inner > a {
       font-weight: 600;

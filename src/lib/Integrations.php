@@ -3,9 +3,132 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
+// New controls are migrated as one schema so a partially written document still fails closed.
+const NEW_INTEGRATIONS = [
+    'linkab' => true, 'linkmover' => true, 'linkpreclear' => true, 'linksmb' => true,
+    'linkrecycle' => true, 'linkvmbackup' => true, 'linkeasy' => true, 'linkdiskactivity' => true,
+    'linkmoverdash' => true, 'linkintegrity' => true, 'linksv' => true, 'linkusb' => true,
+    'linkipmi' => true, 'linkfan' => true, 'linknut' => true, 'linkdockerstats' => true,
+    'linknetstats' => true, 'linkplex' => true, 'linkkuma' => true, 'linkclients' => true,
+    'linkports' => true, 'linknetworks' => true, 'linkfvpro' => true, 'linkfolders' => true,
+    'linktips' => true, 'linkcache' => true, 'linkparity' => true, 'linkviewer' => true,
+];
+
+// Only resolve plugin directories for a matching page. Never parse installer
+// files or enumerate the entire plugin inventory on a Dashboard/list request.
+const COMPANION_LOCATIONS = [
+    'linkca' => ['community.applications' => '/Apps'],
+    'linkmodern' => ['modern.appstore' => '/Settings/ModernAppStore'],
+    'linkupdates' => ['ca.update.applications' => '/Settings/AutoUpdateApps'],
+    'linkfcp' => ['fix.common.problems' => '/Settings/FixProblems'],
+    'linkfv' => ['folderview.plus' => '/Settings/FolderViewPlus', 'folder.view3' => '/Settings/FolderView3', 'folder.view2' => '/Settings/FolderView2', 'folder.view' => '/Settings/FolderView'],
+    'linkfvpro' => ['folderview.pro' => '/Settings/FolderViewPro'],
+    'linkfolders' => ['unraid-docker-folders-modern' => '/Settings/DockerFolders'],
+    'linkcompose' => ['compose.manager' => '/Settings/compose.manager.settings'],
+    'linknetworks' => ['docker.networks' => '/Settings/docker.networks.settings'],
+    'linkdockerstats' => ['docker-stats' => '/Settings/DockerStatsSettings'],
+    'linkud' => ['unassigned.devices' => '/Main/UnassignedDevices'],
+    'linkpreclear' => ['unassigned.devices.preclear' => '/Tools/Preclear'],
+    'linkzfs' => ['zfs.master' => '/Settings/ZFSMasterSettings'],
+    'linkdisklocation' => ['disklocation' => '/Tools/disklocation'],
+    'linkdiskactivity' => ['disk.activity' => '/Main'],
+    'linkdvm' => ['dvm' => '/Settings/DVMsettings'],
+    'linkmover' => ['ca.mover.tuning' => '/Settings/Scheduler'],
+    'linkmoverdash' => ['mover.dashboard' => '/Mover'],
+    'linkrecycle' => ['recycle.bin' => '/Settings/RecycleBin'],
+    'linkintegrity' => ['dynamix.file.integrity' => '/Settings/FileIntegrity'],
+    'linkviewer' => ['filesviewer' => '/Settings/FilesViewerSettings'],
+    'linkcache' => ['dynamix.cache.dirs' => '/Settings/FolderCachingSettings'],
+    'linkab' => ['appdata.backup' => '/Settings/AB.Main', 'appdata.backup.beta' => '/Settings/AB.Beta.Main'],
+    'linkacp' => ['appdata.cleanup.plus' => '/Settings/AppdataCleanupPlus'],
+    'linkvmbackup' => ['vmbackup' => '/Settings/Vmbackup'],
+    'linkeasy' => ['easybackup' => '/Settings/easybackup'],
+    'linkpct' => ['parity.check.tuning.plus' => '/Settings/Scheduler'],
+    'linkparity' => ['parity.check.tuning' => '/Settings/Scheduler'],
+    'linktemps' => ['dynamix.system.temp' => '/Settings/TempSettings'],
+    'linkinfo' => ['dynamix.system.info' => '/Tools/SystemProfiler'],
+    'linkgpu' => ['gpustat' => '/Settings/GPUStatSettings'],
+    'linknvidia' => ['nvidia-driver' => '/Settings/nvidia-driver'],
+    'linkusb' => ['usb_manager' => '/USBManagerSettings'],
+    'linkipmi' => ['ipmi' => '/Settings/IPMI'],
+    'linkfan' => ['fanctrlplus2' => '/Settings/fanctrlplus2', 'fanctrlplus' => '/Settings/fanctrlplus'],
+    'linknut' => ['nut3' => '/Settings/NUTsettings'],
+    'linkts' => ['tailscale' => '/Settings/Tailscale'],
+    'linksmb' => ['custom.smb.shares' => '/SMBShares'],
+    'linkclients' => ['unraid-connections' => '/Tools/ConnectedClients'],
+    'linkports' => ['ports' => '/Settings/Ports'],
+    'linknetstats' => ['networkstats' => '/Settings/NetworkStats'],
+    'linkig' => ['impactguard' => '/ImpactGuard'],
+    'linksv' => ['streamviewer' => '/Settings/StreamViewerSettings'],
+    'linkplex' => ['plexstreams' => '/Settings/PlexStreams'],
+    'linkkuma' => ['uptime-kuma' => '/Settings/UptimeKumaSettings'],
+    'linkstreams' => ['dynamix.active.streams' => '/Tools/ActiveStreams'],
+    'linkscripts' => ['user.scripts.enhanced' => '/Settings/UserscriptsEnhanced', 'user.scripts' => '/Settings/Userscripts'],
+    'linktips' => ['tips.and.tweaks' => '/Settings/TipsAndTweaks'],
+    'linkconnect' => ['dynamix.unraid.net' => '/Connect'],
+    'linkfiles' => ['dynamix.file.manager' => '/Browse'],
+];
+const EXTENDED_SHEETS = [
+    'integration-storage.css' => [
+        'linkab' => ['AB.Main', 'AB.Settings', 'AB.Restore', 'AB.Log', 'AB.Extra', 'AB.Beta.Main', 'AB.Beta.Settings', 'AB.Beta.Restore', 'AB.Beta.Log', 'AB.Beta.Extra'],
+        'linkmover' => ['Scheduler', 'Mover.tuning', 'Share', 'Share.tuning', 'Main'],
+        'linkpreclear' => ['Preclear'],
+        'linksmb' => ['SMBShares', 'SMBSharesAdd', 'SMBSharesUpdate', 'SMBSharesSettings', 'SMBSharesUtilities'],
+        'linkrecycle' => ['RecycleBin', 'RecycleBinSettings', 'RecycleBinLog', 'RecycleBinShares'],
+        'linkvmbackup' => ['Vmbackup', 'Vmbackup1Settings', 'Vmbackup2UploadScripts', 'Vmbackup3OtherSettings', 'Vmbackup4DangerZone', 'Vmbackup5ManageConfigs'],
+        'linkeasy' => ['easybackup', 'easybackup0Dashboard', 'easybackup1Snapshots', 'easybackup2VM', 'easybackup3Container', 'easybackup4Settings'],
+        'linkdiskactivity' => ['Main', 'DiskActivitySettings'],
+        'linkmoverdash' => ['Mover', 'MoverDashboard'],
+        'linkintegrity' => ['FileIntegrity', 'FileIntegritySettings', 'Integrity', 'FileIntegrityControl'],
+    ],
+    'integration-monitor.css' => [
+        'linksv' => ['Dashboard', 'StreamViewer', 'StreamViewerSettings', 'StreamViewerTool', 'ViewersSuite'],
+        'linkusb' => ['USB', 'USBDevices', 'USBManagerSettings', 'Dashboard', 'USBDash', 'USBDashMovable'],
+        'linkipmi' => ['IPMI', 'IPMITools', 'IPMIFans', 'IPMISettings', 'IPMISensors', 'IPMIEvents', 'IPMIArchive', 'Dashboard', 'IPMIDash', 'IPMIDashmovable'],
+        'linkfan' => ['Dashboard', 'FanctrlPlus.Dashboard', 'FcpAirflow.Dashboard', 'fanctrlplus', 'FanctrlPlus2.Dashboard', 'FanctrlPlusHistory2.Dashboard', 'FcpAirflow2.Dashboard', 'fanctrlplus2'],
+        'linknut' => ['NUTsettings', 'NUTdetails', 'NUTcommands', 'NUTStatistics', 'Dashboard', 'nutFooter'],
+        'linkdockerstats' => ['Dashboard', 'DockerStats', 'DockerStatsSettings'],
+        'linknetstats' => ['Stats', 'NetworkStats', 'NetworkStatsSettings', 'NetworkStatsStatus'],
+        'linkplex' => ['Dashboard', 'NewDashboard', 'PlexStreams_dashboard', 'PlexStreams', 'PlexStreamsSettings', 'PlexStreamsTools', 'PlexStreamsToolsStreams', 'Plex_Streams', 'Streams'],
+        'linkkuma' => ['Dashboard', 'UptimeKumaDashboard', 'UptimeKumaSettings'],
+        'linkclients' => ['Dashboard', 'ConnectedClientsDash', 'ConnectedClients', 'ConnectedClientsSettings'],
+        'linkports' => ['Ports'],
+    ],
+    'integration-companions.css' => [
+        'linknetworks' => ['Docker', 'DockerNetworks', 'Networks', 'DockerNetworksDashboard', 'Dashboard', 'DockerNetworksTools', 'docker.networks.settings'],
+        'linkfvpro' => ['FolderViewPro', 'Folder', 'Docker', 'VMs', 'Dashboard', 'folderview.pro.Dashboard', 'folderview.pro.Docker', 'folderview.pro.VMs'],
+        'linkfolders' => ['DockerFolders', 'DockerFoldersDashboard', 'DockerFoldersInject', 'Folders', 'Docker', 'Dashboard'],
+        'linktips' => ['TipsAndTweaks', 'Tips', 'Tweaks'],
+        'linkcache' => ['FolderCachingSettings'],
+        'linkparity' => ['Scheduler', 'Parity.check.tuning', 'Parity.check.problems'],
+        'linkviewer' => ['FilesViewerTool', 'FilesViewerSettings', 'ViewersSuite'],
+        'linkcompose' => ['Compose', 'compose.manager', 'compose.manager.settings', 'Dashboard', 'compose.manager.dashboard', 'compose.manager.docker-filter', 'Docker'],
+        'linkzfs' => ['Main', 'ZFSMaster', 'ZFSMasterSettings'],
+        'linkscripts' => ['Userscripts', 'UserscriptsEnhanced', 'UserscriptsEnhanced.Categories', 'UserscriptsEnhanced.Export', 'UserscriptsEnhanced.Info', 'UserscriptsEnhanced.Misc'],
+    ],
+];
+
+function companionPresent(string $key, string $plugins): bool
+{
+    // Most launch routes end with the plugin's own page. For plugins that
+    // launch a shared Unraid task, check their mounted page instead.
+    foreach (COMPANION_LOCATIONS[$key] as $slug => $route) {
+        $page = match ($slug) {
+            'disk.activity' => 'DiskActivityColumn',
+            'ca.mover.tuning' => 'Mover.tuning',
+            'parity.check.tuning' => 'Parity.check.tuning',
+            'compose.manager' => 'Compose',
+            default => basename($route),
+        };
+        if (is_file("$plugins/$slug/$page.page")) return true;
+    }
+    return false;
+}
+
 // Unraid identifies the current task and its mounted subpages by .page name.
 // Keep the global FolderView host contract separate from page-specific rules.
 const COMPANION_SHEETS = [
+    ...EXTENDED_SHEETS,
     'integration-updates.css' => ['linkupdates' => ['AutoUpdateApps', 'AutoUpdate', 'dockerUpdateApps']],
     'integration-compose.css' => ['linkcompose' => ['Compose', 'compose.manager']],
     'integration-dashboard.css' => [
@@ -39,6 +162,7 @@ const COMPANION_SHEETS = [
 // Keys map directly to the data-crimson-core-* attributes. These are visual
 // preferences only. No plugin needs to be installed to configure its switch.
 const INTEGRATION_DEFAULTS = [
+    ...NEW_INTEGRATIONS,
     'contrast' => false, 'stripes' => false, 'widgeticons' => true, 'panelSearch' => true,
     'widgetgap' => 'auto', 'corners' => 'auto',
     'linkfv' => true, 'linkca' => true, 'linkmodern' => true,
@@ -65,31 +189,78 @@ function viewControls(array $config): void
 
 function integrationControls(array $config): void
 {
-    $plugins = [
-        'linkca'      => ['Community Applications', 'Stable and beta cards, badges, filters and details.'],
-        'linkmodern'  => ['Modern App Store', 'Alternate cards, sorting and drawers.'],
-        'linkfv'      => ['FolderView 1–3 and Plus', 'Theme legacy graph colors and use native FolderView Plus integration.'],
-        'linkacp'     => ['Appdata Cleanup Plus', 'Review categories and confirmations.'],
-        'linkig'      => ['ImpactGuard', 'Embedded panels, graph and status colors.'],
-        'linkpct'     => ['Parity Check Tuning Plus', 'Schedule results and preview.'],
-        'linkdvm'     => ['Data Volume Monitor', 'Threshold fields and keyboard focus.'],
-        'linkud'      => ['Unassigned Devices', 'Local, remote and historical device tables.'],
-        'linkfcp'     => ['Fix Common Problems', 'Scan progress and folder exclusions.'],
-        'linkscripts' => ['User Scripts', 'Script editor frame and filename.'],
-        'linkupdates' => ['Auto Update Applications', 'Plugin and container selection lists.'],
-        'linktemps'   => ['Dynamix System Temperature', 'Temperature readings and sensor selector.'],
-        'linkinfo'    => ['Dynamix System Information', 'Hardware summary tables.'],
-        'linkstreams' => ['Dynamix Active Streams', 'Stream table headings and rows.'],
-        'linkfiles'   => ['Dynamix File Manager', 'File list and upload progress.'],
-        'linkgpu'     => ['GPU Statistics', 'GPU readings and usage labels.'],
-        'linkdisklocation' => ['Disk Location', 'Adapt Dashboard tray labels to the bay colors and fit narrow drive maps.'],
-        'linknvidia'  => ['NVIDIA Driver', 'Driver branch and update selectors.'],
-        'linkcompose' => ['Docker Compose Manager', 'Stack menus and project path.'],
-        'linkts'      => ['Tailscale', 'Connection, route and status tables.'],
-        'linkconnect' => ['Unraid Connect', 'Flash backup status and errors.'],
-        'linkzfs'     => ['ZFS Master', 'Dataset table and refresh controls.'],
-    ];
-    foreach ($plugins as $key => [$title, $description]) {
-        toggle($config, $key, $title, $description);
+    require_once __DIR__ . '/Companions.php';
+    $catalog = integrationCatalog();
+    $groups = [];
+    $installed = $attention = 0;
+    // Stable sort so detected entries lead each group without shuffling the catalog.
+    uasort($catalog, static fn($a, $b) => $b['installed'] <=> $a['installed']);
+    foreach ($catalog as $key => $plugin) {
+        $groups[$plugin['group']][$key] = $plugin;
+        $installed += (int)$plugin['installed'];
+        $attention += (int)$plugin['attention'];
     }
+    ?>
+    <div class="cc-plugin-filters" role="group" aria-label="<?= esc(tr('Show integrations')) ?>">
+      <?php foreach ([
+          'installed' => [tr('Installed'), $installed],
+          'all' => [tr('All supported'), count($catalog)],
+          'attention' => [tr('Needs attention'), $attention],
+      ] as $filter => [$label, $count]): ?>
+        <button type="button" data-cc-filter="<?= $filter ?>" aria-pressed="<?= $filter === 'all' ? 'true' : 'false' ?>">
+          <?= esc($label) ?> <span><?= $count ?></span>
+        </button>
+      <?php endforeach; ?>
+    </div>
+    <div class="cc-plugin-actions">
+      <small role="status"><?= esc(tr('Enabled on this server')) ?> <b id="cc-plugins-enabled"></b> / <?= $installed ?></small>
+      <button type="button" id="cc-enable-installed"><?= esc(tr('Enable installed')) ?></button>
+      <button type="button" id="cc-reset-plugins"><?= esc(tr('Reset plugin defaults')) ?></button>
+    </div>
+    <small data-cc-empty="installed" hidden><?= esc(tr('No supported plugins detected. Choose All supported to set preferences in advance.')) ?></small>
+    <small data-cc-empty="attention" hidden><?= esc(tr('No compatibility warnings.')) ?></small>
+    <?php foreach ($groups as $name => $entries):
+        $open = reset($entries)['installed'] || (!$installed && $name === array_key_first($groups));
+        ?>
+      <details data-cc-group="<?= esc($name) ?>"<?= $open ? ' open' : '' ?>>
+        <summary<?= searchLabel($name) ?>><?= esc(tr($name)) ?> <span><?= count($entries) ?></span></summary>
+        <?php foreach ($entries as $key => $plugin): ?>
+          <div data-cc-plugin="<?= esc($key) ?>"<?= $plugin['installed'] ? ' data-cc-installed' : '' ?><?= $plugin['attention'] ? ' data-cc-attention' : '' ?>>
+            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="<?= integrationIcon($plugin['icon']) ?>"/></svg>
+            <?php toggle($config, $key, $plugin['title'], $plugin['description']); ?>
+            <div class="cc-plugin-meta">
+              <span><?= esc(tr($plugin['status'])) ?></span>
+              <?php if ($plugin['version'] !== ''): ?><bdi><?= esc($plugin['version']) ?></bdi><?php endif; ?>
+              <?php if ($plugin['installed'] && preg_match('~^/[A-Za-z0-9_-][A-Za-z0-9_./-]*$~D', $plugin['url']) && !str_contains($plugin['url'], '..')): ?>
+                <a target="_blank" rel="noopener noreferrer" href="<?= esc($plugin['url']) ?>"
+                   aria-label="<?= esc(tr('Open {plugin} in a new tab', ['plugin' => $plugin['title']])) ?>"><?= esc(tr('Open')) ?> ↗</a>
+              <?php endif; ?>
+            </div>
+          </div>
+        <?php endforeach; ?>
+      </details>
+    <?php endforeach;
+}
+
+// Local line icons follow the current palette and never fetch vendor assets.
+function integrationIcon(string $icon): string
+{
+    return match ($icon) {
+        'apps' => 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+        'docker' => 'M12 2l10 5v10l-10 5-10-5V7zM2 7l10 5 10-5M12 12v10M7 4.5l10 5',
+        'folder' => 'M2 5h7l3 3h10v12H2zM2 11h20',
+        'drive' => 'M2 13l4-9h12l4 9v7H2zM2 13h20M6 16.5h.1M10 16.5h.1',
+        'backup' => 'M3 11a9 9 0 1 1 2 7M3 5v6h6M12 7v5l3 2',
+        'chip' => 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
+        'network' => 'M9 3h6v6H9zM2 15h6v6H2zM16 15h6v6h-6zM12 9v3M5 15v-3h14v3',
+        'monitor' => 'M2 4h20v14H2zM8 21h8M12 18v3M5 12h3l2-4 4 7 2-4h3',
+        'tools' => 'M3 6h6m4 0h8M3 12h12m4 0h2M3 18h3m4 0h11M9 4h4v4H9zM15 10h4v4h-4zM6 16h4v4H6z',
+        'native' => 'M2 4h20v16H2zM2 9h20M9 9v11',
+        'shield' => 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 12l3 3 5-6',
+        'fan' => 'M12 12C4 2 19-3 15 8zM12 12C22 4 27 19 16 15zM12 12C20 22 5 27 9 16zM12 12C2 20-3 5 8 9z',
+        'video' => 'M2 5h14v14H2zM16 10l6-4v12l-6-4zM7 9l5 3-5 3z',
+        'battery' => 'M2 6h17v12H2zM22 10v4M11 9l-3 3h5l-3 3',
+        'database' => 'M4 6a8 3 0 1 1 16 0 8 3 0 1 1-16 0v12a8 3 0 0 0 16 0V6M4 12a8 3 0 0 0 16 0',
+        default => 'M8 8V3M16 8V3M5 8h14v2a7 7 0 0 1-14 0zM12 17v4',
+    };
 }

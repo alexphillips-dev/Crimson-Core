@@ -61,6 +61,9 @@ def compact_css(name):
     # Compact the internal stylesheets without removing descendant spaces.
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     css = re.sub(r'\s*([{};,])\s*', r'\1', css).strip()
+    if name == 'settings.css':
+        # Compact declaration boundaries only. Keep selector and calc() spacing intact.
+        css = re.sub(r'([;{][a-zA-Z-]+:) +', r'\1', css).replace(';}','}')
     return css
 
 

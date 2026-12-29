@@ -182,7 +182,7 @@ function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): arr
 function folderProviders(string $plugins): array
 {
     $found = [];
-    foreach (['folderview.plus'=>'Plus', 'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'] as $slug=>$label) {
+    foreach (['folderview.plus'=>'Plus', 'folderview.pro'=>'Pro', 'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'] as $slug=>$label) {
         if (is_file("$plugins/$slug/$slug.Docker.page")) $found[] = $label;
     }
     return $found;
@@ -256,9 +256,19 @@ function healthPanel(array $state, string $dir): void
         'Login schedule file' => $report['scheduleFile'] ? tr('Present') : ($expected ? tr('Missing') : tr('Not needed')),
         'Plugin integration' => $settings['integration'] ? tr('Enabled') : tr('Disabled'),
     ];
+    if (is_readable(__DIR__ . '/Companions.php')) {
+        require_once __DIR__ . '/Companions.php';
+        $installed = array_filter(integrationCatalog(), static fn($item) => $item['installed']);
+        $enabled = $settings['integration'] ? count(array_filter(array_intersect_key($settings, $installed))) : 0;
+        $rows['Companion plugins'] = tr('{enabled} of {total} enabled · {attention} need review', [
+            'enabled' => $enabled, 'total' => count($installed),
+            'attention' => count(array_filter($installed, static fn($item) => $item['attention'])),
+        ]);
+    }
     if ($report['folderView']) {
         $rows['FolderView'] = implode(', ', $report['folderView']);
-        $rows['Adapter priority'] = !$settings['integration'] || !$settings['linkfv'] ? tr('Disabled') :
+        $adapter = $report['folderView'][0] === 'Pro' ? 'linkfvpro' : 'linkfv';
+        $rows['Adapter priority'] = !$settings['integration'] || !$settings[$adapter] ? tr('Disabled') :
             tr('FolderView {edition} when loaded', ['edition' => $report['folderView'][0]]);
     }
     $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));

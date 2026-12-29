@@ -164,6 +164,28 @@ test('legacy 1–3 use separate color inputs while preserving native events and 
   }
 });
 
+test('Pro has its own switch and yields to Plus in either asset order', () => {
+  const pro = {href:'/plugins/folderview.pro/styles/folder-common.css'};
+  const v3 = {src:'/plugins/folder.view3/scripts/docker.js'};
+  for (const assets of [[pro, v3], [v3, pro]]) {
+    const f = fixture({assets});
+    f.root.setAttribute('data-crimson-core-linkfvpro', 'true');
+    f.run();
+    assert.equal(f.root.getAttribute('data-cc-folderview'), 'pro');
+    assert.equal(f.observers.size, 0);
+    f.root.setAttribute('data-crimson-core-linkfvpro', 'false');
+    f.document.dispatchEvent(new Event('crimson-core:appearance'));
+    assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+    assert.deepEqual(f.changes, []);
+  }
+  for (const assets of [[pro, {src:asset}], [{src:asset}, pro]]) {
+    const f = fixture({assets});
+    f.run();
+    assert.equal(f.root.hasAttribute('data-cc-folderview'), false);
+    assert.deepEqual(f.changes, ['Crimson Core']);
+  }
+});
+
 test('a broken optional resolver preserves the other adapters and the generic signal', () => {
   const assets = ['3', '', '2'].map(v => ({src:'/plugins/folder.view'+v+'/scripts/docker.js'}));
   const f = fixture({assets});

@@ -33,6 +33,7 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",
             "integration-utilities.css", "integration-updates.css",
+            "lib/Companions.php", "integration-storage.css", "integration-monitor.css", "integration-companions.css",
             "picture.php", "profiles.js", "health.js", "artwork.css", "extras.css", "assets/fonts/Additional-OFL.txt",
             *(f"assets/fonts/{font}.woff2" for font in ADDED_FONTS),
             *(f"assets/{art}-wide.svg" for art in ADDED_SCENES),

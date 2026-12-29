@@ -71,6 +71,7 @@ def host():
         (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="no"\n')
         # Change paths in the test copy only. Never expose path overrides in a plugin.
         for rel, old, new in [('lib/Conflicts.php', '/var/log/plugins', tmp / 'registry'),
+                              ('lib/Companions.php', '/var/log/plugins', tmp / 'registry'),
                               ('lib/Theme.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
                               ('save.php', '/var/local/emhttp/var.ini', tmp / 'var.ini')]:
             filename = live / rel

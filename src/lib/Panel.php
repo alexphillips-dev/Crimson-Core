@@ -493,7 +493,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                     case 'integrations':
                         toggle($config, 'integration', 'Plugin integration', 'Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.');
                         dropdown($config, 'apps', 'App Store cards');
-                        if (function_exists(__NAMESPACE__ . '\\integrationControls')) {
+                        if (function_exists(__NAMESPACE__ . '\\integrationControls') && is_readable(__DIR__ . '/Companions.php')) {
                             ?><fieldset id="cc-integration-options"><legend><?= esc(tr('Companion plugins')) ?></legend><?php
                             integrationControls($config);
                             ?></fieldset><?php
