@@ -38,19 +38,32 @@
   function values() {
     const cfg = editor.read();
     const patch = Object.fromEntries(Object.entries(cfg).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
+    if (cfg.palette!=='named') for (const k of Object.keys(patch)) {
+      if (k.startsWith('palette') && k!=='palette') delete patch[k];
+    }
     // Save an explicit Adaptive choice even when older looks with this preset
     // would have used the display rate.
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
     return patch;
   }
   const images=JSON.parse(tools.dataset.images);
+  const fontRoles=['font','heading','numbers','code'];
   if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
   function preview(patch, name) {
     if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
       msg(t('This look needs a stored image. Upload the matching header or login image first.'));
       return;
     }
+    if ((patch.ambient==='upload' && !images.background) ||
+        fontRoles.some(k=>/^font[123]$/.test(patch[k]) && !images[patch[k]])) {
+      msg(t('This look needs a stored background or font. Upload the missing files first.'));
+      return;
+    }
     const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
+    // Applying an unrelated preset must not erase the saved named swatch.
+    if (look.palette!=='named') for (const k of Object.keys(look)) {
+      if (k.startsWith('palette') && k!=='palette') delete look[k];
+    }
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
     editor.apply(look);
     msg(t('{name} previewed. Save to apply or undo to go back.', {name}));
@@ -176,7 +189,8 @@
   function valid(k,v) {
     if (!Object.hasOwn(defaults,k) || typeof defaults[k]!==typeof v) return false;
     const el=fields[k];
-    if (k==='custom') return hex(v);
+    if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
+    if (k==='custom' || ['paletteAccent','paletteBorder','paletteSoft'].includes(k)) return hex(v);
     if (k==='colors') {
       const map=JSON.parse(v);
       return !!map && typeof map==='object' && !Array.isArray(map) &&
@@ -248,6 +262,7 @@
   const sample = document.getElementById('crimson-core-sample');
   // Keep titles searchable before the user first opens the color picker.
   byId('colors').dataset.keywords = Object.values(colors).flatMap(title => [title,t(title)]).join(' ');
+  const namedField = key => fields.palette.value === 'named' && ({border:'paletteBorder',soft:'paletteSoft'})[key];
   function buildColors() {
     const rows = document.createDocumentFragment();
     for (const [key,title] of Object.entries(colors)) {
@@ -256,6 +271,7 @@
       picker.type='color';
       picker.onchange=()=>{
         const color=picker.value;
+        if (namedField(key)) return editor.apply({[namedField(key)]:color});
         if (surfaceKey(key) && Math.max(...channels(color))>112) {
           picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
         }
@@ -263,6 +279,7 @@
       };
       label.append(picker);
       const reset=button(t('Reset'),()=>{
+        if (namedField(key)) return editor.apply({[namedField(key)]:defaults[namedField(key)]});
         const map=JSON.parse(fields.colors.value);
         delete map[key];
         editor.apply({colors:JSON.stringify(map)});
@@ -281,14 +298,14 @@
     if (colorPanel.hidden) return;
     if (!colorState && !byId('colors').childElementCount) buildColors();
     const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
-      fields.custom.value,fields.ambient.value,fields.contrast.checked].join('/');
+      fields.custom.value,fields.paletteAccent.value,fields.paletteBorder.value,fields.paletteSoft.value,fields.ambient.value,fields.contrast.checked].join('/');
     if (colorState===key) return;
     colorState=key;
     const overrides=JSON.parse(fields.colors.value);
     const css=getComputedStyle(sample);
     const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
     for (const [k,picker] of Object.entries(inputs)) {
-      const value=overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
+      const value=namedField(k) ? fields[namedField(k)].value : overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
       if (hex(value) && picker.value !== value.toLowerCase()) picker.value=value;
     }
     if (hex(get('text')) && hex(get('panel'))) {
@@ -305,12 +322,15 @@
   renderProfiles();
   refreshColors();
 
-  let uploads = 0;
+  let uploads = 0, fontUploads = 0;
   const uploadBusy = () => form.dispatchEvent(new CustomEvent('crimson-core:upload-busy', {detail: uploads > 0}));
   for (const box of form.querySelectorAll('.cc-upload')) {
-    const slot=box.dataset.slot, login=slot==='login', name=login?'loginArt':'art';
+    const slot=box.dataset.slot, login=slot==='login', background=slot==='background';
+    const name=background?'ambient':login?'loginArt':'art';
+    const font=box.querySelector('[data-font-sample]');
+    if (font) font.hidden=!images[slot];
     const status=box.querySelector('[role=status]');
-    let lastUrl;
+    let lastUrl, lastFace;
     const uploadButton = box.querySelector('[data-upload]');
     const clearButton = box.querySelector('[data-clear]');
     clearButton.disabled = !images[slot];
@@ -319,11 +339,17 @@
       const controls=box.querySelectorAll('button,input');
       controls.forEach(b=>b.disabled=true);
       uploads++;
+      if (font) form.classList.toggle('cc-font-uploading',++fontUploads>0);
       uploadBusy();
-      let timeout, cancel;
+      let timeout, cancel, face;
       try {
         const file=box.querySelector('input').files[0];
-        if (!clear) {
+        if (!clear && font) {
+          try {
+            if (!file?.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
+            face=await new FontFace('Crimson Upload '+slot.at(-1),await file.arrayBuffer(),{weight:'100 900'}).load();
+          } catch { throw Error(t('Choose a valid WOFF2, WOFF, TTF or OTF up to 1.5 MiB.')); }
+        } else if (!clear) {
           if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
             throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));
           const bmp=await createImageBitmap(file);
@@ -342,7 +368,7 @@
           const controller=new AbortController();
           cancel=button(t('Cancel upload'),()=>controller.abort());
           clearButton.after(cancel);
-          status.textContent=t('Updating image…');
+          status.textContent=font?t('Updating font…'):t('Updating image…');
           timeout=setTimeout(()=>controller.abort(),30000);
           const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
           const result=await response.json();
@@ -357,18 +383,32 @@
           status.textContent=result.message;
           images[slot] = revision;
         } else {
-          status.textContent=t('Preview only. No image was uploaded.');
+          status.textContent=font?t('Preview only. No font was uploaded.'):t('Preview only. No image was uploaded.');
           images[slot]=!clear;
         }
-        if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
-        lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
-          '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-        if (login) form.ccLoginUrl=lastUrl;
-        else document.documentElement.style.setProperty('--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
-        if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?'tower':'upload'});
+        if (font) {
+          // Drop the server face only after confirmation. Replacing an existing
+          // heading or code face must leave the body assignment untouched.
+          byId('file-'+slot)?.remove();
+          if (lastFace) document.fonts.delete(lastFace);
+          if (face) document.fonts.add(face);
+          lastFace=face;
+          font.hidden=clear;
+          const roles=fontRoles.filter(k=>fields[k].value===slot);
+          if (clear) editor.apply(Object.fromEntries(roles.map(k=>[k,defaults[k]])));
+          else if (!roles.length) editor.apply({font:slot});
+        } else {
+          if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
+          lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
+            '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
+          if (login) form.ccLoginUrl=lastUrl;
+          else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+          if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?defaults[name]:'upload'});
+        }
         document.dispatchEvent(new Event('crimson-core:upload'));
       } catch (error) {
-        status.textContent=cancel ? t('Image change unconfirmed. Reload Settings before trying again.') :
+        status.textContent=cancel && font ? t('Font change unconfirmed. Reload Settings before trying again.') :
+          cancel ? t('Image change unconfirmed. Reload Settings before trying again.') :
           error.message || t('Upload failed.');
       }
       finally {
@@ -377,6 +417,7 @@
         controls.forEach(b=>b.disabled=false);
         clearButton.disabled = !images[slot];
         uploads--;
+        if (font) form.classList.toggle('cc-font-uploading',--fontUploads>0);
         uploadBusy();
       }
     }

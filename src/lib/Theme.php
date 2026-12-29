@@ -51,6 +51,7 @@ const NATIVE_DEFAULTS = [
     ...DEFAULTS,
     'enabled' => false, 'login' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
+const USER_FONTS = ['font1'=>'Uploaded font 1','font2'=>'Uploaded font 2','font3'=>'Uploaded font 3'];
 const FONTS = [
     'inter' => 'Inter',
     'ibm-plex-sans' => 'IBM Plex Sans',
@@ -62,7 +63,7 @@ const FONTS = [
     'exo-2' => 'Exo 2',
     'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
     'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
-    'system' => 'System UI', 'serif' => 'Serif',
+    'system' => 'System UI', 'serif' => 'Serif', ...USER_FONTS,
 ];
 const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
@@ -79,13 +80,13 @@ const CHOICES = [
         'grain' => 'Film grain', 'dust' => 'Floating particles', 'lines' => 'Scanlines',
         'shade' => 'Vignette', 'oled' => 'OLED black', 'blueprint'=>'Blueprint', 'circuit'=>'Circuit board',
         'terrain'=>'Topography', 'hex'=>'Hexagons', 'carbon'=>'Carbon fiber', 'stars'=>'Starfield',
-        'mesh'=>'Gradient mesh', 'rain'=>'Data rain'],
+        'mesh'=>'Gradient mesh', 'rain'=>'Data rain','upload'=>'Uploaded background'],
     'intensity' => ['subtle' => 'Subtle', 'cinematic' => 'Cinematic', 'dynamic' => 'Dynamic'],
     'speed' => ['slow' => 'Slow', 'normal' => 'Normal', 'fast' => 'Fast'],
     'palette' => [
         'crimson' => 'Crimson', 'obsidian' => 'Obsidian', 'amber' => 'Amber',
         'emerald' => 'Emerald', 'teal' => 'Teal', 'cobalt' => 'Cobalt',
-        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost', 'custom' => 'Custom',
+        'violet' => 'Violet', 'rose' => 'Rose', 'frost' => 'Frost', 'custom' => 'Custom', 'named'=>'My palette',
     ],
     'art' => [
         'tower' => 'Signal tower', 'dial' => 'Socket 318', 'relay' => 'Relay array',
@@ -185,6 +186,9 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
     if (is_array($saved) && !array_intersect_key($saved, SCHEME_DEFAULTS)) $saved += SCHEME_DEFAULTS;
+    if (is_array($saved) && ($saved['palette'] ?? '') !== 'named' && !array_intersect_key($saved, NAMED_PALETTE)) {
+        $saved += NAMED_PALETTE;
+    }
     // Fill only preferences added since the last schema. Preserve explicit values for strict validation.
     if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
         'linkdisklocation' => DEFAULTS['linkdisklocation'], 'panelSearch' => DEFAULTS['panelSearch']];
@@ -632,7 +636,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $attributes['crimsonCoreIntensity'] = $config['intensity'];
     $attributes['crimsonCoreSpeed'] = $config['speed'];
     foreach (DESIGN_DEFAULTS + INTEGRATION_DEFAULTS + EXTRA_DEFAULTS as $name => $_) {
-        if ($name === 'profiles') continue;
+        if ($name === 'profiles' || $name === 'paletteName') continue;
         $attributes['crimsonCore' . ucfirst($name)] = $config[$name];
     }
     foreach (['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles', 'holidays'] as $flag) {
@@ -650,7 +654,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($settingsPage || $config['art'] === 'none' || $config['schedule'] !== 'off') bannerColors($display);
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;
     if ($timed) $attributes['ccTiming'] = true;
-    extraHead($config, $dir, $base);
+    extraHead($config, $dir, $base, $settingsPage);
     $target = ['Docker' => 'docker_list', 'VMs' => 'kvm_list'][$pageName] ?? '';
     $simple = !$settingsPage && $config['schedule'] === 'off'
         && !missingAssets(['appearance-base.js']);

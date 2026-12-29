@@ -6,7 +6,7 @@
 
 The editor fills the available WebGUI width. Select a tab to see its controls. On a phone, use the category menu above the controls. The preview and palette follow the controls on narrow screens.
 
-Open **Background** to preview any of the 16 backgrounds with your current palette, opacity and scale. Choose **Expand preview** to see it at window size. Press Escape or **Close preview** to return. You can also select **Background** from the Live preview menu while editing other settings. Save changes when you are happy with the result.
+Open **Background** to preview any of the 16 built-in backgrounds with your current palette, opacity and scale. Choose **Expand preview** to see it at window size. Press Escape or **Close preview** to return. You can also select **Background** from the Live preview menu while editing other settings. Save changes when you are happy with the result.
 
 High contrast hides background effects. Floating particles and Data rain animate when background motion is enabled and neither the theme nor the operating system requests reduced motion.
 
@@ -17,6 +17,16 @@ Use **Overview → Quick links** to open any of the 12 other tabs without saving
 Search filters the categories and shows one match at a time. Clear the search or press Escape to return to your previous tab. With a tab focused, use the up and down arrows to switch tabs, or Home and End to reach the first and last tabs.
 
 Switching tabs preserves drafts. **Save changes** and **Discard** apply across all tabs. **Reset** beside a tab heading only resets that category. Uploads and browser-only preferences have their own immediate actions.
+
+## Personal backgrounds, fonts and palettes
+
+**My palette** adds a second custom swatch below **Custom**. Select **Edit three colors**, enter a name of up to 32 characters, then choose **Border**, **Accent** and **Secondary accent**. Each control accepts a color picker or a three- or six-digit hex value. Select **Save changes** to keep the name and colors. You can switch to a preset and come back to your swatch. To keep several combinations, save each as a look under **Theme profiles**. The editor preserves your chosen values when it adjusts colors for readability.
+
+Under **Background → Upload background image**, choose a still PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels and 8192 pixels per side. Select **Upload image**, adjust opacity and use **Expand preview** to check the crop. The image fills the screen from the center. High contrast hides it. The header and sign-in screen keep their own artwork.
+
+In **Typography**, expand **Upload font 1**, **2** or **3**. Choose a WOFF2, WOFF, TTF or OTF file up to 1.5 MiB and select **Upload font**. Check the sample, then select the uploaded font for body text or assign it to headings, numbers or code under **Advanced typography**. Use fonts licensed for web use. Only signed-in WebGUI users can load these fonts and page backgrounds.
+
+**Uploads replace the file in that server slot immediately.** Select **Save changes** to apply your settings. Every look using that slot shares its file. To remove a file in use, first save different choices in the base appearance and scheduled looks. Keep your originals. Undo, Discard and recovery snapshots cannot restore replaced files. The offline preview keeps local files in the current page only.
 
 ## Navigation
 
@@ -51,7 +61,7 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Device light and dark mode** follows the browser after sign-in. Under **Performance → This browser only**, select a palette, compact spacing or static artwork and choose **Apply locally**. To clear the overrides, select **Server palette**, uncheck both options and apply locally again. These preferences live in that browser, outside the server configuration.
 
-**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and image bytes. A look that uses uploaded artwork needs a corresponding image on the destination server.
+**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and uploaded files. A look that uses an uploaded image or font needs the corresponding slot populated on the destination server.
 
 ### Artwork and images
 
@@ -61,7 +71,7 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
 
-**Cancel upload** stops waiting for an image change. The editor also stops waiting after 30 seconds. If the result is unconfirmed, reload Settings and check the slot before retrying. The server may already have completed the change.
+**Cancel upload** stops waiting for a file change. The editor also stops waiting after 30 seconds. If the result is unconfirmed, reload Settings and check the slot before retrying. The server may already have completed the change.
 
 Pressing Enter in a profile name leaves your server settings unchanged. Use **Save changes** to apply your edits. Resetting a performance preset also resets the effects it controls.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.29.01
+
+- Upload a WebGUI background image, preview it at screen size and adjust its opacity independently of the header and login screen.
+- Store up to three WOFF2, WOFF, TTF or OTF fonts on the server and assign them to body text, headings, numbers and code.
+- Name a second custom palette and choose its border, accent and secondary accent. Save combinations with your looks while keeping the original single-accent option.
+
 ## 2026.12.27.10
 
 - Resume development after 2026.12.27.09. This build has the same theme features and settings as the stable release and follows the Dev update channel.

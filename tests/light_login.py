@@ -99,6 +99,15 @@ def check_login_schemes(browser, origin, tmp):
     sync('12:00', scheme='light', login=False)
     assert sheet.read_bytes() == native and not job.exists()
 
+    # A palette rename is private editor metadata. Only the new accent
+    # should invalidate the cached sign-in scene and recolor its controls.
+    named = dict(palette='named', paletteName='Lagoon', paletteAccent='#55e195')
+    initial = sync('12:00', **named)
+    assert '--cc-accent:#55e195;' in sheet.read_text() and 'Lagoon' not in sheet.read_text()
+    assert sync('12:00', **(named | dict(paletteName='Seaside'))) == initial
+    assert sync('12:00', **(named | dict(paletteAccent='#92dcff'))) != initial
+    assert '--cc-accent:#92dcff;' in sheet.read_text()
+
     sync('12:00', scheme='system', palette='custom', custom='#2980ff')
     native_accent = body.evaluate("e => getComputedStyle(e).getPropertyValue('--cc-accent').trim()")
     page.goto(origin + SETTINGS)

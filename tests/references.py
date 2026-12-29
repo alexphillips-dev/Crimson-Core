@@ -80,7 +80,7 @@ def check_artwork():
     seasonal = {path.stem for path in (ASSETS / 'login-holidays').glob('*.svg')}
     for kind, actual, expected in [
         ('preview settings', fields, set(settings)),
-        ('login palettes', set(palettes), set(choices['palette']) - {'custom'}),
+        ('login palettes', set(palettes), set(choices['palette']) - {'custom', 'named'}),
         ('login artwork', scenes, set(choices['loginArt']) - {'upload'}),
         ('holiday artwork', seasonal, set(holidays)),
     ]:

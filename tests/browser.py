@@ -29,7 +29,9 @@ ART = ('tower', 'dial', 'relay', 'reactor', 'orbit', 'horizon', 'none')
 MORE_ART = ('storm','neon','singularity','ghost','divide','iron','grid','forest','station','stream')
 MORE_FONTS = ('inter','ibm-plex-sans','ibm-plex-mono','fira-code','rajdhani','orbitron','source-sans-3','exo-2')
 FONTS = ('mono', 'native', 'oxanium', 'space-grotesk', 'jetbrains-mono', 'system', 'serif')
+UPLOAD_FONTS = ('font1', 'font2', 'font3')
 PALETTES = ('crimson', 'obsidian', 'amber', 'emerald', 'teal', 'cobalt', 'violet', 'rose', 'frost')
+PALETTE_OPTIONS = (*PALETTES, 'custom', 'named')
 
 
 def fresh_defaults():
@@ -332,8 +334,11 @@ def check_choices(p, installed=False):
     sample = p.locator('#crimson-core-sample')
     art = p.locator('select[name=art]')
     font = p.locator('select[name=font]')
-    for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, MORE_FONTS + FONTS)]:
+    fonts = MORE_FONTS + FONTS + UPLOAD_FONTS
+    for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, fonts)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
+    for role in ('heading', 'numbers', 'code'):
+        assert p.locator(f'select[name={role}]').evaluate('el=>Array.from(el.options, o=>o.value)') == ['inherit', *fonts]
     title = p.locator('input[name=wordmark]')
     expect(title).not_to_be_checked()
     for index, (scene, face) in enumerate(zip(ART, FONTS)):
@@ -503,8 +508,8 @@ def check_panel_colors(p, palette):
 def check_palettes(p, shots):
     choices = p.locator('.crimson-core-choice')
     menu = p.locator('#demo-palette')
-    assert choices.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
-    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == [*PALETTES, 'custom']
+    assert choices.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTE_OPTIONS)
+    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == list(PALETTE_OPTIONS)
     accents = set()
     swatches = choices.locator('.crimson-core-swatches')
     strips = 'els=>els.map(el=>getComputedStyle(el).backgroundImage)'
@@ -1703,7 +1708,7 @@ def check_holidays(browser, origin, tmp):
     expect(p.locator('#header')).to_have_css('background-image', banner)
     appearance('violet', 'none')
     assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART[:-1] + MORE_ART + ('none','upload'))
-    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
+    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTE_OPTIONS)
     open_section(p, 'holidays')
     switch.check()
     appearance('violet', 'none')
@@ -1717,6 +1722,10 @@ def check_holidays(browser, origin, tmp):
     expect(art).to_be_disabled()
     expect(p.locator('[name=custom]')).to_be_disabled()
     expect(p.locator('#crimson-core-hex')).to_be_disabled()
+    named = ('#cc-edit-palette', '[name=palette][value=named]', '[name=paletteName]',
+             '[name=paletteBorder]', '[name=paletteAccent]', '[name=paletteSoft]')
+    for selector in named:
+        expect(p.locator(selector)).to_be_disabled()
     expect(art).to_have_value('none')
     expect(p.locator('[name=palette][value=violet]')).to_be_checked()
     expect(p.locator('#crimson-core-holiday-status')).to_contain_text('Christmas Eve')
@@ -1727,6 +1736,8 @@ def check_holidays(browser, origin, tmp):
     switch.uncheck()
     appearance('violet', 'none')
     expect(art).to_be_enabled()
+    for selector in named:
+        expect(p.locator(selector)).to_be_enabled()
     p.locator('[type=reset]').click()
     appearance('holiday-eve', 'holiday-eve')
     open_section(p, 'layout')
@@ -1773,6 +1784,11 @@ def check_holidays(browser, origin, tmp):
         else:
             p.reload(wait_until='commit')
         p.wait_for_function("document.readyState === 'interactive'")
+        # The browser can reach interactive before Playwright delivers the
+        # intercepted request on reload. Keep the script blocked during paint.
+        deadline = time.monotonic() + 5
+        while not held and time.monotonic() < deadline:
+            p.wait_for_timeout(10)
         assert len(held) == 1
         appearance('holiday-christmas', 'holiday-christmas')
         expect(p.locator('#crimson-core-season')).to_have_count(1)

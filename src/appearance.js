@@ -180,15 +180,21 @@ if(panel&&seed!==lastSeed){
 lastSeed=seed;
 for(const[name,value]of Object.entries(customColors(seed)))set(swatch,name,value);
 }
-const custom=d.crimsonCore==='custom';
+const named=d.crimsonCore==='named';
+const custom=named||d.crimsonCore==='custom';
+const accent=named?d.crimsonCorePaletteAccent:seed;
 const oled=d.crimsonCoreAmbient==='oled';
 const overrides=holiday?'{}':d.crimsonCoreColors||'{}';
-const key = [d.crimsonCore, custom ? seed : '', oled, overrides, day && d.crimsonCoreContrast, !!day].join('/');
+const key=[d.crimsonCore,custom?accent:'',named&&d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft,oled,overrides,day&&d.crimsonCoreContrast,!!day].join('|');
 if(key!==lastKey){
 let vars=cache.get(key);
 if(!vars){
-const colors={...preset(d.crimsonCore),...(holiday?.colors||(custom&&customColors(seed)))};
+const colors={...preset(d.crimsonCore),...(holiday?.colors||(custom&&customColors(accent)))};
 const map=JSON.parse(overrides);
+if(named){
+map.border=d.crimsonCorePaletteBorder;
+map.soft=d.crimsonCorePaletteSoft;
+}
 for(const token of['bg','panel','raised','soft','muted','border','text']){
 if(map[token])colors[token]=map[token];
 }
@@ -770,14 +776,15 @@ if(!list)return ready();
 const row=':scope > tr.folder > td.folder-name, :scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
 (docker?'ct-name':'vm-name');
 try{if(typeof folderEvents!=='undefined'&&folderEvents instanceof EventTarget)events=folderEvents;}
-catch { /* Optional plugin still loading. */ }
+catch{
+}
 function rowsReady(){
 observer?.disconnect();
 if(!events)return ready();
-folderTimer = setTimeout(ready, 1200); // Installed but inactive, or no creation event.
+folderTimer=setTimeout(ready,1200);
 }
 events?.addEventListener(created,ready,{once:true});
-timer = setTimeout(ready, 3000); // Empty, stopped or unavailable list.
+timer=setTimeout(ready,3000);
 if(list.querySelector(row))return rowsReady();
 observer=new MutationObserver(()=>{if(list.querySelector(row))rowsReady();});
 observer.observe(list,{childList:true});

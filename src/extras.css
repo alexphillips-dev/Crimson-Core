@@ -93,6 +93,15 @@
 }
 :is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-exo-2: "CC Exo 2", system-ui,var(--crimson-core-cjk),sans-serif; }
 :is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="exo-2"] { --crimson-core-font: var(--crimson-core-face-exo-2); }
+/* Uploaded fonts are declared only when present on this server. */
+:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) {
+  --crimson-core-face-font1: "Crimson Upload 1",system-ui,var(--crimson-core-cjk),sans-serif;
+  --crimson-core-face-font2: "Crimson Upload 2",system-ui,var(--crimson-core-cjk),sans-serif;
+  --crimson-core-face-font3: "Crimson Upload 3",system-ui,var(--crimson-core-cjk),sans-serif;
+  &[data-crimson-core-font="font1"] { --crimson-core-font: var(--crimson-core-face-font1); }
+  &[data-crimson-core-font="font2"] { --crimson-core-font: var(--crimson-core-face-font2); }
+  &[data-crimson-core-font="font3"] { --crimson-core-font: var(--crimson-core-face-font3); }
+}
 /* Appearance editor and device-specific framing. */
 #crimson-core-settings :is(.cc-tools,.cc-rotation,#cc-colors,.cc-presets) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0}
 #crimson-core-settings .cc-tools > * {min-width:0; max-width:100%; overflow-wrap:anywhere}

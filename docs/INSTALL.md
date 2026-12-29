@@ -114,7 +114,7 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
   rm -f /boot/config/plugins/crimson-core/DISABLE
   ```
 
-Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference the current image files. They cannot undo an image replacement.
+Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image or font can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference current images and fonts. They cannot restore a replaced file.
 
 ## Update and roll back
 

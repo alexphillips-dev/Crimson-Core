@@ -117,10 +117,10 @@ def check_contrast(page, name):
 
 
 def check_colors(page):
-    from browser import PALETTES
+    from browser import PALETTE_OPTIONS
 
     form = page.locator('#crimson-core-settings')
-    for name in (*PALETTES, 'custom'):
+    for name in PALETTE_OPTIONS:
         form.evaluate("(node,palette)=>node.crimsonCoreEditor.apply({palette,custom:'#000002'})", name)
         expect(form).to_have_attribute('data-crimson-core', name)
         check_contrast(page, name)
@@ -263,7 +263,7 @@ def check_offline_actions(page):
         if (e.violatedDirective === 'img-src') window.blockedImages.push(e.blockedURI);
       });
     }""")
-    for slot,field in [('header','art'), ('login','loginArt')]:
+    for slot,field,default in [('header','art','tower'), ('login','loginArt','tower'), ('background','ambient','off')]:
         open_section(page, slot)
         group = page.locator(f'.cc-upload[data-slot={slot}]')
         group.locator('summary').click()
@@ -272,13 +272,14 @@ def check_offline_actions(page):
         expect(page.locator(f'[name={field}]')).to_have_value('upload')
         assert page.evaluate("""async slot => {
           const image = new Image();
+          const property = slot === 'background' ? '--cc-background-upload' : '--cc-upload';
           image.src = slot === 'login' ? document.getElementById('crimson-core-settings').ccLoginUrl :
-            document.documentElement.style.getPropertyValue('--cc-upload').slice(5,-2);
+            document.documentElement.style.getPropertyValue(property).slice(5,-2);
           await image.decode();
           return image.naturalWidth > 0;
         }""", slot)
         group.locator('[data-clear]').click()
-        expect(page.locator(f'[name={field}]')).to_have_value('tower')
+        expect(page.locator(f'[name={field}]')).to_have_value(default)
     assert not page.evaluate('window.blockedImages')
 
 

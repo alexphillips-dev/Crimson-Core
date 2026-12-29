@@ -27,8 +27,8 @@ function artworkIssues(array $config, string $dir): array
 {
     $issues = [];
     foreach (usedUploads($config) as $slot => $_) {
-        if (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, $dir)) {
-            $issues[] = "uploaded $slot image";
+        if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) {
+            $issues[] = USER_FONTS[$slot] ?? "uploaded $slot image";
         }
     }
     $looks = [$config];
@@ -87,7 +87,7 @@ function recoveryPoint(string $dir, string $kind): array
         $exists = !is_link($dir) && (is_link("$dir/settings.$kind.json") || file_exists("$dir/settings.$kind.json"));
         return [null, $exists ? tr('Unreadable or incompatible copy. It cannot be restored.') : tr('No copy saved yet.')];
     }
-    $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . tr(CHOICES['palette'][$snapshot['palette']])
+    $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . ($snapshot['palette'] === 'named' ? $snapshot['paletteName'] : tr(CHOICES['palette'][$snapshot['palette']]))
         . ' · ' . tr(CHOICES['art'][$snapshot['art']]) . ' · '
         . ($snapshot['login'] ? tr('{art} login', ['art' => tr(CHOICES['loginArt'][$snapshot['loginArt']])]) : tr('Native login'));
     // Keep profile references with their current list, including unsaved edits.
@@ -328,7 +328,7 @@ function healthPanel(array $state, string $dir): void
         <?php endforeach; ?>
         <button type="button" data-snapshot="<?= $json(['login' => false]) ?>"><?= esc(tr('Use native login')) ?></button>
         <button type="button" data-snapshot="<?= $json(LOGIN_DEFAULTS) ?>"><?= esc(tr('Reset login design')) ?></button>
-        <small><?= esc(tr('Times use the server’s time zone. Copies reference the current uploaded images. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.')) ?></small>
+        <small><?= esc(tr('Times use the server’s time zone. Copies reference the current uploaded images and fonts. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.')) ?></small>
         <p role="status" id="crimson-core-health-message"></p>
         </div>
       <?php endif; ?>

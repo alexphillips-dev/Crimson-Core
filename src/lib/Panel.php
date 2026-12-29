@@ -125,6 +125,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     <?php if (!$active) foreach (array_diff(['extras.css','artwork.css'], $optional) as $file): ?>
     <link rel="stylesheet" href="<?= asset($file) ?>">
     <?php endforeach; ?>
+    <?php if (!$active && function_exists(__NAMESPACE__ . '\\headerUploadStyle')) headerUploadStyle($dir); ?>
     <form id="crimson-core-settings" lang="<?= uiLocale() ?>" action="<?= URL ?>save.php" method="post" autocomplete="off"
           data-defaults="<?= esc(json_encode(DEFAULTS, JSON_THROW_ON_ERROR)) ?>"
           data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
@@ -184,10 +185,11 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
       // These common search terms supplement the original English control labels.
       $aliases = [
           'profiles'=>'Presets|Saved looks|Schedule|Import JSON|Export appearance',
-          'colors'=>'Color palette|Custom accent|Color overrides',
+          'colors'=>'Color palette|Custom accent|Color overrides|Palette name|Edit three colors',
           'header'=>'Upload header image',
           'login'=>'Upload login image',
-          'background'=>'Technical grid|Circuit board|Topography',
+          'background'=>'Technical grid|Circuit board|Topography|Upload background image',
+          'typography'=>'Upload font',
           'performance'=>'Local palette',
           'advanced'=>'Reset appearance|Theme health|Page load timing|Diagnostics|Recovery|Backup',
       ];
@@ -268,7 +270,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
             <div class="cc-swatches">
               <fieldset class="crimson-core-choice" aria-describedby="crimson-core-holiday-status">
                 <legend><?= esc(tr('Color palette')) ?></legend>
-                <?php foreach (CHOICES['palette'] as $id => $label): ?>
+                <?php foreach (CHOICES['palette'] as $id => $label): if ($id === 'named') continue; ?>
                   <label data-crimson-core="<?= $id ?>">
                     <input type="radio" name="palette" value="<?= $id ?>" <?= $config['palette'] === $id ? 'checked' : '' ?>>
                     <span class="crimson-core-swatches" aria-hidden="true"></span><?= esc(tr($label)) ?>
@@ -279,6 +281,28 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                   <input type="text" aria-label="<?= esc(tr('Custom hex color')) ?>" aria-describedby="cc-hex-help" id="crimson-core-hex" maxlength="7"
                          spellcheck="false" value="<?= esc($config['custom']) ?>" pattern="#?([0-9a-fA-F]{3}){1,2}">
                 </div>
+                <label data-crimson-core="named">
+                  <input type="radio" name="palette" value="named" <?= $config['palette'] === 'named' ? 'checked' : '' ?>>
+                  <span class="crimson-core-swatches" aria-hidden="true"></span>
+                  <span id="cc-palette-label"><?= esc($config['paletteName']) ?></span>
+                </label>
+                <button type="button" class="cc-name-action" id="cc-edit-palette"><?= esc(tr('Edit three colors')) ?></button>
+                <div class="crimson-core-picker cc-band" hidden>
+                  <input type="text" name="paletteName" aria-describedby="cc-name-hint" maxlength="32" required spellcheck="false"
+                         aria-label="<?= esc(tr('Palette name')) ?>" placeholder="<?= esc(tr('Palette name')) ?>"
+                         pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} .\(\)_\-]{0,31}" value="<?= esc($config['paletteName']) ?>">
+                  <small id="cc-name-hint"><?= esc(tr('Start with a letter or number. Use up to 32 letters, numbers, spaces, periods, hyphens, underscores or parentheses.')) ?></small>
+                </div>
+                <?php foreach (['paletteBorder'=>'Border','paletteAccent'=>'Accent','paletteSoft'=>'Secondary accent'] as $field=>$title): ?>
+                  <div class="cc-band" <?= $config['palette'] !== 'named' ? 'hidden' : '' ?>>
+                    <strong><?= esc(tr($title)) ?></strong>
+                    <div class="crimson-core-picker">
+                      <input type="color" name="<?= $field ?>" aria-label="<?= esc(tr($title)) ?>" value="<?= esc($config[$field]) ?>">
+                      <input type="text" aria-label="<?= esc(tr('{color} hex', ['color'=>tr($title)])) ?>" maxlength="7" spellcheck="false"
+                             pattern="#?([0-9a-fA-F]{3}){1,2}" value="<?= esc($config[$field]) ?>">
+                    </div>
+                  </div>
+                <?php endforeach; ?>
               </fieldset>
               <small id="cc-hex-help"><?= esc(tr('Choose a swatch or enter a three- or six-digit hex color.')) ?></small>
             </div>

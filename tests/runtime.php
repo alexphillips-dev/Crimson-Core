@@ -81,9 +81,21 @@ function validateSchema(): void
         expect(validate($missing + ['extra' => $default]) === null, "Substitution for $key");
         foreach ([null, 0, 1, 'true', 'false', [], ['value' => $default], '<invalid>'] as $invalid) {
             if (is_int($default) && is_int($invalid)) continue;
+            if ($key === 'paletteName' && in_array($invalid, ['true','false'], true)) continue;
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Invalid type or value for $key");
         }
     }
+    $named = ['palette'=>'named','paletteName'=>'Midnight 云','paletteBorder'=>'#012345','paletteAccent'=>'#67cdef','paletteSoft'=>'#ffafac'] + DEFAULTS;
+    expect(validate($named) !== null, 'A named palette accepts independent colors and localized names');
+    foreach (['', ' ', 'bad/label', '<b>Name</b>', str_repeat('a',33)] as $invalid) {
+        expect(validate(['paletteName'=>$invalid] + $named) === null, 'Reject malformed palette name');
+    }
+    foreach (['paletteAccent','paletteSoft','paletteBorder'] as $key) {
+        expect(validate([$key=>'#bad'] + $named) === null, 'Reject incomplete named color');
+    }
+    $legacy = array_diff_key(DEFAULTS, \CrimsonCore\NAMED_PALETTE);
+    expect(\CrimsonCore\decodeSettings(json_encode($legacy)) === DEFAULTS, 'Migrate existing palettes');
+    expect(\CrimsonCore\decodeSettings(json_encode(['palette'=>'named'] + $legacy)) === null, 'Require named palette fields');
     foreach (RANGES as $key => [$min, $max]) {
         foreach ([$min - 1, $max + 1, '99', 1.5, true] as $invalid) {
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Reject invalid $key");
@@ -334,7 +346,7 @@ function testHead(string $dir, array $active): void
                  'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
                  'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
     foreach (DESIGN_DEFAULTS + \CrimsonCore\INTEGRATION_DEFAULTS + \CrimsonCore\EXTRA_DEFAULTS as $name => $value) {
-        if ($name === 'profiles') continue;
+        if ($name === 'profiles' || $name === 'paletteName') continue;
         $expected['crimsonCore' . ucfirst($name)] = $value;
     }
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');

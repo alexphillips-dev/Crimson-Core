@@ -33,8 +33,8 @@ def check_editor(browser, origin, tmp):
         expect(node).to_have_attribute(light, 'on')
     expect(form).to_have_css('color-scheme', 'light')
     expect(page.locator('#cc-contrast')).to_contain_text('Pass')
-    swatches = page.locator('.crimson-core-choice label')
-    expect(swatches).to_have_count(10)
+    swatches = page.locator('.crimson-core-choice label[data-crimson-core]')
+    expect(swatches).to_have_count(11)
     for label in swatches.all():
         assert label.evaluate(r"""e => {
           const style = getComputedStyle(e);

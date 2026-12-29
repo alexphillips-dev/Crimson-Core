@@ -49,14 +49,18 @@ function afterList(start) {
     // rows appear because all of them may move into collapsed folders in
     // the same task. Its post event precedes some synchronous hierarchy work.
     try { if (typeof folderEvents !== 'undefined' && folderEvents instanceof EventTarget) events = folderEvents; }
-    catch { /* Optional plugin still loading. */ }
+    catch {
+      // Optional plugin still loading.
+    }
     function rowsReady() {
       observer?.disconnect();
       if (!events) return ready();
-      folderTimer = setTimeout(ready, 1200); // Installed but inactive, or no creation event.
+      // Installed but inactive, or no creation event.
+      folderTimer = setTimeout(ready, 1200);
     }
     events?.addEventListener(created, ready, {once: true});
-    timer = setTimeout(ready, 3000); // Empty, stopped or unavailable list.
+    // Empty, stopped or unavailable list.
+    timer = setTimeout(ready, 3000);
     if (list.querySelector(row)) return rowsReady();
     observer = new MutationObserver(() => { if (list.querySelector(row)) rowsReady(); });
     observer.observe(list, {childList: true});

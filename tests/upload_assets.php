@@ -1,0 +1,115 @@
+<?php
+declare(strict_types=1);
+
+namespace CrimsonCore;
+
+require_once __DIR__.'/../src/lib/Theme.php';
+
+function checkAsset(bool $ok, string $label): void
+{
+    if (!$ok) throw new \RuntimeException($label);
+}
+
+// Minimal table directories for exercising the container checks without
+// depending on the operating system's fonts. Browser tests use actual fonts.
+function fontContainer(bool $cff, bool $web): string
+{
+    $flavor = $cff ? 'OTTO' : "\0\1\0\0";
+    $tables = ['head'=>54,'hhea'=>36,'hmtx'=>4,'cmap'=>12,'maxp'=>6,'name'=>6,'post'=>32,'OS/2'=>78]
+        + ($cff ? ['CFF '=>16] : ['glyf'=>16,'loca'=>8]);
+    ksort($tables);
+    $count = count($tables);
+    $base = $web ? 44 + $count * 20 : 12 + $count * 16;
+    $directory = $body = '';
+    foreach ($tables as $tag=>$length) {
+        $offset = $base + strlen($body);
+        $directory .= $tag . ($web ? pack('N4',$offset,$length,$length,0) : pack('N3',0,$offset,$length));
+        $bytes = str_repeat("\0", ($length + 3) & ~3);
+        $body .= $tag === 'head' ? substr_replace($bytes,"\x5f\x0f\x3c\xf5",12,4) : $bytes;
+    }
+    $header = $web ? 'wOFF'.$flavor.pack('NnnN',$base + strlen($body),$count,0,12 + 16 * $count + strlen($body))
+        . str_repeat("\0",24) : $flavor.pack('n4',$count,128,3,$count*16 - 128);
+    return $header.$directory.$body;
+}
+
+$woff = fontContainer(false,true);
+$ttf = fontContainer(false,false);
+$otf = fontContainer(true,false);
+$woff2 = file_get_contents(__DIR__.'/../src/assets/fonts/inter.woff2');
+foreach (['font/woff'=>$woff, 'font/ttf'=>$ttf, 'font/otf'=>$otf, 'font/woff2'=>$woff2] as $mime=>$bytes) {
+    checkAsset(validatedFont($bytes) === [$mime,$bytes], $mime);
+    checkAsset(!validatedFont(substr($bytes,0,-8)) && !validatedFont($bytes.'extra'), 'Invalid extent '.$mime);
+    checkAsset(!sanitizedImage($bytes), 'Font in image slot');
+}
+$png = file_get_contents(__DIR__.'/../src/crimson-core.png');
+foreach ([
+    $png, '<svg></svg>', 'wOF2'.str_repeat("\0",52), str_pad($woff2,IMAGE_LIMIT+1),
+    substr_replace($woff2,pack('N',0xffffffff),20,4), // oversized compressed stream
+    substr_replace($woff2,"\x80",49,1), // noncanonical UIntBase128 size
+    substr_replace($woff,pack('N',48),24,4), // metadata offset without metadata
+    substr_replace($woff,pack('N',0xffffffff),16,4), // unbounded expansion
+    substr_replace($ttf,substr($ttf,12,4),28,4), // duplicate table
+    substr_replace($ttf,substr($ttf,20,4),36,4), // overlapping tables
+    str_replace('CFF ', 'ABCD', $otf),
+] as $index=>$bytes) checkAsset(!validatedFont($bytes), 'Invalid font '.$index);
+
+$dir = sys_get_temp_dir().'/cc-upload-'.bin2hex(random_bytes(8));
+mkdir($dir,0700);
+try {
+    $revision = changeImage('background',$png,$dir,'');
+    checkAsset(readImage('background',$dir) === ['image/png',$png] && !readFont('background',$dir), 'Background read');
+    checkAsset(!readUpload('../background',$dir) && !readUpload('font4',$dir), 'Unknown slots');
+    foreach (FONT_SLOTS as $slot) {
+        $key = changeImage($slot,$woff2,$dir,'');
+        checkAsset($key === hash('sha256',$woff2) && $key === imageRevision($slot,$dir), 'Revision');
+        checkAsset(readFont($slot,$dir) === ['font/woff2',$woff2] && !readImage($slot,$dir), 'Font read');
+        try {
+            changeImage($slot,$ttf,$dir,'');
+            throw new \RuntimeException('Stale font replacement accepted');
+        } catch (StaleConfig) {}
+        checkAsset(readUpload($slot,$dir)[1] === $woff2, 'Replacement changed stored font');
+    }
+    ob_start();
+    headerUploadStyle($dir);
+    $style = ob_get_clean();
+    checkAsset(str_contains($style,'--cc-background-upload:') && str_contains($style,'picture.php?slot=background&v=')
+        && !str_contains($style,$dir) && !str_contains($style,'data:'), 'Authenticated media URLs');
+    $id = 'fedcba0987654321';
+    $profile = ['id'=>$id, 'name'=>'Evening', 'values'=>['code'=>'font3','ambient'=>'upload']];
+    $cfg = ['font'=>'font1','numbers'=>'font2','schedule'=>'time','nightProfile'=>$id,
+            'profiles'=>json_encode([$profile],JSON_THROW_ON_ERROR)] + DEFAULTS;
+    file_put_contents("$dir/settings.json", json_encode($cfg,JSON_THROW_ON_ERROR));
+    checkAsset(readConfig($dir)[0]['enabled'] && !missingUpload($cfg,$dir), 'Base and scheduled uploads available');
+    foreach (['background', ...FONT_SLOTS] as $slot) {
+        try {
+            changeImage($slot,null,$dir,imageRevision($slot,$dir));
+            throw new \RuntimeException('Removed active upload '.$slot);
+        } catch (MissingUpload) {}
+    }
+    unlink("$dir/settings.json");
+    foreach (FONT_SLOTS as $i=>$slot) {
+        checkAsset(str_contains($style,'id="cc-file-'.$slot.'"') && str_contains($style,'Crimson Upload '.($i+1))
+            && str_contains($style,'picture.php?slot='.$slot.'&v='), 'Font family '.$slot);
+        checkAsset(changeImage($slot,null,$dir,$key) === '' && !readUpload($slot,$dir), 'Clear font');
+    }
+    checkAsset(changeImage('background',null,$dir,$revision) === '', 'Clear background');
+    file_put_contents("$dir/font1.image",$png);
+    file_put_contents("$dir/background.image",$woff2);
+    checkAsset(!readUpload('font1',$dir) && !readUpload('background',$dir), 'Cross-type contents');
+    checkAsset(missingUpload(['font'=>'font1'] + DEFAULTS,$dir) === 'font1', 'Damaged font identified');
+    checkAsset(missingUpload(['ambient'=>'upload'] + DEFAULTS,$dir) === 'background', 'Damaged background identified');
+    if (PHP_OS_FAMILY !== 'Windows') {
+        symlink("$dir/background.image","$dir/font2.image");
+        checkAsset(!readUpload('font2',$dir), 'Font symlink');
+        try {
+            changeImage('font2',$woff2,$dir,'');
+            throw new \RuntimeException('Uploaded through a symlink');
+        } catch (StaleConfig) {}
+    }
+} finally {
+    foreach (UPLOAD_SLOTS as $slot) @unlink("$dir/$slot.image");
+    @unlink("$dir/settings.json");
+    @unlink("$dir/.settings.lock");
+    rmdir($dir);
+}
+echo "PASS  Background images, font containers, typed slots, revisions and authenticated media URLs\n";

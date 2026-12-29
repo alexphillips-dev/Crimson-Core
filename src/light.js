@@ -107,7 +107,7 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
     if (!light) return null;
     return (vars, map) => {
       const key = d.crimsonCore;
-      const raw = key === 'custom' ? seed : accents[key] || vars.accent;
+      const raw = key === 'named' ? d.crimsonCorePaletteAccent : key === 'custom' ? seed : accents[key] || vars.accent;
       Object.assign(vars, palette(raw, map, high));
     };
   };

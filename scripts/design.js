@@ -84,15 +84,21 @@ function setupDesign(scheme) {
       lastSeed = seed;
       for (const [name, value] of Object.entries(customColors(seed))) set(swatch, name, value);
     }
-    const custom = d.crimsonCore === 'custom';
+    const named = d.crimsonCore === 'named';
+    const custom = named || d.crimsonCore === 'custom';
+    const accent = named ? d.crimsonCorePaletteAccent : seed;
     const oled = d.crimsonCoreAmbient === 'oled';
     const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
-    const key = [d.crimsonCore, custom ? seed : '', oled, overrides, day && d.crimsonCoreContrast, !!day].join('/');
+    const key = [d.crimsonCore, custom ? accent : '', named && d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft, oled, overrides, day && d.crimsonCoreContrast, !!day].join('|');
     if (key !== lastKey) {
       let vars = cache.get(key);
       if (!vars) {
-        const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(seed)))};
+        const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(accent)))};
         const map = JSON.parse(overrides);
+        if (named) {
+          map.border = d.crimsonCorePaletteBorder;
+          map.soft = d.crimsonCorePaletteSoft;
+        }
         for (const token of ['bg','panel','raised','soft','muted','border','text']) {
           if (map[token]) colors[token]=map[token];
         }

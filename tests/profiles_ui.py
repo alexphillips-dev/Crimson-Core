@@ -48,7 +48,8 @@ def check_backgrounds(browser, origin, tmp):
       }
       return choices.length;
     }""")
-    assert count == 16
+    assert count == 17
+    expect(page.locator('[name=ambient] option[value=upload]')).to_have_count(1)
     def apply(**patch):
         page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
     for pattern in ('circuit','terrain'):

@@ -68,19 +68,64 @@ document.head.append(sheet);
 });
 const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
 const defaults = JSON.parse(form.dataset.defaults);
-const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
+const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
 const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
 let busy = false, uploading = false;
 function read() {
 const values = {};
+if (paletteName.validity.valid) validName = paletteName.value;
 for (const el of fields) {
 if (el.type === 'radio' && !el.checked) continue;
-values[el.name] = el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
+values[el.name] = el === paletteName ? validName : el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
 }
 return values;
 }
-const hex = form.querySelector('#crimson-core-hex');
-const picker = form.elements.custom;
+const pickers = new Map();
+const bands = form.querySelectorAll('.cc-band');
+const editPalette = form.querySelector('#cc-edit-palette');
+const paletteLabel = form.querySelector('#cc-palette-label');
+const paletteName = form.elements.paletteName;
+let validName = paletteName.value;
+paletteName.addEventListener('blur', () => {
+if (!paletteName.validity.valid) {
+paletteName.value = validName;
+update();
+}
+});
+const demoName = document.querySelector('#demo-palette option[value=named]');
+editPalette.onclick = () => {
+apply({palette:'named'});
+paletteName.select();
+};
+for (const color of form.querySelectorAll('.crimson-core-picker [type=color]')) {
+const hex = color.nextElementSibling;
+pickers.set(hex, color);
+hex.onblur = () => { hex.value = color.value; };
+}
+form.querySelector('.cc-swatches').addEventListener('keydown', e => {
+if (!e.target.closest('.cc-band')) return;
+if (e.key === 'Enter' && e.target.type === 'text' && !e.isComposing) {
+e.preventDefault();
+e.target.blur();
+}
+});
+function updatePalette(cfg) {
+const selected = cfg.palette === 'named';
+editPalette.hidden = selected;
+for (const box of bands) box.hidden = !selected;
+const name = cfg.paletteName === defaults.paletteName ? t('My palette') : cfg.paletteName;
+if (!selected) paletteName.value = validName;
+if (paletteLabel.textContent !== name) {
+paletteLabel.textContent = name;
+if (demoName) demoName.textContent = name;
+}
+const swatch = paletteLabel.parentElement.style;
+for (const role of ['Border','Accent','Soft']) {
+const key = 'palette' + role;
+const property = '--crimson-core-' + role.toLowerCase();
+if (swatch.getPropertyValue(property) !== cfg[key]) swatch.setProperty(property, cfg[key]);
+}
+}
 let initial = JSON.stringify(read());
 const ranges = fields.filter(el => el.type === 'range');
 let pending = 0, previous, previousJSON;
@@ -118,6 +163,7 @@ if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = for
 const pattern = form.elements.ambient.selectedOptions[0].label;
 const caption = cfg.contrast ? t('High contrast hides background effects.') :
 ['off', 'oled'].includes(cfg.ambient) ? pattern :
+cfg.ambient === 'upload' ? t('{pattern} · {opacity}% opacity', {pattern, opacity:cfg.ambientOpacity}) :
 t('{pattern} · {opacity}% opacity · {scale}% scale', {pattern, opacity:cfg.ambientOpacity, scale:cfg.ambientScale});
 if (backgroundCaption.textContent !== caption) {
 backgroundCaption.textContent = caption;
@@ -138,7 +184,7 @@ if (save.disabled !== disabled) save.disabled = disabled;
 if (discard.disabled !== disabled) discard.disabled = disabled;
 if (restore.disabled !== (busy || uploading)) restore.disabled = busy || uploading;
 feedback.removeAttribute('data-error');
-const message = busy ? t('Saving…') : uploading ? t('Updating image…') : changed ? t('Unsaved changes') : t('No changes');
+const message = busy ? t('Saving…') : uploading ? (form.classList.contains('cc-font-uploading') ? t('Updating font…') : t('Updating image…')) : changed ? t('Unsaved changes') : t('No changes');
 if (feedback.textContent !== message) feedback.textContent = message;
 }
 form.addEventListener('crimson-core:upload-busy', event => {
@@ -150,22 +196,23 @@ if (!pending) pending = requestAnimationFrame(update);
 }
 form.addEventListener('input', ({target}) => {
 if (target.type === 'range' || target.type === 'time') return queuePreview();
+if (target === paletteName) return update();
+const picker = pickers.get(target) || target;
+if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
+const hex = picker.nextElementSibling;
 if (target === hex) {
 if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
 const digits = hex.value.replace('#', '');
 picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
-} else if (target === picker) {
-hex.value = picker.value;
-} else return;
-form.elements.palette.value = 'custom';
+} else hex.value = picker.value;
+form.elements.palette.value = picker.name === 'custom' ? 'custom' : 'named';
 if (target === hex) update();
 else queuePreview();
 });
-hex.addEventListener('blur', () => { hex.value = picker.value; });
 form.addEventListener('change', ({target}) => {
 if (target.hasAttribute('data-cc-skip')) {
 form.elements.holidaySkip.value = exclusions.filter(el => el.checked).map(el => el.dataset.ccSkip).join(',');
-} else if (target !== form && !fields.includes(target) && target !== hex) return;
+} else if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
 update();
 remember();
 });
@@ -487,7 +534,7 @@ if (el.type === 'checkbox') el.checked = value;
 else if (el.type === 'radio') el.checked = el.value === value;
 else el.value = value;
 }
-hex.value = picker.value;
+for (const [hex,picker] of pickers) hex.value = picker.value;
 form.dispatchEvent(new Event('change', {bubbles:true}));
 }
 function step(direction) {
@@ -570,7 +617,7 @@ resets.set(input, reset);
 const resetSections = new Map();
 for (const [id, section] of sections) {
 const names = fields.filter(el => section.contains(el)).map(el => el.name);
-if (id === 'colors') names.push('palette', 'custom');
+if (id === 'colors') names.push('palette', 'custom', 'paletteName', 'paletteBorder', 'paletteAccent', 'paletteSoft');
 const reset = section.querySelector('[data-cc-reset-section]');
 const patch = Object.fromEntries(names.filter(key => key !== 'profiles').map(key => [key, defaults[key]]));
 reset.addEventListener('click', () => resetDefaults(patch));
@@ -620,8 +667,10 @@ cfg => ['off','session'].includes(cfg.rotation));
 explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
 cfg => !cfg.login || seasonal());
 explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
-explain('ambientOpacity ambientScale', 'Choose a patterned background to adjust its opacity and scale.',
+explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
 cfg => ['off','oled'].includes(cfg.ambient));
+explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
+cfg => ['off','oled','upload'].includes(cfg.ambient));
 explain('ambientMotion', 'Floating particles and Data rain support animation.',
 cfg => !['dust','rain'].includes(cfg.ambient));
 explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
@@ -632,6 +681,7 @@ scheme.addEventListener('change', () => {
 for (const input of [lightStart, darkStart]) if (!input.value) input.value = input.defaultValue;
 });
 function updateEditor(cfg) {
+updatePalette(cfg);
 for (const sync of dependencies) sync(cfg);
 const timed = cfg.scheme === 'time';
 if (schemeHours.hidden === timed) schemeHours.hidden = !timed;

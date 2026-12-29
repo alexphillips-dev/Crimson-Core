@@ -4,6 +4,9 @@ declare(strict_types=1);
 namespace CrimsonCore;
 
 const IMAGE_LIMIT = 1536 * 1024;
+const IMAGE_SLOTS = ['header','login','background'];
+const FONT_SLOTS = ['font1','font2','font3'];
+const UPLOAD_SLOTS = [...IMAGE_SLOTS, ...FONT_SLOTS];
 
 // Keep only rendering data. In particular, never embed the original EXIF,
 // XMP, comments or thumbnails into the public sign-in stylesheet. No GD
@@ -118,21 +121,144 @@ function sanitizedImage(string $data): ?array
     return [$info['mime'], $clean];
 }
 
+function isFontSlot(string $slot): bool
+{
+    return in_array($slot, FONT_SLOTS, true);
+}
+
+// WOFF2 directory sizes use a variable-width UIntBase128 encoding.
+function fontSizeField(string $data, int &$pos): ?int
+{
+    $value = 0;
+    for ($i = 0; $i < 5 && isset($data[$pos]); $i++) {
+        $byte = ord($data[$pos++]);
+        if (($i === 0 && $byte === 0x80) || $value > 0x1ffffff) return null;
+        $value = ($value << 7) | ($byte & 127);
+        if ($byte < 128) return $value;
+    }
+    return null;
+}
+
+// The editor decodes glyphs with FontFace before upload. Check the container
+// independently here, without trusting the filename or inflating font data.
+function validatedFont(string $data): ?array
+{
+    $size = strlen($data);
+    if ($size < 48 || $size > IMAGE_LIMIT) return null;
+    $magic = substr($data, 0, 4);
+    $woff2 = $magic === 'wOF2';
+    $web = $woff2 || $magic === 'wOFF';
+    $flavor = $web ? substr($data, 4, 4) : $magic;
+    if (!in_array($flavor, ["\0\1\0\0",'OTTO'], true)) return null;
+    $count = unpack('n', $data, $web ? 12 : 4)[1];
+    if ($count < 9 || $count > 256) return null;
+    $limit = 16 * 1024 * 1024;
+    $sfnt = 12 + 16 * $count;
+    $end = $web ? 44 + 20 * $count : $sfnt;
+    $tables = [];
+    if ($web) {
+        $head = unpack('Nsize/ntables/nreserved/Nraw/Ncompressed', $data, 8);
+        if ($head['size'] !== $size || $head['reserved'] || $head['raw'] > $limit) return null;
+    }
+    if ($woff2) {
+        // Standard tag indices from the WOFF2 table directory. Custom tags
+        // (index 63) are four literal bytes, including any trailing spaces.
+        $tags = 'cmapheadhheahmtxmaxpnameOS/2postcvt fpgmglyflocaprepCFF VORGEBDT'
+              . 'EBLCgasphdmxkernLTSHPCLTVDMXvheavmtxBASEGDEFGPOSGSUBEBSCJSTFMATH'
+              . 'CBDTCBLCCOLRCPALSVG sbixacntavarbdatblocbslncvarfdscfeatfmtxfvar'
+              . 'gvarhstyjustlcarmortmorxopbdproptrakZapfSilfGlatGlocFeatSill';
+        $pos = 48;
+        $expanded = 0;
+        for ($i = 0; $i < $count; $i++) {
+            if (!isset($data[$pos])) return null;
+            $flags = ord($data[$pos++]);
+            $index = $flags & 63;
+            $tag = $index === 63 ? substr($data, $pos, 4) : substr($tags, $index * 4, 4);
+            if ($index === 63) $pos += 4;
+            $length = fontSizeField($data, $pos);
+            if ($length === null || isset($tables[$tag]) || !preg_match('/^[ -~]{4}$/D', $tag)) return null;
+            $tables[$tag] = $length;
+            $sfnt += ($length + 3) & ~3;
+            $version = $flags >> 6;
+            $outline = $tag === 'glyf' || $tag === 'loca';
+            if ($version !== ($outline ? 3 : 0)) {
+                if ($outline ? $version !== 0 : ($tag !== 'hmtx' || $version !== 1)) return null;
+                $length = fontSizeField($data, $pos);
+                if ($length === null || ($tag === 'loca' && $length !== 0)) return null;
+            }
+            $expanded += $length;
+        }
+        if (!$head['compressed'] || $expanded > $limit) return null;
+        $end = $pos + $head['compressed'];
+    } else {
+        if ($end > $size) return null;
+        $ranges = [];
+        for ($i = 0; $i < $count; $i++) {
+            $pos = $web ? 44 + 20 * $i : 12 + 16 * $i;
+            $tag = substr($data, $pos, 4);
+            if (!preg_match('/^[ -~]{4}$/D', $tag) || isset($tables[$tag])) return null;
+            $offset = unpack('N', $data, $pos + ($web ? 4 : 8))[1];
+            $length = unpack('N', $data, $pos + 12)[1];
+            $stored = $web ? unpack('N', $data, $pos + 8)[1] : $length;
+            if ($offset % 4 || $offset + $stored > $size || $stored > $length || ($length && !$stored)) return null;
+            if ($tag === 'head' && $stored === $length &&
+                substr($data, $offset + 12, 4) !== "\x5f\x0f\x3c\xf5") return null;
+            $tables[$tag] = $length;
+            $sfnt += ($length + 3) & ~3;
+            if ($stored) $ranges[] = [$offset, $stored];
+        }
+        sort($ranges);
+        foreach ($ranges as [$offset, $stored]) {
+            if ($offset < $end) return null;
+            $end = $offset + $stored;
+        }
+    }
+    if ($web) {
+        if ($sfnt !== $head['raw']) return null;
+        $extra = unpack('Nmeta/Nlength/Nraw/Nprivate/Nbytes', $data, $woff2 ? 28 : 24);
+        if ((!$extra['raw']) !== (!$extra['length']) || $extra['raw'] > $limit) return null;
+        foreach ([[$extra['meta'],$extra['length']],[$extra['private'],$extra['bytes']]] as [$offset,$length]) {
+            if (!$offset && !$length) continue;
+            if (!$length || $offset !== (($end + 3) & ~3)) return null;
+            $end = $offset + $length;
+        }
+    }
+    if ($end > $size || $size > (($end + 3) & ~3) || trim(substr($data, $end), "\0") !== '') return null;
+    foreach (['head'=>54,'cmap'=>4,'hhea'=>36,'hmtx'=>4,'maxp'=>6,'name'=>6,'post'=>32,'OS/2'=>68] as $tag=>$min) {
+        if (($tables[$tag] ?? 0) < $min) return null;
+    }
+    if ($flavor === 'OTTO' ? empty($tables['CFF ']) && empty($tables['CFF2']) :
+        empty($tables['glyf']) || empty($tables['loca'])) return null;
+    return [$woff2 ? 'font/woff2' : ($web ? 'font/woff' : ($flavor === 'OTTO' ? 'font/otf' : 'font/ttf')), $data];
+}
+
 function imageRevision(string $slot, string $dir): string
 {
+    if (!in_array($slot, UPLOAD_SLOTS, true)) return '';
     $path = "$dir/$slot.image";
     if (is_link($dir) || is_link($path) || !is_file($path)) return '';
     $data = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
     return $data === false || strlen($data) > IMAGE_LIMIT ? 'unreadable' : hash('sha256', $data);
 }
 
-function readImage(string $slot, string $dir): ?array
+function readUpload(string $slot, string $dir): ?array
 {
-    if (!in_array($slot, ['header','login'], true)) return null;
+    if (!in_array($slot, UPLOAD_SLOTS, true)) return null;
     $path = "$dir/$slot.image";
     if (is_link($dir) || is_link($path) || !is_file($path)) return null;
     $data = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
-    return $data ? sanitizedImage($data) : null;
+    if (!$data) return null;
+    return isFontSlot($slot) ? validatedFont($data) : sanitizedImage($data);
+}
+
+function readImage(string $slot, string $dir): ?array
+{
+    return in_array($slot, IMAGE_SLOTS, true) ? readUpload($slot, $dir) : null;
+}
+
+function readFont(string $slot, string $dir): ?array
+{
+    return isFontSlot($slot) ? readUpload($slot, $dir) : null;
 }
 
 function customLoginImage(array $config, string $dir): string
@@ -144,9 +270,18 @@ function customLoginImage(array $config, string $dir): string
 
 function headerUploadStyle(string $dir): void
 {
-    $file = $dir.'/header.image';
-    if (is_file($file) && !is_link($file)) {
-        echo '<style>html{--cc-upload:url("',URL,'picture.php?slot=header&v=',(int)filemtime($file),'")}</style>';
+    if (is_link($dir)) return;
+    foreach (['header','background', ...FONT_SLOTS] as $slot) {
+        $file = "$dir/$slot.image";
+        if (!is_file($file) || is_link($file)) continue;
+        $url = URL.'picture.php?slot='.$slot.'&v='.(int)@filemtime($file);
+        if (isFontSlot($slot)) {
+            echo '<style id="cc-file-',$slot,'">@font-face{font-family:"Crimson Upload ',substr($slot,-1),
+                 '";src:url("',$url,'");font-weight:100 900;font-display:swap}</style>';
+        } else {
+            $variable = $slot === 'header' ? '--cc-upload' : '--cc-background-upload';
+            echo '<style>html{',$variable,':url("',$url,'")}</style>';
+        }
     }
 }
 
@@ -154,6 +289,7 @@ function headerUploadStyle(string $dir): void
 // before refreshing login, which takes its own lock and rereads preferences.
 function changeImage(string $slot, ?string $data, string $dir, string $expected): string
 {
+    if (!in_array($slot, UPLOAD_SLOTS, true)) throw new \InvalidArgumentException('Unknown upload slot');
     $path = "$dir/$slot.image";
     $lock = "$dir/.settings.lock";
     if (is_link($dir) || !is_dir($dir) || is_link($lock) || is_link($path)) throw new StaleConfig();
@@ -191,25 +327,30 @@ function changeImage(string $slot, ?string $data, string $dir, string $expected)
 function handleUpload(): never
 {
     $slot = $_POST['slot'] ?? '';
-    if (!in_array($slot,['header','login'],true)) reply(422,'Choose a header or login image.');
+    if (!in_array($slot, UPLOAD_SLOTS, true)) reply(422,'Choose an upload slot.');
+    $font = isFontSlot($slot);
     $data = null;
     if (($_POST['clear'] ?? '') !== 'yes') {
         $file = $_FILES['image'] ?? [];
         if (($file['error'] ?? -1)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) reply(422,'Check upload size and try again.');
         $bytes = @file_get_contents($file['tmp_name'],false,null,0,IMAGE_LIMIT+1);
-        $image = $bytes ? sanitizedImage($bytes) : null;
-        if (!$image) reply(422,'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
-        $data = $image[1];
+        $fileData = $bytes ? ($font ? validatedFont($bytes) : sanitizedImage($bytes)) : null;
+        if (!$fileData) reply(422,$font ? 'Use a WOFF2, WOFF, TTF or OTF font up to 1.5 MiB.' :
+                              'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
+        $data = $fileData[1];
     }
     try {
         $expected = $_POST['imageRevision'] ?? null;
         if (!is_string($expected)) throw new StaleConfig();
         $revision = changeImage($slot, $data, DIRECTORY, $expected);
     } catch (StaleConfig) {
+        if ($font) reply(409,'The font changed or is unavailable. Reload before replacing it.');
         reply(409,'The image changed or is unavailable. Reload before replacing it.');
     } catch (MissingUpload) {
+        if ($font) reply(409,'This font is in use. Save a different font for the base appearance and any scheduled profiles before removing it.');
         reply(409,'This image is in use. Save a different scene for the base appearance and any scheduled profiles before removing it.');
     } catch (\Throwable) {
+        if ($font) reply(500,'Could not update the font. Check the boot device and free space.');
         reply(500,'Could not update the image. Check the boot device and free space.');
     }
     $warning = false;
@@ -221,6 +362,7 @@ function handleUpload(): never
         } catch (\Throwable) { $warning = true; }
     }
     $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';
+    if ($font) $message = $data === null ? 'Font removed.' : 'Font stored on this server. Save your selection to apply.';
     if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');
     reply(200, $message, [], $warning, $revision);
 }

@@ -10,7 +10,9 @@ const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>
 // Older settings and saved looks used the display rate for custom effects.
 const PRESET_RATES = ['balanced'=>'auto','light'=>'15','maximum'=>'full','custom'=>'full'];
 const SCHEME_DEFAULTS = ['scheme'=>'dark','lightStart'=>'07:00','darkStart'=>'19:00'];
+const NAMED_PALETTE = ['paletteName'=>'My palette','paletteBorder'=>'#28526b','paletteAccent'=>'#38bdf8','paletteSoft'=>'#92dcff'];
 const EXTRA_DEFAULTS = [
+    ...NAMED_PALETTE,
     ...SCHEME_DEFAULTS,
     'performance'=>'balanced', 'motionRate'=>PRESET_RATES['balanced'], 'idleMotion'=>'60',
     'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
@@ -50,6 +52,8 @@ function validList(mixed $raw, array $options): bool
 function validExtra(string $key, mixed $raw): bool
 {
     if (!is_string($raw)) return false;
+    if ($key === 'paletteName') return (bool)preg_match('/^[\pL\pN][\pL\pM\pN .()_-]{0,31}$/uD', $raw);
+    if (isset(NAMED_PALETTE[$key])) return (bool)preg_match('/^#[\da-f]{6}$/iD', $raw);
     if ($key === 'holidaySkip') return validList($raw, HOLIDAY_LABELS);
     if ($key === 'rotationList') return validList($raw, array_diff_key(CHOICES['art'], ['none'=>1,'upload'=>1]));
     if (str_starts_with($key, 'clock') || in_array($key, ['lightStart','darkStart'], true)) return (bool)preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $raw);
@@ -96,13 +100,19 @@ function usedUploads(array $config): array
     $used = [];
     if (in_array('upload', array_column($selected, 'art'), true)) $used['header'] = true;
     if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
+    if (in_array('upload', array_column($selected, 'ambient'), true)) $used['background'] = true;
+    foreach ($selected as $look) {
+        foreach (['font','heading','numbers','code'] as $role) {
+            if (isset(USER_FONTS[$look[$role]])) $used[$look[$role]] = true;
+        }
+    }
     return $used;
 }
 
 function missingUpload(array $config, string $dir): ?string
 {
     foreach (usedUploads($config) as $slot => $_) {
-        if (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, $dir)) return $slot;
+        if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) return $slot;
     }
     return null;
 }
@@ -152,7 +162,7 @@ function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null
     return $cfg;
 }
 
-function extraHead(array $cfg, string $dir, array $normal): void
+function extraHead(array $cfg, string $dir, array $normal, bool $editor = false): void
 {
     if ($cfg['schedule'] !== 'off' || $cfg['rotation'] !== 'off') {
         $options = ['order'=>rotationOrder($cfg)];
@@ -165,9 +175,13 @@ function extraHead(array $cfg, string $dir, array $normal): void
                 }
             }
         }
+        // Labels are private editor metadata, never needed by the page renderer.
+        unset($options['dayProfile']['paletteName'], $options['nightProfile']['paletteName']);
         echo '<script type="application/json" id="cc-schedule">',json_encode($options,JSON_HEX_TAG|JSON_THROW_ON_ERROR),'</script>';
     }
-    if (($cfg['art']==='upload' || $cfg['schedule']!=='off') && function_exists(__NAMESPACE__ . '\\headerUploadStyle')) {
+    if (($editor || $cfg['schedule']!=='off' || $cfg['art']==='upload' || $cfg['ambient']==='upload'
+        || array_intersect([$cfg['font'],$cfg['heading'],$cfg['numbers'],$cfg['code']], array_keys(USER_FONTS)))
+        && function_exists(__NAMESPACE__ . '\\headerUploadStyle')) {
         headerUploadStyle($dir);
     }
 }
@@ -179,11 +193,12 @@ function panelExtras(string $section, array $config, string $dir): void
     };
     if ($section === 'profiles') {
         $field('profiles');
+        $images = [];
+        if (function_exists(__NAMESPACE__ . '\\imageRevision')) {
+            foreach (UPLOAD_SLOTS as $slot) $images[$slot] = imageRevision($slot, $dir);
+        }
         ?>
-        <div id="cc-profile-tools" data-images="<?= esc(json_encode([
-               'header'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('header', $dir) : '',
-               'login'=>function_exists(__NAMESPACE__ . '\\imageRevision') ? imageRevision('login', $dir) : ''
-             ])) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
+        <div id="cc-profile-tools" data-images="<?= esc(json_encode((object)$images)) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
              data-motion-rates="<?= esc(json_encode(PRESET_RATES)) ?>"
              data-colors="<?= esc(json_encode(COLOR_LABELS)) ?>">
           <small><?= esc(tr('Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.')) ?></small>
@@ -222,6 +237,22 @@ function panelExtras(string $section, array $config, string $dir): void
         <?php
     } elseif ($section === 'typography') {
         echo '<div class="cc-type-proof"><b>',esc(tr('Storage overview')),'</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [',esc(tr('online')),']</code></div>';
+        foreach ([1,2,3] as $number) {
+            $label = tr('Upload font {number}', ['number'=>$number]);
+            ?>
+            <details class="cc-upload" data-slot="font<?= $number ?>">
+              <summary><?= esc($label) ?></summary>
+              <p hidden data-font-sample style="font: 18px 'Crimson Upload <?= $number ?>', sans-serif">Aa Bb Cc · 0123456789 · 34 °C</p>
+              <small><?= esc(tr('WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.')) ?></small>
+              <div class="cc-tools">
+                <input type="file" aria-label="<?= esc($label) ?>" accept=".woff2,.woff,.ttf,.otf">
+                <button type="button" data-upload><?= esc(tr('Upload font')) ?></button>
+                <button type="button" data-clear><?= esc(tr('Remove')) ?></button>
+              </div>
+              <small role="status"></small>
+            </details>
+            <?php
+        }
     } elseif ($section === 'header') {
         $field('rotationList');
         dropdown($config,'rotation','Rotate scenes');
@@ -258,7 +289,7 @@ function panelExtras(string $section, array $config, string $dir): void
         <div class="cc-tools">
           <select id="cc-device-palette" aria-label="<?= esc(tr('Local palette')) ?>">
             <option value=""><?= esc(tr('Server palette')) ?></option>
-            <?php foreach (CHOICES['palette'] as $id=>$label) if ($id!=='custom'): ?>
+            <?php foreach (CHOICES['palette'] as $id=>$label) if (!in_array($id,['custom','named'],true)): ?>
               <option value="<?= esc($id) ?>"><?= esc(tr($label)) ?></option>
             <?php endif; ?>
           </select>
@@ -269,7 +300,7 @@ function panelExtras(string $section, array $config, string $dir): void
         <small id="cc-device-status" role="status"></small>
         <?php
     }
-    if ($section==='header' || $section==='login') {
+    if (in_array($section, ['header','login','background'], true)) {
         ?>
         <details class="cc-upload" data-slot="<?= $section ?>"><summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>
           <small><?= esc(tr('PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.')) ?></small>

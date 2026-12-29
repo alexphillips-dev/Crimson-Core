@@ -4,7 +4,7 @@ import json
 import os
 from datetime import datetime
 from playwright.sync_api import expect, sync_playwright
-from browser import host, open_section, replace_server_clock, ROOT
+from browser import host, open_section, replace_server_clock, PALETTE_OPTIONS, ROOT
 from profiles_ui import seed
 from visual_regressions import compare_screenshot
 
@@ -94,7 +94,7 @@ def check(browser, origin, tmp, screenshots):
     assert not page.locator('script[src*="/light.js"]').count()
     for scheme in ['dark','light']:
         for high in [False, True]:
-            for palette in 'crimson obsidian amber emerald teal cobalt violet rose frost custom'.split():
+            for palette in PALETTE_OPTIONS:
                 assert visit(scheme=scheme, palette=palette, contrast=high) == ('on' if scheme == 'light' else 'dark')
                 native_controls(page)
                 if scheme == 'light':

@@ -79,7 +79,11 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
         $accent = $data[$day]['colors']['accent'] ?? '';
     } else {
         $data = json_decode(loginFile('login-palettes.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = $config['palette'] === 'custom' ? loginAccent($config['custom']) : ($data[$config['palette']]['accent'] ?? '');
+        $accent = match ($config['palette']) {
+            'custom' => loginAccent($config['custom']),
+            'named' => loginAccent($config['paletteAccent']),
+            default => $data[$config['palette']]['accent'] ?? '',
+        };
     }
     if (!is_string($accent) || !preg_match('/^#[a-f0-9]{6}$/iD', $accent)) throw new \RuntimeException('Invalid accent');
     if ($day) {
@@ -205,7 +209,7 @@ function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): s
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
     // Only the resolved mode affects output. A clock tick inside the same
     // interval should not rebuild the embedded scene.
-    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
+    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'paletteAccent', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {

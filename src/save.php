@@ -97,6 +97,8 @@ if ($action === 'save') {
 try {
     $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
 } catch (MissingUpload $e) {
+    if (isset(USER_FONTS[$e->getMessage()])) reply(422, 'Upload the selected font first or choose an installed typeface.');
+    if ($e->getMessage() === 'background') reply(422, 'Upload a background image first or choose a built-in background.');
     reply(422, "Upload a valid {$e->getMessage()} image first or select a built-in scene.");
 } catch (StaleConfig $e) {
     reply(409, 'Preferences changed in another tab. Reload before saving.');

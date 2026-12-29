@@ -53,6 +53,7 @@ def main():
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
     run('php', '-d', 'error_reporting=-1', 'tests/health.php')
+    run('php', '-d', 'error_reporting=-1', 'tests/upload_assets.php')
     run('php', '-d', 'error_reporting=-1', 'tests/conflicts.php')
     run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs', 'tests/login_calendar.test.cjs')
     run('node', 'scripts/login-holidays.cjs', '--check')
@@ -77,6 +78,7 @@ def main():
     for case in ('mode','editor','login','art','surfaces'):
         run(sys.executable, f'tests/light_{case}.py')
     run(sys.executable, 'tests/interactions.py')
+    run(sys.executable, 'tests/custom_assets.py')
     run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
 

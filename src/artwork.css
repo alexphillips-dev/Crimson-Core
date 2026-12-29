@@ -117,6 +117,11 @@
       background-repeat: repeat;
     }
     &:not([data-crimson-core-ambient="dust"]) > body { background-attachment: fixed; }
+    &[data-crimson-core-ambient="upload"] > :is(body,.cc-background-canvas) {
+      --cc-atmosphere: var(--cc-background-upload, none);
+      background-position: center;
+      background-repeat: no-repeat;
+    }
     &[data-crimson-core-ambient="grid"] > body,
     &[data-crimson-core-ambient="grid"] > .cc-background-canvas {
       --cc-texture-size: calc(32px * var(--cc-ambient-scale)) calc(32px * var(--cc-ambient-scale));
