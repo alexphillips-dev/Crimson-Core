@@ -24,9 +24,13 @@ Switching tabs preserves drafts. **Save changes** and **Discard** apply across a
 
 Under **Background → Upload background image**, choose a still PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels and 8192 pixels per side. Select **Upload image**, adjust opacity and use **Expand preview** to check the crop. The image fills the screen from the center. High contrast hides it. The header and sign-in screen keep their own artwork.
 
-In **Typography**, expand **Upload font 1**, **2** or **3**. Choose a WOFF2, WOFF, TTF or OTF file up to 1.5 MiB and select **Upload font**. Check the sample, then select the uploaded font for body text or assign it to headings, numbers or code under **Advanced typography**. Use fonts licensed for web use. Only signed-in WebGUI users can load these fonts and page backgrounds.
+Open **Typography → Upload fonts**. Select one or more WOFF2, WOFF, TTF or OTF files and choose **Upload fonts**. Each file can be up to 1.5 MiB. The library has no fixed font count. Available space on the Unraid boot device determines how many you can store. Use fonts licensed for web use.
 
-**Uploads replace the file in that server slot immediately.** Select **Save changes** to apply your settings. Every look using that slot shares its file. To remove a file in use, first save different choices in the base appearance and scheduled looks. Keep your originals. Undo, Discard and recovery snapshots cannot restore replaced files. The offline preview keeps local files in the current page only.
+Open the grid button beside **Body typeface** to see samples of your uploaded fonts alongside the built-in choices. Select a card or use the dropdown. **Advanced typography** offers the same fonts for headings, numbers and code. Choose **Save changes** to apply the selection. Only signed-in WebGUI users can load these fonts and page backgrounds.
+
+New uploads use the filename without the extension as a label. Uploading the same file again reuses its entry. Fonts from earlier versions keep their original **Uploaded font 1**, **2** or **3** labels and assignments. To delete a font, first save another choice wherever it is used in the base appearance or a scheduled look. Then select **Remove** beside its name.
+
+**Adding or removing files changes the server immediately.** Keep your originals. Undo, Discard and recovery snapshots cannot restore removed files. The offline preview keeps local files in the current page only.
 
 ## Navigation
 
@@ -61,7 +65,7 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 **Device light and dark mode** follows the browser after sign-in. Under **Performance → This browser only**, select a palette, compact spacing or static artwork and choose **Apply locally**. To clear the overrides, select **Server palette**, uncheck both options and apply locally again. These preferences live in that browser, outside the server configuration.
 
-**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and uploaded files. A look that uses an uploaded image or font needs the corresponding slot populated on the destination server.
+**Export appearance** downloads the current look as JSON. **Import JSON** previews a compatible file before saving. It excludes the profile library, theme activation, the login and integration master switches, schedules, holiday settings, rotation and uploaded files. Upload matching images and the same font files on the destination server before importing. Looks from the original numbered font slots require those same slots.
 
 ### Artwork and images
 

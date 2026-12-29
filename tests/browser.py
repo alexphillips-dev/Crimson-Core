@@ -29,7 +29,6 @@ ART = ('tower', 'dial', 'relay', 'reactor', 'orbit', 'horizon', 'none')
 MORE_ART = ('storm','neon','singularity','ghost','divide','iron','grid','forest','station','stream')
 MORE_FONTS = ('inter','ibm-plex-sans','ibm-plex-mono','fira-code','rajdhani','orbitron','source-sans-3','exo-2')
 FONTS = ('mono', 'native', 'oxanium', 'space-grotesk', 'jetbrains-mono', 'system', 'serif')
-UPLOAD_FONTS = ('font1', 'font2', 'font3')
 PALETTES = ('crimson', 'obsidian', 'amber', 'emerald', 'teal', 'cobalt', 'violet', 'rose', 'frost')
 PALETTE_OPTIONS = (*PALETTES, 'custom', 'named')
 
@@ -334,7 +333,7 @@ def check_choices(p, installed=False):
     sample = p.locator('#crimson-core-sample')
     art = p.locator('select[name=art]')
     font = p.locator('select[name=font]')
-    fonts = MORE_FONTS + FONTS + UPLOAD_FONTS
+    fonts = MORE_FONTS + FONTS
     for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, fonts)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
     for role in ('heading', 'numbers', 'code'):

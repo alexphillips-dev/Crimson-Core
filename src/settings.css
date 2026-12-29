@@ -238,6 +238,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-sample[data-preview=Apps][data-crimson-core-apps=compact] .crimson-core-sample-row{padding-block: 3px;margin-block: 3px;}
 #crimson-core-sample[data-preview=Apps][data-crimson-core-apps=glass] .crimson-core-sample-row{background: linear-gradient(110deg,var(--crimson-core-raised),var(--crimson-core-panel));}
 #crimson-core-sample[data-crimson-core-stripes=true] .crimson-core-sample-row:nth-child(2n+3){background-color: var(--crimson-core-raised);}
+#cc-font-library{overflow-wrap: anywhere;}
+#cc-font-library input[type=file]{flex: 1 1 180px;}
+#cc-font-list{max-height: 32vh;overflow: auto;margin-top: 6px;}
+#cc-font-list > div{display: flex;align-items: center;justify-content: space-between;gap: 8px;padding: 6px 4px;border-top: 1px solid var(--crimson-core-line);}
+#cc-font-list span{min-width: 0;}
+#crimson-core-settings #cc-font-list button{padding: 6px 10px;font-size: 12px;}
+#crimson-core-settings [data-gallery=font] button{min-width: 0;grid-template-columns: minmax(0,1fr);overflow-wrap: anywhere;}
+#crimson-core-settings .cc-font-tag{justify-self: center;font: 600 11px var(--crimson-core-ui);color: var(--crimson-core-soft);}
 #crimson-core-settings #cc-gallery{border: 1px solid var(--crimson-core-control-border);border-radius: 10px;background: var(--crimson-core-panel);color: var(--crimson-core-text);max-height: 88dvh;width: min(92vw,880px);padding: 20px;}
 #cc-gallery::backdrop{background: #03040ac9;}
 #crimson-core-settings .cc-gallery-grid{display: grid;grid-template-columns: repeat(auto-fit,minmax(min(192px,100%),1fr));gap: 12px;max-height: 66dvh;overflow: auto;padding: 6px;}

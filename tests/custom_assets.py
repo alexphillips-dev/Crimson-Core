@@ -12,6 +12,9 @@ from profiles_ui import seed
 
 PNG = ROOT / 'src/crimson-core.png'
 FONTS = ROOT / 'src/assets/fonts'
+FILES = [FONTS / f'{stem}.woff2' for stem in ('inter', 'orbitron', 'fira-code', 'rajdhani', 'oxanium')]
+IDS = ['font-' + hashlib.sha256(file.read_bytes()).hexdigest()[:32] for file in FILES]
+ROLES = dict(font=IDS[3], heading=IDS[1], numbers=IDS[0], code=IDS[2])
 COLORS = {'paletteBorder': '#244666', 'paletteAccent': '#65dbc2', 'paletteSoft': '#ffcd81'}
 NAME = 'Coastal Light'
 RADIO = '[name=palette][value=named]'
@@ -65,12 +68,85 @@ def check_background(page):
     page.keyboard.press('Escape')
 
 
-def check_font(page, selector, number):
-    assert page.locator(selector).evaluate("""async (el, number) => {
+def check_font(page, selector, slot):
+    assert page.locator(selector).evaluate("""async (el, suffix) => {
         const family = getComputedStyle(el).fontFamily;
-        return family.includes('Crimson Upload '+number) &&
+        return family.includes('Crimson Upload '+suffix) &&
                (await document.fonts.load('16px '+family)).some(face=>face.status==='loaded');
-    }""", number)
+    }""", slot.removeprefix('font').lstrip('-')), (selector, slot)
+
+
+def library(page):
+    box = page.locator('details#cc-font-library')
+    if not box.evaluate('el=>el.open'):
+        box.locator('summary').click()
+    return box
+
+
+def select_font(page, slot):
+    page.locator('.cc-row:has([name=font]) .cc-gallery-button').click()
+    card = f'#cc-gallery [data-choice="{slot}"]'
+    expect(page.locator(card)).to_be_visible()
+    check_font(page, card + ' .cc-card-image', slot)
+    no_overflow(page)
+    page.locator(card).click()
+    expect(page.locator('#cc-gallery')).to_be_hidden()
+    expect(page.locator('[name=font]')).to_have_value(slot)
+    check_font(page, '#crimson-core-sample', slot)
+
+
+def check_roles(page, roles):
+    for key, selector in [('font', '#crimson-core-sample'), ('heading', '.cc-type-proof b'),
+                          ('numbers', '.cc-type-proof span'), ('code', '.cc-type-proof code')]:
+        expect(page.locator(f'[name={key}]')).to_have_value(roles[key])
+        check_font(page, selector, roles[key])
+
+
+def upload_fonts(page):
+    open_section(page, 'typography')
+    box = library(page)
+    expect(page.locator('input[type=file][multiple]')).to_have_count(1)
+    box.locator('input[type=file][multiple]').set_input_files(FILES)
+    box.locator('button[data-upload]').click()
+    for slot, file in zip(IDS, FILES):
+        row = box.locator(f'[data-font-id="{slot}"]')
+        expect(row).to_contain_text(file.stem)
+        expect(row.locator('[data-clear]')).to_be_enabled()
+        for key in ROLES:
+            expect(page.locator(f'[name={key}] option[value="{slot}"]')).to_contain_text(file.stem)
+    expect(page.locator('[name=font]')).to_have_value(IDS[0])
+    check_font(page, '#crimson-core-sample', IDS[0])
+    no_overflow(page)
+    page.locator('[name=font]').select_option(IDS[4])
+    check_font(page, '#crimson-core-sample', IDS[4])
+    select_font(page, ROLES['font'])
+    page.locator('details:has([name=heading]) > summary').click()
+    for key in ['heading', 'numbers', 'code']:
+        page.locator(f'[name={key}]').select_option(ROLES[key])
+    check_roles(page, ROLES)
+    # A duplicate and an invalid file must not block the next valid font or
+    # change the user's draft assignments.
+    extra = FONTS / 'exo-2.woff2'
+    box.locator('input[type=file]').set_input_files([FILES[0], PNG, extra])
+    box.locator('button[data-upload]').click()
+    expect(box.locator('button[data-upload]')).to_be_enabled()
+    expect(box.locator('[role=status]')).to_contain_text(PNG.name)
+    expect(box.locator('[data-font-id]')).to_have_count(len(FILES) + 1)
+    row = box.locator('[data-font-id]').filter(has_text=extra.stem)
+    row.locator('[data-clear]').click()
+    expect(row).to_have_count(0)
+    check_roles(page, ROLES)
+    no_overflow(page)
+
+
+def remove_unused_font(page):
+    slot = IDS[4]
+    row = library(page).locator(f'[data-font-id="{slot}"]')
+    row.locator('[data-clear]').click()
+    expect(row).to_have_count(0)
+    for key in ROLES:
+        expect(page.locator(f'[name={key}] option[value="{slot}"]')).to_have_count(0)
+    check_roles(page, ROLES)
 
 
 def check_installed(browser, origin, tmp):
@@ -81,7 +157,7 @@ def check_installed(browser, origin, tmp):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin + SETTINGS)
     revision = page.locator('#crimson-core-settings').get_attribute('data-revision')
-    for patch in [dict(ambient='upload'), dict(font='font1'), dict(code='font3'),
+    for patch in [dict(ambient='upload'), dict(font='font1'), dict(code='font3'), dict(font=IDS[0]),
                   dict(palette='named', paletteName='<invalid>'), dict(paletteBorder='red')]:
         response = page.request.post(origin + SAVE, form=BASIC | dict(
             revision=revision, settings=json.dumps(defaults | patch)))
@@ -102,17 +178,7 @@ def check_installed(browser, origin, tmp):
     open_section(page, 'background')
     upload(page, 'background', PNG)
     check_background(page)
-    open_section(page, 'typography')
-    for i, family in enumerate(['inter', 'orbitron', 'fira-code'], 1):
-        upload(page, f'font{i}', FONTS / f'{family}.woff2')
-    page.locator('details:has([name=heading]) > summary').click()
-    roles = dict(font='font1', heading='font2', numbers='font3', code='font3')
-    for key, value in roles.items():
-        page.locator(f'[name={key}]').select_option(value)
-    check_font(page, '#crimson-core-sample', 1)
-    check_font(page, '.cc-type-proof b', 2)
-    check_font(page, '.cc-type-proof span', 3)
-    check_font(page, '.cc-type-proof code', 3)
+    upload_fonts(page)
     # Uploads persist immediately but the selected look is still a draft.
     assert json.loads(path.read_text()) == defaults
     open_section(page, 'profiles')
@@ -120,11 +186,20 @@ def check_installed(browser, origin, tmp):
     page.locator('#cc-capture').click()
     submit(page, 'save')
     saved = json.loads(path.read_text())
-    wanted = dict(palette='named', paletteName=NAME, ambient='upload', **COLORS, **roles)
+    report = page.locator('#crimson-core-health').get_attribute('data-report')
+    assert json.loads(report)['settings']['font'] == 'uploaded'
+    assert all(slot not in report for slot in IDS)
+    wanted = dict(palette='named', paletteName=NAME, ambient='upload', **COLORS, **ROLES)
     for config in [saved, json.loads(saved['profiles'])[0]['values']]:
         assert wanted.items() <= config.items(), config
     assert '--cc-accent:' + COLORS['paletteAccent'] in (tmp/'plugins/dynamix/styles/default-cases.css').read_text()
     expect(page.locator(RADIO)).to_be_checked()
+    open_section(page, 'typography')
+    check_roles(page, ROLES)
+    for slot, file in zip(IDS, FILES):
+        expect(library(page).locator(f'[data-font-id="{slot}"]')).to_contain_text(file.stem)
+    remove_unused_font(page)
+    assert page.request.get(origin + PICTURE + IDS[4]).status == 404
     open_section(page, 'background')
     check_background(page)
     open_section(page, 'profiles')
@@ -139,7 +214,7 @@ def check_installed(browser, origin, tmp):
 
     page.goto(origin + '/Dashboard')
     expect(page.locator('html')).to_have_attribute('data-crimson-core', 'named')
-    check_font(page, 'body', 1)
+    check_font(page, 'body', ROLES['font'])
     assert page.evaluate("""() => {
         const css = getComputedStyle(document.documentElement);
         return ['border','accent','soft'].map(k=>css.getPropertyValue('--crimson-core-'+k).trim());
@@ -161,10 +236,10 @@ def check_installed(browser, origin, tmp):
     page.reload()
     expect(page.locator('html')).to_have_attribute('data-crimson-core', 'named')
     assert NAME not in page.locator('#cc-schedule').text_content()
-    check_font(page, 'body', 1)
+    check_font(page, 'body', ROLES['font'])
     outsider = browser.new_context()
     removals = []
-    for slot in ['font1', 'font2', 'font3', 'background']:
+    for slot in [*ROLES.values(), 'background']:
         url = origin + PICTURE + slot
         assert outsider.request.get(url).status == 404
         data = page.request.get(url)
@@ -192,7 +267,65 @@ def check_installed(browser, origin, tmp):
     for clear in removals:
         assert page.request.post(origin + SAVE, form=clear).ok
         assert page.request.get(origin + PICTURE + clear['slot']).status == 404
+    # Simulate upgrading a server with the three numbered font slots.
+    for i, file in enumerate(FILES[:3], 1):
+        (tmp/'config'/f'font{i}.image').write_bytes(file.read_bytes())
+    legacy = dict(font='font1', heading='font2', numbers='font3', code='font3')
+    path.write_text(json.dumps(defaults | legacy))
+    page.goto(origin + '/Dashboard')
+    check_font(page, 'body', 'font1')
+    page.goto(origin + SETTINGS)
+    open_section(page, 'typography')
+    check_roles(page, legacy)
+    select_font(page, 'font2')
+    submit(page, 'save')
+    check_roles(page, legacy | dict(font='font2'))
     assert not errors, errors
+    page.close()
+
+
+def check_library_loading(browser, origin, tmp):
+    path, defaults = seed(tmp)
+    page = browser.new_page(viewport={'width': 390, 'height': 800}, reduced_motion='reduce')
+    page.set_default_timeout(10000)
+    requests = []
+    page.on('request', lambda r: requests.append(r.url) if 'picture.php?slot=font' in r.url else None)
+    page.goto(origin + SETTINGS)
+    open_section(page, 'typography')
+    box = library(page)
+    files = sorted(FONTS.glob('*.woff2'))
+    # A duplicate display name must still give each distinct file its own entry.
+    box.locator('input[type=file]').set_input_files([
+        dict(name='Variable.woff2', mimeType='font/woff2', buffer=file.read_bytes()) for file in files])
+    box.locator('button[data-upload]').click()
+    expect(box.locator('button[data-upload]')).to_be_enabled()
+    expect(box.locator('[data-font-id]')).to_have_count(len(files))
+    labels = page.locator('[name=font] optgroup option').all_text_contents()
+    assert len(set(labels)) == len(files), labels
+    path.write_text(json.dumps(defaults | dict(font=IDS[0])))
+    requests.clear()
+    page.goto(origin + '/Dashboard')
+    check_font(page, 'body', IDS[0])
+    expect(page.locator('style[id^="cc-file-font"]')).to_have_count(1)
+    assert all(IDS[0] in url for url in requests), requests
+    path.write_text(json.dumps(defaults))
+    requests.clear()
+    page.goto(origin + SETTINGS)
+    open_section(page, 'typography')
+    assert not requests, requests
+    page.locator('.cc-row:has([name=font]) .cc-gallery-button').click()
+    previews = page.locator('#cc-gallery [data-choice^="font-"]')
+    expect(previews).to_have_count(len(files))
+    first = previews.first.get_attribute('data-choice')
+    page.wait_for_function("""id=>document.querySelector('[data-choice="'+id+'"] .cc-card-image').style.fontFamily""", arg=first)
+    check_font(page, f'[data-choice="{first}"] .cc-card-image', first)
+    assert len(set(requests)) < len(files), requests
+    print('Mobile font gallery initial requests', len(set(requests)), 'of', len(files))
+    previews.last.scroll_into_view_if_needed()
+    last = previews.last.get_attribute('data-choice')
+    page.wait_for_function("""id=>document.querySelector('[data-choice="'+id+'"] .cc-card-image').style.fontFamily""", arg=last)
+    check_font(page, f'[data-choice="{last}"] .cc-card-image', last)
+    no_overflow(page)
     page.close()
 
 
@@ -208,14 +341,12 @@ def check_offline(browser):
     open_section(page, 'background')
     upload(page, 'background', PNG)
     check_background(page)
-    open_section(page, 'typography')
-    upload(page, 'font1', FONTS/'inter.woff2')
-    page.locator('[name=font]').select_option('font1')
-    check_font(page, '#crimson-core-sample', 1)
+    upload_fonts(page)
+    remove_unused_font(page)
     page.locator('[value=save]').click()
     expect(page.locator('#dashboard')).to_be_visible()
     expect(page.locator('html')).to_have_attribute('data-crimson-core', 'named')
-    check_font(page, 'body', 1)
+    check_font(page, 'body', ROLES['font'])
     no_overflow(page)
     assert not errors, errors
     page.close()
@@ -227,6 +358,8 @@ if __name__ == '__main__':
         try:
             check_installed(browser, origin, tmp)
             check_offline(browser)
+            with host() as (library_origin, library_tmp):
+                check_library_loading(browser, library_origin, library_tmp)
         finally:
             browser.close()
-    print('PASS  Named palette, background and font uploads, persistence, profiles and offline mobile preview')
+    print('PASS  Named palette, background, multi-file font library, legacy slots, profiles and offline mobile preview')

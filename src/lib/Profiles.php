@@ -102,8 +102,8 @@ function usedUploads(array $config): array
     if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
     if (in_array('upload', array_column($selected, 'ambient'), true)) $used['background'] = true;
     foreach ($selected as $look) {
-        foreach (['font','heading','numbers','code'] as $role) {
-            if (isset(USER_FONTS[$look[$role]])) $used[$look[$role]] = true;
+        foreach (FONT_ROLES as $role) {
+            if (validFontId($look[$role])) $used[$look[$role]] = true;
         }
     }
     return $used;
@@ -179,10 +179,18 @@ function extraHead(array $cfg, string $dir, array $normal, bool $editor = false)
         unset($options['dayProfile']['paletteName'], $options['nightProfile']['paletteName']);
         echo '<script type="application/json" id="cc-schedule">',json_encode($options,JSON_HEX_TAG|JSON_THROW_ON_ERROR),'</script>';
     }
-    if (($editor || $cfg['schedule']!=='off' || $cfg['art']==='upload' || $cfg['ambient']==='upload'
-        || array_intersect([$cfg['font'],$cfg['heading'],$cfg['numbers'],$cfg['code']], array_keys(USER_FONTS)))
-        && function_exists(__NAMESPACE__ . '\\headerUploadStyle')) {
+    if (!function_exists(__NAMESPACE__ . '\\headerUploadStyle')) return;
+    // Only Settings needs a catalog. Other pages need the current and scheduled
+    // choices, even if a different look takes effect while the page stays open.
+    if ($editor) {
         headerUploadStyle($dir);
+    } elseif ($cfg['schedule'] !== 'off') {
+        headerUploadStyle($dir, array_filter(array_keys(usedUploads($normal)), __NAMESPACE__ . '\\validFontId'));
+    } else {
+        $fonts = array_filter(array_intersect_key($cfg, array_flip(FONT_ROLES)), __NAMESPACE__ . '\\validFontId');
+        if ($fonts || $cfg['art'] === 'upload' || $cfg['ambient'] === 'upload') {
+            headerUploadStyle($dir, array_unique(array_values($fonts)));
+        }
     }
 }
 
@@ -195,7 +203,7 @@ function panelExtras(string $section, array $config, string $dir): void
         $field('profiles');
         $images = [];
         if (function_exists(__NAMESPACE__ . '\\imageRevision')) {
-            foreach (UPLOAD_SLOTS as $slot) $images[$slot] = imageRevision($slot, $dir);
+            foreach (IMAGE_SLOTS as $slot) $images[$slot] = imageRevision($slot, $dir);
         }
         ?>
         <div id="cc-profile-tools" data-images="<?= esc(json_encode((object)$images)) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
@@ -237,22 +245,18 @@ function panelExtras(string $section, array $config, string $dir): void
         <?php
     } elseif ($section === 'typography') {
         echo '<div class="cc-type-proof"><b>',esc(tr('Storage overview')),'</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [',esc(tr('online')),']</code></div>';
-        foreach ([1,2,3] as $number) {
-            $label = tr('Upload font {number}', ['number'=>$number]);
-            ?>
-            <details class="cc-upload" data-slot="font<?= $number ?>">
-              <summary><?= esc($label) ?></summary>
-              <p hidden data-font-sample style="font: 18px 'Crimson Upload <?= $number ?>', sans-serif">Aa Bb Cc · 0123456789 · 34 °C</p>
-              <small><?= esc(tr('WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.')) ?></small>
-              <div class="cc-tools">
-                <input type="file" aria-label="<?= esc($label) ?>" accept=".woff2,.woff,.ttf,.otf">
-                <button type="button" data-upload><?= esc(tr('Upload font')) ?></button>
-                <button type="button" data-clear><?= esc(tr('Remove')) ?></button>
-              </div>
-              <small role="status"></small>
-            </details>
-            <?php
-        }
+        ?>
+        <details id="cc-font-library">
+          <summary><?= esc(tr('Upload fonts')) ?></summary>
+          <small><?= esc(tr('Choose one or more WOFF2, WOFF, TTF or OTF files up to 1.5 MiB each. Uploads are stored immediately. Choose a typeface and save changes to apply it. The offline demo only previews files.')) ?></small>
+          <div class="cc-tools">
+            <input type="file" multiple aria-label="<?= esc(tr('Choose font files')) ?>" accept=".woff2,.woff,.ttf,.otf">
+            <button type="button" data-upload><?= esc(tr('Upload fonts')) ?></button>
+          </div>
+          <small role="status"></small>
+          <div id="cc-font-list"></div>
+        </details>
+        <?php
     } elseif ($section === 'header') {
         $field('rotationList');
         dropdown($config,'rotation','Rotate scenes');

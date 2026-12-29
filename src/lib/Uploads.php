@@ -123,7 +123,12 @@ function sanitizedImage(string $data): ?array
 
 function isFontSlot(string $slot): bool
 {
-    return in_array($slot, FONT_SLOTS, true);
+    return validFontId($slot);
+}
+
+function isUploadSlot(string $slot): bool
+{
+    return in_array($slot, IMAGE_SLOTS, true) || isFontSlot($slot);
 }
 
 // WOFF2 directory sizes use a variable-width UIntBase128 encoding.
@@ -234,7 +239,7 @@ function validatedFont(string $data): ?array
 
 function imageRevision(string $slot, string $dir): string
 {
-    if (!in_array($slot, UPLOAD_SLOTS, true)) return '';
+    if (!isUploadSlot($slot)) return '';
     $path = "$dir/$slot.image";
     if (is_link($dir) || is_link($path) || !is_file($path)) return '';
     $data = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
@@ -243,11 +248,12 @@ function imageRevision(string $slot, string $dir): string
 
 function readUpload(string $slot, string $dir): ?array
 {
-    if (!in_array($slot, UPLOAD_SLOTS, true)) return null;
+    if (!isUploadSlot($slot)) return null;
     $path = "$dir/$slot.image";
     if (is_link($dir) || is_link($path) || !is_file($path)) return null;
     $data = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
     if (!$data) return null;
+    if (str_starts_with($slot, 'font-') && $slot !== fontIdForRevision(hash('sha256', $data))) return null;
     return isFontSlot($slot) ? validatedFont($data) : sanitizedImage($data);
 }
 
@@ -268,81 +274,217 @@ function customLoginImage(array $config, string $dir): string
     return 'data:'.$image[0].';base64,'.base64_encode($image[1]);
 }
 
-function headerUploadStyle(string $dir): void
+function fontIdForRevision(string $revision): string
+{
+    return 'font-'.substr($revision, 0, 32);
+}
+
+function fontLabel(string $name, string $id): string
+{
+    // A browser may supply a name with a local path. Never retain that path
+    // or use any part of the name in a filename, URL, CSS rule or identifier.
+    $name = preg_replace('~^.*/~s', '', str_replace('\\', '/', $name));
+    $name = preg_replace('/[^\pL\pN\pM._()-]+/u', ' ', $name) ?? '';
+    preg_match('/^.{0,64}/u', trim($name, ' ._-'), $matches);
+    $name = trim($matches[0], ' ._-');
+    return preg_match('/[\pL\pN]/u', $name) ? $name : 'Font '.substr($id, 5, 8);
+}
+
+function fontEntry(string $id, string $dir): ?array
+{
+    $path = "$dir/$id.image";
+    if (!isFontSlot($id) || is_link($dir) || is_link($path) || !is_file($path)) return null;
+    if (in_array($id, FONT_SLOTS, true)) {
+        return ['name'=>'Uploaded font '.substr($id, -1), 'revision'=>imageRevision($id,$dir)];
+    }
+    // Only the three original slots have mutable content. New files use
+    // their digest as an identity and cache the full revision with the label.
+    $meta = "$dir/$id.name";
+    $raw = !is_link($meta) && is_file($meta) ? @file_get_contents($meta,false,null,0,1024) : false;
+    $entry = $raw ? json_decode($raw, true, 3) : null;
+    $revision = $entry['revision'] ?? null;
+    if (!is_string($revision) || !preg_match('/^[a-f0-9]{64}$/D',$revision) || fontIdForRevision($revision) !== $id) {
+        // An older backup may contain only the font data.
+        $revision = imageRevision($id, $dir);
+    }
+    $name = is_string($entry['name'] ?? null) ? $entry['name'] : '';
+    return ['name'=>fontLabel($name, $id), 'revision'=>$revision];
+}
+
+function storedFontIds(string $dir): array
+{
+    if (is_link($dir) || !is_dir($dir)) return [];
+    $ids = [];
+    foreach (@scandir($dir) ?: [] as $file) {
+        if (!str_ends_with($file, '.image')) continue;
+        $id = substr($file, 0, -6);
+        if (isFontSlot($id)) $ids[] = $id;
+    }
+    return $ids;
+}
+
+function fontLibrary(string $dir): array
+{
+    $fonts = [];
+    foreach (storedFontIds($dir) as $id) {
+        $entry = fontEntry($id, $dir);
+        if ($entry) $fonts[$id] = $entry;
+    }
+    uasort($fonts, static fn($a, $b) => strnatcasecmp($a['name'],$b['name']));
+    return $fonts;
+}
+
+function headerUploadStyle(string $dir, ?array $fonts = null): void
 {
     if (is_link($dir)) return;
-    foreach (['header','background', ...FONT_SLOTS] as $slot) {
+    foreach (['header','background'] as $slot) {
         $file = "$dir/$slot.image";
         if (!is_file($file) || is_link($file)) continue;
         $url = URL.'picture.php?slot='.$slot.'&v='.(int)@filemtime($file);
-        if (isFontSlot($slot)) {
-            echo '<style id="cc-file-',$slot,'">@font-face{font-family:"Crimson Upload ',substr($slot,-1),
-                 '";src:url("',$url,'");font-weight:100 900;font-display:swap}</style>';
-        } else {
-            $variable = $slot === 'header' ? '--cc-upload' : '--cc-background-upload';
-            echo '<style>html{',$variable,':url("',$url,'")}</style>';
-        }
+        $variable = $slot === 'header' ? '--cc-upload' : '--cc-background-upload';
+        echo '<style>html{',$variable,':url("',$url,'")}</style>';
+    }
+    // Non-editor pages supply just the selected and scheduled IDs.
+    $selector = ':is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample)';
+    $seen = [];
+    foreach ($fonts ?? storedFontIds($dir) as $id) {
+        if (!is_string($id) || !isFontSlot($id) || isset($seen[$id])) continue;
+        $seen[$id] = true;
+        $file = "$dir/$id.image";
+        if (!is_file($file) || is_link($file)) continue;
+        $suffix = str_starts_with($id,'font-') ? substr($id,5) : substr($id,-1);
+        $family = '"Crimson Upload '.$suffix.'"';
+        $variable = '--crimson-core-face-'.$id;
+        echo '<style id="cc-file-',$id,'">@font-face{font-family:',$family,';src:url("',URL,
+             'picture.php?slot=',$id,'&v=',(int)@filemtime($file),'");font-weight:100 900;font-display:swap}',
+             $selector,'{',$variable,':',$family,',system-ui,var(--crimson-core-cjk),sans-serif}',
+             $selector,'[data-crimson-core-font="',$id,'"]{--crimson-core-font:var(',$variable,')}</style>';
     }
 }
 
-// Serialize image changes with preference saves. Release the settings lock
-// before refreshing login, which takes its own lock and rereads preferences.
-function changeImage(string $slot, ?string $data, string $dir, string $expected): string
+// Serialize content and preference changes. Release this lock before
+// refreshing login, which takes its own lock and rereads preferences.
+function withUploadLock(string $dir, callable $operation): mixed
 {
-    if (!in_array($slot, UPLOAD_SLOTS, true)) throw new \InvalidArgumentException('Unknown upload slot');
-    $path = "$dir/$slot.image";
     $lock = "$dir/.settings.lock";
-    if (is_link($dir) || !is_dir($dir) || is_link($lock) || is_link($path)) throw new StaleConfig();
+    if (is_link($dir) || !is_dir($dir) || is_link($lock)) throw new StaleConfig();
     $handle = @fopen($lock, 'c');
     if (!$handle) throw new \RuntimeException();
-    $temp = null;
     try {
         if (!flock($handle, LOCK_EX)) throw new \RuntimeException();
         clearstatcache();
-        if (is_link($path) || imageRevision($slot, $dir) !== $expected) throw new StaleConfig();
-        if ($data === null) {
-            [$config] = readConfig($dir);
-            if (isset(usedUploads($config)[$slot])) throw new MissingUpload($slot);
-            if (is_file($path) && !@unlink($path)) throw new \RuntimeException();
-            return '';
-        }
-        $revision = hash('sha256', $data);
-        if ($revision === $expected) return $revision;
-        $name = $path.'.'.bin2hex(random_bytes(12));
-        $stream = @fopen($name, 'xb');
-        if (!$stream) throw new \RuntimeException();
-        $temp = $name;
+        return $operation();
+    } finally {
+        fclose($handle);
+    }
+}
+
+function publishUpload(string $path, string $data, string $revision): void
+{
+    if (is_link($path)) throw new StaleConfig();
+    $temp = $path.'.'.bin2hex(random_bytes(12));
+    $stream = @fopen($temp, 'xb');
+    if (!$stream) throw new \RuntimeException();
+    try {
         $ok = fwrite($stream,$data) === strlen($data) && fflush($stream);
         if (!fclose($stream) || !$ok || @hash_file('sha256', $temp) !== $revision || !@rename($temp,$path)) {
             throw new \RuntimeException();
         }
-        $temp = null;
-        return $revision;
     } finally {
-        if ($temp !== null) @unlink($temp);
-        fclose($handle);
+        if (is_resource($stream)) fclose($stream);
+        if (is_file($temp)) @unlink($temp);
     }
+}
+
+function addFont(string $data, string $filename, string $dir): array
+{
+    if (!validatedFont($data)) throw new \InvalidArgumentException('Invalid font');
+    $revision = hash('sha256', $data);
+    $id = fontIdForRevision($revision);
+    return withUploadLock($dir, static function() use ($data, $filename, $dir, $revision, $id) {
+        $path = "$dir/$id.image";
+        $meta = "$dir/$id.name";
+        if (is_link($path) || is_link($meta)) throw new StaleConfig();
+        if (file_exists($path)) {
+            if (imageRevision($id, $dir) !== $revision) throw new StaleConfig();
+            return ['id'=>$id] + fontEntry($id, $dir);
+        }
+        // Reuse an existing installed slot without changing its label, file
+        // or any preferences that use it.
+        foreach (FONT_SLOTS as $legacy) {
+            $entry = fontEntry($legacy, $dir);
+            if ($entry && $entry['revision'] === $revision) return ['id'=>$legacy] + $entry;
+        }
+        $stem = preg_replace('/\.(?:woff2?|[ot]tf)$/iD', '', $filename);
+        $entry = ['name'=>fontLabel($stem,$id), 'revision'=>$revision];
+        $json = json_encode($entry, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        // Only an .image file makes the entry visible. Publish the sidecar
+        // first so a reader cannot discover a half-written pair.
+        publishUpload($meta, $json, hash('sha256',$json));
+        try {
+            publishUpload($path, $data, $revision);
+        } catch (\Throwable $e) {
+            @unlink($meta);
+            throw $e;
+        }
+        return ['id'=>$id] + $entry;
+    });
+}
+
+function changeImage(string $slot, ?string $data, string $dir, string $expected): string
+{
+    if (!isUploadSlot($slot) || ($data !== null && str_starts_with($slot, 'font-'))) {
+        throw new \InvalidArgumentException('Unknown or immutable upload slot');
+    }
+    return withUploadLock($dir, static function() use ($slot, $data, $dir, $expected) {
+        $path = "$dir/$slot.image";
+        $meta = "$dir/$slot.name";
+        $libraryFont = str_starts_with($slot, 'font-');
+        if (is_link($path) || ($libraryFont && is_link($meta)) || imageRevision($slot, $dir) !== $expected) {
+            throw new StaleConfig();
+        }
+        if ($data === null) {
+            [$config] = readConfig($dir);
+            if (isset(usedUploads($config)[$slot])) throw new MissingUpload($slot);
+            if (is_file($path) && !@unlink($path)) throw new \RuntimeException();
+            if ($libraryFont && is_file($meta) && !@unlink($meta)) throw new \RuntimeException();
+            return '';
+        }
+        $revision = hash('sha256', $data);
+        if ($revision !== $expected) publishUpload($path, $data, $revision);
+        return $revision;
+    });
 }
 
 function handleUpload(): never
 {
     $slot = $_POST['slot'] ?? '';
-    if (!in_array($slot, UPLOAD_SLOTS, true)) reply(422,'Choose an upload slot.');
-    $font = isFontSlot($slot);
+    $adding = $slot === 'font';
+    $clear = ($_POST['clear'] ?? '') === 'yes';
+    if (!is_string($slot) || ($adding ? $clear : !isUploadSlot($slot)) ||
+        (!$clear && str_starts_with($slot,'font-'))) reply(422,'Choose an upload slot.');
+    $font = $adding || isFontSlot($slot);
     $data = null;
-    if (($_POST['clear'] ?? '') !== 'yes') {
-        $file = $_FILES['image'] ?? [];
-        if (($file['error'] ?? -1)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) reply(422,'Check upload size and try again.');
-        $bytes = @file_get_contents($file['tmp_name'],false,null,0,IMAGE_LIMIT+1);
-        $fileData = $bytes ? ($font ? validatedFont($bytes) : sanitizedImage($bytes)) : null;
-        if (!$fileData) reply(422,$font ? 'Use a WOFF2, WOFF, TTF or OTF font up to 1.5 MiB.' :
-                              'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
-        $data = $fileData[1];
-    }
     try {
+        if (!$clear) {
+            $file = $_FILES['image'] ?? [];
+            if (($file['error'] ?? -1)!==UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'])) reply(422,'Check upload size and try again.');
+            $bytes = @file_get_contents($file['tmp_name'],false,null,0,IMAGE_LIMIT+1);
+            if ($adding) {
+                $entry = addFont($bytes ?: '', $file['name'], DIRECTORY);
+                reply(200, 'Font stored on this server. Save your selection to apply.',
+                    imageRevision:$entry['revision'], fontId:$entry['id'], fontName:$entry['name']);
+            }
+            $fileData = $bytes ? ($font ? validatedFont($bytes) : sanitizedImage($bytes)) : null;
+            if (!$fileData) throw new \InvalidArgumentException();
+            $data = $fileData[1];
+        }
         $expected = $_POST['imageRevision'] ?? null;
         if (!is_string($expected)) throw new StaleConfig();
         $revision = changeImage($slot, $data, DIRECTORY, $expected);
+    } catch (\InvalidArgumentException) {
+        reply(422,$font ? 'Use a WOFF2, WOFF, TTF or OTF font up to 1.5 MiB.' :
+              'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
     } catch (StaleConfig) {
         if ($font) reply(409,'The font changed or is unavailable. Reload before replacing it.');
         reply(409,'The image changed or is unavailable. Reload before replacing it.');

@@ -25,11 +25,22 @@ function toggle(array $config, string $name, string $title, string $help, bool $
     <?php
 }
 
-function dropdown(array $config, string $name, string $title): void
+function dropdown(array $config, string $name, string $title, ?array $fonts = null): void
 {
     ?>
     <label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong>
       <select name="<?= esc($name) ?>">
+        <?php if ($fonts !== null): ?>
+          <optgroup label="<?= esc(tr('Uploaded fonts')) ?>" <?= $fonts ? '' : 'hidden' ?>>
+            <?php foreach ($fonts as $id => $font): ?>
+              <option value="<?= esc($id) ?>"<?= $name === 'font' ? ' data-revision="' . esc($font['revision']) . '"' : '' ?>
+                      <?= $config[$name] === $id ? 'selected' : '' ?>><?= esc(str_starts_with($id,'font-') ? $font['name'] : tr($font['name'])) ?></option>
+            <?php endforeach; ?>
+          </optgroup>
+          <?php if (validFontId($config[$name]) && !isset($fonts[$config[$name]])): ?>
+            <option selected disabled value="<?= esc($config[$name]) ?>"><?= esc(tr('Missing uploaded font')) ?></option>
+          <?php endif; ?>
+        <?php endif; ?>
         <?php foreach (CHOICES[$name] as $id => $label): ?>
           <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc(tr($label)) ?></option>
         <?php endforeach; ?>
@@ -189,7 +200,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
           'header'=>'Upload header image',
           'login'=>'Upload login image',
           'background'=>'Technical grid|Circuit board|Topography|Upload background image',
-          'typography'=>'Upload font',
+          'typography'=>'Upload fonts|Uploaded fonts',
           'performance'=>'Local palette',
           'advanced'=>'Reset appearance|Theme health|Page load timing|Diagnostics|Recovery|Backup',
       ];
@@ -386,14 +397,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
                         break;
                     case 'typography':
-                        dropdown($config, 'font', 'Body typeface');
+                        $fonts = function_exists(__NAMESPACE__ . '\\fontLibrary') ? fontLibrary($dir) : [];
+                        dropdown($config, 'font', 'Body typeface', $fonts);
                         ?>
                         <details>
                           <summary><?= esc(tr('Advanced typography')) ?></summary>
                           <?php
-                          dropdown($config, 'heading', 'Headings');
-                          dropdown($config, 'numbers', 'Numbers and meters');
-                          dropdown($config, 'code', 'Code and logs');
+                          dropdown($config, 'heading', 'Headings', $fonts);
+                          dropdown($config, 'numbers', 'Numbers and meters', $fonts);
+                          dropdown($config, 'code', 'Code and logs', $fonts);
                           dropdown($config, 'size', 'Text scale');
                           dropdown($config, 'weight', 'Body weight');
                           ?>

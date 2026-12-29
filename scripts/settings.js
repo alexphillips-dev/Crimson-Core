@@ -554,7 +554,11 @@
       const value = patch[el.name];
       if (el.type === 'checkbox') el.checked = value;
       else if (el.type === 'radio') el.checked = el.value === value;
-      else el.value = value;
+      else {
+        el.value = value;
+        // Undo may refer to a font removed from the server after this edit.
+        if (el.type === 'select-one' && el.selectedIndex < 0) el.value = defaults[el.name];
+      }
     }
     for (const [hex,picker] of pickers) hex.value = picker.value;
     form.dispatchEvent(new Event('change', {bubbles:true}));
@@ -767,18 +771,23 @@
     const artwork = select.name === 'art' || select.name === 'loginArt';
     // A phone only shows a few scenes. Start decoding as each card approaches
     // the scroll window and keep its still frame until this gallery closes.
-    if (artwork && typeof IntersectionObserver === 'function') {
+    if ((artwork || select.name === 'font') && typeof IntersectionObserver === 'function') {
       posters = new IntersectionObserver((entries, observer) => {
         if (!gallery.open || observer !== posters) return;
         for (const {target, isIntersecting} of entries) {
           if (!isIntersecting) continue;
           observer.unobserve(target);
-          poster(target, target.parentElement.dataset.choice, select.name === 'loginArt');
+          const id = target.parentElement.dataset.choice;
+          if (artwork) poster(target, id, select.name === 'loginArt');
+          else target.style.fontFamily = 'var(--crimson-core-face-' + id + ')';
         }
       }, {root: grid, rootMargin: '96px 0px'});
     }
     for (const option of select.options) {
-      const button = makeButton('', option.label);
+      if (option.disabled) continue;
+      const uploaded = select.name === 'font' && option.parentElement.tagName === 'OPTGROUP';
+      const label = uploaded ? option.label + ' · ' + option.parentElement.label : option.label;
+      const button = makeButton('', label);
       button.dataset.choice = option.value;
       button.setAttribute('aria-pressed', String(option.selected));
       const preview = span('cc-card-image', '');
@@ -788,7 +797,9 @@
         else if (posters) posters.observe(preview);
         else poster(preview, option.value, select.name === 'loginArt');
       } else if (select.name === 'font') {
-        preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
+        // A font library can be much larger than the built-in collection.
+        if (uploaded && posters) posters.observe(preview);
+        else preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
         preview.textContent = 'Aa  34 °C   82%';
       } else if (select.name === 'intensity') {
         const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
@@ -797,6 +808,7 @@
         preview.append(span('', '▣'), span('', select.name === 'apps' ? t('Media') : t('Array')));
       }
       button.append(preview, span('', option.label));
+      if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));
       button.addEventListener('click', () => {
         if (!select.matches(':disabled')) {
           select.value = option.value;
@@ -808,7 +820,10 @@
     }
     gallery.showModal();
     grid.scrollTop = 0;
-    grid.querySelector('[aria-pressed=true]')?.focus();
+    const current = grid.querySelector('[aria-pressed=true]');
+    const firstUpload = grid.querySelector('.cc-font-tag')?.parentElement;
+    // Keep the beginning of a long library visible on first open.
+    (firstUpload && !current?.querySelector('.cc-font-tag') ? firstUpload : current)?.focus();
   }
   async function poster(preview, key, isLogin) {
     // Decode only when the gallery is opened. Drawing a single frame keeps

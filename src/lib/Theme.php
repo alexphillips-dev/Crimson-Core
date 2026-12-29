@@ -51,7 +51,15 @@ const NATIVE_DEFAULTS = [
     ...DEFAULTS,
     'enabled' => false, 'login' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
-const USER_FONTS = ['font1'=>'Uploaded font 1','font2'=>'Uploaded font 2','font3'=>'Uploaded font 3'];
+const FONT_ROLES = ['font','heading','numbers','code'];
+
+// The first three upload slots predate the library. Keep their IDs valid in
+// saved settings, profiles and snapshots even if an upload is temporarily missing.
+function validFontId(string $id): bool
+{
+    return (bool)preg_match('/^font(?:[123]|-[0-9a-f]{32})$/D', $id);
+}
+
 const FONTS = [
     'inter' => 'Inter',
     'ibm-plex-sans' => 'IBM Plex Sans',
@@ -63,7 +71,7 @@ const FONTS = [
     'exo-2' => 'Exo 2',
     'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
     'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
-    'system' => 'System UI', 'serif' => 'Serif', ...USER_FONTS,
+    'system' => 'System UI', 'serif' => 'Serif',
 ];
 const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
@@ -109,7 +117,8 @@ function validate(mixed $candidate): ?array
         $valid = match (true) {
             $key === 'custom' => is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/D', $value),
             isset(RANGES[$key]) => is_int($value) && $value >= RANGES[$key][0] && $value <= RANGES[$key][1],
-            isset(CHOICES[$key]) => is_string($value) && isset(CHOICES[$key][$value]),
+            isset(CHOICES[$key]) => is_string($value) && (isset(CHOICES[$key][$value])
+                || (in_array($key, FONT_ROLES, true) && validFontId($value))),
             isset(EXTRA_DEFAULTS[$key]) && is_string($default) => validExtra($key, $value),
             default => is_bool($value),
         };
@@ -477,7 +486,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         $config['ambient'] !== 'off' || $config['presentation'] !== 'panorama' || $config['holidays']) {
         $optional[] = 'artwork.css';
     }
-    $faces = array_intersect_key($config, array_flip(['font','heading','numbers','code']));
+    $faces = array_intersect_key($config, array_flip(FONT_ROLES));
     if ($dynamic || $config['art'] === 'upload' || $config['colors'] !== '{}' ||
         array_diff($faces,['mono','native','system','inherit','oxanium','space-grotesk','jetbrains-mono','serif'])) {
         $optional[] = 'extras.css';

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.29.03
+
+- Upload multiple fonts from one Typography section with no fixed font count. Duplicate files reuse their existing entry, and the original three font assignments carry over.
+- Preview uploaded fonts in the Body typeface gallery or choose them from any typography dropdown. Gallery previews load as you scroll.
+
 ## 2026.12.29.02
 
 - Remove the release history panel from Settings Overview and keep release notes in the changelog and GitHub releases.

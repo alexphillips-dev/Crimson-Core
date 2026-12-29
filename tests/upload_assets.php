@@ -55,6 +55,7 @@ foreach ([
 
 $dir = sys_get_temp_dir().'/cc-upload-'.bin2hex(random_bytes(8));
 mkdir($dir,0700);
+$added = [];
 try {
     $revision = changeImage('background',$png,$dir,'');
     checkAsset(readImage('background',$dir) === ['image/png',$png] && !readFont('background',$dir), 'Background read');
@@ -69,6 +70,9 @@ try {
         } catch (StaleConfig) {}
         checkAsset(readUpload($slot,$dir)[1] === $woff2, 'Replacement changed stored font');
     }
+    $legacy = addFont($woff2,'renamed.woff2',$dir);
+    checkAsset($legacy === ['id'=>'font1','name'=>'Uploaded font 1','revision'=>$key]
+        && count(fontLibrary($dir)) === 3, 'Reuse legacy file and label without migrating it');
     ob_start();
     headerUploadStyle($dir);
     $style = ob_get_clean();
@@ -92,6 +96,76 @@ try {
             && str_contains($style,'picture.php?slot='.$slot.'&v='), 'Font family '.$slot);
         checkAsset(changeImage($slot,null,$dir,$key) === '' && !readUpload($slot,$dir), 'Clear font');
     }
+    checkAsset(!fontLibrary($dir), 'Empty library');
+    foreach (['inter', 'fira-code', 'oxanium', 'ibm-plex-mono', 'space-grotesk', 'rajdhani'] as $index=>$file) {
+        $font = file_get_contents(__DIR__."/../src/assets/fonts/$file.woff2");
+        $hash = hash('sha256',$font);
+        $slot = 'font-'.substr($hash,0,32);
+        $added[] = $slot;
+        $name = "München 简体 $index".($index === 1 ? '.ttf' : '');
+        $entry = addFont($font, "C:\\private\\folder/$name.WOFF2", $dir);
+        checkAsset($entry === ['id'=>$slot,'name'=>$name,'revision'=>$hash], 'Safe font identity');
+        checkAsset(addFont($font,'rename.woff2',$dir) === $entry, 'Identical upload preserves name');
+        checkAsset(readFont($slot,$dir) === ['font/woff2',$font], 'Read by ID');
+        checkAsset(!str_contains(file_get_contents("$dir/$slot.name"),'private'), 'Private filename path excluded');
+    }
+    $catalog = fontLibrary($dir);
+    checkAsset(count($catalog) === 6, 'More than three fonts');
+    foreach ($added as $index=>$slot) {
+        $expectedName = "München 简体 $index".($index === 1 ? '.ttf' : '');
+        checkAsset($catalog[$slot] === ['name'=>$expectedName,'revision'=>imageRevision($slot,$dir)],
+            'Filename and revision after rediscovery');
+    }
+    $primary = $added[0];
+    checkAsset(!str_contains(fontLabel('../<script>alert(1)</script>.ttf',$primary),'<'), 'Plain label');
+    checkAsset(strlen(fontLabel(str_repeat('A',400).'.otf',$primary)) <= 64, 'Bounded filename');
+    ob_start();
+    headerUploadStyle($dir, [$primary,$primary,'font-</style>', '../'.$slot]);
+    $style = ob_get_clean();
+    checkAsset(substr_count($style,'@font-face') === 1 && !str_contains($style,$slot)
+        && !str_contains($style,'München') && str_contains($style,'Crimson Upload '.substr($primary,5))
+        && str_contains($style,'id="cc-file-'.$primary.'"') && str_contains($style,'--crimson-core-face-'.$primary)
+        && str_contains($style,'[data-crimson-core-font="'.$primary.'"]'), 'Only requested bindings and safe IDs');
+    $profile['values'] = ['code'=>$added[3]];
+    $cfg = ['font'=>$primary,'numbers'=>$added[1], 'heading'=>$added[2], 'schedule'=>'time','nightProfile'=>$id,
+            'profiles'=>json_encode([$profile],JSON_THROW_ON_ERROR)] + DEFAULTS;
+    file_put_contents("$dir/settings.json",json_encode($cfg,JSON_THROW_ON_ERROR));
+    checkAsset(!readConfig($dir)[1] && !missingUpload($cfg,$dir), 'Dynamic fonts in saved and scheduled settings');
+    foreach (array_slice($added,0,4) as $slot) {
+        try {
+            changeImage($slot,null,$dir,$catalog[$slot]['revision']);
+            throw new \RuntimeException('Removed active font '.$slot);
+        } catch (MissingUpload) {}
+    }
+    unlink("$dir/settings.json");
+    try {
+        changeImage($primary,null,$dir,$catalog[$added[1]]['revision']);
+        throw new \RuntimeException('Stale deletion accepted');
+    } catch (StaleConfig) {}
+    try {
+        changeImage($primary,$otf,$dir,$catalog[$primary]['revision']);
+        throw new \RuntimeException('Overwrote immutable font ID');
+    } catch (\InvalidArgumentException) {}
+    try {
+        addFont($png,'not-a-font.woff2',$dir);
+        throw new \RuntimeException('Invalid addition accepted');
+    } catch (\InvalidArgumentException) {}
+    checkAsset(fontLibrary($dir) === $catalog, 'Rejected operations preserve library contents');
+    $old = file_get_contents("$dir/$primary.image");
+    file_put_contents("$dir/$primary.image",$ttf);
+    checkAsset(!readUpload($primary,$dir), 'Reject a mismatched font under an existing ID');
+    try {
+        addFont($old,'ignored.woff2',$dir);
+        throw new \RuntimeException('Duplicate with mismatched contents accepted');
+    } catch (StaleConfig) {}
+    file_put_contents("$dir/$primary.image",$old);
+    unlink("$dir/$primary.name");
+    checkAsset(fontLibrary($dir)[$primary]['revision'] === hash('sha256',$old), 'Missing label fallback');
+    foreach ($added as $slot) {
+        checkAsset(changeImage($slot,null,$dir,$catalog[$slot]['revision']) === ''
+            && !file_exists("$dir/$slot.image") && !file_exists("$dir/$slot.name"), 'Remove font and label');
+    }
+    checkAsset(!fontLibrary($dir), 'Removed entries disappear from library');
     checkAsset(changeImage('background',null,$dir,$revision) === '', 'Clear background');
     file_put_contents("$dir/font1.image",$png);
     file_put_contents("$dir/background.image",$woff2);
@@ -99,6 +173,12 @@ try {
     checkAsset(missingUpload(['font'=>'font1'] + DEFAULTS,$dir) === 'font1', 'Damaged font identified');
     checkAsset(missingUpload(['ambient'=>'upload'] + DEFAULTS,$dir) === 'background', 'Damaged background identified');
     if (PHP_OS_FAMILY !== 'Windows') {
+        symlink("$dir/background.image","$dir/$primary.name");
+        try {
+            addFont($woff2,'name.woff2',$dir);
+            throw new \RuntimeException('Followed a linked font label');
+        } catch (StaleConfig) {}
+        checkAsset(!file_exists("$dir/$primary.image") && is_link("$dir/$primary.name"), 'Partial upload protection');
         symlink("$dir/background.image","$dir/font2.image");
         checkAsset(!readUpload('font2',$dir), 'Font symlink');
         try {
@@ -107,9 +187,13 @@ try {
         } catch (StaleConfig) {}
     }
 } finally {
+    foreach ($added as $slot) {
+        @unlink("$dir/$slot.image");
+        @unlink("$dir/$slot.name");
+    }
     foreach (UPLOAD_SLOTS as $slot) @unlink("$dir/$slot.image");
     @unlink("$dir/settings.json");
     @unlink("$dir/.settings.lock");
     rmdir($dir);
 }
-echo "PASS  Background images, font containers, typed slots, revisions and authenticated media URLs\n";
+echo "PASS  Background images, font containers, legacy slots, dynamic font library and scheduled font protection\n";

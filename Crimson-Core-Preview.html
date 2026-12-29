@@ -3146,15 +3146,6 @@ html[data-crimson-core] #vmform {
 }
 :is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) { --crimson-core-face-exo-2: "CC Exo 2", system-ui,var(--crimson-core-cjk),sans-serif; }
 :is(html[data-crimson-core],#crimson-core-sample,#crimson-core-settings)[data-crimson-core-font="exo-2"] { --crimson-core-font: var(--crimson-core-face-exo-2); }
-/* Uploaded fonts are declared only when present on this server. */
-:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample) {
-  --crimson-core-face-font1: "Crimson Upload 1",system-ui,var(--crimson-core-cjk),sans-serif;
-  --crimson-core-face-font2: "Crimson Upload 2",system-ui,var(--crimson-core-cjk),sans-serif;
-  --crimson-core-face-font3: "Crimson Upload 3",system-ui,var(--crimson-core-cjk),sans-serif;
-  &[data-crimson-core-font="font1"] { --crimson-core-font: var(--crimson-core-face-font1); }
-  &[data-crimson-core-font="font2"] { --crimson-core-font: var(--crimson-core-face-font2); }
-  &[data-crimson-core-font="font3"] { --crimson-core-font: var(--crimson-core-face-font3); }
-}
 /* Appearance editor and device-specific framing. */
 #crimson-core-settings :is(.cc-tools,.cc-rotation,#cc-colors,.cc-presets) {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:12px 0}
 #crimson-core-settings .cc-tools > * {min-width:0; max-width:100%; overflow-wrap:anywhere}
@@ -4187,6 +4178,14 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-sample[data-preview=Apps][data-crimson-core-apps=compact] .crimson-core-sample-row{padding-block: 3px;margin-block: 3px;}
 #crimson-core-sample[data-preview=Apps][data-crimson-core-apps=glass] .crimson-core-sample-row{background: linear-gradient(110deg,var(--crimson-core-raised),var(--crimson-core-panel));}
 #crimson-core-sample[data-crimson-core-stripes=true] .crimson-core-sample-row:nth-child(2n+3){background-color: var(--crimson-core-raised);}
+#cc-font-library{overflow-wrap: anywhere;}
+#cc-font-library input[type=file]{flex: 1 1 180px;}
+#cc-font-list{max-height: 32vh;overflow: auto;margin-top: 6px;}
+#cc-font-list > div{display: flex;align-items: center;justify-content: space-between;gap: 8px;padding: 6px 4px;border-top: 1px solid var(--crimson-core-line);}
+#cc-font-list span{min-width: 0;}
+#crimson-core-settings #cc-font-list button{padding: 6px 10px;font-size: 12px;}
+#crimson-core-settings [data-gallery=font] button{min-width: 0;grid-template-columns: minmax(0,1fr);overflow-wrap: anywhere;}
+#crimson-core-settings .cc-font-tag{justify-self: center;font: 600 11px var(--crimson-core-ui);color: var(--crimson-core-soft);}
 #crimson-core-settings #cc-gallery{border: 1px solid var(--crimson-core-control-border);border-radius: 10px;background: var(--crimson-core-panel);color: var(--crimson-core-text);max-height: 88dvh;width: min(92vw,880px);padding: 20px;}
 #cc-gallery::backdrop{background: #03040ac9;}
 #crimson-core-settings .cc-gallery-grid{display: grid;grid-template-columns: repeat(auto-fit,minmax(min(192px,100%),1fr));gap: 12px;max-height: 66dvh;overflow: auto;padding: 6px;}
@@ -4866,7 +4865,7 @@ html[data-crimson-core][data-cc-nav] {
                   <button type="button" data-cc-reset-section="profiles" aria-label="Reset Theme profiles" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance" target="_blank" rel="noopener noreferrer" aria-label="Theme profiles guide in the wiki">Guide ↗</a>
                 </div>
-                <input type="text" hidden name="profiles" value="[]">        <div id="cc-profile-tools" data-images="{&quot;header&quot;:&quot;&quot;,&quot;login&quot;:&quot;&quot;,&quot;background&quot;:&quot;&quot;,&quot;font1&quot;:&quot;&quot;,&quot;font2&quot;:&quot;&quot;,&quot;font3&quot;:&quot;&quot;}" data-exclude="[&quot;profiles&quot;,&quot;enabled&quot;,&quot;login&quot;,&quot;integration&quot;,&quot;idleMotion&quot;,&quot;panelSearch&quot;,&quot;holidays&quot;,&quot;region&quot;,&quot;holidaySkip&quot;,&quot;holidayMotion&quot;,&quot;scheme&quot;,&quot;lightStart&quot;,&quot;darkStart&quot;,&quot;schedule&quot;,&quot;clockDay&quot;,&quot;clockNight&quot;,&quot;dayProfile&quot;,&quot;nightProfile&quot;,&quot;rotation&quot;,&quot;rotationList&quot;,&quot;rotateLogin&quot;]"
+                <input type="text" hidden name="profiles" value="[]">        <div id="cc-profile-tools" data-images="{&quot;header&quot;:&quot;&quot;,&quot;login&quot;:&quot;&quot;,&quot;background&quot;:&quot;&quot;}" data-exclude="[&quot;profiles&quot;,&quot;enabled&quot;,&quot;login&quot;,&quot;integration&quot;,&quot;idleMotion&quot;,&quot;panelSearch&quot;,&quot;holidays&quot;,&quot;region&quot;,&quot;holidaySkip&quot;,&quot;holidayMotion&quot;,&quot;scheme&quot;,&quot;lightStart&quot;,&quot;darkStart&quot;,&quot;schedule&quot;,&quot;clockDay&quot;,&quot;clockNight&quot;,&quot;dayProfile&quot;,&quot;nightProfile&quot;,&quot;rotation&quot;,&quot;rotationList&quot;,&quot;rotateLogin&quot;]"
              data-motion-rates="{&quot;balanced&quot;:&quot;auto&quot;,&quot;light&quot;:&quot;15&quot;,&quot;maximum&quot;:&quot;full&quot;,&quot;custom&quot;:&quot;full&quot;}"
              data-colors="{&quot;soft&quot;:&quot;Secondary accent&quot;,&quot;bg&quot;:&quot;Background&quot;,&quot;panel&quot;:&quot;Panel&quot;,&quot;raised&quot;:&quot;Elevated surface&quot;,&quot;border&quot;:&quot;Borders&quot;,&quot;text&quot;:&quot;Text&quot;,&quot;muted&quot;:&quot;Secondary text&quot;,&quot;link&quot;:&quot;Links&quot;,&quot;tab&quot;:&quot;Active navigation&quot;,&quot;artTint&quot;:&quot;Artwork tint&quot;,&quot;light&quot;:&quot;Glow&quot;,&quot;selection&quot;:&quot;Selection&quot;,&quot;scroll&quot;:&quot;Scrollbar&quot;}">
           <small>Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.</small>
@@ -4886,7 +4885,7 @@ html[data-crimson-core][data-cc-nav] {
           <h4>Day and night</h4>
               <label class="crimson-core-option"><strong>Switch profiles</strong>
       <select name="schedule">
-                  <option value="off" selected>Off</option>
+                          <option value="off" selected>Off</option>
                   <option value="time" >Server clock</option>
                   <option value="system" >Device light and dark mode</option>
               </select>
@@ -4911,7 +4910,7 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Appearance</strong>
       <select name="scheme">
-                  <option value="dark" selected>Dark</option>
+                          <option value="dark" selected>Dark</option>
                   <option value="light" >Light</option>
                   <option value="system" >Follow system</option>
                   <option value="time" >Scheduled</option>
@@ -4942,7 +4941,7 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Surface style</strong>
       <select name="surface">
-                  <option value="classic" selected>Classic</option>
+                          <option value="classic" selected>Classic</option>
                   <option value="modern" >Modern</option>
                   <option value="glass" >Glass</option>
                   <option value="terminal" >Terminal</option>
@@ -4987,14 +4986,14 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Widget spacing</strong>
       <select name="widgetgap">
-                  <option value="auto" selected>Match spacing</option>
+                          <option value="auto" selected>Match spacing</option>
                   <option value="tight" >Compact</option>
                   <option value="relaxed" >Roomy</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Panel corners</strong>
       <select name="corners">
-                  <option value="auto" selected>Match surface</option>
+                          <option value="auto" selected>Match surface</option>
                   <option value="square" >Square</option>
                   <option value="soft" >Soft</option>
                   <option value="round" >Rounded</option>
@@ -5010,7 +5009,9 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Body typeface</strong>
       <select name="font">
-                  <option value="inter" >Inter</option>
+                  <optgroup label="Uploaded fonts" hidden>
+                      </optgroup>
+                                    <option value="inter" >Inter</option>
                   <option value="ibm-plex-sans" >IBM Plex Sans</option>
                   <option value="ibm-plex-mono" >IBM Plex Mono</option>
                   <option value="fira-code" >Fira Code</option>
@@ -5025,16 +5026,15 @@ html[data-crimson-core][data-cc-nav] {
                   <option value="jetbrains-mono" >JetBrains Mono</option>
                   <option value="system" >System UI</option>
                   <option value="serif" >Serif</option>
-                  <option value="font1" >Uploaded font 1</option>
-                  <option value="font2" >Uploaded font 2</option>
-                  <option value="font3" >Uploaded font 3</option>
               </select>
     </label>
                             <details>
                           <summary>Advanced typography</summary>
                               <label class="crimson-core-option"><strong>Headings</strong>
       <select name="heading">
-                  <option value="inherit" selected>Match body</option>
+                  <optgroup label="Uploaded fonts" hidden>
+                      </optgroup>
+                                    <option value="inherit" selected>Match body</option>
                   <option value="inter" >Inter</option>
                   <option value="ibm-plex-sans" >IBM Plex Sans</option>
                   <option value="ibm-plex-mono" >IBM Plex Mono</option>
@@ -5050,14 +5050,13 @@ html[data-crimson-core][data-cc-nav] {
                   <option value="jetbrains-mono" >JetBrains Mono</option>
                   <option value="system" >System UI</option>
                   <option value="serif" >Serif</option>
-                  <option value="font1" >Uploaded font 1</option>
-                  <option value="font2" >Uploaded font 2</option>
-                  <option value="font3" >Uploaded font 3</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Numbers and meters</strong>
       <select name="numbers">
-                  <option value="inherit" selected>Match body</option>
+                  <optgroup label="Uploaded fonts" hidden>
+                      </optgroup>
+                                    <option value="inherit" selected>Match body</option>
                   <option value="inter" >Inter</option>
                   <option value="ibm-plex-sans" >IBM Plex Sans</option>
                   <option value="ibm-plex-mono" >IBM Plex Mono</option>
@@ -5073,14 +5072,13 @@ html[data-crimson-core][data-cc-nav] {
                   <option value="jetbrains-mono" >JetBrains Mono</option>
                   <option value="system" >System UI</option>
                   <option value="serif" >Serif</option>
-                  <option value="font1" >Uploaded font 1</option>
-                  <option value="font2" >Uploaded font 2</option>
-                  <option value="font3" >Uploaded font 3</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Code and logs</strong>
       <select name="code">
-                  <option value="inherit" >Match body</option>
+                  <optgroup label="Uploaded fonts" hidden>
+                      </optgroup>
+                                    <option value="inherit" >Match body</option>
                   <option value="inter" >Inter</option>
                   <option value="ibm-plex-sans" >IBM Plex Sans</option>
                   <option value="ibm-plex-mono" >IBM Plex Mono</option>
@@ -5096,14 +5094,11 @@ html[data-crimson-core][data-cc-nav] {
                   <option value="jetbrains-mono" >JetBrains Mono</option>
                   <option value="system" >System UI</option>
                   <option value="serif" >Serif</option>
-                  <option value="font1" >Uploaded font 1</option>
-                  <option value="font2" >Uploaded font 2</option>
-                  <option value="font3" >Uploaded font 3</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Text scale</strong>
       <select name="size">
-                  <option value="small" >90%</option>
+                          <option value="small" >90%</option>
                   <option value="regular" selected>100%</option>
                   <option value="large" >110%</option>
                   <option value="larger" >120%</option>
@@ -5111,47 +5106,24 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Body weight</strong>
       <select name="weight">
-                  <option value="regular" selected>Regular</option>
+                          <option value="regular" selected>Regular</option>
                   <option value="medium" >Medium</option>
                   <option value="bold" >Bold</option>
               </select>
     </label>
                               <small>Typography sets the body font. Match body follows that selection.</small>
                         </details>
-                        <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>            <details class="cc-upload" data-slot="font1">
-              <summary>Upload font 1</summary>
-              <p hidden data-font-sample style="font: 18px 'Crimson Upload 1', sans-serif">Aa Bb Cc · 0123456789 · 34 °C</p>
-              <small>WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.</small>
-              <div class="cc-tools">
-                <input type="file" aria-label="Upload font 1" accept=".woff2,.woff,.ttf,.otf">
-                <button type="button" data-upload>Upload font</button>
-                <button type="button" data-clear>Remove</button>
-              </div>
-              <small role="status"></small>
-            </details>
-                        <details class="cc-upload" data-slot="font2">
-              <summary>Upload font 2</summary>
-              <p hidden data-font-sample style="font: 18px 'Crimson Upload 2', sans-serif">Aa Bb Cc · 0123456789 · 34 °C</p>
-              <small>WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.</small>
-              <div class="cc-tools">
-                <input type="file" aria-label="Upload font 2" accept=".woff2,.woff,.ttf,.otf">
-                <button type="button" data-upload>Upload font</button>
-                <button type="button" data-clear>Remove</button>
-              </div>
-              <small role="status"></small>
-            </details>
-                        <details class="cc-upload" data-slot="font3">
-              <summary>Upload font 3</summary>
-              <p hidden data-font-sample style="font: 18px 'Crimson Upload 3', sans-serif">Aa Bb Cc · 0123456789 · 34 °C</p>
-              <small>WOFF2, WOFF, TTF or OTF up to 1.5 MiB. Uploading replaces this font immediately. Save another typeface before removing a font in use. The offline demo only previews files.</small>
-              <div class="cc-tools">
-                <input type="file" aria-label="Upload font 3" accept=".woff2,.woff,.ttf,.otf">
-                <button type="button" data-upload>Upload font</button>
-                <button type="button" data-clear>Remove</button>
-              </div>
-              <small role="status"></small>
-            </details>
-                          </section>
+                        <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>        <details id="cc-font-library">
+          <summary>Upload fonts</summary>
+          <small>Choose one or more WOFF2, WOFF, TTF or OTF files up to 1.5 MiB each. Uploads are stored immediately. Choose a typeface and save changes to apply it. The offline demo only previews files.</small>
+          <div class="cc-tools">
+            <input type="file" multiple aria-label="Choose font files" accept=".woff2,.woff,.ttf,.otf">
+            <button type="button" data-upload>Upload fonts</button>
+          </div>
+          <small role="status"></small>
+          <div id="cc-font-list"></div>
+        </details>
+                      </section>
                           <section role="tabpanel" data-cc-section="header" id="cc-section-header"
                        aria-labelledby="cc-label-header" hidden>
                 <div class="cc-heading">
@@ -5161,7 +5133,7 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Header artwork</strong>
       <select name="art">
-                  <option value="tower" selected>Signal tower</option>
+                          <option value="tower" selected>Signal tower</option>
                   <option value="dial" >Socket 318</option>
                   <option value="relay" >Relay array</option>
                   <option value="reactor" >Core reactor</option>
@@ -5183,7 +5155,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Presentation</strong>
       <select name="presentation">
-                  <option value="panorama" selected>Full panoramic</option>
+                          <option value="panorama" selected>Full panoramic</option>
                   <option value="centered" >Centered illustration</option>
                   <option value="minimal" >Minimal silhouette</option>
                   <option value="cinematic" >Cinematic</option>
@@ -5209,7 +5181,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
     <input type="text" hidden name="rotationList" value="">    <label class="crimson-core-option"><strong>Rotate scenes</strong>
       <select name="rotation">
-                  <option value="off" selected>Off</option>
+                          <option value="off" selected>Off</option>
                   <option value="daily" >Daily</option>
                   <option value="session" >Browser session</option>
                   <option value="hour" >Hourly</option>
@@ -5316,7 +5288,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Login artwork</strong>
       <select name="loginArt">
-                  <option value="tower" selected>Signal lake</option>
+                          <option value="tower" selected>Signal lake</option>
                   <option value="relay" >Lunar relay</option>
                   <option value="orbit" >Deep orbit</option>
                   <option value="reactor" >Core reactor</option>
@@ -5337,14 +5309,14 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Panel position</strong>
       <select name="loginLayout">
-                  <option value="left" selected>Left</option>
+                          <option value="left" selected>Left</option>
                   <option value="center" >Center</option>
                   <option value="right" >Right</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Panel style</strong>
       <select name="loginStyle">
-                  <option value="glass" selected>Smoked glass</option>
+                          <option value="glass" selected>Smoked glass</option>
                   <option value="solid" >Solid</option>
                   <option value="terminal" >Terminal</option>
               </select>
@@ -5382,7 +5354,7 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Background</strong>
       <select name="ambient">
-                  <option value="off" selected>Plain</option>
+                          <option value="off" selected>Plain</option>
                   <option value="aurora" >Radial light</option>
                   <option value="grid" >Technical grid</option>
                   <option value="grain" >Film grain</option>
@@ -5507,14 +5479,14 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Animation intensity</strong>
       <select name="intensity">
-                  <option value="subtle" selected>Subtle</option>
+                          <option value="subtle" selected>Subtle</option>
                   <option value="cinematic" >Cinematic</option>
                   <option value="dynamic" >Dynamic</option>
               </select>
     </label>
         <label class="crimson-core-option"><strong>Animation speed</strong>
       <select name="speed">
-                  <option value="slow" >Slow</option>
+                          <option value="slow" >Slow</option>
                   <option value="normal" selected>Normal</option>
                   <option value="fast" >Fast</option>
               </select>
@@ -5536,7 +5508,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Holiday calendar</strong>
       <select name="region">
-                  <option value="us" selected>United States</option>
+                          <option value="us" selected>United States</option>
                   <option value="international" >International</option>
                   <option value="ca" >Canada</option>
                   <option value="au" >Australia</option>
@@ -5544,7 +5516,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>Holiday motion</strong>
       <select name="holidayMotion">
-                  <option value="normal" selected>Follow header</option>
+                          <option value="normal" selected>Follow header</option>
                   <option value="still" >Still</option>
                   <option value="subtle" >Subtle</option>
                   <option value="cinematic" >Cinematic</option>
@@ -5592,7 +5564,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
         <label class="crimson-core-option"><strong>App Store cards</strong>
       <select name="apps">
-                  <option value="classic" >Classic</option>
+                          <option value="classic" >Classic</option>
                   <option value="enhanced" selected>Enhanced</option>
                   <option value="compact" >Compact</option>
                   <option value="glass" >Glass</option>
@@ -5718,7 +5690,7 @@ html[data-crimson-core][data-cc-nav] {
                 </div>
                     <label class="crimson-core-option"><strong>Effects preset</strong>
       <select name="performance">
-                  <option value="maximum" >Maximum</option>
+                          <option value="maximum" >Maximum</option>
                   <option value="balanced" selected>Balanced</option>
                   <option value="light" >Lightweight</option>
                   <option value="custom" >Custom</option>
@@ -5727,7 +5699,7 @@ html[data-crimson-core][data-cc-nav] {
             <small>Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.</small>
             <label class="crimson-core-option"><strong>Artwork frame rate</strong>
       <select name="motionRate">
-                  <option value="auto" selected>Adaptive</option>
+                          <option value="auto" selected>Adaptive</option>
                   <option value="15" >15 fps</option>
                   <option value="30" >30 fps</option>
                   <option value="full" >Display rate</option>
@@ -5736,7 +5708,7 @@ html[data-crimson-core][data-cc-nav] {
             <small>Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.</small>
             <label class="crimson-core-option"><strong>Pause motion when idle</strong>
       <select name="idleMotion">
-                  <option value="30" >30 seconds</option>
+                          <option value="30" >30 seconds</option>
                   <option value="60" selected>1 minute</option>
                   <option value="300" >5 minutes</option>
                   <option value="900" >15 minutes</option>
@@ -6143,789 +6115,801 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
 })();
 
 // Generated by scripts/scenes.py. Edit scripts/settings.js.
-(() => {
+(()=>{
 'use strict';
 const t = window.crimsonCoreText || ((s, values) => values ? s.replace(/\{(\w+)\}/g, (part, key) => values[key] ?? part) : s);
-const form = document.getElementById('crimson-core-settings');
-if (!form || form.dataset.bound) return;
-form.dataset.bound = '1';
-const sample = form.querySelector('#crimson-core-sample');
-const feedback = form.querySelector('#crimson-core-feedback');
-const save = form.querySelector('[value="save"]');
-const discard = form.querySelector('[type="reset"]');
-const restore = form.querySelector('[value="restore"]');
-const sessionButton = form.querySelector('[form="cc-session-form"]');
-const offline = form.getAttribute('action') === '#settings';
-const navChoice = form.querySelector('#cc-navigation');
-const navError = () => {
-form.querySelector('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+const form=document.getElementById('crimson-core-settings');
+if(!form||form.dataset.bound)return;
+form.dataset.bound='1';
+const sample=form.querySelector('#crimson-core-sample');
+const feedback=form.querySelector('#crimson-core-feedback');
+const save=form.querySelector('[value="save"]');
+const discard=form.querySelector('[type="reset"]');
+const restore=form.querySelector('[value="restore"]');
+const sessionButton=form.querySelector('[form="cc-session-form"]');
+const offline=form.getAttribute('action')==='#settings';
+const navChoice=form.querySelector('#cc-navigation');
+const navError=()=>{
+form.querySelector('#cc-nav-status').textContent=t('Could not load the sidebar. Reload this page to retry.');
 };
-if (navChoice && !navChoice.dataset.bound && document.getElementById('cc-nav-style')) navError();
-if (!offline && navChoice) navChoice.addEventListener('change', () => {
-if (navChoice.dataset.bound || navChoice.dataset.pending) return;
-if (navChoice.value === 'native') {
+if(navChoice&&!navChoice.dataset.bound&&document.getElementById('cc-nav-style'))navError();
+if(!offline&&navChoice)navChoice.addEventListener('change',()=>{
+if(navChoice.dataset.bound||navChoice.dataset.pending)return;
+if(navChoice.value==='native'){
 try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
-for (const option of navChoice.options) option.defaultSelected = option.value === 'native';
-one('#cc-nav-status').textContent = '';
+for(const option of navChoice.options)option.defaultSelected=option.value==='native';
+one('#cc-nav-status').textContent='';
 return;
 }
 document.getElementById('cc-nav-style')?.remove();
-const sheet = document.createElement('link');
-const script = document.createElement('script');
-const failed = () => {
+const sheet=document.createElement('link');
+const script=document.createElement('script');
+const failed=()=>{
 delete navChoice.dataset.pending;
 sheet.remove();
 script.remove();
-navChoice.value = 'native';
+navChoice.value='native';
 navError();
 };
-navChoice.dataset.pending = '1';
-sheet.id = 'cc-nav-style';
-sheet.rel = 'stylesheet';
-sheet.href = navChoice.dataset.style;
-sheet.onerror = script.onerror = failed;
-script.onload = () => { if (!navChoice.dataset.bound) failed(); };
-script.src = navChoice.dataset.script;
-sheet.onload = () => document.head.append(script);
+navChoice.dataset.pending='1';
+sheet.id='cc-nav-style';
+sheet.rel='stylesheet';
+sheet.href=navChoice.dataset.style;
+sheet.onerror=script.onerror=failed;
+script.onload=()=>{if(!navChoice.dataset.bound)failed();};
+script.src=navChoice.dataset.script;
+sheet.onload=()=>document.head.append(script);
 document.head.append(sheet);
 });
-const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
-const defaults = JSON.parse(form.dataset.defaults);
-const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
-const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
-let busy = false, uploading = false;
-function read() {
-const values = {};
-if (paletteName.validity.valid) validName = paletteName.value;
-for (const el of fields) {
-if (el.type === 'radio' && !el.checked) continue;
-values[el.name] = el === paletteName ? validName : el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
+const flagNames=['wordmark','compact','glow','scan','motion','animated','particles'];
+const defaults=JSON.parse(form.dataset.defaults);
+const privateFields=new Set(['paletteName','profiles','rotationList','clockDay','clockNight','dayProfile','nightProfile']);
+const fields=[...form.elements].filter(el=>Object.hasOwn(defaults,el.name)&&el.type!=='hidden');
+let busy=false,uploading=false;
+function read(){
+const values={};
+if(paletteName.validity.valid)validName=paletteName.value;
+for(const el of fields){
+if(el.type==='radio'&&!el.checked)continue;
+values[el.name]=el===paletteName?validName:el.type==='checkbox'?el.checked:typeof defaults[el.name]==='number'?Number(el.value):el.value;
 }
 return values;
 }
-const pickers = new Map();
-const bands = form.querySelectorAll('.cc-band');
-const editPalette = form.querySelector('#cc-edit-palette');
-const paletteLabel = form.querySelector('#cc-palette-label');
-const paletteName = form.elements.paletteName;
-let validName = paletteName.value;
-paletteName.addEventListener('blur', () => {
-if (!paletteName.validity.valid) {
-paletteName.value = validName;
+const pickers=new Map();
+const bands=form.querySelectorAll('.cc-band');
+const editPalette=form.querySelector('#cc-edit-palette');
+const paletteLabel=form.querySelector('#cc-palette-label');
+const paletteName=form.elements.paletteName;
+let validName=paletteName.value;
+paletteName.addEventListener('blur',()=>{
+if(!paletteName.validity.valid){
+paletteName.value=validName;
 update();
 }
 });
-const demoName = document.querySelector('#demo-palette option[value=named]');
-editPalette.onclick = () => {
+const demoName=document.querySelector('#demo-palette option[value=named]');
+editPalette.onclick=()=>{
 apply({palette:'named'});
 paletteName.select();
 };
-for (const color of form.querySelectorAll('.crimson-core-picker [type=color]')) {
-const hex = color.nextElementSibling;
-pickers.set(hex, color);
-hex.onblur = () => { hex.value = color.value; };
+for(const color of form.querySelectorAll('.crimson-core-picker [type=color]')){
+const hex=color.nextElementSibling;
+pickers.set(hex,color);
+hex.onblur=()=>{hex.value=color.value;};
 }
-form.querySelector('.cc-swatches').addEventListener('keydown', e => {
-if (!e.target.closest('.cc-band')) return;
-if (e.key === 'Enter' && e.target.type === 'text' && !e.isComposing) {
+form.querySelector('.cc-swatches').addEventListener('keydown',e=>{
+if(!e.target.closest('.cc-band'))return;
+if(e.key==='Enter'&&e.target.type==='text'&&!e.isComposing){
 e.preventDefault();
 e.target.blur();
 }
 });
-function updatePalette(cfg) {
-const selected = cfg.palette === 'named';
-editPalette.hidden = selected;
-for (const box of bands) box.hidden = !selected;
-const name = cfg.paletteName === defaults.paletteName ? t('My palette') : cfg.paletteName;
-if (!selected) paletteName.value = validName;
-if (paletteLabel.textContent !== name) {
-paletteLabel.textContent = name;
-if (demoName) demoName.textContent = name;
+function updatePalette(cfg){
+const selected=cfg.palette==='named';
+editPalette.hidden=selected;
+for(const box of bands)box.hidden=!selected;
+const name=cfg.paletteName===defaults.paletteName?t('My palette'):cfg.paletteName;
+if(!selected)paletteName.value=validName;
+if(paletteLabel.textContent!==name){
+paletteLabel.textContent=name;
+if(demoName)demoName.textContent=name;
 }
-const swatch = paletteLabel.parentElement.style;
-for (const role of ['Border','Accent','Soft']) {
-const key = 'palette' + role;
-const property = '--crimson-core-' + role.toLowerCase();
-if (swatch.getPropertyValue(property) !== cfg[key]) swatch.setProperty(property, cfg[key]);
-}
-}
-let initial = JSON.stringify(read());
-const ranges = fields.filter(el => el.type === 'range');
-let pending = 0, previous, previousJSON;
-function update() {
-if (pending) cancelAnimationFrame(pending);
-pending = 0;
-const cfg = read();
-for (const range of ranges) {
-if (previous?.[range.name] !== cfg[range.name]) {
-range.nextElementSibling.value = range.value + '%';
-numeric.get(range).value = range.value;
+const swatch=paletteLabel.parentElement.style;
+for(const role of['Border','Accent','Soft']){
+const key='palette' + role;
+const property='--crimson-core-' + role.toLowerCase();
+if(swatch.getPropertyValue(property)!==cfg[key])swatch.setProperty(property,cfg[key]);
 }
 }
-const root = document.documentElement;
-const targets = [form, sample];
-if (root.hasAttribute('data-crimson-core')) targets.push(root);
-for (const [name, value] of Object.entries(cfg)) {
-if (!offline && previous?.[name] === value && !(name === 'apps' && previous.integration !== cfg.integration)) continue;
-if (privateFields.has(name) || name.startsWith('login') || ['palette','art','enabled','integration','holidays'].includes(name)) continue;
-const key = 'crimsonCore' + name[0].toUpperCase() + name.slice(1);
-for (const target of targets) {
-if (flagNames.includes(name)) {
-target.toggleAttribute('data-crimson-core-' + name, value);
-} else if (target === root && name === 'apps' && !cfg.integration) {
-if (key in target.dataset) delete target.dataset[key];
-} else if (target.dataset[key] !== String(value)) {
-target.dataset[key] = value;
+let initial=JSON.stringify(read());
+const ranges=fields.filter(el=>el.type==='range');
+let pending=0,previous,previousJSON;
+function update(){
+if(pending)cancelAnimationFrame(pending);
+pending=0;
+const cfg=read();
+for(const range of ranges){
+if(previous?.[range.name]!==cfg[range.name]){
+range.nextElementSibling.value=range.value + '%';
+numeric.get(range).value=range.value;
+}
+}
+const root=document.documentElement;
+const targets=[form,sample];
+if(root.hasAttribute('data-crimson-core'))targets.push(root);
+for(const[name,value]of Object.entries(cfg)){
+if(!offline&&previous?.[name]===value&&!(name==='apps'&&previous.integration!==cfg.integration))continue;
+if(privateFields.has(name)||name.startsWith('login')||['palette','art','enabled','integration','holidays'].includes(name))continue;
+const key='crimsonCore' + name[0].toUpperCase()+ name.slice(1);
+for(const target of targets){
+if(flagNames.includes(name)){
+target.toggleAttribute('data-crimson-core-' + name,value);
+}else if(target===root&&name==='apps'&&!cfg.integration){
+if(key in target.dataset)delete target.dataset[key];
+}else if(target.dataset[key]!==String(value)){
+target.dataset[key]=value;
 }
 }
 }
-for (const key of ['crimsonCoreAmbient', 'crimsonCoreAmbientOpacity', 'crimsonCoreAmbientMotion',
-'crimsonCoreMotionRate', 'crimsonCoreReduce', 'crimsonCoreContrast']) {
-if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
+for(const key of['crimsonCoreAmbient','crimsonCoreAmbientOpacity','crimsonCoreAmbientMotion',
+'crimsonCoreMotionRate','crimsonCoreReduce','crimsonCoreContrast']){
+if(background.dataset[key]!==form.dataset[key])background.dataset[key]=form.dataset[key];
 }
-const pattern = form.elements.ambient.selectedOptions[0].label;
-const caption = cfg.contrast ? t('High contrast hides background effects.') :
-['off', 'oled'].includes(cfg.ambient) ? pattern :
-cfg.ambient === 'upload' ? t('{pattern} · {opacity}% opacity', {pattern, opacity:cfg.ambientOpacity}) :
-t('{pattern} · {opacity}% opacity · {scale}% scale', {pattern, opacity:cfg.ambientOpacity, scale:cfg.ambientScale});
-if (backgroundCaption.textContent !== caption) {
-backgroundCaption.textContent = caption;
-background.setAttribute('aria-label', caption);
+const pattern=form.elements.ambient.selectedOptions[0].label;
+const caption=cfg.contrast?t('High contrast hides background effects.'):
+['off','oled'].includes(cfg.ambient)?pattern:
+cfg.ambient==='upload'?t('{pattern} · {opacity}% opacity',{pattern,opacity:cfg.ambientOpacity}):
+t('{pattern} · {opacity}% opacity · {scale}% scale',{pattern,opacity:cfg.ambientOpacity,scale:cfg.ambientScale});
+if(backgroundCaption.textContent!==caption){
+backgroundCaption.textContent=caption;
+background.setAttribute('aria-label',caption);
 }
-const serialized = JSON.stringify(cfg);
-if (!previous || previousJSON !== serialized) {
-previous = cfg;
-previousJSON = serialized;
+const serialized=JSON.stringify(cfg);
+if(!previous||previousJSON!==serialized){
+previous=cfg;
+previousJSON=serialized;
 document.dispatchEvent(new Event('crimson-core:appearance'));
 updateEditor(cfg);
 }
-const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
-unsaved = changed;
-const disabled = busy || uploading || !changed;
-if (sessionButton) sessionButton.disabled = busy || uploading || changed;
-if (save.disabled !== disabled) save.disabled = disabled;
-if (discard.disabled !== disabled) discard.disabled = disabled;
-if (restore.disabled !== (busy || uploading)) restore.disabled = busy || uploading;
+const changed=initial!==serialized||(offline&&cfg.enabled!==(comparing||root.hasAttribute('data-crimson-core')));
+unsaved=changed;
+const disabled=busy||uploading||!changed;
+if(sessionButton)sessionButton.disabled=busy||uploading||changed;
+if(save.disabled!==disabled)save.disabled=disabled;
+if(discard.disabled!==disabled)discard.disabled=disabled;
+if(restore.disabled!==(busy||uploading))restore.disabled=busy||uploading;
 feedback.removeAttribute('data-error');
-const message = busy ? t('Saving…') : uploading ? (form.classList.contains('cc-font-uploading') ? t('Updating font…') : t('Updating image…')) : changed ? t('Unsaved changes') : t('No changes');
-if (feedback.textContent !== message) feedback.textContent = message;
+const message=busy?t('Saving…'):uploading?(form.classList.contains('cc-font-uploading')?t('Updating font…'):t('Updating image…')):changed?t('Unsaved changes'):t('No changes');
+if(feedback.textContent!==message)feedback.textContent=message;
 }
-form.addEventListener('crimson-core:upload-busy', event => {
-uploading = event.detail === true;
+form.addEventListener('crimson-core:upload-busy',event=>{
+uploading=event.detail===true;
 update();
 });
-function queuePreview() {
-if (!pending) pending = requestAnimationFrame(update);
+function queuePreview(){
+if(!pending)pending=requestAnimationFrame(update);
 }
-form.addEventListener('input', ({target}) => {
-if (target.type === 'range' || target.type === 'time') return queuePreview();
-if (target === paletteName) return update();
-const picker = pickers.get(target) || target;
-if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
-const hex = picker.nextElementSibling;
-if (target === hex) {
+form.addEventListener('input',({target})=>{
+if(target.type==='range'||target.type==='time')return queuePreview();
+if(target===paletteName)return update();
+const picker=pickers.get(target)||target;
+if(!picker.closest('.crimson-core-picker')||picker.type!=='color')return;
+const hex=picker.nextElementSibling;
+if(target===hex){
 if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
-const digits = hex.value.replace('#', '');
+const digits=hex.value.replace('#','');
 picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
-} else hex.value = picker.value;
-form.elements.palette.value = picker.name === 'custom' ? 'custom' : 'named';
-if (target === hex) update();
+}else hex.value=picker.value;
+form.elements.palette.value=picker.name==='custom'?'custom':'named';
+if(target===hex)update();
 else queuePreview();
 });
-form.addEventListener('change', ({target}) => {
-if (target.hasAttribute('data-cc-skip')) {
-form.elements.holidaySkip.value = exclusions.filter(el => el.checked).map(el => el.dataset.ccSkip).join(',');
-} else if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+form.addEventListener('change',({target})=>{
+if(target.hasAttribute('data-cc-skip')){
+form.elements.holidaySkip.value=exclusions.filter(el=>el.checked).map(el=>el.dataset.ccSkip).join(',');
+}else if(target!==form&&!fields.includes(target)&&!pickers.has(target))return;
 update();
 remember();
 });
-form.addEventListener('reset', event => {
-if (uploading || busy) return event.preventDefault();
-if (pending) cancelAnimationFrame(pending);
-pending = 0;
-setTimeout(() => {
-if (comparing) compare();
-search.value = '';
+form.addEventListener('reset',event=>{
+if(uploading||busy)return event.preventDefault();
+if(pending)cancelAnimationFrame(pending);
+pending=0;
+setTimeout(()=>{
+if(comparing)compare();
+search.value='';
 selectView('Dashboard');
 filterSections();
-previous = null;
+previous=null;
 update();
 resetHistory();
-}, 0);
+},0);
 });
-const one = selector => form.querySelector(selector);
-const all = selector => [...form.querySelectorAll(selector)];
-const integrationOptions = one('#cc-integration-options');
-const exclusions = all('[data-cc-skip]');
-const editor = one('.cc-editor');
-const search = one('.cc-search input');
-const jump = one('#cc-jump');
-const navigation = all('[data-cc-go]');
-const sections = new Map(all('[data-cc-section]').map(el => [el.dataset.ccSection, el]));
-const login = one('#crimson-core-login-options');
-const loginMonitor = one('#cc-login-monitor');
-const view = one('#cc-view');
-const backgroundMonitor = one('#cc-background-monitor');
-const background = one('#cc-background-renderer');
-const backgroundDialog = one('#cc-background-dialog');
-const backgroundCaption = one('#cc-background-caption');
+const one=selector=>form.querySelector(selector);
+const all=selector=>[...form.querySelectorAll(selector)];
+const integrationOptions=one('#cc-integration-options');
+const exclusions=all('[data-cc-skip]');
+const editor=one('.cc-editor');
+const search=one('.cc-search input');
+const jump=one('#cc-jump');
+const navigation=all('[data-cc-go]');
+const sections=new Map(all('[data-cc-section]').map(el=>[el.dataset.ccSection,el]));
+const login=one('#crimson-core-login-options');
+const loginMonitor=one('#cc-login-monitor');
+const view=one('#cc-view');
+const backgroundMonitor=one('#cc-background-monitor');
+const background=one('#cc-background-renderer');
+const backgroundDialog=one('#cc-background-dialog');
+const backgroundCaption=one('#cc-background-caption');
 let beforeBackground;
-one('#cc-background-expand').addEventListener('click', () => {
+one('#cc-background-expand').addEventListener('click',()=>{
 backgroundDialog.append(background);
 backgroundDialog.showModal();
 });
-backgroundDialog.querySelector('button').addEventListener('click', () => backgroundDialog.close());
-backgroundDialog.addEventListener('close', () => one('#cc-background-slot').append(background));
-const root = document.documentElement;
-const compareButton = one('#cc-compare');
-const undo = one('#cc-undo'), redo = one('#cc-redo');
-let comparing = false;
-let unsaved = false;
-const lastSection = 'crimson-core:section';
-const categories = [...jump.options];
-const keywords = new Map();
-const labels = new Map();
-let selected = 'overview';
+backgroundDialog.querySelector('button').addEventListener('click',()=>backgroundDialog.close());
+backgroundDialog.addEventListener('close',()=>one('#cc-background-slot').append(background));
+const root=document.documentElement;
+const compareButton=one('#cc-compare');
+const undo=one('#cc-undo'),redo=one('#cc-redo');
+let comparing=false;
+let unsaved=false;
+const lastSection='crimson-core:section';
+const categories=[...jump.options];
+const keywords=new Map();
+const labels=new Map();
+let selected='overview';
 let beforeSearch;
 const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
-const englishLabels = el => form.lang === 'en' ? '' : [el, ...el.querySelectorAll('[data-cc-english]')]
-.map(node => node.dataset.ccEnglish).filter(Boolean).join('|');
-function indexSections() {
-for (const [id, el] of sections) {
-let text = el.textContent;
-if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
-if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent + ' ' +
-(one('#cc-colors')?.dataset.keywords || '');
-const english = englishLabels(el);
-if (id === 'profiles') text += ' ' + (one('#cc-presets')?.dataset.keywords || '');
-keywords.set(id, normalize(text + ' ' + english));
-labels.set(id, new Set([...el.querySelectorAll('strong,summary,legend')].map(node => node.textContent)
+const englishLabels=el=>form.lang==='en'?'':[el,...el.querySelectorAll('[data-cc-english]')]
+.map(node=>node.dataset.ccEnglish).filter(Boolean).join('|');
+function indexSections(){
+for(const[id,el]of sections){
+let text=el.textContent;
+if(id==='overview')text=text.replace(el.querySelector('.cc-shortcuts').textContent,'');
+if(id==='colors')text +=' palette ' + one('.cc-swatches').textContent + ' ' +
+(one('#cc-colors')?.dataset.keywords||'');
+const english=englishLabels(el);
+if(id==='profiles')text +=' ' +(one('#cc-presets')?.dataset.keywords||'');
+keywords.set(id,normalize(text + ' ' + english));
+labels.set(id,new Set([...el.querySelectorAll('strong,summary,legend')].map(node=>node.textContent)
 .concat(english.split('|')).map(normalize)));
 }
 }
-function showSection(id) {
-for (const tab of navigation) {
-const active = tab.dataset.ccGo === id;
-if (tab.getAttribute('aria-selected') === String(active)) continue;
-tab.setAttribute('aria-selected', String(active));
-tab.tabIndex = active ? 0 : -1;
-sections.get(tab.dataset.ccGo).hidden = !active;
+function showSection(id){
+for(const tab of navigation){
+const active=tab.dataset.ccGo===id;
+if(tab.getAttribute('aria-selected')===String(active))continue;
+tab.setAttribute('aria-selected',String(active));
+tab.tabIndex=active?0:-1;
+sections.get(tab.dataset.ccGo).hidden=!active;
 }
-if (jump.value !== id) jump.value = id;
-jump.toggleAttribute('disabled', !id);
+if(jump.value!==id)jump.value=id;
+jump.toggleAttribute('disabled',!id);
 sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
-one('#cc-no-results').toggleAttribute('hidden', !!id);
-editor.scrollTop = 0;
-if (id === 'background' && view.value !== 'Background') {
-beforeBackground = view.value === 'Login' ? 'Dashboard' : view.value;
+one('#cc-no-results').toggleAttribute('hidden',!!id);
+editor.scrollTop=0;
+if(id==='background'&&view.value!=='Background'){
+beforeBackground=view.value==='Login'?'Dashboard':view.value;
 selectView('Background');
-backgroundMonitor.closest('.cc-monitor').scrollTop = 0;
-} else if (id !== 'background' && beforeBackground) {
-if (view.value === 'Background') selectView(beforeBackground);
-beforeBackground = null;
+backgroundMonitor.closest('.cc-monitor').scrollTop=0;
+}else if(id!=='background'&&beforeBackground){
+if(view.value==='Background')selectView(beforeBackground);
+beforeBackground=null;
 }
-if (id === 'login' && !login.open) login.open = true;
-if (id === 'advanced') {
-const health = one('[data-health-src]');
-if (health && !health.dataset.loading) {
-health.dataset.loading = '1';
-const script = document.createElement('script');
-script.src = health.dataset.healthSrc;
-script.onload = () => { health.inert = false; };
-script.onerror = () => {
+if(id==='login'&&!login.open)login.open=true;
+if(id==='advanced'){
+const health=one('[data-health-src]');
+if(health&&!health.dataset.loading){
+health.dataset.loading='1';
+const script=document.createElement('script');
+script.src=health.dataset.healthSrc;
+script.onload=()=>{health.inert=false;};
+script.onerror=()=>{
 delete health.dataset.loading;
-health.querySelector('#crimson-core-health-message').textContent =
+health.querySelector('#crimson-core-health-message').textContent=
 t('Diagnostics could not load. Reopen Advanced to retry.');
 };
 document.head.append(script);
 }
 }
-if (view.value === 'Login' && ['header','effects','layout'].includes(id)) selectView('Dashboard');
+if(view.value==='Login'&&['header','effects','layout'].includes(id))selectView('Dashboard');
 }
-function goTo(id) {
-if (!sections.has(id)) return;
-selected = id;
-if (beforeSearch) {
-for (const detail of sections.get(id).querySelectorAll('details[open]')) beforeSearch.add(detail);
-search.value = '';
+function goTo(id){
+if(!sections.has(id))return;
+selected=id;
+if(beforeSearch){
+for(const detail of sections.get(id).querySelectorAll('details[open]'))beforeSearch.add(detail);
+search.value='';
 filterSections();
-} else showSection(id);
+}else showSection(id);
 try { sessionStorage.setItem(lastSection, id); } catch { /* Storage may be disabled. */ }
 }
-for (const tab of navigation) {
-tab.addEventListener('click', () => goTo(tab.dataset.ccGo));
-tab.addEventListener('keydown', event => {
-const visible = navigation.filter(item => !item.hidden);
-const i = visible.indexOf(tab);
-const next = {ArrowDown:(i + 1) % visible.length, ArrowUp:(i + visible.length - 1) % visible.length,
-Home:0, End:visible.length - 1}[event.key];
-if (next === undefined) return;
+for(const tab of navigation){
+tab.addEventListener('click',()=>goTo(tab.dataset.ccGo));
+tab.addEventListener('keydown',event=>{
+const visible=navigation.filter(item=>!item.hidden);
+const i=visible.indexOf(tab);
+const next={ArrowDown:(i + 1)% visible.length,ArrowUp:(i + visible.length - 1)% visible.length,
+Home:0,End:visible.length - 1}[event.key];
+if(next===undefined)return;
 event.preventDefault();
-const target = visible[next];
-if (beforeSearch) showSection(target.dataset.ccGo);
+const target=visible[next];
+if(beforeSearch)showSection(target.dataset.ccGo);
 else goTo(target.dataset.ccGo);
 target.focus();
 });
 }
-for (const link of all('[data-cc-link]')) {
-link.addEventListener('click', () => {
+for(const link of all('[data-cc-link]')){
+link.addEventListener('click',()=>{
 goTo(link.dataset.ccLink);
-const heading = sections.get(selected).querySelector('[role=heading]');
+const heading=sections.get(selected).querySelector('[role=heading]');
 heading.focus({preventScroll:true});
-const nav = one('.cc-navigation');
-const top = getComputedStyle(nav).position === 'sticky' ? Math.max(0, nav.getBoundingClientRect().bottom) : 0;
-if (heading.getBoundingClientRect().top < top) {
+const nav=one('.cc-navigation');
+const top=getComputedStyle(nav).position==='sticky'?Math.max(0,nav.getBoundingClientRect().bottom):0;
+if(heading.getBoundingClientRect().top<top){
 heading.scrollIntoView({block:'start'});
 }
 });
 }
-jump.addEventListener('change', () => goTo(jump.value));
-function filterSections() {
-const q = normalize(search.value);
-if (q && !beforeSearch) {
+jump.addEventListener('change',()=>goTo(jump.value));
+function filterSections(){
+const q=normalize(search.value);
+if(q&&!beforeSearch){
 indexSections();
-beforeSearch = new Set(all('details[open]'));
+beforeSearch=new Set(all('details[open]'));
 }
-const matches = categories.filter(option => !q || keywords.get(option.value).includes(q));
-for (const tab of navigation) tab.toggleAttribute('hidden', !!q && !keywords.get(tab.dataset.ccGo).includes(q));
-if (jump.options.length !== matches.length || matches.some((option, i) => jump.options[i] !== option)) {
+const matches=categories.filter(option=>!q||keywords.get(option.value).includes(q));
+for(const tab of navigation)tab.toggleAttribute('hidden',!!q&&!keywords.get(tab.dataset.ccGo).includes(q));
+if(jump.options.length!==matches.length||matches.some((option,i)=>jump.options[i]!==option)){
 jump.replaceChildren(...matches);
 }
-for (const detail of all('.cc-editor details')) {
-if (detail === login) continue;
-if (q) detail.toggleAttribute('open', normalize(detail.textContent + ' ' + englishLabels(detail)).includes(q));
-else if (beforeSearch) detail.toggleAttribute('open', beforeSearch.has(detail));
+for(const detail of all('.cc-editor details')){
+if(detail===login)continue;
+if(q)detail.toggleAttribute('open',normalize(detail.textContent + ' ' + englishLabels(detail)).includes(q));
+else if(beforeSearch)detail.toggleAttribute('open',beforeSearch.has(detail));
 }
-if (!q) beforeSearch = null;
-const exact = q && matches.find(option => labels.get(option.value).has(q));
-showSection(q ? (exact || matches[0])?.value || '' : selected);
+if(!q)beforeSearch=null;
+const exact=q&&matches.find(option=>labels.get(option.value).has(q));
+showSection(q?(exact||matches[0])?.value||'':selected);
 }
-search.addEventListener('input', filterSections);
-search.addEventListener('keydown', e => {
-if (e.key === 'Escape' && search.value) {
+search.addEventListener('input',filterSections);
+search.addEventListener('keydown',e=>{
+if(e.key==='Escape'&&search.value){
 e.preventDefault();
-search.value = '';
+search.value='';
 filterSections();
-} else if (e.key === 'Enter') {
+}else if(e.key==='Enter'){
 e.preventDefault();
 sections.get(jump.value)?.querySelector('[role=heading]').focus({preventScroll:true});
 }
 });
-form.addEventListener('invalid', e => {
-const panel = e.target.closest('[data-cc-section]');
-if (panel) goTo(panel.dataset.ccSection);
-const details = e.target.closest('details');
-if (details) details.open = true;
-}, true);
-try {
-const id = sessionStorage.getItem(lastSection);
-if (sections.has(id)) selected = id;
+form.addEventListener('invalid',e=>{
+const panel=e.target.closest('[data-cc-section]');
+if(panel)goTo(panel.dataset.ccSection);
+const details=e.target.closest('details');
+if(details)details.open=true;
+},true);
+try{
+const id=sessionStorage.getItem(lastSection);
+if(sections.has(id))selected=id;
 } catch { /* Storage may be disabled. */ }
-function clearWebGuiTheme() {
+function clearWebGuiTheme(){
 root.removeAttribute('data-crimson-core');
 root.removeAttribute('data-crimson-core-light');
 }
-function compare() {
-if (busy) return;
-if (!comparing && !root.hasAttribute('data-crimson-core')) return;
-comparing = !comparing;
-form.toggleAttribute('data-cc-comparing', comparing);
-compareButton.setAttribute('aria-pressed', String(comparing));
-compareButton.textContent = comparing ? t('Return to theme') : t('Compare with Unraid');
-if (comparing) {
+function compare(){
+if(busy)return;
+if(!comparing&&!root.hasAttribute('data-crimson-core'))return;
+comparing=!comparing;
+form.toggleAttribute('data-cc-comparing',comparing);
+compareButton.setAttribute('aria-pressed',String(comparing));
+compareButton.textContent=comparing?t('Return to theme'):t('Compare with Unraid');
+if(comparing){
 clearWebGuiTheme();
-} else if (!form.elements.enabled.disabled) {
-root.dataset.crimsonCore = sample.dataset.crimsonCore;
-previous = null;
+}else if(!form.elements.enabled.disabled){
+root.dataset.crimsonCore=sample.dataset.crimsonCore;
+previous=null;
 update();
 }
 }
-compareButton.addEventListener('click', compare);
-document.addEventListener('keydown', e => {
-if (comparing && !e.defaultPrevented && e.key === 'Escape' && !one('dialog[open]')) compare();
+compareButton.addEventListener('click',compare);
+document.addEventListener('keydown',e=>{
+if(comparing&&!e.defaultPrevented&&e.key==='Escape'&&!one('dialog[open]'))compare();
 });
-if (!offline) {
-window.addEventListener('beforeunload', e => {
-if (!unsaved) return;
+if(!offline){
+window.addEventListener('beforeunload',e=>{
+if(!unsaved)return;
 e.preventDefault();
-e.returnValue = true;
+e.returnValue=true;
 });
-} else {
-window.addEventListener('hashchange', () => {
-if (comparing) compare();
-compareButton.disabled = !root.hasAttribute('data-crimson-core');
+}else{
+window.addEventListener('hashchange',()=>{
+if(comparing)compare();
+compareButton.disabled=!root.hasAttribute('data-crimson-core');
 });
 }
-const originalSample = Array.from(sample.children).slice(1);
-const displays = {
-Main: [['Parity','Valid','32 °C'], ['Disk 1','XFS','64%'], ['Cache','ZFS','29%']],
-Docker: [['Media','Running','1.2 GB'], ['Search','Running','308 MB'], ['Backup','Stopped','—']],
-VMs: [['Ubuntu','Running','4 vCPU'], ['Windows','Paused','8 vCPU'], ['Lab','Stopped','2 vCPU']],
-Apps: [['Media tools','Installed'], ['File browser','Update'], ['Search','Beta']],
-Settings: [['Display settings','Dark'], ['Notifications','Enabled'], ['Scheduler','02:00']],
-Notifications: [['Array started','Online'], ['Parity check','Completed'], ['Drive temperature','Check']]
+const originalSample=Array.from(sample.children).slice(1);
+const displays={
+Main:[['Parity','Valid','32 °C'],['Disk 1','XFS','64%'],['Cache','ZFS','29%']],
+Docker:[['Media','Running','1.2 GB'],['Search','Running','308 MB'],['Backup','Stopped','—']],
+VMs:[['Ubuntu','Running','4 vCPU'],['Windows','Paused','8 vCPU'],['Lab','Stopped','2 vCPU']],
+Apps:[['Media tools','Installed'],['File browser','Update'],['Search','Beta']],
+Settings:[['Display settings','Dark'],['Notifications','Enabled'],['Scheduler','02:00']],
+Notifications:[['Array started','Online'],['Parity check','Completed'],['Drive temperature','Check']]
 };
-const span = (kind, text) => {
-const el = document.createElement('span');
-el.className = kind;
-el.textContent = text;
+const span=(kind,text)=>{
+const el=document.createElement('span');
+el.className=kind;
+el.textContent=text;
 return el;
 };
-function loadLoginPreview() {
-if (!login.dataset.previewSrc || login.dataset.loading) return;
-login.dataset.loading = '1';
-const caption = one('#crimson-core-login-caption');
-caption.textContent = t('Loading login preview…');
-one('#crimson-core-login-expand').disabled = true;
-const script = document.createElement('script');
-script.src = login.dataset.previewSrc;
-script.onerror = () => {
+function loadLoginPreview(){
+if(!login.dataset.previewSrc||login.dataset.loading)return;
+login.dataset.loading='1';
+const caption=one('#crimson-core-login-caption');
+caption.textContent=t('Loading login preview…');
+one('#crimson-core-login-expand').disabled=true;
+const script=document.createElement('script');
+script.src=login.dataset.previewSrc;
+script.onerror=()=>{
 script.remove();
 delete login.dataset.loading;
-caption.textContent = t('Preview could not load. Close and reopen the login preview to retry.');
+caption.textContent=t('Preview could not load. Close and reopen the login preview to retry.');
 };
 document.head.append(script);
 }
-function selectView(name) {
-const showLogin = name === 'Login' && !!loginMonitor;
-view.value = name;
-if (loginMonitor) loginMonitor.hidden = !showLogin;
-backgroundMonitor.hidden = name !== 'Background';
-sample.hidden = showLogin || !backgroundMonitor.hidden;
-if (showLogin) {
-login.open = true;
+function selectView(name){
+const showLogin=name==='Login'&&!!loginMonitor;
+view.value=name;
+if(loginMonitor)loginMonitor.hidden=!showLogin;
+backgroundMonitor.hidden=name!=='Background';
+sample.hidden=showLogin||!backgroundMonitor.hidden;
+if(showLogin){
+login.open=true;
 loadLoginPreview();
 return;
 }
-if (loginMonitor && login.open) login.open = false;
-if (!backgroundMonitor.hidden) return;
-for (const child of [...sample.children].slice(1)) child.remove();
-sample.dataset.preview = name;
-if (!displays[name]) {
+if(loginMonitor&&login.open)login.open=false;
+if(!backgroundMonitor.hidden)return;
+for(const child of[...sample.children].slice(1))child.remove();
+sample.dataset.preview=name;
+if(!displays[name]){
 sample.append(...originalSample);
 return;
 }
-const title = originalSample[0].cloneNode(true);
-title.firstElementChild.textContent = view.selectedOptions[0].label;
+const title=originalSample[0].cloneNode(true);
+title.firstElementChild.textContent=view.selectedOptions[0].label;
 sample.append(title);
-for (const [label, status, value] of displays[name]) {
-const row = document.createElement('div');
-row.className = 'crimson-core-sample-row';
-const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
-['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
-row.append(span('', t(label)), span('crimson-core-' + kind, t(status)));
-if (value) row.append(span('', value));
+for(const[label,status,value]of displays[name]){
+const row=document.createElement('div');
+row.className='crimson-core-sample-row';
+const kind=['Check','Paused','Update'].includes(status)?'check':
+['Running','Online','Installed','Valid'].includes(status)?'ok':'neutral';
+row.append(span('',t(label)),span('crimson-core-' + kind,t(status)));
+if(value)row.append(span('',value));
 sample.append(row);
 }
 }
-view.addEventListener('change', () => selectView(view.value));
-login.addEventListener('toggle', () => {
-if (!loginMonitor) return;
-if (login.open) selectView('Login');
-else if (view.value === 'Login') selectView('Dashboard');
+view.addEventListener('change',()=>selectView(view.value));
+login.addEventListener('toggle',()=>{
+if(!loginMonitor)return;
+if(login.open)selectView('Login');
+else if(view.value==='Login')selectView('Dashboard');
 });
 showSection(selected);
-const history = [JSON.parse(initial)];
-let cursor = 0, stepping = false;
-function refreshHistory() {
-undo.disabled = cursor === 0;
-redo.disabled = cursor === history.length - 1;
+const history=[JSON.parse(initial)];
+let cursor=0,stepping=false;
+function refreshHistory(){
+undo.disabled=cursor===0;
+redo.disabled=cursor===history.length - 1;
 }
-function resetHistory() {
-history.splice(0, history.length, read());
-cursor = 0;
+function resetHistory(){
+history.splice(0,history.length,read());
+cursor=0;
 refreshHistory();
 }
-function remember() {
-if (stepping || busy) return;
-const state = read();
-if (JSON.stringify(state) === JSON.stringify(history[cursor])) return;
-history.splice(cursor + 1, history.length, state);
-if (history.length > 40) history.shift();
-cursor = history.length - 1;
+function remember(){
+if(stepping||busy)return;
+const state=read();
+if(JSON.stringify(state)===JSON.stringify(history[cursor]))return;
+history.splice(cursor + 1,history.length,state);
+if(history.length>40)history.shift();
+cursor=history.length - 1;
 refreshHistory();
 }
-function apply(patch) {
-if (busy) return;
-for (const el of fields) {
-if (!Object.hasOwn(patch, el.name) || (el.name === 'enabled' && el.disabled)) continue;
-const value = patch[el.name];
-if (el.type === 'checkbox') el.checked = value;
-else if (el.type === 'radio') el.checked = el.value === value;
-else el.value = value;
+function apply(patch){
+if(busy)return;
+for(const el of fields){
+if(!Object.hasOwn(patch,el.name)||(el.name==='enabled'&&el.disabled))continue;
+const value=patch[el.name];
+if(el.type==='checkbox')el.checked=value;
+else if(el.type==='radio')el.checked=el.value===value;
+else{
+el.value=value;
+if(el.type==='select-one'&&el.selectedIndex<0)el.value=defaults[el.name];
 }
-for (const [hex,picker] of pickers) hex.value = picker.value;
-form.dispatchEvent(new Event('change', {bubbles:true}));
 }
-function step(direction) {
-if (busy || !history[cursor + direction]) return;
-cursor += direction;
-stepping = true;
-try { apply(history[cursor]); } finally { stepping = false; }
+for(const[hex,picker]of pickers)hex.value=picker.value;
+form.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function step(direction){
+if(busy||!history[cursor + direction])return;
+cursor +=direction;
+stepping=true;
+try{apply(history[cursor]);}finally{stepping=false;}
 refreshHistory();
 }
-undo.addEventListener('click', () => step(-1));
-redo.addEventListener('click', () => step(1));
-form.crimsonCoreEditor = {t, read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
-const numeric = new Map();
-for (const range of ranges) {
-const number = document.createElement('input');
-number.type = 'number';
-number.className = 'cc-value';
-number.inputMode = 'numeric';
-number.min = range.min;
-number.max = range.max;
-number.step = range.step || '1';
-number.setAttribute('aria-label', t('{label} percent', {label:range.closest('label').querySelector('strong').textContent}));
-number.addEventListener('input', () => {
-if (!number.value || !number.validity.valid) return;
-range.value = number.value;
+undo.addEventListener('click',()=>step(-1));
+redo.addEventListener('click',()=>step(1));
+form.crimsonCoreEditor={t,read,apply,goTo,canNavigate:()=>!unsaved&&!busy&&!uploading&&!pending};
+const numeric=new Map();
+for(const range of ranges){
+const number=document.createElement('input');
+number.type='number';
+number.className='cc-value';
+number.inputMode='numeric';
+number.min=range.min;
+number.max=range.max;
+number.step=range.step||'1';
+number.setAttribute('aria-label',t('{label} percent',{label:range.closest('label').querySelector('strong').textContent}));
+number.addEventListener('input',()=>{
+if(!number.value||!number.validity.valid)return;
+range.value=number.value;
 queuePreview();
 });
-function commit() {
-if (number.value) range.value = number.value;
-number.value = range.value;
-range.dispatchEvent(new Event('change', {bubbles:true}));
+function commit(){
+if(number.value)range.value=number.value;
+number.value=range.value;
+range.dispatchEvent(new Event('change',{bubbles:true}));
 }
-number.addEventListener('change', commit);
-number.addEventListener('keydown', e => {
-if (e.key === 'Enter') {
+number.addEventListener('change',commit);
+number.addEventListener('keydown',e=>{
+if(e.key==='Enter'){
 e.preventDefault();
 commit();
 }
 });
-range.nextElementSibling.hidden = true;
+range.nextElementSibling.hidden=true;
 range.closest('label').after(number);
-numeric.set(range, number);
+numeric.set(range,number);
 }
-const resets = new Map();
-const galleries = new Map();
-function resetDefaults(patch) {
-apply(form.crimsonCoreEditor.resetEffects?.(patch) ?? patch);
+const resets=new Map();
+const galleries=new Map();
+function resetDefaults(patch){
+apply(form.crimsonCoreEditor.resetEffects?.(patch)??patch);
 }
-function makeButton(text, label) {
-const button = document.createElement('button');
-button.type = 'button';
-button.title = label;
-button.setAttribute('aria-label', label);
-button.textContent = text;
+function makeButton(text,label){
+const button=document.createElement('button');
+button.type='button';
+button.title=label;
+button.setAttribute('aria-label',label);
+button.textContent=text;
 return button;
 }
-for (const label of all('label.crimson-core-option')) {
-const input = label.querySelector('input[name],select[name]');
-if (!input || !fields.includes(input)) continue;
-const row = document.createElement('div');
-row.className = 'cc-row';
+for(const label of all('label.crimson-core-option')){
+const input=label.querySelector('input[name],select[name]');
+if(!input||!fields.includes(input))continue;
+const row=document.createElement('div');
+row.className='cc-row';
 label.before(row);
 row.append(label);
-if (numeric.has(input)) row.append(numeric.get(input));
-const title = label.querySelector('strong').textContent;
-if (['art','loginArt','surface','ambient','font','apps','intensity'].includes(input.name)) {
-const gallery = makeButton('▦', t('Browse {title}', {title}));
-gallery.className = 'cc-gallery-button';
-gallery.setAttribute('aria-haspopup', 'dialog');
-gallery.addEventListener('click', () => galleryFor(input, title));
+if(numeric.has(input))row.append(numeric.get(input));
+const title=label.querySelector('strong').textContent;
+if(['art','loginArt','surface','ambient','font','apps','intensity'].includes(input.name)){
+const gallery=makeButton('▦',t('Browse {title}',{title}));
+gallery.className='cc-gallery-button';
+gallery.setAttribute('aria-haspopup','dialog');
+gallery.addEventListener('click',()=>galleryFor(input,title));
 row.append(gallery);
-galleries.set(input, gallery);
+galleries.set(input,gallery);
 }
-const reset = makeButton('↺', t('Reset {title}', {title}));
-reset.className = 'cc-reset';
-reset.addEventListener('click', () => resetDefaults({[input.name]:defaults[input.name]}));
+const reset=makeButton('↺',t('Reset {title}',{title}));
+reset.className='cc-reset';
+reset.addEventListener('click',()=>resetDefaults({[input.name]:defaults[input.name]}));
 row.append(reset);
-resets.set(input, reset);
+resets.set(input,reset);
 }
-const resetSections = new Map();
-for (const [id, section] of sections) {
-const names = fields.filter(el => section.contains(el)).map(el => el.name);
-if (id === 'colors') names.push('palette', 'custom', 'paletteName', 'paletteBorder', 'paletteAccent', 'paletteSoft');
-const reset = section.querySelector('[data-cc-reset-section]');
-const patch = Object.fromEntries(names.filter(key => key !== 'profiles').map(key => [key, defaults[key]]));
-reset.addEventListener('click', () => resetDefaults(patch));
-resetSections.set(reset, patch);
+const resetSections=new Map();
+for(const[id,section]of sections){
+const names=fields.filter(el=>section.contains(el)).map(el=>el.name);
+if(id==='colors')names.push('palette','custom','paletteName','paletteBorder','paletteAccent','paletteSoft');
+const reset=section.querySelector('[data-cc-reset-section]');
+const patch=Object.fromEntries(names.filter(key=>key!=='profiles').map(key=>[key,defaults[key]]));
+reset.addEventListener('click',()=>resetDefaults(patch));
+resetSections.set(reset,patch);
 }
-one('#cc-factory').addEventListener('click', () => {
-const {profiles, enabled, ...appearance} = defaults;
+one('#cc-factory').addEventListener('click',()=>{
+const{profiles,enabled,...appearance}=defaults;
 apply(appearance);
 });
-const deviation = one('#cc-deviations');
-function setDisabled(input, value) {
-if (input.disabled !== value) input.disabled = value;
+const deviation=one('#cc-deviations');
+function setDisabled(input,value){
+if(input.disabled!==value)input.disabled=value;
 }
-const dependencies = [];
-function explain(names, message, inactive, lock = true) {
-const controls = names.split(' ').map(name => form.elements.namedItem(name)).filter(Boolean);
-if (!controls.length) return;
-const note = document.createElement('small');
-note.id = 'cc-help-' + controls[0].name;
-note.className = 'cc-dependency';
-note.hidden = true;
-note.textContent = t(message);
+const dependencies=[];
+function explain(names,message,inactive,lock=true){
+const controls=names.split(' ').map(name=>form.elements.namedItem(name)).filter(Boolean);
+if(!controls.length)return;
+const note=document.createElement('small');
+note.id='cc-help-' + controls[0].name;
+note.className='cc-dependency';
+note.hidden=true;
+note.textContent=t(message);
 controls[0].closest('.cc-row,.cc-tools').before(note);
-const targets = controls.flatMap(input => [input, numeric.get(input), galleries.get(input)]).filter(Boolean);
-dependencies.push(cfg => {
-const disabled = inactive(cfg);
-if (note.hidden === disabled) {
-note.hidden = !disabled;
-for (const target of targets) {
-if (disabled) target.setAttribute('aria-describedby', note.id);
+const targets=controls.flatMap(input=>[input,numeric.get(input),galleries.get(input)]).filter(Boolean);
+dependencies.push(cfg=>{
+const disabled=inactive(cfg);
+if(note.hidden===disabled){
+note.hidden=!disabled;
+for(const target of targets){
+if(disabled)target.setAttribute('aria-describedby',note.id);
 else target.removeAttribute('aria-describedby');
 }
 }
-if (lock) for (const input of controls) setDisabled(input, disabled);
+if(lock)for(const input of controls)setDisabled(input,disabled);
 });
 }
-const seasonal = () => sample.dataset.crimsonCore?.startsWith('holiday-') === true;
-const nativeBanner = cfg => cfg.art === 'none' && !seasonal();
-explain('art', 'Turn off Holidays to change today’s artwork.', seasonal, false);
-explain('presentation wordmark scan motion', 'Choose a Crimson Core scene to use header effects.', nativeBanner, false);
-explain('brightness saturation opacity vignette halo', 'Choose a scene under Header artwork to adjust its appearance.', nativeBanner, false);
-explain('animated', 'The custom Unraid banner uses its original image. Choose a scene to animate the header.', nativeBanner, false);
-explain('particles intensity speed', 'Turn on Animated artwork to adjust the motion.', cfg => !cfg.animated && !nativeBanner(cfg), false);
-explain('strength', 'Turn on Accent glow to set its intensity.', cfg => !cfg.glow);
-explain('rotateLogin', 'Choose a timed rotation to match the login scene. Browser sessions only change the header.',
-cfg => ['off','session'].includes(cfg.rotation));
-explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
-cfg => !cfg.login || seasonal());
-explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
-explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
-cfg => ['off','oled'].includes(cfg.ambient));
-explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
-cfg => ['off','oled','upload'].includes(cfg.ambient));
-explain('ambientMotion', 'Floating particles and Data rain support animation.',
-cfg => !['dust','rain'].includes(cfg.ambient));
-explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
-explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
-const schemeHours = one('#cc-scheme-hours');
-const {scheme, lightStart, darkStart} = form.elements;
-scheme.addEventListener('change', () => {
-for (const input of [lightStart, darkStart]) if (!input.value) input.value = input.defaultValue;
+const seasonal=()=>sample.dataset.crimsonCore?.startsWith('holiday-')===true;
+const nativeBanner=cfg=>cfg.art==='none'&&!seasonal();
+explain('art','Turn off Holidays to change today’s artwork.',seasonal,false);
+explain('presentation wordmark scan motion','Choose a Crimson Core scene to use header effects.',nativeBanner,false);
+explain('brightness saturation opacity vignette halo','Choose a scene under Header artwork to adjust its appearance.',nativeBanner,false);
+explain('animated','The custom Unraid banner uses its original image. Choose a scene to animate the header.',nativeBanner,false);
+explain('particles intensity speed','Turn on Animated artwork to adjust the motion.',cfg=>!cfg.animated&&!nativeBanner(cfg),false);
+explain('strength','Turn on Accent glow to set its intensity.',cfg=>!cfg.glow);
+explain('rotateLogin','Choose a timed rotation to match the login scene. Browser sessions only change the header.',
+cfg=>['off','session'].includes(cfg.rotation));
+explain('loginArt','Turn on login styling and turn off any active holiday to choose a login scene.',
+cfg=>!cfg.login||seasonal());
+explain('loginLayout loginStyle loginDim loginMotion','Turn on Theme the login screen to adjust the sign-in page.',cfg=>!cfg.login);
+explain('ambientOpacity','Choose a patterned background to adjust its opacity and scale.',
+cfg=>['off','oled'].includes(cfg.ambient));
+explain('ambientScale','Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
+cfg=>['off','oled','upload'].includes(cfg.ambient));
+explain('ambientMotion','Floating particles and Data rain support animation.',
+cfg=>!['dust','rain'].includes(cfg.ambient));
+explain('apps','Turn on Plugin integration to customize Apps and companion plugins.',cfg=>!cfg.integration);
+explain('clockDay clockNight','Choose Server clock to edit the day and night start times.',cfg=>cfg.schedule!=='time',false);
+const schemeHours=one('#cc-scheme-hours');
+const{scheme,lightStart,darkStart}=form.elements;
+scheme.addEventListener('change',()=>{
+for(const input of[lightStart,darkStart])if(!input.value)input.value=input.defaultValue;
 });
-function updateEditor(cfg) {
+function updateEditor(cfg){
 updatePalette(cfg);
-for (const sync of dependencies) sync(cfg);
-const timed = cfg.scheme === 'time';
-if (schemeHours.hidden === timed) schemeHours.hidden = !timed;
-for (const input of [lightStart, darkStart]) {
-setDisabled(input, !timed);
-if (input.required !== timed) input.required = timed;
+for(const sync of dependencies)sync(cfg);
+const timed=cfg.scheme==='time';
+if(schemeHours.hidden===timed)schemeHours.hidden=!timed;
+for(const input of[lightStart,darkStart]){
+setDisabled(input,!timed);
+if(input.required!==timed)input.required=timed;
 }
-darkStart.setCustomValidity(timed && cfg.darkStart && cfg.lightStart === cfg.darkStart ?
-t('Choose different start times for light and dark mode.') : '');
-setDisabled(form.elements.presentation, nativeBanner(cfg));
-if (integrationOptions && integrationOptions.disabled === cfg.integration) {
-integrationOptions.disabled = !cfg.integration;
-if (cfg.integration) integrationOptions.removeAttribute('aria-describedby');
-else integrationOptions.setAttribute('aria-describedby', 'cc-help-apps');
+darkStart.setCustomValidity(timed&&cfg.darkStart&&cfg.lightStart===cfg.darkStart?
+t('Choose different start times for light and dark mode.'):'');
+setDisabled(form.elements.presentation,nativeBanner(cfg));
+if(integrationOptions&&integrationOptions.disabled===cfg.integration){
+integrationOptions.disabled=!cfg.integration;
+if(cfg.integration)integrationOptions.removeAttribute('aria-describedby');
+else integrationOptions.setAttribute('aria-describedby','cc-help-apps');
 }
-setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
-for (const [range, number] of numeric) setDisabled(number, range.disabled);
-for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
-for (const [input, item] of resets) {
-const changed = cfg[input.name] !== defaults[input.name];
-setDisabled(item, !changed || input.matches(':disabled'));
-item.parentElement.toggleAttribute('data-cc-changed', changed);
+setDisabled(compareButton,!comparing&&!root.hasAttribute('data-crimson-core'));
+for(const[range,number]of numeric)setDisabled(number,range.disabled);
+for(const[input,item]of galleries)setDisabled(item,input.matches(':disabled'));
+for(const[input,item]of resets){
+const changed=cfg[input.name]!==defaults[input.name];
+setDisabled(item,!changed||input.matches(':disabled'));
+item.parentElement.toggleAttribute('data-cc-changed',changed);
 }
-for (const [item, patch] of resetSections) {
-const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
-if (item.hidden !== hidden) item.hidden = hidden;
+for(const[item,patch]of resetSections){
+const hidden=!Object.keys(patch).some(name=>cfg[name]!==patch[name]&&!(name==='enabled'&&form.elements.enabled.disabled));
+if(item.hidden!==hidden)item.hidden=hidden;
 }
-const skipped = (cfg.holidaySkip || '').split(',');
-for (const option of exclusions) option.checked = skipped.includes(option.dataset.ccSkip);
-const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
-const message = !count ? t('Using the default appearance.') : count === 1
-? t('{count} setting differs from defaults. Use ↺ to reset.', {count})
-: t('{count} settings differ from defaults. Use ↺ to reset.', {count});
-if (message !== deviation.textContent) deviation.textContent = message;
+const skipped=(cfg.holidaySkip||'').split(',');
+for(const option of exclusions)option.checked=skipped.includes(option.dataset.ccSkip);
+const count=Object.keys(cfg).filter(k=>k!=='profiles'&&cfg[k]!==defaults[k]).length;
+const message=!count?t('Using the default appearance.'):count===1
+?t('{count} setting differs from defaults. Use ↺ to reset.',{count})
+:t('{count} settings differ from defaults. Use ↺ to reset.',{count});
+if(message!==deviation.textContent)deviation.textContent=message;
 }
-document.addEventListener('crimson-core:calendar', () => { if (previous) updateEditor(previous); });
-const gallery = one('#cc-gallery');
-const grid = one('.cc-gallery-grid');
+document.addEventListener('crimson-core:calendar',()=>{if(previous)updateEditor(previous);});
+const gallery=one('#cc-gallery');
+const grid=one('.cc-gallery-grid');
 let posters;
-function clearGallery() {
+function clearGallery(){
 posters?.disconnect();
-posters = null;
+posters=null;
 grid.replaceChildren();
 }
-one('#cc-gallery-close').addEventListener('click', () => gallery.close());
-gallery.addEventListener('close', () => { if (!gallery.open) clearGallery(); });
-function galleryFor(select, title) {
-if (select.matches(':disabled')) return;
-one('#cc-gallery-title').textContent = title;
+one('#cc-gallery-close').addEventListener('click',()=>gallery.close());
+gallery.addEventListener('close',()=>{if(!gallery.open)clearGallery();});
+function galleryFor(select,title){
+if(select.matches(':disabled'))return;
+one('#cc-gallery-title').textContent=title;
 clearGallery();
-grid.dataset.gallery = select.name;
-const artwork = select.name === 'art' || select.name === 'loginArt';
-if (artwork && typeof IntersectionObserver === 'function') {
-posters = new IntersectionObserver((entries, observer) => {
-if (!gallery.open || observer !== posters) return;
-for (const {target, isIntersecting} of entries) {
-if (!isIntersecting) continue;
+grid.dataset.gallery=select.name;
+const artwork=select.name==='art'||select.name==='loginArt';
+if((artwork||select.name==='font')&&typeof IntersectionObserver==='function'){
+posters=new IntersectionObserver((entries,observer)=>{
+if(!gallery.open||observer!==posters)return;
+for(const{target,isIntersecting}of entries){
+if(!isIntersecting)continue;
 observer.unobserve(target);
-poster(target, target.parentElement.dataset.choice, select.name === 'loginArt');
+const id=target.parentElement.dataset.choice;
+if(artwork)poster(target,id,select.name==='loginArt');
+else target.style.fontFamily='var(--crimson-core-face-' + id + ')';
 }
-}, {root: grid, rootMargin: '96px 0px'});
+},{root:grid,rootMargin:'96px 0px'});
 }
-for (const option of select.options) {
-const button = makeButton('', option.label);
-button.dataset.choice = option.value;
-button.setAttribute('aria-pressed', String(option.selected));
-const preview = span('cc-card-image', '');
-preview.setAttribute('aria-hidden', 'true');
-if (artwork) {
-if (['none','upload'].includes(option.value)) preview.textContent = '▧';
-else if (posters) posters.observe(preview);
-else poster(preview, option.value, select.name === 'loginArt');
-} else if (select.name === 'font') {
-preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
-preview.textContent = 'Aa  34 °C   82%';
-} else if (select.name === 'intensity') {
-const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
-for (let i = 0; i < count; i++) preview.append(span('', ''));
-} else if (select.name !== 'ambient') {
-preview.append(span('', '▣'), span('', select.name === 'apps' ? t('Media') : t('Array')));
+for(const option of select.options){
+if(option.disabled)continue;
+const uploaded=select.name==='font'&&option.parentElement.tagName==='OPTGROUP';
+const label=uploaded?option.label + ' · ' + option.parentElement.label:option.label;
+const button=makeButton('',label);
+button.dataset.choice=option.value;
+button.setAttribute('aria-pressed',String(option.selected));
+const preview=span('cc-card-image','');
+preview.setAttribute('aria-hidden','true');
+if(artwork){
+if(['none','upload'].includes(option.value))preview.textContent='▧';
+else if(posters)posters.observe(preview);
+else poster(preview,option.value,select.name==='loginArt');
+}else if(select.name==='font'){
+if(uploaded&&posters)posters.observe(preview);
+else preview.style.fontFamily='var(--crimson-core-face-' + option.value + ')';
+preview.textContent='Aa  34 °C   82%';
+}else if(select.name==='intensity'){
+const count={subtle:1,cinematic:2,dynamic:3}[option.value];
+for(let i=0;i<count;i++)preview.append(span('',''));
+}else if(select.name!=='ambient'){
+preview.append(span('','▣'),span('',select.name==='apps'?t('Media'):t('Array')));
 }
-button.append(preview, span('', option.label));
-button.addEventListener('click', () => {
-if (!select.matches(':disabled')) {
-select.value = option.value;
-select.dispatchEvent(new Event('change', {bubbles:true}));
+button.append(preview,span('',option.label));
+if(uploaded)button.append(span('cc-font-tag',t('Uploaded')));
+button.addEventListener('click',()=>{
+if(!select.matches(':disabled')){
+select.value=option.value;
+select.dispatchEvent(new Event('change',{bubbles:true}));
 }
 gallery.close();
 });
 grid.append(button);
 }
 gallery.showModal();
-grid.scrollTop = 0;
-grid.querySelector('[aria-pressed=true]')?.focus();
+grid.scrollTop=0;
+const current=grid.querySelector('[aria-pressed=true]');
+const firstUpload=grid.querySelector('.cc-font-tag')?.parentElement;
+(firstUpload&&!current?.querySelector('.cc-font-tag')?firstUpload:current)?.focus();
 }
-async function poster(preview, key, isLogin) {
-const image = new Image();
+async function poster(preview,key,isLogin){
+const image=new Image();
 const path = 'assets/login-' + key + '.svg';
-const isLayered = !isLogin && ['dial','orbit','reactor','relay','horizon'].includes(key);
-const subject = isLayered ? new Image() : null;
-if (offline) {
+const isLayered=!isLogin&&['dial','orbit','reactor','relay','horizon'].includes(key);
+const subject=isLayered?new Image():null;
+if(offline){
 const parts = isLogin ? [form.ccLoginAssets?.[path]] : form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
-if (!parts?.[0]) { preview.textContent = '▧'; return; }
+if(!parts?.[0]){preview.textContent='▧';return;}
 image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[0]);
 if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
-} else {
-const file = key === 'tower' ? 'signal-tower' : key + '-wide';
+}else{
+const file=key==='tower'?'signal-tower':key + '-wide';
 image.src = '/plugins/crimson-core/' + (isLogin ? path : 'assets/' + file + '.svg');
 if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
 }
-try {
-await Promise.all([image.decode(), subject?.decode()]);
-if (!gallery.open || !preview.isConnected) return;
-const canvas = document.createElement('canvas');
-canvas.width = 480;
-canvas.height = isLogin ? 270 : 124;
-const context = canvas.getContext('2d');
-context.drawImage(image, 0, 0, canvas.width, canvas.height);
-if (subject) {
+try{
+await Promise.all([image.decode(),subject?.decode()]);
+if(!gallery.open||!preview.isConnected)return;
+const canvas=document.createElement('canvas');
+canvas.width=480;
+canvas.height=isLogin?270:124;
+const context=canvas.getContext('2d');
+context.drawImage(image,0,0,canvas.width,canvas.height);
+if(subject){
 const width = Math.min(canvas.width, canvas.height * subject.naturalWidth / subject.naturalHeight);
 context.drawImage(subject, (canvas.width-width)/2, 0, width, canvas.height);
 }
 preview.append(canvas);
-} catch { preview.textContent = '▧'; }
+}catch{preview.textContent='▧';}
 }
   update();
 })();
@@ -7914,432 +7898,554 @@ if(header)watch(root,header);
 if(sample)watch(sample,sample.querySelector('.crimson-core-brand'));
 })();
 
-// Settings-only tools. Keep shared profiles declarative and free of image data.
-(() => {
-  'use strict';
-  const byId = name => document.getElementById('cc-' + name);
-  const tools = byId('profile-tools');
-  const form = tools?.closest('form');
-  const editor = form?.crimsonCoreEditor;
-  if (!editor) return;
-  const {t} = editor;
-  const offline = form.getAttribute('action') === '#settings';
-  const fields = form.elements;
-  const omit = new Set(JSON.parse(tools.dataset.exclude));
-  const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
-  const colors = JSON.parse(tools.dataset.colors);
-  const rates = JSON.parse(tools.dataset.motionRates);
-  const msg = text => byId('profile-message').textContent = text;
-  const button = (label, handler) => {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.textContent = label;
-    b.addEventListener('click', handler);
-    return b;
-  };
-  const looks = [
-    ['Crimson Core','crimson','classic','tower','mono','off'],
-    ['Midnight Relay','cobalt','glass','relay','space-grotesk','aurora'],
-    ['Blackout','obsidian','classic','none','system','oled'],
-    ['Neon Genesis','violet','modern','reactor','oxanium','mesh'],
-    ['Deep Space','frost','glass','orbit','space-grotesk','stars'],
-    ['Fallout','emerald','terminal','dial','jetbrains-mono','grid'],
-    ['Solar Flare','amber','modern','horizon','oxanium','aurora'],
-    ['Blood Moon','crimson','terminal','tower','jetbrains-mono','lines'],
-    ['Cyberwave','rose','glass','orbit','oxanium','grid'],
-    ['Arctic','frost','modern','horizon','system','grain']
-  ];
-  const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
-  const profiles = () => JSON.parse(fields.profiles.value);
-  function values() {
-    const cfg = editor.read();
-    const patch = Object.fromEntries(Object.entries(cfg).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
-    if (cfg.palette!=='named') for (const k of Object.keys(patch)) {
-      if (k.startsWith('palette') && k!=='palette') delete patch[k];
-    }
-    // Save an explicit Adaptive choice even when older looks with this preset
-    // would have used the display rate.
-    if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
-    return patch;
-  }
-  const images=JSON.parse(tools.dataset.images);
-  const fontRoles=['font','heading','numbers','code'];
-  if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
-  function preview(patch, name) {
-    if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
-      msg(t('This look needs a stored image. Upload the matching header or login image first.'));
-      return;
-    }
-    if ((patch.ambient==='upload' && !images.background) ||
-        fontRoles.some(k=>/^font[123]$/.test(patch[k]) && !images[patch[k]])) {
-      msg(t('This look needs a stored background or font. Upload the missing files first.'));
-      return;
-    }
-    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
-    // Applying an unrelated preset must not erase the saved named swatch.
-    if (look.palette!=='named') for (const k of Object.keys(look)) {
-      if (k.startsWith('palette') && k!=='palette') delete look[k];
-    }
-    for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
-    editor.apply(look);
-    msg(t('{name} previewed. Save to apply or undo to go back.', {name}));
-  }
-  byId('presets').dataset.keywords = looks.map(([title]) => title).join(' ');
-  for (const [title,palette,surface,art,font,ambient] of looks) {
-    const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
-    const label = t(title);
-    const b = button(label, () => preview(row,label));
-    b.dataset.preset = palette;
-    const sample = document.createElement('span');
-    sample.dataset.crimsonCore = palette;
-    sample.dataset.crimsonCoreArt = art;
-    sample.dataset.crimsonCoreSurface = surface;
-    sample.setAttribute('aria-hidden','true');
-    sample.className = 'cc-preset-sample';
-    b.prepend(sample);
-    byId('presets').append(b);
-  }
-  const capture = () => {
-    const name = byId('name').value.trim();
-    if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
-      msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));
-      return null;
-    }
-    return name;
-  };
-  function editList(list, patch={}) {
-    if (list.length>10) return msg(t('Keep up to ten saved looks.'));
-    if (new Set(list.map(p=>p.name.toLowerCase())).size!==list.length) return msg(t('Choose a different name.'));
-    const profiles = JSON.stringify(list);
-    if (new TextEncoder().encode(profiles).length>18000) return msg(t('Profile storage is full. Export or remove a look.'));
-    editor.apply({profiles,...patch});
-    byId('name').value = '';
-    msg(t('Profile list changed. Save changes to keep it.'));
-  }
-  // The same name is also used for Rename and Copy. Do not implicitly
-  // submit all server settings or guess which profile action is intended.
-  byId('name').addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.isComposing) e.preventDefault();
-  });
-  byId('capture').onclick = () => {
-    const name=capture();
-    if (name) editList([...profiles(),{name,id:id(),values:values()}]);
-  };
-  const rotation = [...form.querySelectorAll('[data-cc-rotate]')];
-  let previous, scheduleState, rotationState;
-  function renderProfiles() {
-    const profilesChanged = previous !== fields.profiles.value;
-    if (profilesChanged) {
-      const list = profiles();
-      previous = fields.profiles.value;
-      const area = byId('saved');
-      area.replaceChildren();
-      if (!list.length) area.textContent = t('No saved looks yet.');
-      for (const item of list) {
-        const row = document.createElement('div');
-        row.className = 'cc-tools';
-        const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
-        row.append(button(item.name,()=>preview(item.values,item.name)),
-          button(t('Update'),()=>patch({values:values()})),
-          button(t('Copy'),()=>{
-            const suffix = ' ' + t('copy');
-            const name = byId('name').value ? capture() :
-              Array.from(item.name).slice(0, 36 - Array.from(suffix).length).join('') + suffix;
-            if (name) editList([...list,{...item,name,id:id()}]);
-          }),
-          button(t('Rename'),()=>{
-            const name=capture();
-            if (name) patch({name});
-            else { byId('name').value=item.name; byId('name').select(); msg(t('Edit the name, then choose Rename again.')); }
-          }),
-          button(t('Remove'),()=>{
-            const reset={};
-            for (const k of ['dayProfile','nightProfile']) if (fields[k].value===item.id) reset[k]='';
-            if (Object.keys(reset).length) reset.schedule='off';
-            editList(list.filter(p=>p!==item),reset);
-          }));
-        area.append(row);
-      }
-      for (const key of ['dayProfile','nightProfile']) {
-        byId(key).replaceChildren(new Option(t('Base appearance'),''), ...list.map(p=>new Option(p.name,p.id)));
-      }
-    }
-    const current = [fields.schedule.value,fields.clockDay.value,fields.clockNight.value,
-      fields.dayProfile.value,fields.nightProfile.value].join('/');
-    if (profilesChanged || scheduleState !== current) {
-      scheduleState = current;
-      for (const key of ['dayProfile','nightProfile']) byId(key).value=fields[key].value;
-      const timed=fields.schedule.value==='time';
-      for (const input of [fields.clockDay,fields.clockNight]) {
-        input.disabled=!timed;
-        input.required=timed;
-      }
-      fields.clockNight.setCustomValidity(timed && fields.clockNight.value===fields.clockDay.value ?
-        t('Choose different day and night start times.') : '');
-    }
-    if (rotationState !== fields.rotationList.value) {
-      rotationState = fields.rotationList.value;
-      const selected = rotationState.split(',');
-      for (const input of rotation) input.checked = selected.includes(input.dataset.ccRotate);
-    }
-  }
-  fields.schedule.addEventListener('change',()=>{
-    for (const field of [fields.clockDay,fields.clockNight]) {
-      if (!field.value) field.value=field.defaultValue;
-    }
-  });
-  for (const key of ['dayProfile','nightProfile']) byId(key).onchange=e=>editor.apply({[key]:e.target.value});
-  for (const input of rotation) input.onchange=()=>editor.apply({
-    rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
-  });
-  byId('export').onclick=()=>{
-    const a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
-    a.download='Crimson-Core-theme.json';
-    a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  };
-  const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
-  const surfaceKey=k=>['bg','panel','raised'].includes(k);
-  const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
-  function valid(k,v) {
-    if (!Object.hasOwn(defaults,k) || typeof defaults[k]!==typeof v) return false;
-    const el=fields[k];
-    if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
-    if (k==='custom' || ['paletteAccent','paletteBorder','paletteSoft'].includes(k)) return hex(v);
-    if (k==='colors') {
-      const map=JSON.parse(v);
-      return !!map && typeof map==='object' && !Array.isArray(map) &&
-        Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key) && hex(color) &&
-          (!surfaceKey(key) || Math.max(...channels(color))<=112));
-    }
-    if (typeof v==='boolean') return true;
-    if (typeof v==='number') return Number.isInteger(v) && v>=Number(el.min) && v<=Number(el.max);
-    return Array.from(el.options || el).some(option=>option.value===v);
-  }
-  byId('import').onclick=()=>byId('file').click();
-  byId('file').onchange=async e=>{
-    const file=e.target.files[0];
-    e.target.value='';
-    if (!file) return;
-    try {
-      if (file.size>16384) throw Error();
-      const doc=JSON.parse(await file.text());
-      if (doc.format!=='crimson-core' || ![0,1].includes(doc.version) || Object.keys(doc).length!==3 ||
-          !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
-          !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
-      preview(doc.values,t('Imported theme'));
-    } catch { msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
-  };
-
-  const presets = {
-    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
-  };
-  const motionFields = Object.keys({...presets.maximum,...presets.light,motionRate:true});
-  const presetValues = key => ({...presets[key], motionRate:rates[key]});
-  editor.resetEffects = patch => {
-    if (presets[patch.performance]) return {...patch, ...presetValues(patch.performance)};
-    const current = editor.read();
-    return motionFields.some(k => Object.hasOwn(patch,k) && patch[k] !== current[k]) ?
-      {...patch,performance:'custom'} : patch;
-  };
-  fields.performance.addEventListener('change',()=>{
-    const key=fields.performance.value;
-    if (presets[key]) editor.apply(presetValues(key));
-  });
-  for (const name of motionFields) fields[name].addEventListener('change',()=>{
-    fields.performance.value='custom';
-  });
-  const device='crimson-core-device-1';
-  function loadDevice() {
-  try {
-    const prefs=JSON.parse(localStorage.getItem(device)||'{}');
-    byId('device-palette').value=prefs.palette || '';
-    byId('device-compact').checked=!!prefs.compact;
-    byId('device-still').checked=!!prefs.still;
-  } catch { /* Browser storage can be disabled. */ }
-  }
-  loadDevice();
-  form.addEventListener('reset',()=>{
-    colorState = scheduleState = rotationState = undefined;
-    setTimeout(()=>{loadDevice(); refreshColors();renderProfiles();},0);
-  });
-  byId('device-save').onclick=()=>{
-    const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
-    try {
-      localStorage.setItem(device, JSON.stringify(prefs));
-      byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');
-    } catch { byId('device-status').textContent=t('This browser has disabled local storage.'); }
-  };
-  const inputs={};
-  const colorPanel = byId('colors').closest('[data-cc-section]');
-  const sample = document.getElementById('crimson-core-sample');
-  // Keep titles searchable before the user first opens the color picker.
-  byId('colors').dataset.keywords = Object.values(colors).flatMap(title => [title,t(title)]).join(' ');
-  const namedField = key => fields.palette.value === 'named' && ({border:'paletteBorder',soft:'paletteSoft'})[key];
-  function buildColors() {
-    const rows = document.createDocumentFragment();
-    for (const [key,title] of Object.entries(colors)) {
-      const row=document.createElement('div'), label=document.createElement('label'), picker=document.createElement('input');
-      label.textContent=t(title);
-      picker.type='color';
-      picker.onchange=()=>{
-        const color=picker.value;
-        if (namedField(key)) return editor.apply({[namedField(key)]:color});
-        if (surfaceKey(key) && Math.max(...channels(color))>112) {
-          picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
-        }
-        editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
-      };
-      label.append(picker);
-      const reset=button(t('Reset'),()=>{
-        if (namedField(key)) return editor.apply({[namedField(key)]:defaults[namedField(key)]});
-        const map=JSON.parse(fields.colors.value);
-        delete map[key];
-        editor.apply({colors:JSON.stringify(map)});
-      });
-      reset.setAttribute('aria-label',t('Reset {title}', {title:label.textContent}));
-      row.append(label,reset);
-      inputs[key]=picker;
-      rows.append(row);
-    }
-    byId('colors').append(rows);
-  }
-  byId('generate').onclick=()=>editor.apply({palette:'custom',colors:'{}'});
-  byId('clear-colors').onclick=()=>editor.apply({colors:'{}'});
-  let colorState;
-  function refreshColors() {
-    if (colorPanel.hidden) return;
-    if (!colorState && !byId('colors').childElementCount) buildColors();
-    const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
-      fields.custom.value,fields.paletteAccent.value,fields.paletteBorder.value,fields.paletteSoft.value,fields.ambient.value,fields.contrast.checked].join('/');
-    if (colorState===key) return;
-    colorState=key;
-    const overrides=JSON.parse(fields.colors.value);
-    const css=getComputedStyle(sample);
-    const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
-    for (const [k,picker] of Object.entries(inputs)) {
-      const value=namedField(k) ? fields[namedField(k)].value : overrides[k] || get(k==='light' ? 'beacon' : k) || get('accent');
-      if (hex(value) && picker.value !== value.toLowerCase()) picker.value=value;
-    }
-    if (hex(get('text')) && hex(get('panel'))) {
-      const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
-      const text=lum(get('text'))+.05, panel=lum(get('panel'))+.05;
-      const ratio=Math.max(text,panel)/Math.min(text,panel);
-      byId('contrast').textContent=t('Text contrast on panel {ratio}∶1 · {result}',
-        {ratio:ratio.toFixed(1), result:ratio>=4.5?t('Pass'):t('Check contrast')});
-    }
-  }
-  document.addEventListener('crimson-core:appearance',()=>{ renderProfiles(); refreshColors(); });
-  document.addEventListener('crimson-core:calendar', refreshColors);
-  colorPanel.addEventListener('crimson-core:section', refreshColors);
-  renderProfiles();
-  refreshColors();
-
-  let uploads = 0, fontUploads = 0;
-  const uploadBusy = () => form.dispatchEvent(new CustomEvent('crimson-core:upload-busy', {detail: uploads > 0}));
-  for (const box of form.querySelectorAll('.cc-upload')) {
-    const slot=box.dataset.slot, login=slot==='login', background=slot==='background';
-    const name=background?'ambient':login?'loginArt':'art';
-    const font=box.querySelector('[data-font-sample]');
-    if (font) font.hidden=!images[slot];
-    const status=box.querySelector('[role=status]');
-    let lastUrl, lastFace;
-    const uploadButton = box.querySelector('[data-upload]');
-    const clearButton = box.querySelector('[data-clear]');
-    clearButton.disabled = !images[slot];
-    async function upload(clear) {
-      if (form.getAttribute('aria-busy') === 'true' || uploadButton.disabled) return;
-      const controls=box.querySelectorAll('button,input');
-      controls.forEach(b=>b.disabled=true);
-      uploads++;
-      if (font) form.classList.toggle('cc-font-uploading',++fontUploads>0);
-      uploadBusy();
-      let timeout, cancel, face;
-      try {
-        const file=box.querySelector('input').files[0];
-        if (!clear && font) {
-          try {
-            if (!file?.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
-            face=await new FontFace('Crimson Upload '+slot.at(-1),await file.arrayBuffer(),{weight:'100 900'}).load();
-          } catch { throw Error(t('Choose a valid WOFF2, WOFF, TTF or OTF up to 1.5 MiB.')); }
-        } else if (!clear) {
-          if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
-            throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));
-          const bmp=await createImageBitmap(file);
-          const ok=bmp.width*bmp.height<=16777216 && Math.max(bmp.width,bmp.height)<=8192;
-          bmp.close();
-          if (!ok) throw Error(t('Use an image up to 16 megapixels with each side at most 8192 pixels.'));
-        }
-        if (!offline) {
-          const data=new FormData();
-          for (const key of ['csrf_token','crimson_core_csrf']) data.set(key,window.csrf_token||'');
-          data.set('action','upload'); data.set('slot',slot);
-          data.set('imageRevision',images[slot]);
-          if (clear) data.set('clear','yes'); else data.set('image',file);
-          // Cancellation stops the wait, not necessarily the server write.
-          // Keep the old revision until the server confirms what it stored.
-          const controller=new AbortController();
-          cancel=button(t('Cancel upload'),()=>controller.abort());
-          clearButton.after(cancel);
-          status.textContent=font?t('Updating font…'):t('Updating image…');
-          timeout=setTimeout(()=>controller.abort(),30000);
-          const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
-          const result=await response.json();
-          if (controller.signal.aborted || typeof result?.message!=='string' || !result.message) throw Error();
-          if (!response.ok && result.ok===false) {
-            status.textContent=result.message;
-            return;
-          }
-          const revision=result.imageRevision;
-          if (!response.ok || result.ok!==true || typeof revision!=='string' ||
-              (clear ? revision!=='' : !/^[0-9a-f]{64}$/.test(revision))) throw Error();
-          status.textContent=result.message;
-          images[slot] = revision;
-        } else {
-          status.textContent=font?t('Preview only. No font was uploaded.'):t('Preview only. No image was uploaded.');
-          images[slot]=!clear;
-        }
-        if (font) {
-          // Drop the server face only after confirmation. Replacing an existing
-          // heading or code face must leave the body assignment untouched.
-          byId('file-'+slot)?.remove();
-          if (lastFace) document.fonts.delete(lastFace);
-          if (face) document.fonts.add(face);
-          lastFace=face;
-          font.hidden=clear;
-          const roles=fontRoles.filter(k=>fields[k].value===slot);
-          if (clear) editor.apply(Object.fromEntries(roles.map(k=>[k,defaults[k]])));
-          else if (!roles.length) editor.apply({font:slot});
-        } else {
-          if (offline && lastUrl) URL.revokeObjectURL(lastUrl);
-          lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
-            '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-          if (login) form.ccLoginUrl=lastUrl;
-          else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
-          if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?defaults[name]:'upload'});
-        }
-        document.dispatchEvent(new Event('crimson-core:upload'));
-      } catch (error) {
-        status.textContent=cancel && font ? t('Font change unconfirmed. Reload Settings before trying again.') :
-          cancel ? t('Image change unconfirmed. Reload Settings before trying again.') :
-          error.message || t('Upload failed.');
-      }
-      finally {
-        clearTimeout(timeout);
-        cancel?.remove();
-        controls.forEach(b=>b.disabled=false);
-        clearButton.disabled = !images[slot];
-        uploads--;
-        if (font) form.classList.toggle('cc-font-uploading',--fontUploads>0);
-        uploadBusy();
-      }
-    }
-    uploadButton.onclick=()=>upload(false);
-    box.querySelector('[data-clear]').onclick=()=>upload(true);
-  }
+// Generated by scripts/scenes.py. Edit scripts/profiles.js.
+(()=>{
+'use strict';
+const byId=name=>document.getElementById('cc-' + name);
+const tools=byId('profile-tools');
+const form=tools?.closest('form');
+const editor=form?.crimsonCoreEditor;
+if(!editor)return;
+const{t}=editor;
+const offline=form.getAttribute('action')==='#settings';
+const fields=form.elements;
+const omit=new Set(JSON.parse(tools.dataset.exclude));
+const defaults=Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k])=>!omit.has(k)));
+const colors=JSON.parse(tools.dataset.colors);
+const rates=JSON.parse(tools.dataset.motionRates);
+const msg=text=>byId('profile-message').textContent=text;
+const button=(label,handler)=>{
+const b=document.createElement('button');
+b.type='button';
+b.textContent=label;
+b.addEventListener('click',handler);
+return b;
+};
+const looks=[
+['Crimson Core','crimson','classic','tower','mono','off'],
+['Midnight Relay','cobalt','glass','relay','space-grotesk','aurora'],
+['Blackout','obsidian','classic','none','system','oled'],
+['Neon Genesis','violet','modern','reactor','oxanium','mesh'],
+['Deep Space','frost','glass','orbit','space-grotesk','stars'],
+['Fallout','emerald','terminal','dial','jetbrains-mono','grid'],
+['Solar Flare','amber','modern','horizon','oxanium','aurora'],
+['Blood Moon','crimson','terminal','tower','jetbrains-mono','lines'],
+['Cyberwave','rose','glass','orbit','oxanium','grid'],
+['Arctic','frost','modern','horizon','system','grain']
+];
+const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
+const profiles=()=>JSON.parse(fields.profiles.value);
+function values(){
+const cfg=editor.read();
+const patch=Object.fromEntries(Object.entries(cfg).filter(([k,v])=>Object.hasOwn(defaults,k)&&defaults[k]!==v));
+if(cfg.palette!=='named')for(const k of Object.keys(patch)){
+if(k.startsWith('palette')&&k!=='palette')delete patch[k];
+}
+if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;
+return patch;
+}
+const images=JSON.parse(tools.dataset.images);
+const fontRoles=['font','heading','numbers','code'];
+const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
+if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
+function preview(patch,name){
+if((patch.art==='upload'&&!images.header)||(patch.loginArt==='upload'&&!images.login)){
+msg(t('This look needs a stored image. Upload the matching header or login image first.'));
+return;
+}
+if((patch.ambient==='upload'&&!images.background)||
+fontRoles.some(k=>fontId(patch[k])&&!images[patch[k]])){
+msg(t('This look needs a stored background or font. Upload the missing files first.'));
+return;
+}
+const look={...defaults,motionRate:rates[patch.performance??defaults.performance],...patch};
+if(look.palette!=='named')for(const k of Object.keys(look)){
+if(k.startsWith('palette')&&k!=='palette')delete look[k];
+}
+for(const key of['reduce','contrast'])look[key]||=fields[key].checked;
+editor.apply(look);
+msg(t('{name} previewed. Save to apply or undo to go back.',{name}));
+}
+byId('presets').dataset.keywords=looks.map(([title])=>title).join(' ');
+for(const[title,palette,surface,art,font,ambient]of looks){
+const row={palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
+const label=t(title);
+const b=button(label,()=>preview(row,label));
+b.dataset.preset=palette;
+const sample=document.createElement('span');
+sample.dataset.crimsonCore=palette;
+sample.dataset.crimsonCoreArt=art;
+sample.dataset.crimsonCoreSurface=surface;
+sample.setAttribute('aria-hidden','true');
+sample.className='cc-preset-sample';
+b.prepend(sample);
+byId('presets').append(b);
+}
+const capture=()=>{
+const name=byId('name').value.trim();
+if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
+msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));
+return null;
+}
+return name;
+};
+function editList(list,patch={}){
+if(list.length>10)return msg(t('Keep up to ten saved looks.'));
+if(new Set(list.map(p=>p.name.toLowerCase())).size!==list.length)return msg(t('Choose a different name.'));
+const profiles=JSON.stringify(list);
+if(new TextEncoder().encode(profiles).length>18000)return msg(t('Profile storage is full. Export or remove a look.'));
+editor.apply({profiles,...patch});
+byId('name').value='';
+msg(t('Profile list changed. Save changes to keep it.'));
+}
+byId('name').addEventListener('keydown',e=>{
+if(e.key==='Enter'&&!e.isComposing)e.preventDefault();
+});
+byId('capture').onclick=()=>{
+const name=capture();
+if(name)editList([...profiles(),{name,id:id(),values:values()}]);
+};
+const rotation=[...form.querySelectorAll('[data-cc-rotate]')];
+let previous,scheduleState,rotationState;
+function renderProfiles(){
+const profilesChanged=previous!==fields.profiles.value;
+if(profilesChanged){
+const list=profiles();
+previous=fields.profiles.value;
+const area=byId('saved');
+area.replaceChildren();
+if(!list.length)area.textContent=t('No saved looks yet.');
+for(const item of list){
+const row=document.createElement('div');
+row.className='cc-tools';
+const patch=props=>editList(list.map(p=>p===item?{...p,...props}:p));
+row.append(button(item.name,()=>preview(item.values,item.name)),
+button(t('Update'),()=>patch({values:values()})),
+button(t('Copy'),()=>{
+const suffix=' ' + t('copy');
+const name=byId('name').value?capture():
+Array.from(item.name).slice(0,36 - Array.from(suffix).length).join('')+ suffix;
+if(name)editList([...list,{...item,name,id:id()}]);
+}),
+button(t('Rename'),()=>{
+const name=capture();
+if(name)patch({name});
+else{byId('name').value=item.name;byId('name').select();msg(t('Edit the name, then choose Rename again.'));}
+}),
+button(t('Remove'),()=>{
+const reset={};
+for(const k of['dayProfile','nightProfile'])if(fields[k].value===item.id)reset[k]='';
+if(Object.keys(reset).length)reset.schedule='off';
+editList(list.filter(p=>p!==item),reset);
+}));
+area.append(row);
+}
+for(const key of['dayProfile','nightProfile']){
+byId(key).replaceChildren(new Option(t('Base appearance'),''),...list.map(p=>new Option(p.name,p.id)));
+}
+}
+const current=[fields.schedule.value,fields.clockDay.value,fields.clockNight.value,
+fields.dayProfile.value,fields.nightProfile.value].join('/');
+if(profilesChanged||scheduleState!==current){
+scheduleState=current;
+for(const key of['dayProfile','nightProfile'])byId(key).value=fields[key].value;
+const timed=fields.schedule.value==='time';
+for(const input of[fields.clockDay,fields.clockNight]){
+input.disabled=!timed;
+input.required=timed;
+}
+fields.clockNight.setCustomValidity(timed&&fields.clockNight.value===fields.clockDay.value?
+t('Choose different day and night start times.'):'');
+}
+if(rotationState!==fields.rotationList.value){
+rotationState=fields.rotationList.value;
+const selected=rotationState.split(',');
+for(const input of rotation)input.checked=selected.includes(input.dataset.ccRotate);
+}
+}
+fields.schedule.addEventListener('change',()=>{
+for(const field of[fields.clockDay,fields.clockNight]){
+if(!field.value)field.value=field.defaultValue;
+}
+});
+for(const key of['dayProfile','nightProfile'])byId(key).onchange=e=>editor.apply({[key]:e.target.value});
+for(const input of rotation)input.onchange=()=>editor.apply({
+rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
+});
+byId('export').onclick=()=>{
+const a=document.createElement('a');
+a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
+a.download='Crimson-Core-theme.json';
+a.click();
+setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
+const surfaceKey=k=>['bg','panel','raised'].includes(k);
+const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
+function valid(k,v){
+if(!Object.hasOwn(defaults,k)||typeof defaults[k]!==typeof v)return false;
+const el=fields[k];
+if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
+if(fontRoles.includes(k)&&fontId(v))return true;
+if(k==='custom'||['paletteAccent','paletteBorder','paletteSoft'].includes(k))return hex(v);
+if(k==='colors'){
+const map=JSON.parse(v);
+return!!map&&typeof map==='object'&&!Array.isArray(map)&&
+Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key)&&hex(color)&&
+(!surfaceKey(key)||Math.max(...channels(color))<=112));
+}
+if(typeof v==='boolean')return true;
+if(typeof v==='number')return Number.isInteger(v)&&v>=Number(el.min)&&v<=Number(el.max);
+return Array.from(el.options||el).some(option=>option.value===v);
+}
+byId('import').onclick=()=>byId('file').click();
+byId('file').onchange=async e=>{
+const file=e.target.files[0];
+e.target.value='';
+if(!file)return;
+try{
+if(file.size>16384)throw Error();
+const doc=JSON.parse(await file.text());
+if(doc.format!=='crimson-core'||![0,1].includes(doc.version)||Object.keys(doc).length!==3||
+!doc.values||Array.isArray(doc.values)||typeof doc.values!=='object'||
+!Object.entries(doc.values).every(([k,v])=>valid(k,v)))throw Error();
+preview(doc.values,t('Imported theme'));
+}catch{msg(t('Invalid or unsupported appearance file. Your settings are unchanged.'));}
+};
+const presets={
+maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+};
+const motionFields=Object.keys({...presets.maximum,...presets.light,motionRate:true});
+const presetValues=key=>({...presets[key],motionRate:rates[key]});
+editor.resetEffects=patch=>{
+if(presets[patch.performance])return{...patch,...presetValues(patch.performance)};
+const current=editor.read();
+return motionFields.some(k=>Object.hasOwn(patch,k)&&patch[k]!==current[k])?
+{...patch,performance:'custom'}:patch;
+};
+fields.performance.addEventListener('change',()=>{
+const key=fields.performance.value;
+if(presets[key])editor.apply(presetValues(key));
+});
+for(const name of motionFields)fields[name].addEventListener('change',()=>{
+fields.performance.value='custom';
+});
+const device='crimson-core-device-1';
+function loadDevice(){
+try{
+const prefs=JSON.parse(localStorage.getItem(device)||'{}');
+byId('device-palette').value=prefs.palette||'';
+byId('device-compact').checked=!!prefs.compact;
+byId('device-still').checked=!!prefs.still;
+} catch { /* Browser storage can be disabled. */ }
+}
+loadDevice();
+form.addEventListener('reset',()=>{
+colorState=scheduleState=rotationState=undefined;
+setTimeout(()=>{loadDevice();refreshColors();renderProfiles();},0);
+});
+byId('device-save').onclick=()=>{
+const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
+try{
+localStorage.setItem(device,JSON.stringify(prefs));
+byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');
+}catch{byId('device-status').textContent=t('This browser has disabled local storage.');}
+};
+const inputs={};
+const colorPanel=byId('colors').closest('[data-cc-section]');
+const sample=document.getElementById('crimson-core-sample');
+byId('colors').dataset.keywords=Object.values(colors).flatMap(title=>[title,t(title)]).join(' ');
+const namedField=key=>fields.palette.value==='named'&&({border:'paletteBorder',soft:'paletteSoft'})[key];
+function buildColors(){
+const rows=document.createDocumentFragment();
+for(const[key,title]of Object.entries(colors)){
+const row=document.createElement('div'),label=document.createElement('label'),picker=document.createElement('input');
+label.textContent=t(title);
+picker.type='color';
+picker.onchange=()=>{
+const color=picker.value;
+if(namedField(key))return editor.apply({[namedField(key)]:color});
+if(surfaceKey(key)&&Math.max(...channels(color))>112){
+picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');
+}
+editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});
+};
+label.append(picker);
+const reset=button(t('Reset'),()=>{
+if(namedField(key))return editor.apply({[namedField(key)]:defaults[namedField(key)]});
+const map=JSON.parse(fields.colors.value);
+delete map[key];
+editor.apply({colors:JSON.stringify(map)});
+});
+reset.setAttribute('aria-label',t('Reset {title}',{title:label.textContent}));
+row.append(label,reset);
+inputs[key]=picker;
+rows.append(row);
+}
+byId('colors').append(rows);
+}
+byId('generate').onclick=()=>editor.apply({palette:'custom',colors:'{}'});
+byId('clear-colors').onclick=()=>editor.apply({colors:'{}'});
+let colorState;
+function refreshColors(){
+if(colorPanel.hidden)return;
+if(!colorState&&!byId('colors').childElementCount)buildColors();
+const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
+fields.custom.value,fields.paletteAccent.value,fields.paletteBorder.value,fields.paletteSoft.value,fields.ambient.value,fields.contrast.checked].join('/');
+if(colorState===key)return;
+colorState=key;
+const overrides=JSON.parse(fields.colors.value);
+const css=getComputedStyle(sample);
+const get=k=>css.getPropertyValue('--crimson-core-'+k).trim();
+for(const[k,picker]of Object.entries(inputs)){
+const value=namedField(k)?fields[namedField(k)].value:overrides[k]||get(k==='light'?'beacon':k)||get('accent');
+if(hex(value)&&picker.value!==value.toLowerCase())picker.value=value;
+}
+if(hex(get('text'))&&hex(get('panel'))){
+const lum=c=>channels(c).map(v=>v/255).reduce((s,x,i)=>s+[.2126,.7152,.0722][i]*(x<=.04045?x/12.92:((x+.055)/1.055)**2.4),0);
+const text=lum(get('text'))+.05,panel=lum(get('panel'))+.05;
+const ratio=Math.max(text,panel)/Math.min(text,panel);
+byId('contrast').textContent=t('Text contrast on panel {ratio}∶1 · {result}',
+{ratio:ratio.toFixed(1),result:ratio>=4.5?t('Pass'):t('Check contrast')});
+}
+}
+document.addEventListener('crimson-core:appearance',()=>{renderProfiles();refreshColors();});
+document.addEventListener('crimson-core:calendar',refreshColors);
+colorPanel.addEventListener('crimson-core:section',refreshColors);
+renderProfiles();
+refreshColors();
+let uploads=0;
+function busy(delta){
+uploads+=delta;
+form.dispatchEvent(new CustomEvent('crimson-core:upload-busy',{detail:uploads>0}));
+}
+async function transfer(slot,file,controller,font=false){
+const data=new FormData();
+for(const key of['csrf_token','crimson_core_csrf'])data.set(key,window.csrf_token||'');
+data.set('action','upload');
+data.set('slot',slot);
+data.set('imageRevision',images[slot]||'');
+if(file)data.set('image',file);
+else data.set('clear','yes');
+const timeout=setTimeout(()=>controller.abort(),30000);
+try{
+const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
+const result=await response.json();
+if(controller.signal.aborted||typeof result?.message!=='string'||!result.message)throw Error();
+if(!response.ok&&result.ok===false)return result;
+const rev=result.imageRevision;
+if(!response.ok||result.ok!==true||typeof rev!=='string'||
+(file ? !/^[0-9a-f]{64}$/.test(rev) : rev!=='') ||
+(slot==='font'&&(!fontId(result.fontId)||typeof result.fontName!=='string'||!result.fontName)))throw Error();
+return result;
+}catch{
+throw Error(font?t('Font change unconfirmed. Reload Settings before trying again.'):
+t('Image change unconfirmed. Reload Settings before trying again.'));
+}finally{clearTimeout(timeout);}
+}
+for(const box of form.querySelectorAll('.cc-upload')){
+const slot=box.dataset.slot,login=slot==='login',background=slot==='background';
+const name=background?'ambient':login?'loginArt':'art';
+const status=box.querySelector('[role=status]');
+let lastUrl;
+const uploadButton=box.querySelector('[data-upload]');
+const clearButton=box.querySelector('[data-clear]');
+clearButton.disabled=!images[slot];
+async function upload(clear){
+if(form.getAttribute('aria-busy')==='true'||uploadButton.disabled)return;
+const controls=box.querySelectorAll('button,input');
+controls.forEach(b=>b.disabled=true);
+busy(1);
+let cancel;
+try{
+const file=box.querySelector('input').files[0];
+if(!clear){
+if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
+throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));
+const bmp=await createImageBitmap(file);
+const ok=bmp.width*bmp.height<=16777216&&Math.max(bmp.width,bmp.height)<=8192;
+bmp.close();
+if(!ok)throw Error(t('Use an image up to 16 megapixels with each side at most 8192 pixels.'));
+}
+if(!offline){
+const controller=new AbortController();
+cancel=button(t('Cancel upload'),()=>controller.abort());
+clearButton.after(cancel);
+status.textContent=t('Updating image…');
+const result=await transfer(slot,clear?null:file,controller);
+status.textContent=result.message;
+if(!result.ok)return;
+images[slot]=result.imageRevision;
+}else{
+status.textContent=t('Preview only. No image was uploaded.');
+images[slot]=!clear;
+if(lastUrl)URL.revokeObjectURL(lastUrl);
+}
+lastUrl=clear?'':offline?URL.createObjectURL(file):
+'/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
+if(login)form.ccLoginUrl=lastUrl;
+else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+if(!clear||fields[name].value==='upload')editor.apply({[name]:clear?defaults[name]:'upload'});
+document.dispatchEvent(new Event('crimson-core:upload'));
+}catch(error){
+status.textContent=error.message||t('Upload failed.');
+}finally{
+cancel?.remove();
+controls.forEach(b=>b.disabled=false);
+clearButton.disabled=!images[slot];
+busy(-1);
+}
+}
+uploadButton.onclick=()=>upload(false);
+clearButton.onclick=()=>upload(true);
+}
+const library=byId('font-library'),list=byId('font-list');
+const input=library.querySelector('input'),add=library.querySelector('[data-upload]');
+const status=library.querySelector('[role=status]');
+const faces=new Map();
+const groups=fontRoles.map(k=>fields[k].querySelector('optgroup'));
+for(const option of groups[0].children)images[option.value]=option.dataset.revision;
+const labels=new Map();
+function distinct(id,label){
+const other=labels.get(label);
+if(other&&other!==id)label+=' ('+id.slice(-6)+')';
+labels.set(label,id);
+return label;
+}
+Array.from(groups[0].children).forEach((option,i)=>{
+const label=distinct(option.value,option.label);
+if(label!==option.label)for(const group of groups)group.children[i].textContent=label;
+});
+function listFont(id,label){
+const row=document.createElement('div');
+row.dataset.fontId=id;
+const name=document.createElement('span');
+name.textContent=label;
+const remove=document.createElement('button');
+remove.type='button';
+remove.textContent=t('Remove');
+remove.dataset.clear='';
+remove.setAttribute('aria-label',t('Remove {name}',{name:label}));
+row.append(name,remove);
+list.append(row);
+}
+function showLibrary(){
+if(!library.open||list.childElementCount)return;
+for(const option of groups[0].children)listFont(option.value,option.label);
+}
+list.onclick=e=>{
+const row=e.target.closest('[data-clear]')?.closest('[data-font-id]');
+if(row)changeFonts(row.dataset.fontId);
+};
+library.addEventListener('toggle',showLibrary);
+showLibrary();
+function register(id,label,rev,face){
+if(images[id])return;
+images[id]=rev;
+label=distinct(id,label);
+const family='Crimson Upload '+id.replace(/^font-?/,'');
+if(offline)face.family=family;
+else face=new FontFace(family,'url("/plugins/crimson-core/picture.php?slot='+id+'&v='+rev+'")',{weight:'100 900',display:'swap'});
+document.fonts.add(face);
+faces.set(id,face);
+const style=document.createElement('style');
+style.id='cc-file-'+id;
+const token='--crimson-core-face-'+id;
+const selector=':is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample)';
+style.textContent=selector+'{'+token+':"'+family+'",system-ui,var(--crimson-core-cjk),sans-serif}'+
+selector+'[data-crimson-core-font="'+id+'"]{--crimson-core-font:var('+token+')}';
+document.head.append(style);
+for(const group of groups){
+const select=group.parentElement,before=select.value;
+select.querySelector('option[disabled][value="'+id+'"]')?.remove();
+const option=new Option(label,id);
+if(group===groups[0])option.dataset.revision=rev;
+group.append(option);
+group.hidden=false;
+select.value=before;
+}
+listFont(id,label);
+}
+function unregister(id){
+const patch={};
+for(const key of fontRoles)if(fields[key].value===id)patch[key]=defaults[key];
+delete images[id];
+byId('file-'+id)?.remove();
+if(faces.has(id))document.fonts.delete(faces.get(id));
+faces.delete(id);
+for(const[label,value]of labels)if(value===id)labels.delete(label);
+list.querySelector('[data-font-id="'+id+'"]').remove();
+for(const group of groups){
+group.querySelector('[value="'+id+'"]').remove();
+group.hidden=!group.childElementCount;
+}
+editor.apply(patch);
+}
+async function changeFonts(remove){
+if(add.disabled||form.getAttribute('aria-busy')==='true')return;
+const files=Array.from(input.files);
+const invalid=t('Choose a valid WOFF2, WOFF, TTF or OTF up to 1.5 MiB.');
+if(!remove&&!files.length){status.textContent=invalid;return;}
+input.disabled=add.disabled=true;
+form.classList.add('cc-font-uploading');
+busy(1);
+const controller=new AbortController();
+const cancel=button(t('Cancel upload'),()=>controller.abort());
+add.after(cancel);
+status.textContent=t('Updating font…');
+const failures=[];
+let interrupted=false;
+try{
+if(remove){
+const result=offline?{ok:true,message:t('Preview only. No font was uploaded.')}:await transfer(remove,null,controller,true);
+status.textContent=result.message;
+if(result.ok)unregister(remove);
+return;
+}
+let first;
+for(const file of files){
+if(controller.signal.aborted)break;
+status.textContent=t('Updating font…')+' '+file.name;
+let face,bytes;
+try{
+if (!file.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
+bytes=await file.arrayBuffer();
+face=await new FontFace('Crimson Pending',bytes,{weight:'100 900'}).load();
+}catch{failures.push(file.name+' — '+invalid);continue;}
+if(controller.signal.aborted)break;
+let id;
+if(offline){
+const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+const rev=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('');
+id='font-'+rev.slice(0,32);
+register(id,file.name.replace(/\.[^.]+$/,''),rev,face);
+}else{
+const result=await transfer('font',file,controller,true);
+if(!result.ok){failures.push(file.name+' — '+result.message);continue;}
+id=result.fontId;
+register(id,result.fontName,result.imageRevision,face);
+}
+if(!first&&!fontId(fields.font.value))editor.apply({font:id});
+first=id;
+}
+interrupted=controller.signal.aborted;
+status.textContent=interrupted?t('Upload cancelled.'):
+offline?t('Preview only. No font was uploaded.'):t('Fonts stored on this server. Save your selection to apply.');
+}catch(error){
+interrupted=true;
+status.textContent=error.message||t('Upload failed.');
+}finally{
+if(failures.length)status.textContent=(interrupted?status.textContent+' ':'')+failures.join(' · ');
+cancel.remove();
+if(!remove)input.value='';
+input.disabled=add.disabled=false;
+form.classList.remove('cc-font-uploading');
+busy(-1);
+}
+}
+add.onclick=()=>changeFonts();
 })();
 
 // Settings only. The real sign-in page receives CSS and one embedded illustration.

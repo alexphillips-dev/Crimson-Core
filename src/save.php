@@ -7,11 +7,13 @@ require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false, ?string $imageRevision = null): never
+function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false,
+               ?string $imageRevision = null, ?string $fontId = null, ?string $fontName = null): never
 {
     http_response_code($code);
     echo json_encode(['ok' => $code === 200, 'message' => tr($message), 'conflicts' => $conflicts,
-                      'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision]));
+                      'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision])
+                     + ($fontId === null ? [] : ['fontId'=>$fontId, 'fontName'=>$fontName]));
     exit;
 }
 
@@ -97,7 +99,7 @@ if ($action === 'save') {
 try {
     $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
 } catch (MissingUpload $e) {
-    if (isset(USER_FONTS[$e->getMessage()])) reply(422, 'Upload the selected font first or choose an installed typeface.');
+    if (validFontId($e->getMessage())) reply(422, 'Upload the selected font first or choose an installed typeface.');
     if ($e->getMessage() === 'background') reply(422, 'Upload a background image first or choose a built-in background.');
     reply(422, "Upload a valid {$e->getMessage()} image first or select a built-in scene.");
 } catch (StaleConfig $e) {

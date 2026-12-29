@@ -28,7 +28,7 @@ function artworkIssues(array $config, string $dir): array
     $issues = [];
     foreach (usedUploads($config) as $slot => $_) {
         if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) {
-            $issues[] = USER_FONTS[$slot] ?? "uploaded $slot image";
+            $issues[] = validFontId($slot) ? 'Uploaded font' : "uploaded $slot image";
         }
     }
     $looks = [$config];
@@ -207,6 +207,8 @@ function healthReport(array $state, string $dir): array
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
         'apps', 'integration', 'login', 'loginArt',
         'loginLayout', 'loginStyle', 'loginMotion']));
+    // Content-derived font IDs and library labels are private to the server.
+    if (validFontId($settings['font'])) $settings['font'] = 'uploaded';
     foreach (INTEGRATION_DEFAULTS as $name => $_) {
         if (is_bool($config[$name])) $settings[$name] = $config[$name];
     }
