@@ -5113,7 +5113,7 @@ html[data-crimson-core][data-cc-nav] {
     </label>
                               <small>Typography sets the body font. Match body follows that selection.</small>
                         </details>
-                        <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>        <details id="cc-font-library">
+                        <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>        <details id="cc-font-library" open>
           <summary>Upload fonts</summary>
           <small>Choose one or more WOFF2, WOFF, TTF or OTF files up to 1.5 MiB each. Uploads are stored immediately. Choose a typeface and save changes to apply it. The offline demo only previews files.</small>
           <div class="cc-tools">
@@ -5262,7 +5262,8 @@ html[data-crimson-core][data-cc-nav] {
                  >
     </label>
             </details>
-                <details class="cc-upload" data-slot="header"><summary>Upload header image</summary>
+                <details class="cc-upload" data-slot="header">
+          <summary>Upload header image</summary>
           <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Header image" accept="image/png,image/jpeg,image/webp">
@@ -5335,7 +5336,8 @@ html[data-crimson-core][data-cc-nav] {
     </label>
                               <small>Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.</small>
                         </details>
-                                <details class="cc-upload" data-slot="login"><summary>Upload login image</summary>
+                                <details class="cc-upload" data-slot="login">
+          <summary>Upload login image</summary>
           <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Login image" accept="image/png,image/jpeg,image/webp">
@@ -5392,7 +5394,8 @@ html[data-crimson-core][data-cc-nav] {
       <input type="checkbox" name="ambientMotion" role="switch"
                 checked >
     </label>
-            <details class="cc-upload" data-slot="background"><summary>Upload background image</summary>
+            <details class="cc-upload" data-slot="background" open>
+          <summary>Upload background image</summary>
           <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Background image" accept="image/png,image/jpeg,image/webp">
@@ -8331,14 +8334,16 @@ remove.setAttribute('aria-label',t('Remove {name}',{name:label}));
 row.append(name,remove);
 list.append(row);
 }
+const typography=library.closest('[data-cc-section]');
 function showLibrary(){
-if(!library.open||list.childElementCount)return;
+if(typography.hidden||!library.open||list.childElementCount)return;
 for(const option of groups[0].children)listFont(option.value,option.label);
 }
 list.onclick=e=>{
 const row=e.target.closest('[data-clear]')?.closest('[data-font-id]');
 if(row)changeFonts(row.dataset.fontId);
 };
+typography.addEventListener('crimson-core:section',showLibrary);
 library.addEventListener('toggle',showLibrary);
 showLibrary();
 function register(id,label,rev,face){

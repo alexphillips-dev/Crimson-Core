@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.29.04
+
+- Open Upload background image and Upload fonts by default in Settings. Both sections can still be collapsed.
+
 ## 2026.12.29.03
 
 - Upload multiple fonts from one Typography section with no fixed font count. Duplicate files reuse their existing entry, and the original three font assignments carry over.

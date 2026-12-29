@@ -266,7 +266,9 @@ def check_offline_actions(page):
     for slot,field,default in [('header','art','tower'), ('login','loginArt','tower'), ('background','ambient','off')]:
         open_section(page, slot)
         group = page.locator(f'.cc-upload[data-slot={slot}]')
-        group.locator('summary').click()
+        expect(group).to_have_js_property('open', slot == 'background')
+        if slot != 'background':
+            group.locator('summary').click()
         group.locator('input').set_input_files(ROOT/'src/crimson-core.png')
         group.locator('[data-upload]').click()
         expect(page.locator(f'[name={field}]')).to_have_value('upload')

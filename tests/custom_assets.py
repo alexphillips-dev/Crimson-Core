@@ -48,8 +48,7 @@ def choose_palette(page):
 
 def upload(page, slot, file):
     box = page.locator(f'.cc-upload[data-slot={slot}]')
-    if not box.evaluate('el=>el.open'):
-        box.locator('summary').click()
+    expect(box.locator('input[type=file]')).to_be_visible()
     box.locator('input[type=file]').set_input_files(file)
     box.locator('[data-upload]').click()
     expect(box.locator('[data-clear]')).to_be_enabled()
@@ -78,8 +77,7 @@ def check_font(page, selector, slot):
 
 def library(page):
     box = page.locator('details#cc-font-library')
-    if not box.evaluate('el=>el.open'):
-        box.locator('summary').click()
+    expect(box.locator('input[type=file]')).to_be_visible()
     return box
 
 
@@ -149,6 +147,24 @@ def remove_unused_font(page):
     check_roles(page, ROLES)
 
 
+def check_upload_defaults(page):
+    for tab, selector in [('background', '.cc-upload[data-slot=background]'),
+                          ('typography', '#cc-font-library')]:
+        open_section(page, tab)
+        box = page.locator(selector)
+        expect(box.locator('input[type=file]')).to_be_visible()
+        box.locator('summary').click()
+        expect(box).to_have_js_property('open', False)
+        open_section(page, 'overview')
+        open_section(page, tab)
+        expect(box).to_have_js_property('open', False)
+        box.locator('summary').click()
+        expect(box.locator('input[type=file]')).to_be_visible()
+    open_section(page, 'overview')
+    for tab in ('header', 'login'):
+        expect(page.locator(f'.cc-upload[data-slot={tab}]')).to_have_js_property('open', False)
+
+
 def check_installed(browser, origin, tmp):
     path, defaults = seed(tmp)
     page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
@@ -156,6 +172,7 @@ def check_installed(browser, origin, tmp):
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin + SETTINGS)
+    check_upload_defaults(page)
     revision = page.locator('#crimson-core-settings').get_attribute('data-revision')
     for patch in [dict(ambient='upload'), dict(font='font1'), dict(code='font3'), dict(font=IDS[0]),
                   dict(palette='named', paletteName='<invalid>'), dict(paletteBorder='red')]:
@@ -337,6 +354,7 @@ def check_offline(browser):
     page.on('request', lambda req: errors.append(req.url) if req.url.startswith(('http:', 'https:')) else None)
     page.goto((ROOT / 'Crimson-Core-Preview.html').as_uri())
     page.locator('a[href="#settings"]').click()
+    check_upload_defaults(page)
     choose_palette(page)
     open_section(page, 'background')
     upload(page, 'background', PNG)

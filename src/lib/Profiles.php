@@ -246,7 +246,7 @@ function panelExtras(string $section, array $config, string $dir): void
     } elseif ($section === 'typography') {
         echo '<div class="cc-type-proof"><b>',esc(tr('Storage overview')),'</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [',esc(tr('online')),']</code></div>';
         ?>
-        <details id="cc-font-library">
+        <details id="cc-font-library" open>
           <summary><?= esc(tr('Upload fonts')) ?></summary>
           <small><?= esc(tr('Choose one or more WOFF2, WOFF, TTF or OTF files up to 1.5 MiB each. Uploads are stored immediately. Choose a typeface and save changes to apply it. The offline demo only previews files.')) ?></small>
           <div class="cc-tools">
@@ -306,7 +306,8 @@ function panelExtras(string $section, array $config, string $dir): void
     }
     if (in_array($section, ['header','login','background'], true)) {
         ?>
-        <details class="cc-upload" data-slot="<?= $section ?>"><summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>
+        <details class="cc-upload" data-slot="<?= $section ?>"<?= $section === 'background' ? ' open' : '' ?>>
+          <summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>
           <small><?= esc(tr('PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.')) ?></small>
           <div class="cc-tools">
             <input type="file" aria-label="<?= esc(tr(ucfirst($section) . ' image')) ?>" accept="image/png,image/jpeg,image/webp">

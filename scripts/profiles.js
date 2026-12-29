@@ -442,15 +442,17 @@
     row.append(name,remove);
     list.append(row);
   }
-  // A closed library needs no per-file controls.
+  // Leave the file rows unbuilt until Typography is visible.
+  const typography=library.closest('[data-cc-section]');
   function showLibrary() {
-    if (!library.open || list.childElementCount) return;
+    if (typography.hidden || !library.open || list.childElementCount) return;
     for (const option of groups[0].children) listFont(option.value,option.label);
   }
   list.onclick=e=>{
     const row=e.target.closest('[data-clear]')?.closest('[data-font-id]');
     if (row) changeFonts(row.dataset.fontId);
   };
+  typography.addEventListener('crimson-core:section',showLibrary);
   library.addEventListener('toggle',showLibrary);
   showLibrary();
 
