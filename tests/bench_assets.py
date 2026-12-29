@@ -67,6 +67,21 @@ def check_seasons(page, origin, file, cfg, dates):
             page.locator('#header [data-scene="holiday-' + key + '"]').wait_for()
             sizes[key] = page.evaluate("""() => {
               const scene=document.querySelector('#header .crimson-core-live').shadowRoot;
+              const actions=scene.getAnimations().filter(a =>
+                !['drift','shimmer','fall','float'].includes(a.animationName) &&
+                !a.effect.target.querySelector('#stars, [fill="url(#stars)"]'));
+              // Seek several phases of each subject independently of timer throttling.
+              const dynamic = actions.some(animation => {
+                animation.pause();
+                const {duration,delay} = animation.effect.getTiming();
+                const frames = [0,.22,.46,.68,.87].map(f => {
+                  animation.currentTime = delay + duration * f;
+                  const style = getComputedStyle(animation.effect.target);
+                  return style.transform + '/' + style.opacity;
+                });
+                return new Set(frames).size > 1;
+              });
+              if (!dynamic) throw Error('No subject motion in ' + scene.host.dataset.scene);
               return [new Blob([document.querySelector('#crimson-core-season').scene]).size,
                 scene.querySelectorAll('*').length, scene.getAnimations().length];
             }""")

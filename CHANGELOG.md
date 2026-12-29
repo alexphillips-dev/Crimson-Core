@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.29.07
+
+- Redraw all 41 holiday banners and login backgrounds with full-width landscapes, local landmarks and motion unique to the occasion.
+- Play the real artwork in holiday previews and match sign-in effects to the scene at lower frame rates. Respect reduced motion, idle and visibility controls.
+
 ## 2026.12.29.06
 
 - Choose from 31 country calendars and International, with local dates for 185 areas in nine countries. Existing holiday skips carry forward.

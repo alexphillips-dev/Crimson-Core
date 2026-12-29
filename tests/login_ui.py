@@ -118,12 +118,22 @@ def check_adaptive_login(browser):
         echo json_encode($scenes);
     '''], cwd=ROOT))
     assert len(scenes) == 57
+    holidays = {path.stem for path in (ROOT / 'src/assets/login-holidays').glob('*.svg')}
+    assert len(holidays) == 41 and holidays <= scenes.keys()
     page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
             assert css.count('data:image/svg+xml') == 1, name
             page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
             check_gradient(page, name)
+            if name in holidays:
+                # A generic drifting star field also passes a motion comparison.
+                # Verify that the holiday-specific texture and path resolved.
+                assert page.evaluate("""() => {
+                    const sky = getComputedStyle(document.body, '::after');
+                    return sky.backgroundImage !== 'none' && sky.animationName.startsWith('cc-login-')
+                        && sky.animationName !== 'cc-login-drift' && sky.animationTimingFunction === 'steps(120)';
+                }"""), name
             def frame(time):
                 page.evaluate("""async time => {
                   const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')

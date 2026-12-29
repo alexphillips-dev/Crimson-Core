@@ -423,16 +423,12 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         && !missingAssets(['light.js'])) {
         echo '<script fetchpriority="high" src="', asset('light.js'), '"></script>', "\n";
     }
-    // Only request the extra illustration library on dates which use it.
-    // Long-lived tabs can bring it in at midnight and the manager loads it
-    // with preview controls. Core artwork needs no additional request.
-    if (isset($calendarScenes)) {
+    // Keep the first still frame and live animation on the same composition.
+    // A day of lead time lets open tabs cross midnight without a network stall.
+    if (isset($calendarScenes) || $attributes === null || isset($attributes['crimsonCoreEditor'])) {
         $config .= ' data-festivals="' . asset('festivals.js') . '"';
-        foreach ($calendarScenes as $scene) {
-            if ($scene && $scene !== 'joint' && !isset(HOLIDAY_LABELS[$scene])) {
-                echo '<script fetchpriority="high" src="', asset('festivals.js'), '"></script>', "\n";
-                break;
-            }
+        if (array_filter($calendarScenes ?? [])) {
+            echo '<script fetchpriority="high" src="', asset('festivals.js'), '"></script>', "\n";
         }
     }
     // Resolve the effective design in the head, before any page content.

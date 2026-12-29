@@ -96,11 +96,10 @@ nextMidnight=high;}
 previousTime=now;timer=setTimeout(refresh,nextMidnight - now + 10);return holidayAt(formatter,now,region,skip);}
 function resolve(saved,resolved,controls,checkDate){const region=resolved?.crimsonCoreRegion??controls?.region?.value??saved?.crimsonCoreRegion??'us';const skip=resolved?.crimsonCoreHolidaySkip??controls?.holidaySkip?.value??saved?.crimsonCoreHolidaySkip??'';const allow=resolved?.crimsonCoreHolidays??(controls?controls.holidays.checked&&controls.enabled.checked:saved?.crimsonCoreHolidays);const on=allow==='on'||allow===true;const settingsKey = region + '/' + skip;
 let id=checkDate||on!==enabled||calendarKey!==settingsKey
-?schedule(on,region,skip):current;enabled=on;calendarKey=settingsKey;let illustration;if(id&&id!==current){try{illustration=holidayArt(id);}
-catch(error){if(globalThis.ccFestivals)throw error;if(!fetching&&start?.dataset.festivals){fetching=document.createElement('script');fetching.src=start.dataset.festivals;fetching.onload=refresh;fetching.onerror=()=>{fetching=null;};document.head.append(fetching);}
-id=null;}
+?schedule(on,region,skip):current;enabled=on;calendarKey=settingsKey;let illustration;if(id&&!globalThis.ccPanorama){if(!fetching&&start?.dataset.festivals){fetching=document.getElementById('cc-festival-art')||document.createElement('script');fetching.addEventListener('load',()=>{fetching=null;if(globalThis.ccPanorama)refresh();},{once:true});fetching.addEventListener('error',()=>{fetching.remove();fetching=null;},{once:true});if(!fetching.isConnected){fetching.id='cc-festival-art';fetching.async=false;fetching.src=start.dataset.festivals;document.head.append(fetching);}
 }
-const changed=id!==current;const key=id&&'holiday-' + id;if(changed){season?.remove();current=id;theme=illustration;season=id?installHoliday(key,theme):null;}
+id=null;}
+if(id&&id!==current)illustration=holidayArt(id);const changed=id!==current;const key=id&&'holiday-' + id;if(changed){season?.remove();current=id;theme=illustration;season=id?installHoliday(key,theme):null;}
 return{id,key,theme,changed};}
 function updateControls(panel,art,id,theme,changed){const controls=panel.elements;const note=document.getElementById('crimson-core-holiday-status');const menu=document.getElementById('demo-palette');const setDisabled=(el,value)=>{if(el&&el.disabled!==value)el.disabled=value;};setDisabled(panel.querySelector('.crimson-core-choice'),!!id);setDisabled(controls.art,!!id);setDisabled(controls.loginArt,!!id||controls.login?.checked===false);setDisabled(menu,!!id);if(note.hidden!==!id||changed||(id&&note.dataset.event!==holidayOn.label)){note.dataset.event=holidayOn.label||'';note.hidden=!id;const t=window.crimsonCoreText||(text=>text);note.textContent=id?t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
 .replace('{holiday}',t(holidayOn.label||theme.name)):'';}
@@ -108,7 +107,7 @@ for(const name of['wordmark','animated','motion','scan','opacity','saturation','
 for(const name of['intensity','speed','particles']){setDisabled(controls[name],art==='none'||!controls.animated.checked);}
 }
 return{resolve,updateControls,get enabled(){return enabled;}};}
-function holidayArt(id) {
+function holidayParts(id) {
 const regional = globalThis.ccFestivals?.[id];
 const [name, a, b, ink, land] = regional || {
 newyear: ['New Year’s Day', '#ffd075', '#82e6ff', '#0b1028', 'city'],
@@ -160,34 +159,10 @@ line('M-27-20 0-40 27-20','#e2f7ff',3) + path('M-15-16h7v9h-7zm23 0h7v9H8zM-3 0v
 const medal = path('M-24-32H-5L9-7-1 6ZM5-32H24L1 6-10-7Z',b) +
 dot(0,10,24,ink) + dot(0,10,21,a) + dot(0,10,18,ink) + at(0,10,1.5,star);
 const fireworks = regional?.[6] || ['newyear','fourth','countdown','canada','australia'].includes(id);
-const burst = spin(18, path('M-1-11 0-38 1-11Z',a)+dot(0,-41,1.3,'#fff6cd'));
 const blaze = spin(12,path('M-5-20 0-31 5-20Z', '#fff4dc')) + dot(0,0,21,'#fff4dc') +
 dot(0,0,19,ink) + at(0,0,1.53,star);
 const tent = path('M-42 24-9-21 24-21 45 24Z',ink) + path('M-9-19-2 23H-38Z',b) +
 path('M-10-7-9 23H-29Z',ink) + line('M-42 24-9-21 24-21 45 24M-9-21 10 24',a,2);
-const cities = repeat(19,i=>{
-const h = 14 + (i*23 % 31);
-return at(i*19,0,1,path(`M0 0V-${h}h18V0Z`,ink) +
-path(`M7-${h}v-6h3v6Z`,ink) +
-repeat(3,j=>path(`M${3+j*5} -${h-3}h2v2h-2Z`,j===i%3 ? b : a)));
-});
-const winter = land==='snow';
-const village = repeat(10,i=>at(i*36,0,.52+(i*7%9)*.12,
-i===4 && winter ? cabin : pine + (winter ? line('M-9-29 0-46 9-29M-14-18-6-28M6-28 14-18','#acdffc',1.7) : '')));
-const ridge = path('M-5 0V-17L36-46 65-24 120-55 166-24 207-30 251-16 310-49 366-17V0Z',ink);
-const factory = path('M0 0V-30l34 13v-13l36 15v-26h10v23h14v-48h8v50h18v-26l38 20v-20l38 20h33v-35h11v35h31v-17l48 20v-20l41 22V0Z',ink) +
-path('M9-12h49v3H9ZM137-15h44v3h-44ZM270-10h38v3h-38Z',b) + dot(98,-66,2,a);
-const woods = repeat(9,i=>at(20+i*40,0,.55+(i*17%11)*.07,
-line('M0 0V-25M0-8-13-24M0-12 11-27',ink,4) +
-(land==='spooky' ? line('M-13-24-11-35M-13-24-23-26M10-26 20-31M11-27 8-39M0-25-4-40',ink,2) :
-dot(0,-34,19,ink)+dot(-13,-26,11,ink)+dot(11,-26,13,ink))));
-const scenery = {
-city: cities, works: factory, alpine: village, snow: village, spooky: woods, autumn: woods,
-mesa: path('M0 0V-9L42-15 51-49 83-49 88-22 115-23 121-61 129-61 142-17 177-10 231-8 245-31 282-32 290-21 337-21 360-9V0Z',ink),
-garden: repeat(13,i=>at(i*28,0,.5+(i%3)*.2,line('M0 0Q7-20 0-33',ink,3)+at(0,-33,1,flower))),
-poppies: repeat(11,i=>at(i*33,0,.44+(i%4)*.24,line('M0 0V-28',ink,2)+at(0,-28,1,flower))),
-hills: ridge
-}[land];
 const [center, side] = regional?.[5]({a,b,ink,at,path,line,dot,star,leaf,spin,repeat}) || [];
 const emblem = center || {
 newyear: spin(16,line('M0-24V-35',a,2)) + at(0,0,2.1,star) +
@@ -228,70 +203,13 @@ const motif = side || {
 canada:leaf, valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
 memorial:flower, christmas:star, veterans:star, labor:star, fathers:pine, joint:star
 }[id] || star;
-const far = repeat(6,i=>at(-360*i,0,1,ridge));
-const lights = repeat(12,i=>dot(15+i*30,6+i*37%47,i%3===0?1:.52,'#fff8e1'));
-const stars = repeat(6,i=>at(i*60+14,15+(i*19%37),.16+i%3*.11,star));
-const skyline = `<g id="bank">${scenery}${path('M0 0H361V19H0Z',ink)}</g>`;
-const decorations = repeat(4,i=>at(i*88+28,22+(i*19%41),fireworks ? .65+(i%2)*.35 : .5+(i%3)*.24,
-fireworks ? `<g class="burst" style="--time:${6+i}s;--offset:-${i*2+2}s">${burst}</g>` : motif));
-const river = repeat(11,i=>{
-const width = 156 - i*10;
-const gap = 8 + i*19%34;
-return line(`M${-width+i*7%23} ${79+i*2}H-${gap}M${gap/2} ${79+i*2}H${width-i*11%19}`,i%2 ? a : b,1);
-});
-const snowflake = spin(6,line('M0 0V-7M-2-5 0-3 2-5','#f5fcff',.95));
-const flecks = repeat(32,i=>at((i*137)%362,i*37%100,.28+(i%5)*.08,
-winter && i%4===0 ? snowflake : land==='autumn' && i%5===0 ? leaf : dot(0,0,2,'#fffbd3')));
-const particles = repeat(2,i=>`<g class="${winter || land==='autumn' ? 'fall' : 'float'}" style="--time:${14+i*7}s;--offset:-${i*11+3}s"><rect x="-3000" y="-110" width="6000" height="320" fill="url(#flecks)"/></g>`);
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" class="wide" width="100%" height="100%" viewBox="-345 0 690 100">
-<title>Crimson Core / ${name}</title>
-<defs>
-<linearGradient id="sky" x2="0" y2="1">
-<stop stop-color="${ink}"/><stop offset=".47" stop-color="${ink}"/>
-<stop offset=".77" stop-color="${b}"/><stop offset="1" stop-color="${ink}"/>
-</linearGradient>
-<radialGradient id="light"><stop stop-color="${a}"/><stop offset="1" stop-color="${a}" stop-opacity="0"/></radialGradient>
-<radialGradient id="halo"><stop stop-color="${b}"/><stop offset="1" stop-color="${b}" stop-opacity="0"/></radialGradient>
-<pattern id="stars" patternUnits="userSpaceOnUse" width="360" height="100">${lights}${stars}</pattern>
-<pattern id="flecks" patternUnits="userSpaceOnUse" width="360" height="100">${flecks}</pattern>
-${skyline}
-<linearGradient id="banks" gradientUnits="userSpaceOnUse" x1="-210" x2="210">
-<stop stop-color="white"/><stop offset=".35" stop-color="black"/><stop offset=".65" stop-color="black"/><stop offset="1" stop-color="white"/>
-</linearGradient>
-<mask id="valley" maskUnits="userSpaceOnUse" x="-3000" y="0" width="6000" height="100">
-<path fill="url(#banks)" d="M-3000 0H3000V100H-3000Z"/>
-</mask>
-<pattern id="terrain" width="360" height="100" patternUnits="userSpaceOnUse">
-<g transform="translate(0 80)"><use href="#bank"/></g>
-</pattern>
-<g id="details">${decorations}</g>
-<g id="back">${far}</g>
-</defs>
-<path fill="url(#sky)" d="M-3000 0H3000V100H-3000Z"/>
-<ellipse fill="url(#light)" cy="73" rx="1150" ry="82" opacity=".66"/>
-<path fill="url(#stars)" class="pulse" d="M-3000 0H3000V60H-3000Z"/>
-<g class="drift" opacity=".24">${path('M-1530 30l300-7 407 8-280 4ZM-894 51l323-6 210 6-378 3ZM-362 24l213-5 143 5-170 4ZM46 32l311-6 245 6-232 4ZM450 20l300-6 369 6-400 3Z',a)}</g>
-<g opacity=".46" transform="translate(0 75)"><use href="#back"/><use href="#back" transform="scale(-1 1)"/></g>
-<path mask="url(#valley)" fill="url(#terrain)" d="M-3000 0H3000V100H-3000Z"/>
-${path('M-3000 76H-169L-59 82-145 91H-3000ZM3000 76H169L59 82 145 91H3000Z',ink)}
-<ellipse class="pulse" cx="0" cy="48" rx="168" ry="76" fill="url(#halo)"/>
-<path d="M-3000 78H3000V100H-3000Z" fill="${ink}"/>
-<ellipse cy="78" rx="572" ry="13" fill="url(#light)" opacity=".36"/>
-<g opacity=".5"><g class="ripples">${river}</g></g>
-${repeat(8,i=>at((i%2===0?1:-1)*(108+Math.floor(i/2)*360),i%2===0 ? 0 : -8,1,'<use href="#details"/>'))}
-<g transform="translate(0 45)">
-${['countdown','fourth','labor','valentine','newyear','juneteenth','veterans'].includes(id) ? `
-${dot(0,0,38,ink)}
-<circle r="39" fill="none" stroke="${a}" opacity=".7"/>
-<circle class="ring" style="--time:32s" r="42" fill="none" stroke-dasharray="16 3 2 3" stroke="${b}"/>
-${dot(0,0,38,'url(#light)')}` :
-`<ellipse fill="url(#light)" rx="102" ry="62"/>
-<circle r="35" fill="${ink}" fill-opacity=".73" stroke="${b}" stroke-opacity=".56"/>`}
-${emblem}
-</g>
-<g display="none" class="fx particles">${particles}</g>
-</svg>`;
-return {name, colors, svg};
+return {name, colors, emblem, motif, a, b, ink, land, fireworks, star, heart, flower, leaf, clover,
+pine, egg, bat, cabin, medal, tent, blaze, repeat, path, line, dot, at, spin};
+}
+function holidayArt(id) {
+const parts = holidayParts(id);
+const svg = globalThis.ccPanorama(id, parts);
+return {name:parts.name, colors:parts.colors, svg};
 }
 
 if (document.currentScript?.ccCalendar) return document.currentScript.ccCalendar(calendarController);

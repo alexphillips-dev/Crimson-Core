@@ -45,7 +45,7 @@
               linear-gradient(var(--hp-bg),var(--hp-raised));
 }
 #cc-holiday-preview .cc-hp-frame[data-side] { aspect-ratio: 16 / 9; background-color: #020309; background-image: none; }
-#cc-holiday-preview .cc-hp-frame img {
+#cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -54,30 +54,6 @@
   border: 0;
 }
 #cc-holiday-preview .cc-hp-frame[data-side=right] img { transform: scaleX(-1); }
-#cc-holiday-preview .cc-hp-frame[data-moving]:not([data-no-particles])::before {
-  content: "";
-  position: absolute;
-  inset: 15% 10%;
-  z-index: 1;
-  background: radial-gradient(circle, var(--hp-soft), transparent 2px) 0 0 / 47px 38px,
-              radial-gradient(circle, #fffa, transparent 1.5px) 0 0 / 61px 49px;
-  mask-image: radial-gradient(ellipse closest-side, black 50%, transparent);
-  animation: cc-hp-stars 4s steps(60) infinite alternate;
-  animation-play-state: var(--crimson-core-play, running);
-}
-#cc-holiday-preview .cc-hp-frame[data-moving]:not([data-side])::after {
-  content: "";
-  position: absolute;
-  inset: 78% 25% 0;
-  background: radial-gradient(ellipse 16% 5% at 56% 35%, var(--hp-text), transparent),
-              radial-gradient(ellipse 23% 6% at 40% 67%, var(--hp-soft), transparent);
-  animation: cc-hp-stars 2s steps(30) infinite alternate-reverse;
-  animation-play-state: var(--crimson-core-play, running);
-}
-@keyframes cc-hp-stars {
-  from { transform: translate(-5px, 5px); opacity: .35; }
-  to { transform: translate(6px, -8px); opacity: .95; }
-}
 #cc-holiday-preview .cc-hp-card {
   display: grid;
   position: absolute;

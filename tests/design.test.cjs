@@ -34,9 +34,19 @@ test('all standard and calendar palettes keep normal text readable', () => {
   for (const colors of presets) check(colors);
   const catalog = JSON.parse(fs.readFileSync(__dirname+'/../src/login-holidays.json','utf8'));
   assert.equal(Object.keys(catalog).length,41);
+  const drawings = new Set();
   for (const [id,entry] of Object.entries(catalog)) {
     const {colors,svg} = holidayArt(id);
     check(colors);
+    assert.ok(Buffer.byteLength(svg) <= 32768, id);
+    const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, id + ' has duplicate SVG IDs');
+    for (const [,ref] of svg.matchAll(/(?:href="#|url\(#)([\w-]+)/g)) {
+      assert.ok(ids.includes(ref), id + ' missing ' + ref);
+    }
+    const paths = [...svg.matchAll(/ d="([^"]+)"/g)].map(m => m[1]).join(' ');
+    assert.ok(!drawings.has(paths), id + ' reuses an existing scene');
+    drawings.add(paths);
     assert.deepEqual({...colors},entry.colors);
     assert.doesNotMatch(svg,/undefined|NaN|<script|<foreignObject|href="(?!#)/i);
   }

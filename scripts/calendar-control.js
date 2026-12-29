@@ -56,20 +56,26 @@ function calendarController(start, offset, refresh) {
     enabled = on;
     calendarKey = settingsKey;
     let illustration;
-    if (id && id !== current) {
-      try { illustration = holidayArt(id); }
-      catch (error) {
-        if (globalThis.ccFestivals) throw error;
-        if (!fetching && start?.dataset.festivals) {
-          fetching = document.createElement('script');
+    if (id && !globalThis.ccPanorama) {
+      // A long-lived tab or a settings change can reach a holiday without a
+      // preload. Share the editor's ordered script queue and recheck the date.
+      if (!fetching && start?.dataset.festivals) {
+        fetching = document.getElementById('cc-festival-art') || document.createElement('script');
+        fetching.addEventListener('load', () => {
+          fetching = null;
+          if (globalThis.ccPanorama) refresh();
+        }, {once:true});
+        fetching.addEventListener('error', () => { fetching.remove(); fetching = null; }, {once:true});
+        if (!fetching.isConnected) {
+          fetching.id = 'cc-festival-art';
+          fetching.async = false;
           fetching.src = start.dataset.festivals;
-          fetching.onload = refresh;
-          fetching.onerror = () => { fetching = null; };
           document.head.append(fetching);
         }
-        id = null;
       }
+      id = null;
     }
+    if (id && id !== current) illustration = holidayArt(id);
     const changed = id !== current;
     const key = id && 'holiday-' + id;
     if (changed) {

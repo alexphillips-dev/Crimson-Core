@@ -144,7 +144,7 @@ Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/L
 
 ## Holidays
 
-Open **Settings → User Utilities → Crimson Core (Theme) → Holidays**. Choose one of 31 countries or **International**, then select a local area where available. The [holiday calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) includes 185 areas across nine countries and 41 illustrations shared by the WebGUI and themed login screen.
+Open **Settings → User Utilities → Crimson Core (Theme) → Holidays**. Choose one of 31 countries or **International**, then select a local area where available. The [holiday calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) includes 185 areas across nine countries and 41 pairs of animated banners and sign-in backgrounds. Watch the wheel turn over the waterfront on New Year’s Day, the windmill spin at harvest or bats sweep past the haunted house on Halloween. Related regional dates share scenes.
 
 - Browse months and years, filter upcoming or skipped dates and use **Preview** to see a holiday header or login background. **Today** returns to your current theme. Previewing a date never activates it.
 - Switch off individual occasions or groups of dates. **Advanced calendar settings** lets you choose actual or observed dates, both, and the duration of multi-day celebrations. Individual overrides take priority over category defaults.

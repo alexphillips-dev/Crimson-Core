@@ -47,19 +47,28 @@
     return cache.get(art);
   }
 
-  let measured = false, sheet;
+  const styles = () => css + (globalThis.ccSeasonMotion || '');
+  if (globalThis.ccHoliday) {
+    Object.assign(globalThis.ccHoliday, {styles, pace});
+    document.dispatchEvent(new Event('cc:holiday-styles'));
+  }
+  let measured = false;
+  const sheets = new Map();
   function styleScene(shadow) {
+    const season = shadow.host.dataset.scene.startsWith('holiday-');
     // The live header and preview have separate SVG IDs but identical CSS.
     // Parse it once per document, only when the first scene is actually used.
     if ('adoptedStyleSheets' in shadow && CSSStyleSheet.prototype.replaceSync) {
+      let sheet = sheets.get(season);
       if (!sheet) {
         sheet = new CSSStyleSheet();
-        sheet.replaceSync(css);
+        sheet.replaceSync(season ? styles() : css);
+        sheets.set(season, sheet);
       }
       shadow.adoptedStyleSheets = [sheet];
     } else {
       const style = document.createElement('style');
-      style.textContent = css;
+      style.textContent = season ? styles() : css;
       shadow.prepend(style);
     }
   }

@@ -9,6 +9,7 @@
   if (!tab || !monitor || monitor.querySelector('#cc-holiday-preview')) return;
   const t = window.crimsonCoreText || (text => text);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const large = matchMedia('(min-width:2560px),(min-height:1440px),(min-resolution:2dppx)');
   const version = document.currentScript?.src.split('?')[1] || 'v=' + encodeURIComponent(manager.dataset.version);
   const node = (tag, name, text) => {
     const el = document.createElement(tag);
@@ -47,12 +48,15 @@
   const replay = button('replay', t('Replay'), '↻');
   modes.append(header, login, pause, replay);
   const frame = node('div', 'frame');
+  const layer = node('span', 'panorama');
+  layer.setAttribute('aria-hidden', 'true');
+  const shadow = layer.attachShadow({mode:'open'});
   const image = node('img');
   image.alt = '';
   const card = node('div', 'card');
   // Deliberately inert. Never mount a second sign-in form.
   card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login')));
-  frame.append(image, card);
+  frame.append(image, layer, card);
   const dashboard = node('div', 'dashboard');
   dashboard.append(node('b','',t('Array')), node('span','',t('Sample data')),
     node('span','',t('Disk 1')), node('strong','','● ' + t('Online')), node('div','meter'));
@@ -71,58 +75,90 @@
   monitor.prepend(panel);
 
   let events = [], date, year, upcoming, current, theme, request, loginImage, playing = true;
+  let drawn, restart = 0;
   let visible = !('IntersectionObserver' in window);
   const fields = form.elements;
+  function clear() {
+    drawn = null;
+    frame.removeAttribute('data-moving');
+    shadow.replaceChildren();
+    layer.hidden = image.hidden = true;
+    image.removeAttribute('src');
+  }
+  function panorama() {
+    // Only trusted markup constructed by holidayArt() is inserted into this
+    // isolated tree. Its animation rules and pacing match the live header.
+    const style = node('style');
+    style.textContent = globalThis.ccHoliday.styles();
+    shadow.innerHTML = theme.svg;
+    shadow.prepend(style);
+    layer.dataset.scene = 'holiday-' + current.art;
+    layer.dataset.speed = fields.speed.value;
+    layer.dataset.intensity = fields.holidayMotion.value === 'normal' ?
+      fields.intensity.value : fields.holidayMotion.value;
+    layer.toggleAttribute('data-particles', fields.particles.checked);
+    const rate = fields.motionRate.value === 'auto' ? (large.matches ? '15' : '30') : fields.motionRate.value;
+    layer.dataset.rate = rate;
+    layer.hidden = false;
+    if (rate !== 'full') globalThis.ccHoliday.pace?.(layer, rate);
+  }
   function motion() {
-    if (!current) {
-      frame.removeAttribute('data-moving');
-      return;
-    }
-    const allowed = !reduced.matches && !fields.reduce.checked &&
+    if (!current || !theme) return;
+    const allowed = (card.hidden ? !!globalThis.ccHoliday.styles : !!loginImage) &&
+      !reduced.matches && !fields.reduce.checked &&
       fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : fields.loginMotion.checked);
     const moving = allowed && playing && visible && !document.hidden && !tab.hidden &&
       document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused';
-    frame.toggleAttribute('data-moving', moving);
     pause.disabled = replay.disabled = !allowed;
     const caption = playing ? t('Pause motion') : t('Resume motion');
     if (pause.textContent !== caption) pause.textContent = caption;
-    frame.toggleAttribute('data-no-particles', card.hidden && !fields.particles.checked);
     if (!card.hidden) {
       const side = fields.loginLayout.value;
       if (frame.dataset.side !== side) frame.dataset.side = side;
       const dim = String(1 - Number(fields.loginDim.value) / 100);
       if (image.style.opacity !== dim) image.style.opacity = dim;
+      if (!loginImage) return;
     } else {
       delete frame.dataset.side;
       image.style.removeProperty('opacity');
     }
+    const key = card.hidden && moving ? [fields.holidayMotion.value, fields.intensity.value,
+      fields.particles.checked, fields.speed.value, fields.motionRate.value, large.matches].join('/') : moving;
+    if (drawn === key) return;
+    clear();
+    drawn = key;
+    frame.toggleAttribute('data-moving', moving);
+    if (card.hidden && moving) panorama();
+    else {
+      // A background SVG's SMIL clock cannot be paused from the page.
+      // Swap in the still image on suspension. Never parse login markup
+      // into the document, including assets returned by the server.
+      const svg = card.hidden ? theme.svg : moving ?
+        loginImage.live.replace('<svg ', '<svg data-replay="' + restart + '" ') : loginImage.still;
+      image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+      image.hidden = false;
+    }
+    note.textContent = t('Preview only. Your settings stay unchanged.');
   }
   function fallback() {
-    image.hidden = true;
-    image.removeAttribute('src');
+    clear();
+    if (card.hidden) delete frame.dataset.side;
+    else frame.dataset.side = fields.loginLayout.value;
+    pause.disabled = replay.disabled = true;
     note.textContent = t('Artwork unavailable. Showing a sample scene.');
-  }
-  function draw(svg) {
-    // Data images isolate SVG IDs and prevent source markup from entering
-    // the settings page. Keep just one moving accent layer over the still.
-    image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
-    image.hidden = false;
-    note.textContent = t('Preview only. Your settings stay unchanged.');
   }
   image.addEventListener('error', () => { if (image.hasAttribute('src')) fallback(); });
   async function render(showLogin) {
     request?.abort();
     request = null;
+    clear();
     card.hidden = !showLogin;
     dashboard.hidden = showLogin;
     header.setAttribute('aria-pressed', String(!showLogin));
     login.setAttribute('aria-pressed', String(showLogin));
     motion();
     if (!current || !theme) return fallback();
-    if (!showLogin) return draw(theme.svg);
-    if (loginImage) return draw(loginImage);
-    image.hidden = true;
-    image.removeAttribute('src');
+    if (!showLogin || loginImage) return;
     const job = request = new AbortController();
     try {
       if (!/^[a-z0-9-]+$/.test(current.art)) throw Error();
@@ -136,9 +172,10 @@
       }
       if (request !== job) return;
       if (!svg || !svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw Error();
-      loginImage = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+      const still = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
         .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
-      draw(loginImage);
+      loginImage = {live:svg, still};
+      motion();
     } catch {
       if (request === job) fallback();
     } finally {
@@ -160,8 +197,7 @@
     if (!item) {
       request?.abort();
       request = null;
-      image.removeAttribute('src');
-      motion();
+      clear();
       return;
     }
     try { theme = globalThis.ccHoliday.holidayArt(item.art); } catch { /* Artwork may arrive in a later catalog. */ }
@@ -185,8 +221,10 @@
   pause.onclick = () => { playing = !playing; motion(); };
   replay.onclick = () => {
     playing = true;
+    // A fresh data URL restarts the image's timeline without another fetch.
+    restart++;
+    drawn = null;
     motion();
-    for (const a of frame.getAnimations({subtree:true})) a.currentTime = 0;
   };
   card.hidden = true;
 
@@ -221,8 +259,9 @@
       motion();
     }).observe(frame);
   }
-  for (const event of ['visibilitychange','crimson-core:motion','crimson-core:appearance']) {
+  for (const event of ['visibilitychange','crimson-core:motion','crimson-core:appearance','cc:holiday-styles']) {
     document.addEventListener(event, motion);
   }
   reduced.addEventListener('change', motion);
+  large.addEventListener('change', motion);
 })();

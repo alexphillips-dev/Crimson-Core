@@ -296,11 +296,12 @@
       if (host?.dataset.script && !host.loaded) {
         host.loaded = true;
         for (const [src,href] of [[host.dataset.festivals],[host.dataset.preview,host.dataset.css],[host.dataset.script,host.dataset.style]]) {
-          if (!href && globalThis.ccFestivals) continue;
+          if (!href && (globalThis.ccPanorama || document.getElementById('cc-festival-art'))) continue;
           const script = create('script');
+          if (!href) script.id = 'cc-festival-art';
           script.async = false;
           script.src = src;
-          script.onerror = () => { host.loaded = false; if (!host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.'); };
+          script.onerror = () => { script.remove(); host.loaded = false; if (!host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.'); };
           if (href) document.head.append(Object.assign(create('link'), {rel:'stylesheet',href}));
           document.head.append(script);
         }

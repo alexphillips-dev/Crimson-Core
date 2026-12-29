@@ -7,8 +7,9 @@ const cache=new Map();function load(art){if(embedded)return Promise.resolve(embe
 const options={mode:'same-origin',redirect:'error',integrity:'sha256-' + hash,priority:'low'};let response;try{response=await fetch(url,{...options,cache:'force-cache'});}catch(error){if(!navigator.onLine)throw error;response=await fetch(url,{...options,cache:'reload'});}
 if(!response.ok)throw new Error('Unavailable artwork');const role=index?'subject':'wide';return(await response.text()).trim().replace('<svg ','<svg class="' + role + '" ');});cache.set(art,Promise.all(parts).then(svg=>svg.join('')).catch(error=>{cache.delete(art);throw error;}));}
 return cache.get(art);}
-let measured=false,sheet;function styleScene(shadow){if('adoptedStyleSheets' in shadow&&CSSStyleSheet.prototype.replaceSync){if(!sheet){sheet=new CSSStyleSheet();sheet.replaceSync(css);}
-shadow.adoptedStyleSheets=[sheet];}else{const style=document.createElement('style');style.textContent=css;shadow.prepend(style);}
+const styles=()=>css +(globalThis.ccSeasonMotion||'');if(globalThis.ccHoliday){Object.assign(globalThis.ccHoliday,{styles,pace});document.dispatchEvent(new Event('cc:holiday-styles'));}
+let measured=false;const sheets=new Map();function styleScene(shadow){const season=shadow.host.dataset.scene.startsWith('holiday-');if('adoptedStyleSheets' in shadow&&CSSStyleSheet.prototype.replaceSync){let sheet=sheets.get(season);if(!sheet){sheet=new CSSStyleSheet();sheet.replaceSync(season?styles():css);sheets.set(season,sheet);}
+shadow.adoptedStyleSheets=[sheet];}else{const style=document.createElement('style');style.textContent=season?styles():css;shadow.prepend(style);}
 }
 function mount(container,art,svg){const host=document.createElement('span');host.className='crimson-core-live';host.setAttribute('aria-hidden','true');host.dataset.scene=art;const shadow=host.attachShadow({mode:'open'});shadow.innerHTML = svg + '<div class="glass"></div>';
 styleScene(shadow);for(const use of shadow.querySelectorAll('use[data-instance]')){const copy=shadow.getElementById(use.getAttribute('href').slice(1)).cloneNode(true);copy.removeAttribute('id');copy.setAttribute('transform',use.getAttribute('transform')||'');copy.style.setProperty('--phase',use.dataset.instance + 's');use.replaceWith(copy);}

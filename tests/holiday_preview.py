@@ -30,10 +30,21 @@ def check(browser, url, file=None):
     def preview(key):
         page.locator(f'[data-cc-event="{key}"] [data-cc-holiday-action=preview]').click()
     def picture():
-        return panel.locator('img').evaluate('e=>decodeURIComponent(e.src)')
+        return frame.evaluate("""e=>e.querySelector('.cc-hp-panorama').shadowRoot.querySelector('svg')?.outerHTML
+            || decodeURIComponent(e.querySelector('img').src)""")
     def login_requests():
         return [path for _,path in requests if '/assets/login-holidays/' in path]
+    def check_frames(moving):
+        if file and browser.browser_type.name == 'chromium':
+            if frame.locator('img').is_visible():
+                frame.locator('img').evaluate('el=>el.decode()')
+            first = frame.screenshot()
+            page.wait_for_timeout(420)
+            assert (first != frame.screenshot()) == moving
     frame = panel.locator('.cc-hp-frame')
+    layer = frame.locator('.cc-hp-panorama')
+    page.wait_for_function("typeof globalThis.ccHoliday?.styles==='function'")
+    page.evaluate("window.savedStyles=ccHoliday.styles; delete ccHoliday.styles")
     preview('christmas')
     expect(panel.locator('.cc-hp-heading')).to_contain_text('Christmas')
     expect(regular).not_to_be_visible()
@@ -41,9 +52,23 @@ def check(browser, url, file=None):
     expect(panel.locator('.cc-hp-colors span')).to_have_count(7)
     assert panel.locator('.cc-hp-sample').evaluate("s=>s.style.getPropertyValue('--hp-accent')") == '#55e195'
     assert 'Christmas' in picture() and not login_requests()
+    expect(frame).not_to_have_attribute('data-moving', '')
+    expect(frame.locator('img')).to_be_visible()
+    page.evaluate("ccHoliday.styles=window.savedStyles; document.dispatchEvent(new Event('cc:holiday-styles'))")
     expect(frame).to_have_attribute('data-moving', '')
+    expect(layer.locator('svg')).to_be_visible()
+    assert layer.evaluate("el=>el.shadowRoot.getAnimations().length>0")
+    check_frames(True)
+    frame.evaluate("el=>el.style.transform='translateX(-5000px)'")
+    expect(frame).not_to_have_attribute('data-moving','')
+    expect(layer.locator('svg')).to_have_count(0)
+    frame.evaluate("el=>el.style.removeProperty('transform')")
+    expect(frame).to_have_attribute('data-moving','')
     button('pause').click()
     expect(frame).not_to_have_attribute('data-moving', '')
+    expect(layer.locator('svg')).to_have_count(0)
+    expect(frame.locator('img')).to_be_visible()
+    check_frames(False)
     button('replay').click()
     expect(frame).to_have_attribute('data-moving', '')
     button('previous').click()
@@ -53,8 +78,17 @@ def check(browser, url, file=None):
     expect(panel.locator('.cc-hp-card')).to_be_visible()
     expect(panel.locator('input,form')).to_have_count(0)
     page.wait_for_function("""() => decodeURIComponent(document.querySelector('#cc-holiday-preview img').src)
-        .includes('animation:none!important')""")
+        .includes('<animateTransform')""")
+    expect(frame).to_have_attribute('data-moving', '')
+    initial = picture()
+    check_frames(True)
+    button('replay').click()
+    assert initial != picture() and '<animateTransform' in picture()
+    button('pause').click()
     assert '<animate' not in picture()
+    check_frames(False)
+    button('replay').click()
+    assert '<animate' in picture()
     assert len(login_requests()) == (1 if file else 0)
     button('header').click()
     button('login').click()
@@ -62,6 +96,7 @@ def check(browser, url, file=None):
     page.emulate_media(reduced_motion='reduce')
     expect(button('replay')).to_be_disabled()
     expect(frame).not_to_have_attribute('data-moving', '')
+    assert '<animate' not in picture()
     page.emulate_media(reduced_motion='no-preference')
     expect(frame).to_have_attribute('data-moving', '')
     page.evaluate("""() => {
@@ -69,8 +104,13 @@ def check(browser, url, file=None):
       document.dispatchEvent(new Event('visibilitychange'));
     }""")
     expect(frame).not_to_have_attribute('data-moving', '')
+    assert '<animate' not in picture()
     page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
     expect(frame).to_have_attribute('data-moving', '')
+    for state in ('paused', 'running'):
+        page.evaluate("""state=>{ document.documentElement.style.setProperty('--crimson-core-play',state);
+            document.dispatchEvent(new Event('crimson-core:motion')); }""",state)
+        assert ('<animate' in picture()) == (state == 'running')
     button('header').click()
     button('today').click()
     expect(regular).to_be_visible()

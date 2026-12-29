@@ -141,6 +141,8 @@ def check_colors(page):
           form.crimsonCoreEditor.apply({holidays:true,region});
           window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
         }""", region)
+        # The first date can require the on-demand panorama bundle.
+        page.wait_for_function("() => !!window.ccPanorama")
         name = form.get_attribute('data-crimson-core')
         assert name.startswith('holiday-'), (date, name)
         seen.add(name.removeprefix('holiday-'))
