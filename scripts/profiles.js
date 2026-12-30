@@ -44,6 +44,12 @@
     // Save an explicit Adaptive choice even when older looks with this preset
     // would have used the display rate.
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
+    for (const [key,value] of Object.entries(patch)) {
+      if (!valid(key,value)) {
+        fields[key].reportValidity();
+        return null;
+      }
+    }
     return patch;
   }
   const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
@@ -100,7 +106,8 @@
   });
   byId('capture').onclick = () => {
     const name=capture();
-    if (name) editList([...profiles(),{name,id:id(),values:values()}]);
+    const look = name && values();
+    if (look) editList([...profiles(),{name,id:id(),values:look}]);
   };
   const rotation = [...form.querySelectorAll('[data-cc-rotate]')];
   let previous, scheduleState, rotationState;
@@ -117,7 +124,7 @@
         row.className = 'cc-tools';
         const patch = props => editList(list.map(p=>p===item ? {...p,...props} : p));
         row.append(button(item.name,()=>preview(item.values,item.name)),
-          button(t('Update'),()=>patch({values:values()})),
+          button(t('Update'),()=>{ const look=values(); if (look) patch({values:look}); }),
           button(t('Copy'),()=>{
             const suffix = ' ' + t('copy');
             const name = byId('name').value ? capture() :
@@ -165,8 +172,10 @@
     rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
   });
   byId('export').onclick=()=>{
+    const look=values();
+    if (!look) return;
     const a=create('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:look},null,2)],{type:'application/json'}));
     a.download='Crimson-Core-theme.json';
     a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);

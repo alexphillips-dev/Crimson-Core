@@ -6,6 +6,7 @@
   const message = panel.querySelector('#crimson-core-health-message');
   const form = panel.closest('form');
   const timings = panel.querySelector('#cc-timings');
+  const preview = panel.querySelector('#cc-issue pre');
   const pages = ['Docker', 'VMs'];
   /*TIMING_CONTEXT*/
   const identity = timingIdentity(panel);
@@ -209,6 +210,11 @@
     return detail;
   }
   function showTimings() {
+    // A preview is a copy. Retire it with the measurements it described.
+    if (preview && !preview.hidden) {
+      preview.hidden = true;
+      preview.textContent = '';
+    }
     if (!timings) return;
     const result = readResults();
     const pairs = Object.entries(result.comparisons);
@@ -251,7 +257,6 @@
   }
   showTimings();
   identity.watch(showTimings);
-  window.addEventListener('pageshow', event => { if (event.persisted) showTimings(); });
   if (location.hash.startsWith('#cc-timings-') && !timings.hidden) {
     timings.querySelector('summary')?.focus({preventScroll:true});
     const editor = panel.closest('.cc-editor');
@@ -332,7 +337,6 @@
     const text = JSON.stringify(comparisonOnly ? {version:report.version, channel:report.channel,
       unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly}} : report, null, 2);
     if (button.dataset.reportAction === 'preview') {
-      const preview = panel.querySelector('#cc-issue pre');
       preview.textContent = text;
       preview.hidden = false;
       preview.focus();

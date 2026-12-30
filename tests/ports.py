@@ -179,8 +179,13 @@ def run(browser, origin, tmp):
     value = popup.locator('[name=Value]')
     value.fill('8201')
     state(0, 'bad')
+    # The allocation lists only a number. TCP is bound but its owner is unknown.
+    expect(value).to_have_accessible_description(
+        'TCP port 8201 is in use. media lists this number, but ownership is unknown.')
     popup.locator('[name=Mode]').select_option('udp')
     state(0, 'review')
+    expect(value).to_have_accessible_description(
+        'Port 8201 is mapped by media. Check its protocol and running state.')
     popup.locator('[name=Type]').select_option('Path')
     expect(popup.locator('.cc-port')).to_have_count(0)
     popup.locator('[name=Type]').select_option('Port')

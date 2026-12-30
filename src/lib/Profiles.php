@@ -153,6 +153,19 @@ function missingUpload(array $config, string $dir): ?string
     return null;
 }
 
+// Resolve scheduled appearance once for login and performance reports.
+// System mode stays browser-specific. Never expose the server schedule.
+function loginScheme(array $config, \DateTimeImmutable $date): string
+{
+    $mode = $config['scheme'] ?? 'dark';
+    if ($mode !== 'time') return $mode;
+    $now = $date->format('H:i');
+    $start = $config['lightStart'];
+    $end = $config['darkStart'];
+    $light = $start <= $end ? $now >= $start && $now < $end : $now >= $start || $now < $end;
+    return $light ? 'light' : 'dark';
+}
+
 function rotationOrder(array $cfg): array
 {
     $ids = $cfg['rotationList'] ? explode(',', $cfg['rotationList']) :
@@ -254,7 +267,7 @@ function panelExtras(string $section, array $config, string $dir): void
             foreach (IMAGE_SLOTS as $slot) $images[$slot] = imageRevision($slot, $dir);
         }
         ?>
-        <div id="cc-profile-tools" data-images="<?= esc(json_encode((object)$images)) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
+        <div id="cc-profile-tools" data-limit="<?= MAX_SETTINGS ?>" data-images="<?= esc(json_encode((object)$images)) ?>" data-exclude="<?= esc(json_encode(PROFILE_EXCLUDE)) ?>"
              data-motion-rates="<?= esc(json_encode(PRESET_RATES)) ?>"
              data-colors="<?= esc(json_encode(COLOR_LABELS)) ?>">
           <small><?= esc(tr('Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.')) ?></small>

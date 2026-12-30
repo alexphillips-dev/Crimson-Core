@@ -1,4 +1,6 @@
 {
+  "Settings exceed the storage limit. Remove a profile or reduce holiday selections.": "La configuración supera el límite de almacenamiento. Elimina un perfil o reduce las selecciones de festivos.",
+  "A selected image changed in another tab. Reload and review it before saving.": "Una imagen seleccionada cambió en otra pestaña. Vuelve a cargar la página y revísala antes de guardar.",
   ", then reload this page to restore your saved setting.": ", y vuelve a cargar la página para recuperar tu configuración.",
   ". Restore keeps your saved appearance preferences.": ". Al restaurar se mantienen tus preferencias de apariencia guardadas.",
   "1 minute": "1 minuto",

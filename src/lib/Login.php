@@ -93,19 +93,6 @@ function loginFile(string $file): string
     return $value;
 }
 
-// The login page has no theme script. Let the browser track its own scheme,
-// and use the same server clock as the calendar for a scheduled change.
-function loginScheme(array $config, \DateTimeImmutable $date): string
-{
-    $mode = $config['scheme'] ?? 'dark';
-    if ($mode !== 'time') return $mode;
-    $now = $date->format('H:i');
-    $start = $config['lightStart'];
-    $end = $config['darkStart'];
-    $light = $start <= $end ? $now >= $start && $now < $end : $now >= $start || $now < $end;
-    return $light ? 'light' : 'dark';
-}
-
 function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTORY): string
 {
     $config = validate($config);

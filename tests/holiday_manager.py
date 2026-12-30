@@ -181,6 +181,33 @@ def damaged_event(browser, origin, path, defaults):
         p.close()
 
 
+def dependency_retry(browser, origin, path, defaults):
+    path.write_text(json.dumps(defaults | dict(holidays=False)))
+    page = browser.new_page()
+    page.goto(origin + SETTINGS)
+    failed = []
+    def interrupt(route):
+        failed.append(route.request.url)
+        route.abort()
+    page.route('**/holiday-manager.css*', interrupt, times=1)
+    page.route('**/holiday-manager.js*', interrupt, times=2)
+    for attempt in range(2):
+        open_section(page, 'holidays')
+        expect(page.locator('#cc-holiday-manager')).to_contain_text('Reload settings')
+        expect(page.locator('script[src*="holiday-manager.js"]')).to_have_count(0)
+        if not attempt:
+            expect(page.locator('link[href*="holiday-manager.css"]')).to_have_count(0)
+        open_section(page, 'overview')
+    open_section(page, 'holidays')
+    expect(page.locator('#cc-holiday-area')).to_be_visible()
+    for feature in ['preview','manager']:
+        expect(page.locator(f'link[href*="holiday-{feature}.css"]')).to_have_count(1)
+        expect(page.locator(f'script[src*="holiday-{feature}.js"]')).to_have_count(1)
+    assert len(failed)==3
+    check_dropdown_alignment(page,[390,1440,2560])
+    page.close()
+
+
 def festival_recovery(browser, origin, path, defaults):
     path.write_text(json.dumps(defaults | dict(holidays=True, palette='violet', animated=False)))
     stamp = '2026-12-25T12:00:00+00:00'
@@ -281,6 +308,7 @@ if __name__ == '__main__':
         midnight(browser,origin,path,defaults)
         advanced(browser,origin,path,defaults)
         damaged_event(browser,origin,path,defaults)
+        dependency_retry(browser,origin,path,defaults)
         festival_recovery(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline regional calendar editor')

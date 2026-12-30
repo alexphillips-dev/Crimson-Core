@@ -73,7 +73,7 @@
       const last = parseInt(b.slice(i, i + 2), 16);
       return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
     }).join('');
-    let serial = 0, last, lastRender;
+    let serial = 0, last, lastRender, visible = true;
     function clearScene() {
       last = lastRender = null;
       for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
@@ -90,7 +90,7 @@
       const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
-      const motion = fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
+      const motion = visible && fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
         document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
         !(holiday && fields.holidayMotion.value==='still');
       const uploaded = !holiday && fields.loginArt.value==='upload';
@@ -103,7 +103,7 @@
       // The shared resolver supplies the unmodified scene color before light
       // mode adjusts the foreground. A partially updated editor can use CSS.
       const appearance = form.ccAppearance;
-      const light = appearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
+      const light = form.ccLoginLight ?? appearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
       const palette = !appearance && getComputedStyle(sample);
       const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
         palette.getPropertyValue('--crimson-core-accent').trim();
@@ -131,8 +131,8 @@
       set('radius', style === 'terminal' ? '0px' : '18px');
       set('opacity', style === 'glass' ? '86%' : '100%');
       set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
-      const message = holiday ? t('Holiday artwork is active today. Your usual selection is saved.') :
-        fields.login.checked ? t('Sample login screen') : t('Preview only. Turn on login styling to apply this design.');
+      const message = !fields.login.checked ? t('Preview only. Turn on login styling to apply this design.') :
+        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') : t('Sample login screen');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
       const key = uploaded ? custom : [file, accent, timeline, side === 'right'].join('/');
@@ -177,7 +177,14 @@
       }
     }
     // SVG timelines inside a background image ignore animation-play-state.
-    // Use the still scene while the gallery covers the preview.
+    // Use the still scene while covered or offscreen. Track the preview
+    // itself so opening and closing the full-size dialog also resumes it.
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(entries => {
+        visible = entries.at(-1).isIntersecting;
+        render();
+      }).observe(view);
+    }
     new MutationObserver(render).observe(gallery, {attributes:true, attributeFilter:['open']});
     document.addEventListener('crimson-core:upload',render);
     options.addEventListener('toggle', render);

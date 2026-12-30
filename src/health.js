@@ -7,6 +7,7 @@
   const message = panel.querySelector('#crimson-core-health-message');
   const form = panel.closest('form');
   const timings = panel.querySelector('#cc-timings');
+  const preview = panel.querySelector('#cc-issue pre');
   const pages = ['Docker', 'VMs'];
   // This browser's overrides are optional, including when storage is blocked.
   const localKey = 'crimson-core-device-1';
@@ -18,29 +19,48 @@
   // there, on themed pages and in Health, without retaining either profile.
   function timingIdentity(element) {
     const {system, ...base} = JSON.parse(element.dataset.context);
-    const dark = system && matchMedia('(prefers-color-scheme: dark)');
+    const dark = matchMedia('(prefers-color-scheme: dark)');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
     function read() {
-      const options = {...base.options, ...system?.[dark?.matches ? 'nightProfile' : 'dayProfile']};
+      const options = {...base.options, ...system?.[dark.matches ? 'nightProfile' : 'dayProfile']};
       const device = readDevice();
       if (device.still) options.reduce = true;
       if (device.compact) options.compact = true;
-      const current = {...base, options};
-      if (dark) current.system = dark.matches ? 'dark' : 'light';
+      // Native visits deliberately have no Crimson Core UI. Read only the two
+      // allowlisted browser preferences, never the raw cookie or a device name.
+      let cookies = '';
+      try { cookies = document.cookie; } catch { /* Browser storage disabled. */ }
+      const override = cookies.match(/(?:^|;\s*)cc_scheme=(saved|light|dark|system)(?:;|$)/)?.[1] || '';
+      const navigation = cookies.match(/(?:^|;\s*)cc_nav=(sidebar|compact)(?:;|$)/)?.[1] || 'native';
+      const scheme = override && override !== 'saved' ? override : base.scheme;
+      const os = dark.matches ? 'dark' : 'light';
+      const current = {...base, options, viewport:[innerWidth, innerHeight], navigation, override,
+        appearance:scheme === 'system' ? os : scheme};
+      if (system) current.system = os;
       if (motion.matches) current.reducedMotion = true;
       return JSON.stringify(current);
     }
     function watch(change) {
-      const storage = event => { if (!event.key || event.key === localKey) change(); };
-      dark?.addEventListener('change', change);
-      motion.addEventListener('change', change);
-      window.addEventListener('storage', storage);
-      window.addEventListener('crimson-core:device', change);
+      let last = read();
+      function refresh(event) {
+        // Ignore unrelated storage writes and editor input, especially slider drags.
+        if (event.type === 'storage' && event.key && event.key !== localKey && event.key !== 'cc_scheme') return;
+        if (event.type === 'change' && event.target instanceof Element &&
+            !event.target.matches('#cc-quick, #cc-quick-mode select, #cc-navigation')) return;
+        const next = read();
+        if (last === next && !event.persisted) return;
+        last = next;
+        change();
+      }
+      const rail = new MutationObserver(refresh);
+      rail.observe(document.documentElement, {attributes:true, attributeFilter:['data-cc-nav']});
+      const events = [[dark,'change'], [motion,'change'], [window,'storage'], [window,'resize'],
+        [window,'crimson-core:device'], [window,'focus'], [document,'visibilitychange'],
+        [document,'change'], [window,'pageshow']];
+      for (const [target,type] of events) target.addEventListener(type, refresh);
       return () => {
-        dark?.removeEventListener('change', change);
-        motion.removeEventListener('change', change);
-        window.removeEventListener('storage', storage);
-        window.removeEventListener('crimson-core:device', change);
+        rail.disconnect();
+        for (const [target,type] of events) target.removeEventListener(type, refresh);
       };
     }
     return {read, watch};
@@ -246,6 +266,11 @@
     return detail;
   }
   function showTimings() {
+    // A preview is a copy. Retire it with the measurements it described.
+    if (preview && !preview.hidden) {
+      preview.hidden = true;
+      preview.textContent = '';
+    }
     if (!timings) return;
     const result = readResults();
     const pairs = Object.entries(result.comparisons);
@@ -288,7 +313,6 @@
   }
   showTimings();
   identity.watch(showTimings);
-  window.addEventListener('pageshow', event => { if (event.persisted) showTimings(); });
   if (location.hash.startsWith('#cc-timings-') && !timings.hidden) {
     timings.querySelector('summary')?.focus({preventScroll:true});
     const editor = panel.closest('.cc-editor');
@@ -369,7 +393,6 @@
     const text = JSON.stringify(comparisonOnly ? {version:report.version, channel:report.channel,
       unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly}} : report, null, 2);
     if (button.dataset.reportAction === 'preview') {
-      const preview = panel.querySelector('#cc-issue pre');
       preview.textContent = text;
       preview.hidden = false;
       preview.focus();

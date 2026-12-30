@@ -67,13 +67,17 @@ if ($action === 'repair-login') {
 }
 if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
-    $config = is_string($json) && strlen($json) <= MAX_SETTINGS ? validate(json_decode($json, true, 8)) : null;
+    if (is_string($json) && strlen($json) > MAX_SETTINGS) reply(422, CAPACITY_MESSAGE);
+    $config = is_string($json) ? validate(json_decode($json, true, 8)) : null;
     if ($config === null) {
         reply(422, 'Invalid preferences. Reload before saving.');
     }
     if ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight']) {
         reply(422, 'Choose different day and night start times.');
     }
+    if (!settingsFit($config)) reply(422, CAPACITY_MESSAGE);
+    $images = $_POST['images'] ?? [];
+    if (!is_array($images)) reply(409, 'The image changed or is unavailable. Reload before replacing it.');
     $conflicts = themeConflicts();
     if ($config['enabled'] && $conflicts) {
         reply(409, 'Uninstall conflicting themes before enabling Crimson Core.', $conflicts);
@@ -93,7 +97,9 @@ if ($action === 'save') {
     reply(400, 'Unknown action.');
 }
 try {
-    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
+    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision, images: $images);
+} catch (StaleImage) {
+    reply(409, 'A selected image changed in another tab. Reload and review it before saving.');
 } catch (MissingUpload $e) {
     if (validFontId($e->getMessage())) reply(422, 'Upload the selected font first or choose an installed typeface.');
     if ($e->getMessage() === 'background') reply(422, 'Upload a background image first or choose a built-in background.');

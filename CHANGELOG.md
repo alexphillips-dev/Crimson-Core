@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.30.14
+
+- Check selected image revisions during saves, lock the gallery during uploads and validate profiles and UTF-8 settings capacity before saving.
+- Recognize earlier Dev packages during updates and protect login styling when removal cannot complete.
+- Keep native Apps controls clear of the sidebar when integrations are off and clarify Docker port ownership guidance.
+- Sync browser appearance across tabs, preserve named swatches and keep the appearance switch out of native and recovery views.
+- Match login previews to server settings, pause offscreen motion and retry interrupted holiday resources independently.
+- Keep timing comparisons tied to the measured layout and appearance and clear outdated diagnostics previews. Keep comparison controls readable on narrow screens.
+
 ## 2026.12.30.13
 
 - Align the State, province or region dropdown with Holiday calendar and Holiday motion across desktop and mobile layouts.

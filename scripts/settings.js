@@ -231,17 +231,25 @@
     // Reapplying defaults after Preview native layout is also an edit.
     const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
     unsaved = changed;
+    const tooLarge = serialized.length * 3 >= tools.dataset.limit &&
+      new TextEncoder().encode(serialized).length + Number(cfg.enabled) > tools.dataset.limit;
     const disabled = busy || uploading || !changed;
     if (sessionButton) sessionButton.disabled = busy || uploading || changed;
-    if (save.disabled !== disabled) save.disabled = disabled;
+    if (save.disabled !== (disabled || tooLarge)) save.disabled = disabled || tooLarge;
     if (discard.disabled !== disabled) discard.disabled = disabled;
     if (restore.disabled !== (busy || uploading)) restore.disabled = busy || uploading;
     feedback.removeAttribute('data-error');
+    if (tooLarge && !busy && !uploading) {
+      feedback.dataset.error = 'true';
+      feedback.textContent = t('Settings exceed the storage limit. Remove a profile or reduce holiday selections.');
+      return;
+    }
     const message = busy ? t('Saving…') : uploading ? (form.classList.contains('cc-font-uploading') ? t('Updating font…') : t('Updating image…')) : changed ? t('Unsaved changes') : t('No changes');
     if (feedback.textContent !== message) feedback.textContent = message;
   }
   form.addEventListener('crimson-core:upload-busy', event => {
     uploading = event.detail === true;
+    setDisabled(galleries.get(form.elements.font), galleryLocked(form.elements.font));
     update();
   });
   function queuePreview() {
@@ -351,6 +359,21 @@
     }
   }
 
+  // Keep successful and in-flight dependencies. Only failed assets are
+  // removed, so reopening the tab retries them without rebinding listeners.
+  function holidayAsset(host, key, style=false) {
+    const id = key === 'festivals' ? 'cc-festival-art' : 'cc-hm-' + key;
+    if (document.getElementById(id) || (key === 'festivals' && globalThis.ccPanorama)) return;
+    const el = create(style ? 'link' : 'script');
+    el.id = id;
+    if (style) { el.rel = 'stylesheet'; el.href = host.dataset[key]; }
+    else { el.async = false; el.src = host.dataset[key]; }
+    el.onerror = () => {
+      el.remove();
+      if (key === 'script' && !host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.');
+    };
+    document.head.append(el);
+  }
   // Keep all draft inputs mounted. Only the selected panel participates in
   // layout and keyboard navigation, regardless of how many tabs match a search.
   function showSection(id) {
@@ -365,18 +388,9 @@
     jump.toggleAttribute('disabled', !id);
     if (id === 'holidays') {
       const host = one('#cc-holiday-manager');
-      if (host?.dataset.script && !host.loaded) {
-        host.loaded = true;
-        for (const [src,href] of [[host.dataset.festivals],[host.dataset.preview,host.dataset.css],[host.dataset.script,host.dataset.style]]) {
-          if (!href && (globalThis.ccPanorama || document.getElementById('cc-festival-art'))) continue;
-          const script = create('script');
-          if (!href) script.id = 'cc-festival-art';
-          script.async = false;
-          script.src = src;
-          script.onerror = () => { script.remove(); host.loaded = false; if (!host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.'); };
-          if (href) document.head.append(Object.assign(create('link'), {rel:'stylesheet',href}));
-          document.head.append(script);
-        }
+      if (host?.dataset.script) {
+        for (const key of ['css','style']) holidayAsset(host, key, true);
+        for (const key of ['festivals','preview','script']) holidayAsset(host, key);
       }
     }
     sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
@@ -936,7 +950,7 @@
     if (syncPlugins && !sections.get('integrations').hidden) syncPlugins(cfg);
     setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
     for (const [range, number] of numeric) setDisabled(number, range.disabled);
-    for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
+    for (const [input, item] of galleries) setDisabled(item, galleryLocked(input));
     for (const [input, item] of resets) {
       const changed = cfg[input.name] !== defaults[input.name];
       setDisabled(item, !changed || input.matches(':disabled'));
@@ -964,8 +978,11 @@
   }
   onClick(one('#cc-gallery-close'), () => gallery.close());
   gallery.addEventListener('close', () => { if (!gallery.open) clearGallery(); });
+  function galleryLocked(select) {
+    return select.matches(':disabled') || (select.name === 'font' && form.classList.contains('cc-font-uploading'));
+  }
   function galleryFor(select, title) {
-    if (select.matches(':disabled')) return;
+    if (galleryLocked(select)) return;
     one('#cc-gallery-title').textContent = title;
     clearGallery();
     grid.dataset.gallery = select.name;
@@ -1015,7 +1032,7 @@
       button.append(preview, span('', option.label));
       if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));
       onClick(button, () => {
-        if (!select.matches(':disabled')) {
+        if (!galleryLocked(select) && select.contains(option) && !option.disabled) {
           select.value = option.value;
           select.dispatchEvent(new Event('change', {bubbles:true}));
         }
@@ -1080,6 +1097,7 @@
     if (action === 'save') {
       fields.set('revision', form.dataset.revision);
       fields.set('settings', JSON.stringify(read()));
+      for (const slot of ['header','login','background']) fields.set('images[' + slot + ']', uploads[slot] || '');
       if (form.elements.enabled.disabled) fields.set('paused', '1');
     }
     busy = true;

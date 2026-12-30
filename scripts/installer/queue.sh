@@ -92,7 +92,14 @@ queued_files_valid() {
             if (invalid) exit 1
             current = version > "2026.12.30.01" || seen["lib/runtime-files.json"]
             count = split(current ? full : legacy, required, " ")
-            for (i = 1; i <= count; i++) if (!seen[required[i]]) exit 1
+            # An earlier package cannot contain assets introduced later.
+            # Restrict these exceptions to the known inventory generations.
+            for (i = 1; i <= count; i++) {
+                file = required[i]
+                if (version >= "2026.12.30.02" && version < "2026.12.30.09" && file == "apps-preview.css") continue
+                if (version >= "2026.12.30.02" && version < "2026.12.30.12" && file == "list.js") continue
+                if (!seen[file]) exit 1
+            }
         }'
 }
 

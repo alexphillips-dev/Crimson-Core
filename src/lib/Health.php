@@ -98,7 +98,7 @@ function saveSnapshot(string $dir, string $kind, array $config): bool
     $path = "$dir/settings.$kind.json";
     if (is_link($path) || (file_exists($path) && !is_file($path))) return false;
     if (readSnapshot($dir, $kind) === $config) return true;
-    $data = json_encode($config, JSON_THROW_ON_ERROR);
+    $data = settingsDocument($config);
     if (strlen($data) > MAX_SETTINGS) return false;
     $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
     $handle = @fopen($tmp, 'xb');

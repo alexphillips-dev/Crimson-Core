@@ -52,6 +52,8 @@ def check_layout(page):
     from browser import FONTS, MORE_FONTS
 
     panel = page.locator('#crimson-core-settings')
+    # Reproduce the native button rule even in the offline fixture.
+    page.add_style_tag(content='button[data-compare-list] { white-space: nowrap; padding-inline: 15px; }')
     for width in WIDTHS:
         page.set_viewport_size(dict(width=width, height=900))
         issues = panel.evaluate("""async (form, fonts) => {

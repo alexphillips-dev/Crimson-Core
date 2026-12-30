@@ -493,8 +493,17 @@ def check_media_recovery(browser, origin, tmp):
         row.locator('[data-clear]').click()
     assert response.value.status == 409 and font.exists()
     page.reload()
-    row.locator('[data-clear]').click()
+    held = []
+    page.route(origin+SAVE, lambda route: held.append(route))
+    with page.expect_request(origin+SAVE):
+        row.locator('[data-clear]').click()
+    gallery_button = page.locator('.cc-row:has([name=font]) .cc-gallery-button')
+    expect(gallery_button).to_be_disabled()
+    held[0].continue_()
     expect(row).to_have_count(0)
+    expect(gallery_button).to_be_enabled()
+    gallery_button.click()
+    expect(page.locator(f'#cc-gallery [data-choice="{IDS[1]}"]')).to_have_count(0)
     assert not font.exists() and not meta.exists()
     page.close()
 

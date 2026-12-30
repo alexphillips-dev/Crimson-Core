@@ -488,7 +488,12 @@ exec /bin/mv "$@"
         if not shutil.which("git") or not (ROOT / ".git").exists():
             self.skipTest("Requires local installer history")
         self.pending.parent.mkdir()
-        for ref in ("2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
+        # Both ends of the two pre-list.js generations, then the first
+        # installer with list.js. Each is the real committed payload.
+        for ref in ("a0756ebb02747dc99bc98d9da91a280f91e1ce2b", "f14c8aeb435bbb7a54fa544c9db847697f4123ea",
+                    "3c70772e6e76b4c6c0852c0e2d22187c813c5ed3", "14fef06d5dff2777db58a22463706823067fa876",
+                    "9cbe765503b09cb0d95befbf56788003cf0e3785",
+                    "2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
                     "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09"):
             with self.subTest(ref=ref):
                 previous = subprocess.run(["git", "show", ref + ":crimson-core.plg"], cwd=ROOT, capture_output=True)
@@ -504,7 +509,8 @@ exec /bin/mv "$@"
         marker = self.live / "still-installed"
         self.pending.parent.mkdir()
         version = ET.fromstring(self.dev).get("version").encode()
-        for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2"):
+        for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2",
+                        "apps-preview.css", "list.js"):
             with self.subTest(problem=problem):
                 # Preserve a valid XZ stream, checksum and both page entries.
                 # These cases exercise the runtime inventory itself.

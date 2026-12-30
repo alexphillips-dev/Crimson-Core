@@ -43,6 +43,18 @@ def check_uploads(browser, origin, tmp):
     expect(save_button).to_be_enabled()
     expect(discard).to_be_enabled()
     page.unroute(origin+SAVE)
+    # Simulate a smaller storage budget. A rejected draft must still be discardable.
+    tools = page.locator('#cc-profile-tools')
+    assert tools.get_attribute('data-limit') == '32768'
+    tools.evaluate("el=>el.dataset.limit='100'")
+    page.locator('[name=wordmark]').evaluate('el=>{el.click();el.click()}')
+    expect(save_button).to_be_disabled()
+    expect(page.locator('#crimson-core-feedback')).to_contain_text('storage limit')
+    expect(discard).to_be_enabled()
+    tools.evaluate("el=>el.dataset.limit='32768'")
+    discard.click()
+    expect(page.locator('#crimson-core-feedback')).to_have_text('No changes')
+    expect(discard).to_be_disabled()
     page.reload()
 
     def send(data, slot='header', rev=''):
@@ -54,7 +66,9 @@ def check_uploads(browser, origin, tmp):
     def save(cfg):
         page.reload()
         rev = page.locator('#crimson-core-settings').get_attribute('data-revision')
-        return page.request.post(origin+SAVE, form=BASIC | dict(settings=json.dumps(cfg), revision=rev))
+        images = json.loads(page.locator('#cc-profile-tools').get_attribute('data-images'))
+        return page.request.post(origin+SAVE, form=BASIC | dict(settings=json.dumps(cfg), revision=rev)
+                                 | {f'images[{slot}]': value for slot, value in images.items()})
     def canvas(kind):
         image = page.evaluate("""type=>{
           const canvas=document.createElement('canvas');canvas.width=canvas.height=19;
@@ -96,6 +110,17 @@ def check_uploads(browser, origin, tmp):
     assert send(jpeg).status==409 and clear('header','').status==409
     assert (tmp/'config/header.image').read_bytes()==png
     login=send(marked, 'login').json()['imageRevision']
+    # Second tab replaces the login upload after the first tab has previewed it.
+    page.reload()
+    open_section(page, 'login')
+    page.locator('[name=loginArt]').select_option('upload')
+    replaced = send(jpeg, 'login', login).json()['imageRevision']
+    with page.expect_response(origin + SAVE) as response:
+        page.locator('[value=save]').click()
+    assert response.value.status == 409 and path.read_bytes() == original
+    expect(page.locator('#crimson-core-feedback')).to_contain_text('image changed')
+    assert b64encode(jpeg) not in (tmp/'plugins/dynamix/styles/default-cases.css').read_bytes()
+    login=send(marked, 'login', replaced).json()['imageRevision']
     cfg=default|dict(art='upload',loginArt='upload')
     assert save(cfg).status==200
     css=(tmp/'plugins/dynamix/styles/default-cases.css').read_bytes()
@@ -104,11 +129,18 @@ def check_uploads(browser, origin, tmp):
     # Even when the other slot is on screen, a scheduled look may need that file later.
     row=dict(id='a'*16,name='Photo',values={'art':'upload'})
     timer=default|dict(profiles=json.dumps([row]),nightProfile=row['id'],schedule='time')
+    assert save(default).status==200
+    page.reload()
+    stale = page.request.post(origin+SAVE, form=BASIC | dict(settings=json.dumps(timer),
+        revision=page.locator('#crimson-core-settings').get_attribute('data-revision')) | {'images[header]':'a'*64})
+    assert stale.status == 409
     assert save(timer).status==200 and clear('header',rev).status==409
     assert save(default).status==200
     assert clear('header',rev).status==clear('login',login).status==200
     assert not list((tmp/'config').glob('*.image*'))
     assert page.request.get(origin+PICTURE+'header').status==404
+    oversized = save(default | dict(colors=' '*32768 + '{}'))
+    assert oversized.status == 422 and 'storage limit' in oversized.json()['message']
     assert b64encode(png) not in (tmp/'plugins/dynamix/styles/default-cases.css').read_bytes()
     page.close()
     print('PASS  Image metadata, limits, corrupt and animated files, stale replacement, active references and removal')

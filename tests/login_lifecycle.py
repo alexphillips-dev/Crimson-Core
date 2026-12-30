@@ -513,6 +513,55 @@ done >active
         self.refresh_login()
         self.assertFalse(self.job.exists())
 
+    def test_failed_removal_restores_login_and_schedule(self):
+        self.login_host()
+        update = self.base / 'update_cron'
+        helper = self.live / 'lib/LoginRecovery.php'
+        helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
+                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+        status = self.live / '.login-status'
+        initial = status.read_bytes()
+        stamp = self.style.stat().st_mtime_ns
+        job = self.job.read_bytes()
+        themed = self.style.read_bytes()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+
+        # An unavailable scheduler must fail before touching the stylesheet.
+        self.execute('remove', success=False)
+        self.assertEqual(self.style.stat().st_mtime_ns, stamp)
+        self.assertEqual(self.style.read_bytes(), themed)
+        self.assertEqual(status.read_bytes(), initial)
+        self.assertEqual(self.job.read_bytes(), job)
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+
+        # The helper can fail after removal. Keep the job, restore the exact
+        # theme bytes and let the next successful tick retry registration.
+        update.write_text('#!/bin/sh\nexit 1\n')
+        update.chmod(0o755)
+        self.execute('remove', success=False)
+        self.assertEqual(self.style.read_bytes(), themed)
+        self.assertEqual(self.style.stat().st_mode & 0o777, 0o640)
+        self.assertEqual(self.job.read_bytes(), job)
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+        self.assertEqual(json.loads(status.read_text())['state'], 'failed-schedule')
+        update.write_text('#!/bin/sh\nexit 0\n')
+        self.refresh_login()
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+
+        # Never overwrite a concurrent change to Unraid's shared stylesheet.
+        update.write_text('#!/bin/sh\necho foreign >> ' + shlex.quote(str(self.style)) + '\nexit 1\n')
+        self.execute('remove', success=False)
+        self.assertEqual(self.style.read_bytes(), self.native + b'foreign\n')
+        self.assertEqual(json.loads(status.read_text())['state'], 'failed-style')
+        self.assertEqual(self.job.read_bytes(), job)
+        update.write_text('#!/bin/sh\nexit 0\n')
+        self.execute('remove')
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.job.exists())
+        self.assertFalse(self.pending.exists())
+        self.assertEqual(self.style.read_bytes(), self.native + b'foreign\n')
+
     def test_login_removal_fences_scheduled_refresh(self):
         self.login_host()
         # A running PHP worker can retain the old code even after removal.

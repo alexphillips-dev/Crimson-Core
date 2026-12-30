@@ -741,7 +741,7 @@ def check_search_layout(page, origin):
         expect(clear).to_be_hidden()
 
 
-def check_rail_and_overlays(browser, origin):
+def check_rail_and_overlays(browser, origin, file):
     """Use the actual Crimson navigation and current CA shell boundaries."""
     page = browser.new_page(viewport=dict(width=1440, height=840), reduced_motion='reduce')
     page.set_default_timeout(3500)
@@ -793,23 +793,44 @@ def check_rail_and_overlays(browser, origin):
         route.fulfill(response=response, body=response.text().replace('</body>', markup + '</body>'))
 
     page.route('**/Apps?base=*', fixture)
+
+    def load_store(channel):
+        page.set_viewport_size(dict(width=1440, height=840))
+        page.goto(origin + '/Apps?base=black')
+        load_css(page, channel, 'black')
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content="""
+              .navigationSection,.multi_installDiv {position:fixed;bottom:0;width:100%;left:0}
+              .navigationSectionShift {bottom:5rem}
+              #alternateView {position:fixed;z-index:4000}
+              .searchAreaHolder {position:fixed;inset:150px 0 auto;--search-area-left:1rem}
+              #menu + .searchAreaHolder {position:sticky}
+              .searchArea,.caSearchRowMain,.caDesktopSearchInline {display:flex;gap:.5rem}
+              .caSearchModalTopRow > .awesomplete {display:none}
+              .menuItems {position:fixed;top:200px;width:140px;z-index:2}
+              .mainArea {position:absolute;left:185px;right:0}
+            """)
+
+    saved = file.read_bytes()
     try:
         for channel, markup in [('stable', stable), ('beta', beta)]:
-            page.set_viewport_size(dict(width=1440, height=840))
-            page.goto(origin + '/Apps?base=black')
-            load_css(page, channel, 'black')
-            if not os.getenv('CRIMSON_CORE_CA_CSS'):
-                page.add_style_tag(content="""
-                  .navigationSection,.multi_installDiv {position:fixed;bottom:0;width:100%;left:0}
-                  .navigationSectionShift {bottom:5rem}
-                  #alternateView {position:fixed;z-index:4000}
-                  .searchAreaHolder {position:fixed;inset:150px 0 auto;--search-area-left:1rem}
-                  #menu + .searchAreaHolder {position:sticky}
-                  .searchArea,.caSearchRowMain,.caDesktopSearchInline {display:flex;gap:.5rem}
-                  .caSearchModalTopRow > .awesomplete {display:none}
-                  .menuItems {position:fixed;top:200px;width:140px}
-                  .mainArea {position:absolute;left:185px;right:0}
-                """)
+            # Sidebar offsets belong to navigation even with native store styling.
+            # Exercise both the absent apps.css case and the Modern-only stylesheet.
+            for overrides in [dict(integration=False), dict(linkca=False, linkmodern=True)]:
+                file.write_text(json.dumps(json.loads(saved) | overrides))
+                load_store(channel)
+                expect(page.locator('script[src*="/apps.js"]')).to_have_count(0)
+                expect(page.locator('link[href*="/apps.css"]')).to_have_count(int('linkmodern' in overrides))
+                target = page.locator('.multi_installDiv button' if channel == 'stable' else '.menuItems .caMenuItem')
+                for width in (1440, 1100):
+                    page.set_viewport_size(dict(width=width, height=840))
+                    for _ in range(2):
+                        edge = page.locator('#cc-nav-drawer').bounding_box()['width']
+                        assert target.bounding_box()['x'] >= edge - 1, (channel, overrides, width, edge)
+                        target.click(trial=True)
+                        page.locator('#cc-nav-toggle').click()
+            file.write_bytes(saved)
+            load_store(channel)
             rail = page.locator('#cc-nav-drawer')
             for width in (1440, 1100):
                 page.set_viewport_size(dict(width=width, height=840))
@@ -867,6 +888,7 @@ def check_rail_and_overlays(browser, origin):
                 }""")
                 assert page.locator('.popUpClose').get_attribute('tabindex') is None
     finally:
+        file.write_bytes(saved)
         page.close()
 
 
@@ -967,7 +989,7 @@ def check_ca_store(browser, origin, tmp):
         check_store_eye(browser, origin)
         file.write_text(json.dumps(config))
         check_search_layout(p, origin)
-        check_rail_and_overlays(browser, origin)
+        check_rail_and_overlays(browser, origin, file)
         store_css = 'link[href*="/apps.css"]'
         for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
             p.goto(origin + path)

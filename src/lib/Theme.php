@@ -263,6 +263,20 @@ function loadHealth(): bool
 }
 
 final class StaleConfig extends \RuntimeException {}
+final class StaleImage extends \RuntimeException {}
+const CAPACITY_MESSAGE = 'Settings exceed the storage limit. Remove a profile or reduce holiday selections.';
+
+function settingsDocument(array $config): string
+{
+    // Match the browser's compact UTF-8 settings, including nested profile strings.
+    return json_encode($config, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_LINE_TERMINATORS);
+}
+
+function settingsFit(array $config): bool
+{
+    // Leave room to change true to false during native recovery.
+    return strlen(settingsDocument($config)) <= MAX_SETTINGS - (int)$config['enabled'];
+}
 
 // No JS, editor or optional modules are needed to opt out.
 function nativeRecoveryForm(string $token): void
@@ -276,14 +290,25 @@ function nativeRecoveryForm(string $token): void
         '<button type="submit" name="action" value="restore">', $label, '</button></form>';
 }
 
-function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
+function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null,
+                     ?array $images = null): bool
 {
-    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir): array {
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir, $images): array {
         if ($revision !== null && $revision !== configRevision($previous, $invalid, $dir)) {
             throw new StaleConfig();
         }
         if ($keepEnabled) {
             $config['enabled'] = $previous['enabled'];
+        }
+        // Settings and uploads share this lock. Only new references to mutable
+        // slots require preview confirmation, including newly scheduled looks.
+        if ($images !== null && function_exists(__NAMESPACE__ . '\\imageRevision')) {
+            $added = array_diff_key(usedUploads($config), usedUploads($previous));
+            foreach (IMAGE_SLOTS as $slot) {
+                if (!isset($added[$slot])) continue;
+                $actual = imageRevision($slot, $dir);
+                if ($actual !== '' && ($images[$slot] ?? null) !== $actual) throw new StaleImage();
+            }
         }
         return $config;
     });
@@ -357,8 +382,7 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
         if (!$invalid && $previous === $config && (!$restoring || is_file($file))) {
             return true; // Avoid an unnecessary flash write.
         }
-        $data = json_encode($config, JSON_THROW_ON_ERROR);
-        // Reserve one byte for changing true to false on a future restore.
+        $data = settingsDocument($config);
         if (strlen($data) > MAX_SETTINGS - (int)$config['enabled']) {
             if (!$restoring) return false;
             // A previous schema can fit on disk but exceed the limit after
@@ -380,7 +404,7 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
         if (!$ok || !$closed || @file_get_contents($tmp) !== $data) return false;
         // The original can fit on flash while the migrated snapshot no longer
         // fits. Keep the exact source instead of rejecting a smaller edit.
-        $needsBackup = $invalid || strlen(json_encode($previous, JSON_THROW_ON_ERROR)) > MAX_SETTINGS;
+        $needsBackup = $invalid || strlen(settingsDocument($previous)) > MAX_SETTINGS;
         if (!$needsBackup && is_file($file) && loadHealth()) {
             try {
                 if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
@@ -477,8 +501,8 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
     if ($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? '') === 'time') {
         $config .= ' data-utc-offset="' . ($now->getOffset() * 1000) . '"';
     }
-    $switch = quickScheme();
-    if ($switch || isset($attributes['crimsonCoreEditor'])) {
+    $switch = $attributes === null ? '' : quickScheme();
+    if ($attributes !== null) {
         $labels = [tr('Appearance in this browser'), tr('Resume saved appearance'), tr('Light'), tr('Dark'), tr('Follow system')];
         $config .= ' data-quick="' . $switch . '" data-schemes="' . htmlspecialchars(json_encode($labels, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"';
     }
@@ -486,6 +510,9 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
     if (($switch || $attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? 'dark') !== 'dark')
         && !missingAssets(['light.js'])) {
         echo '<script fetchpriority="high" src="', asset('light.js'), '"></script>', "\n";
+    } elseif ($attributes !== null && !$switch && ($attributes['crimsonCoreScheme'] ?? 'dark') === 'dark') {
+        // A different tab may enable the switch after this page has loaded.
+        $config .= ' data-mode-url="' . asset('light.js') . '" data-mode-style="' . asset('artwork.css') . '"';
     }
     // Keep the first still frame and live animation on the same composition.
     // A day of lead time lets open tabs cross midnight without a network stall.
@@ -699,8 +726,9 @@ function timingContext(array $build, string $unraid, array $config): array
     // Preserve only validated switches and option IDs, never names or uploads.
     $options = [];
     foreach (['performance','motionRate','idleMotion','animated','particles','reduce','compact',
-              'integration','linkfv','linkfvpro','linkfolders'] as $name) $options[$name] = $config[$name];
-    $identity = ['schema'=>3, 'channel'=>$build['channel'], 'version'=>$build['version'],
+              'integration','linkfv','linkfvpro','linkfolders','effects','glow','scan','stripes','contrast',
+              'motion','ambientMotion','opacity','surface','speed','intensity'] as $name) $options[$name] = $config[$name];
+    $identity = ['schema'=>4, 'scheme'=>loginScheme($config, new \DateTimeImmutable()), 'channel'=>$build['channel'], 'version'=>$build['version'],
         'unraid'=>$unraid, 'options'=>$options];
     if ($config['schedule'] === 'system') {
         foreach (scheduledProfiles($config) as $slot=>$look) {

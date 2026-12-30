@@ -1,4 +1,6 @@
 {
+  "Settings exceed the storage limit. Remove a profile or reduce holiday selections.": "设置已超出存储上限。请删除一个配置文件或减少节日选择。",
+  "A selected image changed in another tab. Reload and review it before saving.": "所选图片已在另一个标签页中更改。请重新加载页面并检查图片后再保存。",
   ", then reload this page to restore your saved setting.": "卸载列出的主题，然后重新加载此页以恢复已保存的设置。",
   ". Restore keeps your saved appearance preferences.": "。恢复后保留已保存的外观偏好。",
   "1 minute": "1 分钟",

@@ -30,7 +30,36 @@ function setupAppearance(start, createCalendar) {
   if (timing) delete saved.ccTiming;
   const offset = data.clock ? data.clock - Date.now() : 0;
   setupProfiles(start, saved, offset);
-  const apply = setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
+  let scheme = window.CrimsonLight?.(start,offset,mixHex,luminance);
+  const apply = setupDesign((d,panel) => scheme?.(d,panel));
+  // Keep dark pages free of extra requests until another tab enables the switch.
+  if (data.modeUrl && !scheme) {
+    let pending;
+    function loadMode(e) {
+      if (scheme || pending || document.hidden || !active() ||
+          (e.type === 'storage' && e.key !== 'cc_scheme') ||
+          (e.type === 'pageshow' && !e.persisted)) return;
+      try {
+        if (!/(?:^|;\s*)cc_scheme=(saved|light|dark|system)(?:;|$)/.test(document.cookie)) return;
+      } catch { return; }
+      pending = true;
+      if (!document.querySelector('link[href="' + data.modeStyle + '"]')) {
+        document.head.append(Object.assign(document.createElement('link'), {rel:'stylesheet',href:data.modeStyle}));
+      }
+      const script = document.createElement('script');
+      script.src = data.modeUrl;
+      script.onload = script.onerror = () => {
+        pending = false;
+        scheme = window.CrimsonLight?.(start,offset,mixHex,luminance);
+        if (scheme) document.dispatchEvent(new Event('crimson-core:appearance'));
+        else script.remove();
+      };
+      document.head.append(script);
+    }
+    window.addEventListener('storage',loadMode);
+    window.addEventListener('pageshow',loadMode);
+    document.addEventListener('visibilitychange',loadMode);
+  }
   let calendar = createCalendar?.(start, offset, refresh);
   const retry = data.calendarSrc && retryAt(refresh, data.midnight - offset);
   // Keep one deadline, even during continuous pointer movement. Updates to

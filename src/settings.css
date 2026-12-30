@@ -236,7 +236,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings #crimson-core-health > dl > dt{padding-right:14px}
 #crimson-core-settings #crimson-core-health button{margin-block:4px}
 #crimson-core-settings .cc-compare-buttons{display:flex;flex-wrap:wrap;gap:8px}
-#crimson-core-settings .cc-compare-buttons button{flex:1 1 135px}
+#crimson-core-settings .cc-compare-buttons button{flex:1 1 160px;white-space:normal;height:auto}
 #crimson-core-settings #cc-compare-status:empty{display:none}
 #crimson-core-settings #cc-timings details{margin:12px 0;overflow-wrap:anywhere}
 #crimson-core-settings #cc-timings small{display:block}

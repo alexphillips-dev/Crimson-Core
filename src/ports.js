@@ -74,9 +74,10 @@
       return false;
     });
     if (busy) {
-      const owner = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));
-      return ['bad', owner
-        ? t('{protocol} port {port} is in use. Mapped by {name}.', {protocol:label, port:busy, name:owner.name})
+      // An allocation lists the number without protocol or running state.
+      const match = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));
+      return ['bad', match
+        ? t('{protocol} port {port} is in use. {name} lists this number, but ownership is unknown.', {protocol:label, port:busy, name:match.name})
         : t('{protocol} port {port} is in use.', {protocol:label, port:busy})];
     }
     if (taken) {

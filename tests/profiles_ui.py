@@ -369,6 +369,16 @@ def run(browser, engine, origin, tmp):
     expect(rate).to_have_value('30')
     field('particles').check()
     open_section(page, 'profiles')
+    # A bad device name must never persist inside a hidden profile draft.
+    open_section(page,'typography')
+    field('deviceFont').fill('Arial, Helvetica')
+    open_section(page,'profiles')
+    page.locator('#cc-name').fill('Rejected look')
+    page.locator('#cc-capture').click()
+    expect(field('deviceFont')).to_be_visible()
+    assert read()['profiles'] == '[]'
+    field('deviceFont').fill('')
+    open_section(page,'profiles')
     page.locator('#cc-name').fill('Blue server')
     # The input serves three actions. Enter must not save server-wide changes.
     page.evaluate("""() => {

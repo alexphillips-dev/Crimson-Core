@@ -301,6 +301,12 @@ function testBadConfig(string $dir, array $active): void
     }
 
     $boundary = $active;
+    // A compact UTF-8 document that fits on flash must also fit in snapshots.
+    $international = ['deviceFont' => str_repeat('文', 60)] + $active;
+    $international['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(\CrimsonCore\settingsDocument($international)) - 2) . '{}';
+    expect(strlen(json_encode($international)) > \CrimsonCore\MAX_SETTINGS && \CrimsonCore\settingsFit($international)
+        && storeConfig($international, $dir) && readConfig($dir)[0] === \CrimsonCore\validate($international), 'Consistent UTF-8 settings size');
+    expect(storeConfig($active, $dir), 'Restore appearance after capacity test');
     $boundary['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($active)) - 1) . '{}';
     expect(storeConfig($boundary, $dir) && strlen(file_get_contents($file)) === \CrimsonCore\MAX_SETTINGS,
         'Accept a complete document at the size limit');

@@ -35,9 +35,8 @@ def setup(tmp, page, delay=40000):
     return endpoint
 
 
-def check_grading(page):
+def check_grading(page, context):
     # Restore captured values through the same path as a return via back/forward cache.
-    context = json.loads(page.locator('#crimson-core-health').get_attribute('data-context'))
     sample = dict(context=context, capturedAt=1700000000000, renderMs=1000, listStartMs=500, downloadMs=40, processingMs=250, frameMs=150,
                   rowCount=4, orphanCount=0, collapsedRowCount=3, visibleRowCount=1, folderCount=2, nestedFolderCount=1,
                   listingFixed=0, folderBuildMs=0, forcedLayoutMs=100, phpConfigUs=200)
@@ -101,6 +100,14 @@ def check_grading(page):
     expect(detail.locator('.cc-reading')).to_have_count(8)
     assert detail.locator('.cc-reading').evaluate_all(
         'items=>items.every((e,i)=>i===0 || e.getBoundingClientRect().top>=items[i-1].getBoundingClientRect().bottom)')
+    if page.context.browser.browser_type.name == 'chromium':
+        # Render comparable samples in each layout. Resizing must retire the old results.
+        for width in (390, 1440):
+            page.set_viewport_size(dict(width=width,height=900))
+            expect(table).to_have_count(0)
+            resized = sample | dict(context=context | dict(viewport=[width,900]))
+            display(resized, [resized]*3)
+            assert table.evaluate('el=>el.scrollWidth <= el.clientWidth+2')
 
 
 def check_health_layout(page):
@@ -193,7 +200,7 @@ def check_build_change(page, origin, tmp):
             data = report(page)
             assert 'Docker' in data['comparisons'] and 'Docker' in data['timings']
             context = data['timings']['Docker']['context']
-            assert context['schema']==3 and context['channel']=='dev' and context['version']==current['version']
+            assert context['schema']==4 and context['channel']=='dev' and context['version']==current['version']
             assert context['unraid']==data['unraid'] and context['options']['performance']=='balanced'
             assert data['timings']['Docker']['capturedAt'] > 0
             assert not {'paletteName','profiles','font','art'} & context['options'].keys()
@@ -290,9 +297,14 @@ def check(browser, origin, tmp):
     assert not page.locator('script[src*="/health.js"]').count()
     open_section(page, 'advanced')
     check_health_layout(page)
-    page.evaluate("""sessionStorage.setItem('cc-timing-Docker',JSON.stringify({
-      context:JSON.parse(document.querySelector('#crimson-core-health').dataset.context),
-      capturedAt:Date.now(),listStartMs:1,downloadMs:2,processingMs:3,frameMs:4,renderMs:10}))""")
+    setup(tmp, 'Docker')
+    page.goto(origin+'/Docker?crimson-core-timing=1')
+    expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+    saved = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-Docker'))")
+    assert saved['context']['viewport'] == [1440,900]
+    assert saved['context']['appearance'] == 'dark' and saved['context']['navigation'] == 'native'
+    page.goto(origin+SETTINGS)
+    open_section(page, 'advanced')
     for name in ('Docker','VMs'):
         endpoint = setup(tmp, name)
         page.evaluate("sessionStorage.removeItem('observed')")
@@ -322,7 +334,7 @@ def check(browser, origin, tmp):
         }""",name)
         data = report(page)
         assert 'private-' not in json.dumps(data)
-        assert data['timings']['Docker']['renderMs'] == 10
+        assert data['timings']['Docker']['renderMs'] == saved['renderMs']
         pair = data['comparisons'][name]
         assert pair['native']['samples'][0]['longFrameScripts'] == [
             dict(group='folderView',phase=2,count=1,durationMs=1,forcedLayoutMs=0)]
@@ -340,10 +352,6 @@ def check(browser, origin, tmp):
             assert ('integrationUs' in pair[mode]['median']) == (mode == 'theme')
             for metric in ('renderMs','listStartMs','frameMs','folderBuildMs','phpConfigUs','phpConflictsUs','phpAssetsUs','phpHookUs'):
                 assert pair[mode]['median'][metric] == median(s[metric] for s in samples)
-        if browser.browser_type.name == 'chromium':
-            for width in (390, 1440):
-                page.set_viewport_size(dict(width=width,height=900))
-                assert page.locator('.cc-medians').first.evaluate('el=>el.scrollWidth <= el.clientWidth+2')
     expect(page.locator('.cc-medians')).to_have_count(2)
     if browser.browser_type.name == 'chromium':
         setup(tmp,'Docker',700000)
@@ -362,11 +370,41 @@ def check(browser, origin, tmp):
         page.get_by_text('Compare Docker', exact=True).click()
         expect(page.locator('#cc-compare-status')).to_contain_text('Allow tab storage')
         page.evaluate("() => { Storage.prototype.setItem=window.put; }")
+    preview = page.locator('#cc-issue pre')
+    page.locator('#cc-issue summary').click()
+    def preview_results():
+        page.locator('[data-report-action=preview]').click()
+        expect(preview).to_be_visible()
+        assert 'Docker' in json.loads(preview.text_content())['timings']
+    for key, value in [('cc_scheme','light'), ('cc_nav','compact')]:
+        preview_results()
+        page.evaluate("pref=>{document.cookie=pref+'; Path=/'; window.dispatchEvent(new Event('focus'))}", key+'='+value)
+        expect(preview).to_be_hidden()
+        expect(preview).to_have_text('')
+        expect(page.locator('.cc-medians')).to_have_count(0)
+        assert 'comparisons' not in report(page)
+        page.evaluate("key=>{document.cookie=key+'=; Max-Age=0; Path=/'; window.dispatchEvent(new Event('focus'))}", key)
+        expect(page.locator('.cc-medians')).to_have_count(2)
+    preview_results()
     page.get_by_text('Clear timings',exact=True).click()
+    expect(preview).to_be_hidden()
+    expect(preview).to_have_text('')
     expect(page.locator('#cc-timings')).to_be_hidden()
     data = report(page)
     assert 'comparisons' not in data and 'timings' not in data
-    check_grading(page)
+    check_grading(page, saved['context'])
+    # Resume the second visit at a different breakpoint. The first native
+    # sample is valid but must not be compared with the new mobile layout.
+    page.evaluate("""sample => {
+      sessionStorage.removeItem('cc-compare-Docker');
+      sessionStorage.setItem('cc-compare-run',JSON.stringify({page:'Docker',started:Date.now(),
+        context:JSON.stringify(sample.context),samples:[sample]}))
+    }""", saved)
+    page.set_viewport_size(dict(width=375, height=900))
+    page.goto(origin+'/Docker?crimson-core-compare=theme&cc-step=1')
+    expect(page.locator('#cc-comparison')).to_contain_text('Comparison interrupted')
+    assert page.evaluate("sessionStorage.getItem('cc-compare-run') || sessionStorage.getItem('cc-compare-Docker')") is None
+    page.set_viewport_size(dict(width=1440, height=900))
     check_inactive(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
         check_build_change(page, origin, tmp)

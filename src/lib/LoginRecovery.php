@@ -12,10 +12,11 @@ define(__NAMESPACE__ . '\\LOGIN_RECOVERY_INODE', @fileinode(__FILE__));
 const LOGIN_START = "\n/* crimson-core:login:start */\n";
 const LOGIN_END = "\n/* crimson-core:login:end */\n";
 
-function writeLoginStyle(string $path, string $css): void
+// A changed file yields the exact before/after bytes for removal rollback.
+function writeLoginStyle(string $path, string $css): ?array
 {
     if (is_link($path)) throw new \RuntimeException('Unexpected case stylesheet symlink');
-    if (!$css && !file_exists($path)) return;
+    if (!$css && !file_exists($path)) return null;
     $old = @file_get_contents($path);
     if (!$old) throw new \RuntimeException('Missing case stylesheet');
     $base = $old;
@@ -33,7 +34,15 @@ function writeLoginStyle(string $path, string $css): void
         $base = substr($old, 0, $first[0][1]) . substr($old, $last[0][1] + strlen($last[0][0]));
     }
     $new = $base . ($css ? LOGIN_START . $css . LOGIN_END : '');
-    if ($old === $new) return;
+    if ($old === $new) return null;
+    replaceLoginStyle($path, $old, $new);
+    return [$old, $new];
+}
+
+function replaceLoginStyle(string $path, string $old, string $new): void
+{
+    clearstatcache(true, $path);
+    if (is_link($path) || !is_file($path)) throw new \RuntimeException('Unexpected case stylesheet path');
     $tmp = $path . '.cc-' . bin2hex(random_bytes(8));
     try {
         $version = max(time(), filemtime($path) + 1);
@@ -81,7 +90,7 @@ function loginSchedulePresent(string $dir): bool
     return is_string(loginScheduleContents($dir));
 }
 
-function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
+function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer, bool $preflight = false): void
 {
     $job = $dir . '/login.cron';
     if (is_link($job) || is_link($dir)) throw new \RuntimeException('Unexpected schedule symlink');
@@ -98,6 +107,7 @@ function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
     if ($register && !is_executable('/usr/local/sbin/update_cron')) {
         throw new \RuntimeException('Unraid scheduler unavailable');
     }
+    if ($preflight) return;
     if ($changed && $on) {
         // A CRLF job or missing final LF may not run. Publish the canonical
         // command atomically when repairing an existing schedule.
@@ -169,9 +179,26 @@ function recoverLogin(string $dir, bool $installer, bool $remove = false, bool $
             if ($remove) throw new \RuntimeException('Login cleanup helper changed');
             return;
         }
-        writeLoginStyle(dirname(__DIR__, 2) . '/dynamix/styles/default-cases.css', '');
+        $style = dirname(__DIR__, 2) . '/dynamix/styles/default-cases.css';
+        if ($remove) loginSchedule($dir, false, false, false, preflight: true);
+        $change = writeLoginStyle($style, '');
         if ($remove) {
-            loginSchedule($dir, false, false, false);
+            try {
+                loginSchedule($dir, false, false, false);
+            } catch (\Throwable $failure) {
+                // The installer will restore the staged runtime. Restore the
+                // stylesheet only if no other writer changed the native bytes.
+                recordLoginStatus(['state' => 'failed-schedule']);
+                if ($change) {
+                    try {
+                        replaceLoginStyle($style, $change[1], $change[0]);
+                    } catch (\Throwable $rollback) {
+                        recordLoginStatus(['state' => 'failed-style']);
+                        throw $rollback;
+                    }
+                }
+                throw $failure;
+            }
             return;
         }
         if ($checkSettings && is_file($dir . '/settings.json')) {
