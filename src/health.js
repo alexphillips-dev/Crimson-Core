@@ -7,6 +7,11 @@
   const form = panel.closest('form');
   const timings = panel.querySelector('#cc-timings');
   const pages = ['Docker', 'VMs'];
+  const context = panel.dataset.context;
+  const historical = document.createElement('p');
+  historical.textContent = t('Historical timings from another build, server version or performance setup are excluded. Measure again for current results.');
+  historical.hidden = true;
+  timings.before(historical);
   // Preserve sub-millisecond hook timings when calculating medians and exporting.
   const startup = {phpHookUs:'PHP theme hook', phpConfigUs:'PHP configuration', phpConflictsUs:'PHP conflict scan',
     phpAssetsUs:'PHP asset checks', phpAppearanceUs:'PHP appearance', appearanceUs:'Initial appearance', calendarUs:'Calendar within appearance',
@@ -24,7 +29,7 @@
     folderBuildMs: 'Folder creation', folderFrameMs: 'Frame wait after folders', artReadyMs: 'Live header mounted at',
     longestTaskMs: 'Longest task', blockingMs: 'Time beyond 50 ms per long task',
     forcedLayoutMs: 'Forced style and layout in long frames', observationEndMs: 'Observation ended at'};
-  const counts = {rowCount: 'Rows', visibleRowCount: 'Visible', collapsedRowCount: 'Collapsed',
+  const counts = {rowCount: 'Rows', orphanCount: 'Orphan images', visibleRowCount: 'Visible', collapsedRowCount: 'Collapsed',
     folderCount: 'Folders', nestedFolderCount: 'Nested folders', longTaskCount: 'Long tasks',
     longFrameCount: 'Long animation frames', networkCount: 'Network transfers', cachedCount: 'Likely cached'};
   const sizes = {htmlTransferBytes:'Transferred', htmlEncodedBytes:'Encoded', htmlDecodedBytes:'Decoded'};
@@ -42,7 +47,12 @@
   function clean(entry) {
     const names = valid(entry?.renderMs) ? ['listStartMs','downloadMs','processingMs','frameMs'] : Object.keys(fields);
     if (!names.every(k => valid(entry?.[k]))) return null;
-    const sample = {};
+    if (JSON.stringify(entry.context) !== context || !valid(entry.capturedAt, 8640000000000000)) {
+      historical.hidden = false;
+      return null;
+    }
+    // Copy the validated server context. Tab storage can contain unrelated data.
+    const sample = {context: JSON.parse(context), capturedAt:entry.capturedAt};
     for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts), ...Object.keys(startup)]) {
       if (validTime(k, entry[k])) sample[k] = entry[k];
     }
@@ -90,6 +100,7 @@
     folderFrameMs:'Frame after folders', artReadyMs:'Live header at', blockingMs:'Blocking time',
     forcedLayoutMs:'Forced layout in long frames', ...startup};
   function readResults() {
+    historical.hidden = true;
     const timings = {}, comparisons = {};
     for (const page of pages) {
       const single = clean(read('cc-timing-' + page, 12288));
@@ -156,7 +167,7 @@
     detail.open = true;
     const samples = [...result.native.samples,...result.theme.samples];
     const workload = samples[0];
-    const dimensions = ['rowCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
+    const dimensions = ['rowCount','orphanCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
     if (dimensions.some(key => new Set(samples.map(s=>s[key])).size > 1)) {
       note(detail,t('Ungraded. The workload or listing height varied between visits. Compare again with the same list.'));
     } else if (!('rowCount' in workload) || !('folderCount' in workload)) {
@@ -167,6 +178,7 @@
       info.push(page === 'Docker' ? quantity(workload.rowCount, '{count} container', '{count} containers')
         : quantity(workload.rowCount, '{count} VM', '{count} VMs'));
       info.push(quantity(workload.folderCount, '{count} folder', '{count} folders'));
+      if (workload.orphanCount) info.push(t('Orphan images') + ' ' + workload.orphanCount);
       if ('listingFixed' in workload) info.push(workload.listingFixed ? t('Fixed height') : t('Automatic height'));
       if (workload.collapsedRowCount) info.push(t('{count} collapsed', {count:workload.collapsedRowCount}));
       note(detail,info.join(' · '));
@@ -231,7 +243,7 @@
         }
       }
     }
-    timings.hidden = !nodes.length;
+    timings.hidden = !nodes.length && historical.hidden;
     timings.firstElementChild.replaceChildren(...nodes);
   }
   showTimings();
@@ -265,7 +277,7 @@
       }
       try {
         sessionStorage.setItem('crimson-core:section','advanced');
-        sessionStorage.setItem('cc-compare-run', JSON.stringify({page,started:Date.now(),samples:[]}));
+        sessionStorage.setItem('cc-compare-run', JSON.stringify({page,context,started:Date.now(),samples:[]}));
       } catch {
         status.textContent = t('Allow tab storage to run a comparison.');
         return;
@@ -279,7 +291,13 @@
         message.textContent = t('Reload settings to restore the appearance editor.');
         return;
       }
-      editor.apply(JSON.parse(button.dataset.snapshot));
+      const patch = JSON.parse(button.dataset.snapshot);
+      const missing = editor.missingMedia(patch);
+      if (missing) {
+        message.textContent = missing;
+        return;
+      }
+      editor.apply(patch);
       message.textContent = t('Preview loaded. Save changes to apply or Discard to cancel.');
       return;
     }

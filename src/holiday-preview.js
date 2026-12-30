@@ -79,6 +79,7 @@
 
   let events = [], date, year, upcoming, current, theme, request, loginImage, playing = true;
   let drawn, restart = 0;
+  let swatches;
   let visible = !('IntersectionObserver' in window);
   const fields = form.elements;
   function clear() {
@@ -144,6 +145,11 @@
   }
   function motion() {
     if (!current || !theme) return;
+    const palette = form.ccAppearance?.holiday(current.art, theme) || theme.colors;
+    if (swatches !== palette) {
+      swatches = palette;
+      for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
+    }
     const allowed = (card.hidden ? !!globalThis.ccHoliday.styles : !!loginImage) &&
       !reduced.matches && !fields.reduce.checked &&
       fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : fields.loginMotion.checked);
@@ -243,8 +249,9 @@
       return;
     }
     try { theme = globalThis.ccHoliday.holidayArt(item.art); } catch { /* Artwork may arrive in a later catalog. */ }
-    for (const token of tokens) {
-      sample.style.setProperty('--hp-' + token, theme?.colors[token] || 'var(--crimson-core-' + token + ')');
+    if (!theme) {
+      swatches = null;
+      for (const key of tokens) sample.style.setProperty('--hp-' + key, 'var(--crimson-core-' + key + ')');
     }
     render(!card.hidden);
   }
@@ -307,4 +314,5 @@
   }
   reduced.addEventListener('change', motion);
   large.addEventListener('change', motion);
+  manager.dispatchEvent(new Event('cc:holiday-preview-ready'));
 })();

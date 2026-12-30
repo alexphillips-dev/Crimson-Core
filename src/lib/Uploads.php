@@ -290,6 +290,19 @@ function fontLabel(string $name, string $id): string
     return preg_match('/[\pL\pN]/u', $name) ? $name : 'Font '.substr($id, 5, 8);
 }
 
+function readFontRecord(string $meta): array
+{
+    $raw = !is_link($meta) && is_file($meta) ? @file_get_contents($meta,false,null,0,1024) : false;
+    $entry = $raw ? json_decode($raw, true, 3) : null;
+    return is_array($entry) ? $entry : [];
+}
+
+function storeFontRecord(string $meta, array $record): void
+{
+    $json = json_encode($record, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    publishUpload($meta, $json, hash('sha256',$json));
+}
+
 function fontEntry(string $id, string $dir): ?array
 {
     $path = "$dir/$id.image";
@@ -300,11 +313,13 @@ function fontEntry(string $id, string $dir): ?array
     // Only the three original slots have mutable content. New files use
     // their digest as an identity and cache the full revision with the label.
     $meta = "$dir/$id.name";
-    $raw = !is_link($meta) && is_file($meta) ? @file_get_contents($meta,false,null,0,1024) : false;
-    $entry = $raw ? json_decode($raw, true, 3) : null;
+    $entry = readFontRecord($meta);
     $revision = $entry['revision'] ?? null;
-    if (!is_string($revision) || !preg_match('/^[a-f0-9]{64}$/D',$revision) || fontIdForRevision($revision) !== $id) {
-        // An older backup may contain only the font data.
+    if (!is_string($revision) || !preg_match('/^[a-f0-9]{64}$/D',$revision) || fontIdForRevision($revision) !== $id
+        || !empty($entry['stale']) || (isset($entry['size']) && $entry['size'] !== @filesize($path))
+        || @filemtime($path) > @filemtime($meta)) {
+        // Never send a known-stale revision to Remove. Old backups can lack
+        // a label and a truncated file can retain an otherwise valid sidecar.
         $revision = imageRevision($id, $dir);
     }
     $name = is_string($entry['name'] ?? null) ? $entry['name'] : '';
@@ -406,8 +421,23 @@ function addFont(string $data, string $filename, string $dir): array
         $meta = "$dir/$id.name";
         if (is_link($path) || is_link($meta)) throw new StaleConfig();
         if (file_exists($path)) {
-            if (imageRevision($id, $dir) !== $revision) throw new StaleConfig();
-            return ['id'=>$id] + fontEntry($id, $dir);
+            if (!is_file($path)) throw new StaleConfig();
+            $current = imageRevision($id, $dir);
+            $entry = fontEntry($id, $dir);
+            if (!$entry) throw new StaleConfig();
+            if ($current !== $revision) {
+                // Restore only the exact original, with an intact record of
+                // its full digest. Never replace a different valid font.
+                $record = readFontRecord($meta);
+                $old = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
+                if (($record['revision'] ?? null) !== $revision || $old === false || validatedFont($old)) {
+                    throw new StaleConfig();
+                }
+                publishUpload($path, $data, $revision);
+                $entry['revision'] = $revision;
+                storeFontRecord($meta, $entry + ['size'=>strlen($data)]);
+            }
+            return ['id'=>$id] + $entry;
         }
         // Reuse an existing installed slot without changing its label, file
         // or any preferences that use it.
@@ -417,10 +447,9 @@ function addFont(string $data, string $filename, string $dir): array
         }
         $stem = preg_replace('/\.(?:woff2?|[ot]tf)$/iD', '', $filename);
         $entry = ['name'=>fontLabel($stem,$id), 'revision'=>$revision];
-        $json = json_encode($entry, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
         // Only an .image file makes the entry visible. Publish the sidecar
         // first so a reader cannot discover a half-written pair.
-        publishUpload($meta, $json, hash('sha256',$json));
+        storeFontRecord($meta, $entry + ['size'=>strlen($data)]);
         try {
             publishUpload($path, $data, $revision);
         } catch (\Throwable $e) {
@@ -440,7 +469,17 @@ function changeImage(string $slot, ?string $data, string $dir, string $expected)
         $path = "$dir/$slot.image";
         $meta = "$dir/$slot.name";
         $libraryFont = str_starts_with($slot, 'font-');
-        if (is_link($path) || ($libraryFont && is_link($meta)) || imageRevision($slot, $dir) !== $expected) {
+        if (is_link($path) || ($libraryFont && is_link($meta))) throw new StaleConfig();
+        if (imageRevision($slot, $dir) !== $expected) {
+            // Same-size damage within the filesystem timestamp resolution,
+            // or legacy metadata without a size, can defeat the stat check.
+            // Invalidate only our cache so a reload returns the real digest.
+            if ($libraryFont && is_file($meta) && is_file($path)) {
+                $record = readFontRecord($meta);
+                if (empty($record['stale']) && ($record['revision'] ?? null) === $expected) {
+                    storeFontRecord($meta, ['stale'=>true] + $record);
+                }
+            }
             throw new StaleConfig();
         }
         if ($data === null) {
@@ -498,9 +537,9 @@ function handleUpload(): never
     $warning = false;
     if ($slot === 'login') {
         try {
-            require_once __DIR__.'/Login.php';
+            require_once __DIR__.'/LoginRecovery.php';
             $state = @parse_ini_file('/var/local/emhttp/var.ini',false,INI_SCANNER_RAW) ?: [];
-            syncLogin(DIRECTORY,$state);
+            refreshLogin(DIRECTORY,$state);
         } catch (\Throwable) { $warning = true; }
     }
     $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';

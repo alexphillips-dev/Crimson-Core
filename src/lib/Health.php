@@ -141,16 +141,6 @@ function loginHealthWarning(string $dir): bool
     return str_starts_with(loginStatus()['state'] ?? '', 'failed-');
 }
 
-function loginStatus(): array
-{
-    // Runtime swaps clear the RAM cache. A failed schedule can be detected
-    // from the next Settings visit, without depending on a query parameter.
-    $file = dirname(__DIR__) . '/.login-status';
-    if (!is_file($file) || is_link($file)) return [];
-    $value = json_decode((string)@file_get_contents($file, false, null, 0, 1024), true, 4);
-    return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
-}
-
 // Optional, bounded installer metadata. Never render changelog text as markup.
 function releaseInfo(): array
 {
@@ -188,26 +178,38 @@ function folderProviders(string $plugins): array
     return $found;
 }
 
+// Settings only. Use the same inventory as the builder and both install
+// checks. Never expose names from a damaged manifest in diagnostic exports.
+function inventoryIssues(): array
+{
+    $file = 'lib/runtime-files.json';
+    $raw = !missingAssets([$file])
+        ? @file_get_contents(dirname(__DIR__) . '/' . $file, false, null, 0, 65536) : false;
+    $indexed = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH');
+    if ($indexed && is_string($raw) && hash_equals(RUNTIME_FILES_HASH, hash('sha256', $raw))) {
+        return missingAssets(json_decode($raw, true, 2, JSON_THROW_ON_ERROR));
+    }
+    // Retain the independent page and script checks during repairs.
+    $assets = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
+    return [$indexed ? $file : 'lib/AssetVersions.php',
+        ...missingAssets([$file, 'CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$assets])];
+}
+
 function healthReport(array $state, string $dir): array
 {
     [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
     $config = effectiveTheme($config, $dir);
     [, , $essential, $optional] = runtimeAssets($config, false, true);
-    // Check lazy features too, even if today's page or the active profile
-    // doesn't load them. The version index covers every runtime CSS and JS file.
-    $indexed = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
     $calendar = 'calendars/' . $config['region'] . '.json';
-    $extra = missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$indexed, $calendar]);
+    $extra = inventoryIssues();
     if (empty(holidayCalendar($config['region'])['events'])) $extra[] = $calendar;
     $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
     if (!in_array('lib/LoginRecovery.php', $missing, true)) require_once __DIR__ . '/LoginRecovery.php';
     $scheduled = function_exists(__NAMESPACE__ . '\\loginSchedulePresent') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
-    $version = $state['version'] ?? '';
-    $unraid = is_string($version) && preg_match('/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?(?:-(?:rc|beta)\.?\d{1,3}(?:\.\d{1,3})?)?$/Di', $version)
-        ? $version : 'unknown';
+    $unraid = reportUnraidVersion($state);
     $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
         'apps', 'integration', 'login', 'loginArt',
@@ -279,7 +281,8 @@ function healthPanel(array $state, string $dir): void
     }
     $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));
     ?>
-    <section id="crimson-core-health" data-report="<?= $json($report) ?>">
+    <section id="crimson-core-health" data-report="<?= $json($report) ?>"
+             data-context="<?= $json(timingContext($report, $report['unraid'], $settings)) ?>">
       <h3><?= esc(tr('Theme health')) ?></h3>
       <dl>
         <?php foreach ($rows as $title => $value): ?>
@@ -302,7 +305,8 @@ function healthPanel(array $state, string $dir): void
         <?php if ($canRepair): ?>
           <button type="button" data-repair-login><?= esc(tr('Repair login styling')) ?></button>
         <?php endif; ?>
-        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
+        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused']
+            && !array_intersect([...WEBGUI_STYLES, ...WEBGUI_SCRIPTS, 'CrimsonCoreHook.page', 'timing.js'], $report['missingAssets'])): ?>
           <h3><?= esc(tr('Page load timing')) ?></h3>
           <small><?= esc(tr('Keep the list visible until the result appears, then return in this tab for details. The second frame after row insertion estimates when the list appears. Wait times include the network. Cache hints, transfer sizes, long tasks and FolderView events depend on browser and plugin support. Diagnostics include this tab’s timings and counts without URLs or row names.')) ?></small>
           <p><a href="/Docker?crimson-core-timing=1"><?= esc(tr('Measure Docker')) ?></a> ·
@@ -345,3 +349,6 @@ function healthPanel(array $state, string $dir): void
     </section>
     <?php
 }
+
+// Used by loadHealth() to detect incomplete optional installations.
+const HEALTH_READY = true;

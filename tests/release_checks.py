@@ -204,6 +204,30 @@ class ReleaseChecks(unittest.TestCase):
         with self.assertRaises(SystemExit):
             release.verify_files(self.root)
 
+    def test_local_release_checksum_has_exact_bytes_and_is_checked(self):
+        for directory in ("scripts", "src"):
+            shutil.copytree(build.ROOT / directory, self.root / directory)
+        for name in ("VERSION", "CHANGELOG.md"):
+            shutil.copyfile(build.ROOT / name, self.root / name)
+        command = [sys.executable, "-B", "scripts/build.py", "--release"]
+        subprocess.run(command, cwd=self.root, check=True, capture_output=True)
+        dist = self.root / "dist"
+        sums = dist / "SHA256SUMS"
+        expected = f"{build.sha256((dist / build.NAME).read_bytes())}  {build.NAME}\n".encode("ascii")
+        self.assertEqual(sums.read_bytes(), expected)
+        with patch.object(build, "ROOT", dist):
+            release.verify_files(dist)
+        command.append("--check")
+        subprocess.run(command, cwd=self.root, check=True, capture_output=True)
+        for damage in (b"broken", expected.replace(b"\n", b"\r\n"), None):
+            if damage is None:
+                sums.unlink()
+            else:
+                sums.write_bytes(damage)
+            result = subprocess.run(command, cwd=self.root, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn(b"SHA256SUMS", result.stderr)
+
     def test_ca_channel_and_metadata(self):
         path = self.root / build.CA
         path.parent.mkdir()

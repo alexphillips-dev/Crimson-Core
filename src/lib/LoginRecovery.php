@@ -92,6 +92,12 @@ function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
         if (!$on) return;
         throw new \RuntimeException('Unrecognized login schedule');
     }
+    // A job file on flash is not proof that Unraid registered the job.
+    // Fail before changing it so a running schedule can still retry cleanup.
+    $register = !$defer && $dir === '/boot/config/plugins/crimson-core';
+    if ($register && !is_executable('/usr/local/sbin/update_cron')) {
+        throw new \RuntimeException('Unraid scheduler unavailable');
+    }
     if ($changed && $on) {
         // A CRLF job or missing final LF may not run. Publish the canonical
         // command atomically when repairing an existing schedule.
@@ -108,7 +114,7 @@ function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
     } elseif ($changed && !unlink($job)) {
         throw new \RuntimeException('Cannot remove login schedule');
     }
-    if (!$defer && $dir === '/boot/config/plugins/crimson-core' && is_executable('/usr/local/sbin/update_cron')) {
+    if ($register) {
         exec('/usr/local/sbin/update_cron', $output, $status);
         if ($status !== 0) {
             if ($changed && $existing === null) @unlink($job);
@@ -130,8 +136,11 @@ function loginLock(bool $installer)
     return $lock;
 }
 
-function loadLoginRenderer(string $dir, bool $installer, bool $settingsLoaded = false): void
+// One entry point for installation, scheduled checks, saves, uploads and
+// explicit repair. Cleanup must still work if a renderer cannot be loaded.
+function refreshLogin(string $dir, array $state, bool $installer = false, bool $repair = false): void
 {
+    $settingsLoaded = function_exists(__NAMESPACE__ . '\\readConfig');
     try {
         @require_once __DIR__ . '/Login.php';
         if (!function_exists(__NAMESPACE__ . '\\syncLogin')) {
@@ -141,6 +150,10 @@ function loadLoginRenderer(string $dir, bool $installer, bool $settingsLoaded = 
         // A failed require can leave only part of the settings module loaded.
         recoverLogin($dir, $installer, checkSettings: $settingsLoaded);
         throw $failure;
+    }
+    syncLogin($dir, $state, refreshSchedule: $repair, installer: $installer);
+    if ($repair && !in_array(loginStatus()['state'] ?? '', ['active', 'native', 'paused'], true)) {
+        throw new \RuntimeException('Login repair incomplete');
     }
 }
 

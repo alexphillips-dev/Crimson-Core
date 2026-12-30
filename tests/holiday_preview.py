@@ -139,7 +139,10 @@ def check(browser, url, file=None):
         page.evaluate("""state=>{ document.documentElement.style.setProperty('--crimson-core-play',state);
             document.dispatchEvent(new Event('crimson-core:motion')); }""",state)
         assert ('<animate' in picture()) == (state == 'running')
-    rate('auto')
+    # Manual frame-rate edits mark the preset Custom. Restore both inputs
+    # before checking that browsing, replay and preview did not alter drafts.
+    page.evaluate("""({motionRate,performance})=>document.getElementById('crimson-core-settings')
+        .crimsonCoreEditor.apply({motionRate,performance})""", before[0])
     limited(30)
     button('header').click()
     button('today').click()
@@ -187,6 +190,45 @@ def check(browser, url, file=None):
     page.close()
 
 
+def retry_and_colors(browser, origin, path, defaults):
+    path.write_text(json.dumps(defaults | dict(holidays=True,scheme='system',palette='cobalt')))
+    p = browser.new_page(viewport=dict(width=1440,height=900),color_scheme='light')
+    errors = []
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.route('**/holiday-preview.js*',lambda r:r.abort(),times=1)
+    p.set_extra_http_headers({'X-Fixture-Date':'2026-12-25T12:00:00+00:00'})
+    p.goto(origin+SETTINGS)
+    open_section(p,'holidays')
+    button = p.locator('[data-cc-event=christmas] button[data-cc-holiday-action=preview]')
+    expect(button).to_be_visible()
+    expect(p.locator('#cc-holiday-preview')).to_have_count(0)
+    open_section(p,'overview')
+    open_section(p,'holidays')
+    expect(p.locator('#cc-holiday-preview')).to_be_visible()
+    button.click()
+    expect(p.locator('.cc-hp-dashboard')).to_be_visible()
+    # Compare to the live editor while the same holiday is active. The
+    # preview must follow system preferences even while the date stays put.
+    def compare(selector, color):
+        expect(p.locator(selector)).to_have_css('background-color',color)
+        assert p.evaluate("""() => {
+          const live = getComputedStyle(document.querySelector('#crimson-core-sample'));
+          const view = getComputedStyle(document.querySelector('.cc-hp-sample'));
+          return ['bg','panel','raised','border','accent','soft','text'].every(key =>
+            live.getPropertyValue('--crimson-core-'+key).trim() === view.getPropertyValue('--hp-'+key).trim());
+        }""")
+    compare('.cc-hp-dashboard','rgb(255, 255, 255)')
+    p.locator('[data-cc-hp=login]').click()
+    compare('.cc-hp-card','rgb(255, 255, 255)')
+    p.emulate_media(color_scheme='dark')
+    compare('.cc-hp-card','rgb(4, 31, 28)')
+    p.emulate_media(color_scheme='light')
+    compare('.cc-hp-card','rgb(255, 255, 255)')
+    expect(p.locator('[value=save]')).to_be_disabled()
+    assert not errors, errors
+    p.close()
+
+
 if __name__ == '__main__':
     with sync_playwright() as pw, host() as (origin,tmp):
         browser = pw.chromium.launch()
@@ -194,5 +236,6 @@ if __name__ == '__main__':
         path.write_text(json.dumps(defaults | dict(holidays=False,holidaySkip='christmas')))
         check(browser, origin + SETTINGS, path)
         check(browser, (ROOT/'Crimson-Core-Preview.html').as_uri()+'#settings')
+        retry_and_colors(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline holiday previews, motion, fallback, isolation and mobile')

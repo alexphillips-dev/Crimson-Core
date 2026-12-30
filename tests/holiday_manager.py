@@ -114,6 +114,40 @@ def midnight(browser, origin, path, defaults):
         p.close()
 
 
+def damaged_event(browser, origin, path, defaults):
+    path.write_text(json.dumps(defaults | dict(holidays=True, palette='violet')))
+    calendar = path.parents[1] / 'plugins/crimson-core/calendars/us.json'
+    original = calendar.read_bytes()
+    data = json.loads(original)
+    del data['events'][0]['date']
+    p = browser.new_page()
+    errors = []
+    p.on('pageerror', lambda e: errors.append(str(e)))
+    p.set_extra_http_headers({'X-Fixture-Date':'2026-12-25T12:00:00+00:00'})
+    try:
+        calendar.write_text(json.dumps(data))
+        p.goto(origin+'/Dashboard')
+        expect(p.locator('html')).to_have_attribute('data-crimson-core','violet')
+        p.goto(origin+SETTINGS)
+        missing = json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['missingAssets']
+        assert 'calendars/us.json' in missing and 'lib/Login.php' not in missing, missing
+        open_section(p,'holidays')
+        retry = p.locator('[data-cc-holiday-action=retry]')
+        expect(retry).to_be_visible()
+        expect(p.locator('html')).to_have_attribute('data-crimson-core','violet')
+        calendar.write_bytes(original)
+        retry.click()
+        expect(p.locator('html')).to_have_attribute('data-crimson-core','holiday-christmas')
+        # Exercise every generated row against the editor's validator.
+        for code in p.locator('[name=region] option').evaluate_all('options=>options.map(o=>o.value)'):
+            p.locator('[name=region]').select_option(code)
+            p.wait_for_function('code=>ccCalendars[code]?.events?.length && !ccCalendars[code].partial',arg=code)
+        assert not errors, errors
+    finally:
+        calendar.write_bytes(original)
+        p.close()
+
+
 def advanced(browser, origin, path, defaults):
     p = browser.new_page()
     p.set_default_timeout(4500)
@@ -162,5 +196,6 @@ if __name__ == '__main__':
         migrate(browser,origin,path,defaults)
         midnight(browser,origin,path,defaults)
         advanced(browser,origin,path,defaults)
+        damaged_event(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline regional calendar editor')

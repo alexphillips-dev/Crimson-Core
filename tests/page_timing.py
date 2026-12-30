@@ -80,6 +80,7 @@ def check_placeholders(page, origin, tmp):
         path.write_text(f'<tr><td class="{cell}">private-host</td></tr>')
         (tmp/'workload.html').write_text(f"""<table><tbody id="{table}"></tbody></table>
         <script>
+        window.addEventListener('crimson-core:list-ready', () => {{ window.listReady = true; }});
         document.addEventListener('DOMContentLoaded', async () => {{
           const body = document.getElementById('{table}');
           const rows = await (await fetch('/plugins/{endpoint}')).text();
@@ -90,22 +91,30 @@ def check_placeholders(page, origin, tmp):
           window.finishList = () => {{ body.innerHTML = rows; }};
         }});
         </script>""")
-        def measure(count):
+        def measure(count, orphans=0):
             page.goto(origin + '/' + task + '?crimson-core-timing=1')
             page.wait_for_function('!!window.finishList')
             page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))')
             assert not page.locator('#cc-list-result').count()
+            assert not page.evaluate('!!window.listReady')
             page.evaluate('finishList()')
+            # A real result should beat the 3-second fallback, even when empty.
+            page.wait_for_function('window.listReady', timeout=2000)
             expect(page.locator('#cc-list-result')).to_contain_text('List frame')
             sample = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-%s'))" % task)
             assert sample['rowCount'] == count and sample['folderCount'] == 0, sample
+            if task == 'Docker':
+                assert sample['orphanCount'] == orphans, sample
         measure(1)
         for span in spans:
             path.write_text(f'<tr><td colspan="{span}" style="text-align:center;padding-top:12px">Sin elementos</td></tr>')
             measure(0)
         if task == 'Docker':
-            path.write_text('<tr class="advanced"><td><span class="outer apps">Image</span></td><td colspan="8"></td></tr>')
-            measure(0)
+            orphan = '<tr class="advanced"><td><span class="outer apps">Image</span></td><td colspan="8"></td></tr>'
+            path.write_text(orphan)
+            measure(0, 1)
+            path.write_text(orphan * 2 + '<tr class="advanced"><td class="ct-name">Member</td></tr>')
+            measure(1, 2)
     page.evaluate("sessionStorage.clear()")
 
 
@@ -385,7 +394,8 @@ def run(browser, origin, tmp):
     assert set(report(page)['timings']) == {'Docker'}
     legacy = dict(pageWaitMs=794, listStartMs=2405, listWaitMs=268, downloadMs=150, processingMs=883, frameMs=111)
     page.evaluate("data=>sessionStorage.setItem('cc-timing-Docker',JSON.stringify(data))", legacy)
-    assert report(page)['timings'] == {'Docker': legacy}
+    assert 'timings' not in report(page)
+    expect(page.get_by_text('Historical timings',exact=False)).to_be_visible()
     page.get_by_text('Clear timings', exact=True).click()
     expect(page.locator('#cc-timings')).to_be_hidden()
     assert 'timings' not in report(page)

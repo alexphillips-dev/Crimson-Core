@@ -4,13 +4,14 @@
   const t = window.crimsonCoreText || (s => s);
   const options = document.getElementById('crimson-core-login-options');
   if (!options) return;
-  const fields = options.closest('form').elements;
+  const form = options.closest('form');
+  const fields = form.elements;
   const sample = document.getElementById('crimson-core-sample');
   const view = document.getElementById('crimson-core-login-preview');
   const dialog = document.getElementById('crimson-core-login-dialog');
   const caption = document.getElementById('crimson-core-login-caption');
   const bundled = null /*OFFLINE_LOGIN*/;
-  if (bundled) options.closest('form').ccLoginAssets = bundled;
+  if (bundled) form.ccLoginAssets = bundled;
   const version = document.currentScript?.src.split('?')[1] || '';
   // Opening Login through the preview menu also opens the disclosure.
   // Keep its shadow tree, observer and listeners off all other settings tabs.
@@ -96,19 +97,20 @@
       const rate = fields.motionRate.value;
       const timeline = motion && rate === 'full';
       const scene = rate === 'full' ? 'full' : holiday || fields.loginArt.value;
-      const custom = uploaded ? options.closest('form').ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
+      const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
-      // Header effects and typography edits also dispatch appearance events. Skip
-      // unrelated edits before reading computed style or touching the live region.
-      const light = sample.dataset.crimsonCoreLight === 'on';
-      const seed = calendar === 'named' ? sample.dataset.crimsonCorePaletteAccent : sample.dataset.crimsonCoreCustom;
-      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, seed, sample.dataset.crimsonCoreAmbient,
+      // The shared resolver supplies the unmodified scene color before light
+      // mode adjusts the foreground. A partially updated editor can use CSS.
+      const appearance = form.ccAppearance;
+      const light = appearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
+      const palette = !appearance && getComputedStyle(sample);
+      const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
+        palette.getPropertyValue('--crimson-core-accent').trim();
+      const inputs = [file, framing, calendar, accent,
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
-      const palette = getComputedStyle(sample);
-      const accent = palette.getPropertyValue('--crimson-core-login-accent').trim() || palette.getPropertyValue('--crimson-core-accent').trim();
       screen.toggleAttribute('data-light', light);
       const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);

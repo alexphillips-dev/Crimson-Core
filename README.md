@@ -130,7 +130,7 @@ Pressing Enter in the custom hex field saves your changes. Controls lock briefly
 
 Expand **Show docker allocations** to search by container, network, IP address or port. A search for `8081` also finds the range `8080-8085`. Sort the matches and check highlighted overlaps against the running container and protocol before changing a mapping.
 
-When adding or editing a container from Docker or Apps, look for a green check beside a host port when no conflict is detected. A red cross explains what needs attention. Amber means a mapping or an incomplete check needs review. [How port checks work](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference#docker-port-hints) covers networks and timing.
+When adding or editing a container from Docker or Apps, look for a green check beside a host port when no conflict is detected. A red cross explains what needs attention. Amber means a mapping or an incomplete check needs review. An existing bridge or host mapping can also show amber if another process might own its port. [How port checks work](https://github.com/alexphillips-dev/Crimson-Core/wiki/WebGUI-Reference#docker-port-hints) covers networks and timing.
 
 ## Login screen
 

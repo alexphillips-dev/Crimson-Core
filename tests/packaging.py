@@ -2,6 +2,7 @@
 """Exercise the exact installer scripts against stand-in Unraid paths on Linux."""
 import base64
 import fcntl
+from io import BytesIO
 import json
 import lzma
 import os
@@ -11,6 +12,7 @@ import shlex
 import shutil
 import subprocess
 import sys
+import tarfile
 from tempfile import TemporaryDirectory
 import unittest
 import xml.etree.ElementTree as ET
@@ -468,6 +470,8 @@ exec /bin/mv "$@"
                     self.dev.replace(b"<CHANGES>", b"<FILE><URL>other</URL></FILE><CHANGES>")):
             self.pending.write_bytes(raw)
             self.execute(package=self.main, success=False)
+            self.execute("remove", success=False)
+            self.assertTrue(marker.exists())
             self.assertEqual(self.pending.read_bytes(), raw)
             self.assertEqual(list(self.config.glob(".queued.*")), [])
         self.pending.unlink()
@@ -484,7 +488,8 @@ exec /bin/mv "$@"
         if not shutil.which("git") or not (ROOT / ".git").exists():
             self.skipTest("Requires local installer history")
         self.pending.parent.mkdir()
-        for ref in ("9b05c9f17a4cde47b0442780d7c2c7aecba04d54", "v2026.12.25.05", "v2026.12.27.09"):
+        for ref in ("2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
+                    "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09"):
             with self.subTest(ref=ref):
                 previous = subprocess.run(["git", "show", ref + ":crimson-core.plg"], cwd=ROOT, capture_output=True)
                 if previous.returncode:
@@ -493,6 +498,67 @@ exec /bin/mv "$@"
                 self.execute()
                 self.assertFalse(self.pending.exists())
                 self.assertEqual(list(self.config.glob(".queued.*")), [])
+
+    def test_incomplete_payload_never_promoted_or_left_in_queue(self):
+        self.execute()
+        marker = self.live / "still-installed"
+        self.pending.parent.mkdir()
+        version = ET.fromstring(self.dev).get("version").encode()
+        for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2"):
+            with self.subTest(problem=problem):
+                # Preserve a valid XZ stream, checksum and both page entries.
+                # These cases exercise the runtime inventory itself.
+                out = BytesIO()
+                with tarfile.open(fileobj=out, mode="w") as tar:
+                    for path in (*build.REQUIRED, "release.json"):
+                        if path == problem or (problem == "only pages" and not path.endswith(".page")):
+                            continue
+                        info = tarfile.TarInfo(path)
+                        info.size = int(not (problem == "empty css" and path == "theme.css"))
+                        tar.addfile(info, BytesIO(b"x"))
+                broken = build.manifest(ROOT, lzma.compress(out.getvalue()), "dev")
+                broken = broken.replace(version, b"2099.01.01.01")
+                marker.touch()
+                failure = self.execute(package=broken, success=False)
+                self.assertIn("Missing WebGUI assets", failure.stderr)
+                self.assertTrue(marker.exists())
+                self.pending.write_bytes(broken)
+                before = set(self.config.glob(".queued.*"))
+                self.execute()
+                self.assertFalse(marker.exists())
+                self.assertFalse(self.pending.exists())
+                backup, = set(self.config.glob(".queued.*")) - before
+                self.assertEqual((backup / "installer.bak").read_bytes(), broken)
+
+    def test_removal_preserves_damaged_and_concurrent_queue_entries(self):
+        self.login_host()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        previous = self.style.read_bytes()
+        job = self.job.read_bytes()
+        shim = self.base / "cmp"
+        shim.write_text('#!/bin/bash\nprintf replacement > "$4"\nexec /usr/bin/cmp "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        self.execute("remove", env=env, success=False)
+        self.assertEqual(self.pending.read_bytes(), b"replacement")
+        self.assertEqual(self.style.read_bytes(), previous)
+        self.assertEqual(self.job.read_bytes(), job)
+        self.assertTrue(self.live.is_dir())
+        self.assertEqual(list(self.config.glob(".queued.*")), [])
+        # A second download arriving after the comparison must also survive.
+        replacement = self.base / "download"
+        replacement.write_bytes(self.main)
+        shim.write_text('#!/bin/bash\n/usr/bin/cmp "$@" || exit 1\n'
+                        'exec /bin/mv -T -- "$DOWNLOAD" "$QUEUE"\n')
+        damaged = self.dev[:len(self.dev)//2]
+        self.pending.write_bytes(damaged)
+        self.execute("remove", env=dict(env, QUEUE=str(self.pending), DOWNLOAD=str(replacement)))
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.live.exists())
+        self.assertEqual(self.pending.read_bytes(), self.main)
+        backup, = self.config.glob(".queued.*/installer.bak")
+        self.assertEqual(backup.read_bytes(), damaged)
 
     def test_invalid_next_boot_dates_and_payloads_are_preserved(self):
         self.execute()
@@ -643,6 +709,7 @@ exec /bin/mv "$@"
         for name in build.REQUIRED:
             (src / name).parent.mkdir(exist_ok=True, parents=True)
             (src / name).write_bytes(b"fixture")
+        (src / "lib/runtime-files.json").write_text(json.dumps(sorted(build.REQUIRED)))
         (src / "linked.css").symlink_to(src / "README.md")
         with self.assertRaises(ValueError):
             build.source_tar(self.base)
@@ -654,6 +721,11 @@ exec /bin/mv "$@"
         for name in ("VERSION", "CHANGELOG.md"):
             shutil.copyfile(ROOT / name, self.base / name)
         self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
+        inventory = src / "lib/runtime-files.json"
+        inventory.write_text(json.dumps(sorted(build.REQUIRED)[1:]))
+        with self.assertRaisesRegex(ValueError, "Stale runtime file list"):
+            build.source_tar(self.base)
+        shutil.copyfile(ROOT / "src/lib/runtime-files.json", inventory)
         for extra in ("lib/local.php", "assets/private.json", "node_modules/acme/package.json"):
             with self.subTest(path=extra):
                 path = src / extra

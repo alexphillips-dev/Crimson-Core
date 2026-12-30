@@ -130,7 +130,7 @@ To switch channels, install the [destination URL](https://github.com/alexphillip
 
 A manual install keeps a valid next-boot update if it is newer and uses the same channel. It clears a superseded update or one from the other channel. If a download replaces the file during cleanup, the installer preserves the replacement and reports the conflict. Failed login cleanup during removal leaves the queued installer intact.
 
-If the queued file identifies Crimson Core and its official channel but fails date or payload checks, the installer moves it to `/boot/config/plugins/crimson-core/.queued.XXXXXXXX/installer.bak` and prints the exact path. This lets a repair finish without applying the damaged update on reboot. If the identity or channel is unrecognized, installation stops. Inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying.
+If the queued file identifies Crimson Core and its official channel but fails date or payload checks, the installer moves it to `/boot/config/plugins/crimson-core/.queued.XXXXXXXX/installer.bak` and prints the exact path. This lets a repair finish without applying the damaged update on reboot. Install and removal both stop before altering an unrecognized queue entry. Current packages must include every file in the runtime inventory and their release metadata. Older releases use a smaller compatibility check for the files shipped at the time. Inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying.
 
 ## Remove
 
@@ -140,7 +140,7 @@ Use **Plugins → Installed Plugins → Crimson Core → Remove**, or run the fo
 plugin remove crimson-core.plg
 ```
 
-Reload open tabs. Removal clears the plugin runtime and any pending next-boot installer. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
+Reload open tabs. Removal clears the plugin runtime and its verified next-boot installer. A replacement downloaded during removal stays in the queue. Identifiable damaged packages are preserved in the backup location above. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
 
 ## What runs
 

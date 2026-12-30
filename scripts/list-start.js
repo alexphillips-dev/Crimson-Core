@@ -8,7 +8,7 @@ function afterList(start) {
     const list = document.getElementById(listTarget);
     const docker = listTarget === 'docker_list';
     const created = (docker ? 'docker' : 'vm') + '-post-folders-creation';
-    function loadWhenVisible() {
+    function mount() {
       window.dispatchEvent(new Event('crimson-core:list-ready'));
       if (!scenes || !document.getElementById('header')) return;
       const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
@@ -37,13 +37,12 @@ function afterList(start) {
       events?.removeEventListener(created, ready);
       // Leave the first frame for the table and native widgets. The static
       // illustration remains usable even if the animation script fails.
-      requestAnimationFrame(() => requestAnimationFrame(loadWhenVisible));
+      requestAnimationFrame(() => requestAnimationFrame(mount));
     }
     // Both native tables start with an empty colspan row. FolderView can
     // insert its own loading row or clear the table before the reply arrives.
     if (!list) return ready();
-    const row = ':scope > tr.folder > td.folder-name, :scope > tr:not(.folder,.fv-runtime-loading-row) > td.' +
-      (docker ? 'ct-name' : 'vm-name');
+    const seen = nodes => [].some.call(nodes, r => listResult(r, docker));
     // FolderView 1, 2 and Plus use a lexical EventTarget, 3 exposes it on
     // window. Both resolve via the same global name. Listen before native
     // rows appear because all of them may move into collapsed folders in
@@ -59,10 +58,12 @@ function afterList(start) {
       folderTimer = setTimeout(ready, 1200);
     }
     events?.addEventListener(created, ready, {once: true});
-    // Empty, stopped or unavailable list.
+    // Fallback for a stopped or unavailable list.
     timer = setTimeout(ready, 3000);
-    if (list.querySelector(row)) return rowsReady();
-    observer = new MutationObserver(() => { if (list.querySelector(row)) rowsReady(); });
+    if (seen(list.children)) return rowsReady();
+    observer = new MutationObserver(batch => {
+      if (batch.some(r => seen(r.addedNodes))) rowsReady();
+    });
     observer.observe(list, {childList: true});
   }, {once: true});
 }

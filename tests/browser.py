@@ -939,6 +939,24 @@ def check_login_recovery(browser, origin, tmp):
         expect(p.locator('[name=login]')).to_be_visible()
 
     try:
+        # A damaged optional module must not interrupt the editor, JSON
+        # response or removal of a real login block and its retry schedule.
+        health = plugin / 'lib/Health.php'
+        saved_health = health.read_bytes()
+        for contents in (b'', b'<?php function interrupted('):
+            file.write_text(json.dumps(cfg))
+            subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
+            health.write_bytes(contents)
+            try:
+                p.goto(origin + SETTINGS)
+                expect(p.locator('.crimson-core-warning').filter(has_text='lib/Health.php')).to_be_visible()
+                submit(p, 'restore')
+                assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+                assert (tmp / 'plugins/dynamix/styles/default-cases.css').read_bytes() == b'/* case styles */\n'
+                assert not (file.parent / 'login.cron').exists()
+                expect(warning).to_have_count(0)
+            finally:
+                health.write_bytes(saved_health)
         for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'lib/LoginRecovery.php',
                      'login-palettes.json',
                      'login-holidays.json', 'assets/login-tower.svg'):

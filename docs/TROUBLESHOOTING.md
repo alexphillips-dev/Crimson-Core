@@ -16,9 +16,11 @@ Reload the WebGUI. Allow up to a minute for login styling to refresh, then reope
 
 If a renderer, profile or calendar file is damaged, the scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
 
+If **Repair login styling** cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
+
 ## Theme and appearance
 
-Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner. **Theme health** checks the selected calendar and files used only on certain pages, including port hints. An **Unverified** companion may be missing its page or other expected files. Check its installation in **Plugins** before using the integration.
+Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner. **Theme health** checks the installed files against the package inventory, including fonts, icons, calendars, textures and port hints. It also verifies the active regional calendar before applying an override. A damaged calendar leaves your ordinary theme in place. An **Unverified** companion may be missing its page or other expected files. Check its installation in **Plugins** before using the integration.
 
 | Symptom | What to check |
 | --- | --- |

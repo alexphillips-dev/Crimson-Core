@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.30.02
+
+- Keep native recovery available with damaged health helpers. Verify login job registration before reporting a repair.
+- Protect queued updates during removal and validate installer contents against the same inventory used by Theme health.
+- Treat ambiguous Docker port ownership as a warning. Detect empty and orphan-only lists promptly and qualify performance reports by workload and build.
+- Repair damaged fonts, preserve font choices on Discard and check upload availability before loading saved appearances.
+- Keep effects presets consistent across resets, imports and recovery. Restore holiday previews after interrupted loads and match light mode.
+- Fall back to the regular appearance on calendar damage. Match uploaded header motion in previews and stop panning invisible artwork.
+- Verify release checksum files consistently on Windows and Linux.
+
 ## 2026.12.30.01
 
 - Restore native login styling even when theme dependencies are damaged. Recreate missing preferences on explicit recovery.

@@ -67,13 +67,11 @@
     const busy = sockets[proto]?.find(port => {
       if (!contains(span, port)) return false;
       if (!original.some(o => o.proto === proto && contains(o.span, port))) return true;
-      // Host mode has no Docker port binding to establish ownership. Keep
-      // checking the range for a definite conflict before suggesting review.
-      if (window.Settings.Network === 'host') {
-        uncertain ??= port;
-        return false;
-      }
-      return !mappings.some(m => m.name === existing && m.ports.some(p => contains(p, port)));
+      // A matching original bridge mapping can belong to a stopped container.
+      // Neither network mode proves who owns a socket. Keep checking the rest
+      // of the range so an ambiguous port cannot hide a new conflict.
+      uncertain ??= port;
+      return false;
     });
     if (busy) {
       const owner = mappings.find(m => m.name !== existing && m.ports.some(p => contains(p, busy)));

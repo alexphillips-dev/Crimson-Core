@@ -1,3 +1,10 @@
+# Reject unknown installers before changing login styling or the live runtime.
+# The EXIT trap restores a claimed entry if cleanup or runtime removal fails.
+inspect_queue
+if [[ "$queue" != none ]]; then
+    mkdir -p -- "$config"
+    claim_queue
+fi
 if [[ -s "$live/lib/LoginRecovery.php" && ! -L "$live/lib/LoginRecovery.php" ]]; then
     php -r 'require $argv[1]; \CrimsonCore\recoverLogin($argv[2], true, true);' \
         "$live/lib/LoginRecovery.php" "$config" || fail "Could not remove login styling. Repair the installation and retry."
@@ -9,6 +16,5 @@ elif [[ -f "$config/login.cron" ]] || grep -qF '/* crimson-core:login:start */' 
 fi
 remove_login_hook
 rm -rf -- "$live"
-# Preserve a pending update when login cleanup or runtime removal fails.
-rm -f -- "$pending"
+finish_queue
 echo "Crimson Core removed. Refresh open tabs. Preferences retained on flash."

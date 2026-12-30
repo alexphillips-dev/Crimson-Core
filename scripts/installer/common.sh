@@ -63,7 +63,7 @@ if ! /usr/local/sbin/update_cron; then
     [[ -f "$lock" && ! -L "$lock" ]] || exit 0
     exec 8>>"$lock"
     flock -w 10 8 || exit 0
-    helper="$plugins/crimson-core/lib/Login.php"
+    helper="$plugins/crimson-core/lib/LoginRecovery.php"
     [[ -f "$helper" && ! -L "$helper" ]] || exit 0
     php -r 'require $argv[1]; \CrimsonCore\recordLoginStatus(["state" => "failed-schedule"]);' "$helper"
 fi

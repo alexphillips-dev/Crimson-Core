@@ -35,7 +35,7 @@ On the native AddContainer page, including the Apps route, the Buttons hook supp
 
 The editor compares port ranges as you type, including advanced settings and the configuration dialog. Bridge networks (including user-defined bridges) and host mode share the server check. Other networks get format and duplicate checks only. Unraid’s allocation list omits protocols and can include stopped containers, so a mapping alone warrants review. The original container identity comes from Unraid’s hidden edit field. Changing the name of a new container cannot exempt another container’s mapping.
 
-An active listener on an existing host-mode port gets an amber warning when Crimson Core cannot verify which process owns it. Check the listener before making a change. A confirmed conflict elsewhere in the same range takes priority and appears in red.
+When editing a container, an active listener on one of its original ports gets an amber warning on both bridge and host networks. Neither a saved mapping nor the socket table establishes which process owns that listener. Check the listener before making a change. A confirmed conflict elsewhere in the same range takes priority and appears in red.
 
 To verify, edit an existing mapping, enter a duplicate, switch TCP to UDP and remove the duplicate. Check a new Apps template, an advanced port and the Edit dialog. Compare a custom bridge with an isolated network. Refresh to collect a new snapshot. The indicators never change fields or block Apply.
 

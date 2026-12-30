@@ -1,6 +1,7 @@
 """Exercise uploaded WebGUI assets and the named three-color palette on the real editor."""
 import hashlib
 import json
+import os
 
 from playwright.sync_api import expect, sync_playwright
 
@@ -350,6 +351,87 @@ def check_installed(browser, origin, tmp):
     page.close()
 
 
+def check_media_recovery(browser, origin, tmp):
+    path, defaults = seed(tmp)
+    page = browser.new_page()
+    page.set_default_timeout(5000)
+    image = path.parent/'background.image'
+    image.write_bytes(PNG.read_bytes())
+    (path.parent/'settings.previous.json').write_text(json.dumps(defaults | dict(ambient='upload')))
+    page.goto(origin + SETTINGS)
+    open_section(page, 'background')
+    box = page.locator('.cc-upload[data-slot=background]')
+    box.locator('[data-clear]').click()
+    expect(box.locator('[role=status]')).to_contain_text('Image removed')
+    open_section(page, 'advanced')
+    restore = page.get_by_role('button', name='Previous appearance')
+    restore.click()
+    expect(page.locator('#crimson-core-health-message')).to_contain_text('needs a stored background')
+    expect(page.locator('[name=ambient]')).to_have_value(defaults['ambient'])
+    expect(page.locator('#cc-undo')).to_be_disabled()
+    open_section(page, 'background')
+    upload(page,'background',PNG)
+    page.locator('#cc-undo').click()
+    open_section(page,'advanced')
+    restore.click()
+    expect(page.locator('[name=ambient]')).to_have_value('upload')
+    page.locator('button[type=reset]').click()
+
+    def add(file):
+        box = library(page)
+        box.locator('input[type=file]').set_input_files(file)
+        with page.expect_response(lambda r:r.url.endswith(SAVE)) as response:
+            box.locator('button[data-upload]').click()
+        assert response.value.ok, response.value.text()
+        expect(box.locator('button[data-upload]')).to_be_enabled()
+
+    # A second library entry would win native form reset if the placeholder's
+    # defaultSelected were lost when repairing a missing saved font.
+    open_section(page,'typography')
+    add(FILES[1])
+    path.write_text(json.dumps(defaults | dict(font=IDS[0])))
+    page.reload()
+    add(FILES[0])
+    page.locator('[name=palette][value=teal]').check()
+    page.locator('button[type=reset]').click()
+    expect(page.locator('[name=font]')).to_have_value(IDS[0])
+    expect(page.locator('[value=save]')).to_be_disabled()
+
+    font = path.parent/(IDS[0]+'.image')
+    row = library(page).locator(f'[data-font-id="{IDS[0]}"]')
+    font.write_bytes(font.read_bytes()[:60])
+    page.reload()
+    add(FILES[0])
+    assert font.read_bytes() == FILES[0].read_bytes()
+    expect(row).to_have_count(1)
+    check_font(page, '#crimson-core-sample', IDS[0])
+    row.locator('[data-clear]').click()
+    expect(library(page).locator('[role=status]')).to_contain_text('in use')
+    path.write_text(json.dumps(defaults))
+    font.write_bytes(font.read_bytes()[:60])
+    page.reload()
+    row.locator('[data-clear]').click()
+    expect(row).to_have_count(0)
+    assert not font.exists()
+
+    # Same-length damage in the same timestamp tick can evade the initial
+    # metadata check. Reject the stale delete, then allow it after reload.
+    font = path.parent/(IDS[1]+'.image')
+    meta = font.with_suffix('.name')
+    original = font.read_bytes()
+    font.write_bytes(b'?' + original[1:])
+    os.utime(font, ns=(meta.stat().st_mtime_ns,)*2)
+    row = library(page).locator(f'[data-font-id="{IDS[1]}"]')
+    with page.expect_response(lambda r:r.url.endswith(SAVE)) as response:
+        row.locator('[data-clear]').click()
+    assert response.value.status == 409 and font.exists()
+    page.reload()
+    row.locator('[data-clear]').click()
+    expect(row).to_have_count(0)
+    assert not font.exists() and not meta.exists()
+    page.close()
+
+
 def check_library_loading(browser, origin, tmp):
     path, defaults = seed(tmp)
     page = browser.new_page(viewport={'width': 390, 'height': 800}, reduced_motion='reduce')
@@ -425,6 +507,8 @@ if __name__ == '__main__':
         try:
             check_installed(browser, origin, tmp)
             check_offline(browser)
+            with host() as (repair_origin, repair_tmp):
+                check_media_recovery(browser, repair_origin, repair_tmp)
             with host() as (library_origin, library_tmp):
                 check_library_loading(browser, library_origin, library_tmp)
         finally:

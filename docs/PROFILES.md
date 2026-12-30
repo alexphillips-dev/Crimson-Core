@@ -28,9 +28,9 @@ Open **Typography → Upload fonts**. Select one or more WOFF2, WOFF, TTF or OTF
 
 Open the grid button beside **Body typeface** to see samples of your uploaded fonts alongside the built-in choices. Select a card or use the dropdown. **Advanced typography** offers the same fonts for headings, numbers and code. Choose **Save changes** to apply the selection. Only signed-in WebGUI users can load these fonts and page backgrounds.
 
-New uploads use the filename without the extension as a label. Uploading the same file again reuses its entry. Fonts from earlier versions keep their original **Uploaded font 1**, **2** or **3** labels and assignments. To delete a font, first save another choice wherever it is used in the base appearance or a scheduled look. Then select **Remove** beside its name.
+New uploads use the filename without the extension as a label. Uploading the same file again reuses its entry. If the font data is truncated and its original identification record is intact, uploading the original file repairs it. If removal reports a stale revision, reload Settings and check the font before retrying. Fonts from earlier versions keep their original **Uploaded font 1**, **2** or **3** labels and assignments. To delete a font, first save another choice wherever it is used in the base appearance or a scheduled look. Then select **Remove** beside its name.
 
-**Adding or removing files changes the server immediately.** Keep your originals. Undo, Discard and recovery snapshots cannot restore removed files. The offline preview keeps local files in the current page only.
+**Adding or removing files changes the server immediately.** Keep your originals. Undo, Discard and recovery snapshots cannot restore removed files. The editor checks that the referenced files are still available before loading a recovery snapshot. The offline preview keeps local files in the current page only.
 
 ## Navigation
 
@@ -53,6 +53,10 @@ Set different times for **Light starts** and **Dark starts**. The defaults give 
 Appearance works independently of **Switch profiles**. For example, schedule a daytime profile with forest artwork and a nighttime profile with a city scene, then choose Follow system to keep the interface in sync with your laptop. Changing profiles preserves your mode and its hours. Holiday artwork and colors respect the current mode.
 
 All nine palettes and custom accents work in both modes. Surface overrides specify the dark base colors. Light mode derives pale tints and adjusts text, links and status colors for readability. Switching modes keeps the original colors saved. High contrast removes background effects in both modes.
+
+## Effects presets
+
+Selecting **Lightweight** in **Performance** disables header animation, login motion and interactive effects and selects 15 fps. Resetting a control that changes a preset’s motion settings switches the label to **Custom**. Undo and redo restore the exact settings for each step.
 
 ## Profiles and schedules
 

@@ -99,13 +99,13 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     [, , $missing, $optional] = runtimeAssets($config, false, true);
     $loginMissing = missingLoginAssets($config);
     $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
-    if (is_readable(__DIR__ . '/Health.php')) require_once __DIR__ . '/Health.php';
-    $release = function_exists(__NAMESPACE__ . '\\releaseInfo') ? releaseInfo() : [];
+    $health = loadHealth();
+    if (!$health && !in_array('lib/Health.php', $optional, true)) $optional[] = 'lib/Health.php';
+    $release = $health ? releaseInfo() : [];
     $paused = sessionPaused();
     $sessionControl = !empty($state['csrf_token']) && !in_array('save.php', $missing, true);
     $saveWarning = ($query['crimson-core-login'] ?? '') === 'warning';
-    $loginWarning = $saveWarning ||
-        (function_exists(__NAMESPACE__ . '\\loginHealthWarning') && loginHealthWarning($dir));
+    $loginWarning = $saveWarning || ($health && loginHealthWarning($dir));
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
     $active = $config['enabled'] && !$reason && !$blocked && !$paused;
     if (!$active) bannerColors($display);
@@ -508,6 +508,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             ?>
                             <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
                             <div id="cc-holiday-manager" data-version="<?= HOLIDAY_VERSION ?>" data-legacy="<?= legacyHolidayGroups() ?>"
+                                 data-art="<?= defined(__NAMESPACE__ . '\\HOLIDAY_ART') ? esc(HOLIDAY_ART) : '' ?>"
                                  data-festivals="<?= asset('festivals.js') ?>" data-preview="<?= asset('holiday-preview.js') ?>" data-css="<?= asset('holiday-preview.css') ?>"
                                  data-script="<?= asset('holiday-manager.js') ?>" data-style="<?= asset('holiday-manager.css') ?>"></div>
                             <?php
@@ -525,7 +526,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                     case 'advanced':
                         ?><button type="button" id="cc-factory"><?= esc(tr('Reset appearance to defaults')) ?></button>
                         <small><?= esc(tr('Keep your saved profiles and current activation state. Review the changes before saving.')) ?></small><?php
-                        if (function_exists(__NAMESPACE__ . '\\healthPanel')) healthPanel($state, $dir);
+                        if ($health) healthPanel($state, $dir);
                         break;
                 }
                 if (function_exists(__NAMESPACE__ . '\\panelExtras')) panelExtras($id, $config, $dir);

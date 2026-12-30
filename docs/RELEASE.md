@@ -46,6 +46,8 @@ git diff --cached --check
 bash scripts/dev_finalize.sh --message "Describe the change here." --push
 ```
 
+After changing the runtime inventory in `scripts/build.py`, run `python3 scripts/scenes.py` to update `src/lib/runtime-files.json` and its fingerprint. The builder rejects a stale inventory. `python3 scripts/build.py --release --check` verifies the installer and the exact LF-terminated `SHA256SUMS` file on both Windows and Linux.
+
 The finalizer accepts a staged, tested package. It can also prepare the package itself when given `--note` with staged package inputs. Omit `--push` to create a local commit only. Documentation-only changes outside the installer keep the existing version. Use `PYTHON` to select the Python executable.
 
 The version date rolls over at midnight in New York (EST in winter, EDT in summer), regardless of the build machine's time zone. The builder picks the next `YYYY.MM.DD.NN` across the working version, local and fetched dev/main manifests and matching tags. Revisions normally start at `.01` and stop at `.99` because Plugin Manager compares strings.

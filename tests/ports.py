@@ -147,11 +147,17 @@ def run(browser, origin, tmp):
     def state(row, expected):
         selector = '#dialogAddConfig' if not row else '#ConfigNum' + str(row)
         expect(page.locator(selector + ' .cc-port')).to_have_attribute('data-state', expected)
-    state(1, 'ok')
+    # The bridge allocation also covers stopped containers. A listening
+    # service on this port may have no relation to the container being edited.
+    state(1, 'review')
     state(2, 'ok')
     expect(page.locator('#ConfigNum3 .cc-port')).to_have_count(0)
     check_explorer(page, first)
-    expect(first).to_have_accessible_description('TCP · No conflict detected when the editor opened.')
+    expect(first).to_have_accessible_description('TCP port 8191 is in use. Check whether this container owns it.')
+    assert first.get_attribute('aria-invalid') is None
+    first.fill('8191-8201')
+    state(1, 'bad')
+    expect(page.locator('#ConfigNum1 .cc-port-note')).to_contain_text('8201')
     for invalid in ['', '65536', '0', '90-80', 'abc', '5-65536']:
         first.fill(invalid)
         state(1, 'bad')

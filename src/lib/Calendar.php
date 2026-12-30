@@ -10,8 +10,11 @@ function holidayCalendar(string $code): array
     static $cache = [];
     if (!isset(HOLIDAY_REGIONS[$code])) return [];
     if (!isset($cache[$code])) {
-        $data = json_decode((string) @file_get_contents(dirname(__DIR__)."/calendars/$code.json"), true);
-        $cache[$code] = ($data['region'] ?? '') === $code && is_array($data['events'] ?? null) ? $data : [];
+        // A parseable but incomplete event must never escape into the page hook
+        // or login job. Check the compiled single-line document once per request.
+        $text = rtrim((string) @file_get_contents(dirname(__DIR__)."/calendars/$code.json"), "\r\n");
+        $cache[$code] = defined(__NAMESPACE__ . '\\HOLIDAY_DIGESTS') && hash('sha256', $text) === (HOLIDAY_DIGESTS[$code] ?? null)
+            ? json_decode($text, true) : [];
     }
     return $cache[$code];
 }

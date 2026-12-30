@@ -334,6 +334,53 @@ done >active
         self.assertEqual(self.job.stat().st_mtime_ns, stamp)
         self.assertEqual(self.style.read_bytes(), self.native)
 
+    def test_repair_requires_an_executable_scheduler(self):
+        self.login_host()
+        update = self.base / 'update_cron'
+        helper = self.live / 'lib/LoginRecovery.php'
+        helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
+                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+        status = self.live / '.login-status'
+        stamp = self.job.stat().st_mtime_ns
+        repair = ['php', '-r', r'require $argv[1]; \CrimsonCore\refreshLogin($argv[2], [], repair:true);',
+                  helper, self.config]
+        for exists in (False, True):
+            if exists:
+                update.write_text('#!/bin/sh\nexit 0\n')
+                update.chmod(0o644)
+            self.assertNotEqual(subprocess.run(repair, capture_output=True).returncode, 0)
+            self.assertEqual(json.loads(status.read_text())['state'], 'failed-schedule')
+            self.assertEqual(self.job.stat().st_mtime_ns, stamp)
+            self.assertEqual(self.style.read_bytes(), self.native)
+        update.chmod(0o755)
+        subprocess.run(repair, check=True)
+        self.assertEqual(json.loads(status.read_text())['state'], 'active')
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+
+    def test_recovery_survives_damaged_optional_health_module(self):
+        self.login_host()
+        helper = self.live / 'lib/Health.php'
+        saved = self.settings.read_bytes()
+        status = self.live / '.login-status'
+        restore = r'''namespace CrimsonCore;
+            require $argv[1].'/Theme.php';
+            require $argv[1].'/LoginRecovery.php';
+            if (loadHealth() || !restoreNative($argv[2])) exit(1);
+            refreshLogin($argv[2], []);'''
+        for broken in (b'', b'<?php', b'<?php function broken(', b'unexpected non-PHP data'):
+            with self.subTest(content=broken):
+                helper.write_bytes(broken)
+                self.settings.write_bytes(saved)
+                self.refresh_login()
+                self.assertEqual(json.loads(status.read_text())['state'], 'active')
+                result = subprocess.run(['php', '-r', restore, self.live / 'lib', self.config],
+                                        check=True, capture_output=True)
+                self.assertEqual(result.stdout + result.stderr, b'')
+                self.assertEqual(json.loads(self.settings.read_text()), json.loads(saved) | {'enabled': False})
+                self.assertEqual(self.style.read_bytes(), self.native)
+                self.assertFalse(self.job.exists())
+                self.assertEqual(json.loads(status.read_text())['state'], 'native')
+
     def test_damaged_renderer_cannot_block_emergency_cleanup(self):
         self.login_host()
         disable = self.config / 'DISABLE'
@@ -380,7 +427,7 @@ done >active
     def test_health_detects_unloaded_features_and_calendar(self):
         self.login_host()
         self.settings.write_text(json.dumps(json.loads(self.settings.read_text()) |
-                                 dict(holidays=True, region='fr', integration=False)))
+                                 dict(holidays=True, region='fr', integration=False, font='inter')))
         code = r'''namespace CrimsonCore;
             require $argv[1].'/Theme.php';
             require $argv[1].'/Health.php';
@@ -391,9 +438,15 @@ done >active
                 ['php', '-r', code, self.live / 'lib', self.config])))
 
         self.assertFalse(missing())
+        inventory = self.live / 'lib/runtime-files.json'
+        original = inventory.read_bytes()
+        inventory.write_text('["not-a-runtime-asset"]')
+        self.assertEqual(missing(), {'lib/runtime-files.json'})
+        inventory.write_bytes(original)
         assets = {'holiday-manager.js', 'holiday-manager.css', 'holiday-preview.js',
                   'holiday-preview.css', 'festivals.js', 'locale.js', 'ports.js', 'ports.css',
-                  'lib/Ports.php', 'lib/LoginRecovery.php', 'calendars/fr.json', 'apps.css'}
+                  'lib/Ports.php', 'lib/LoginRecovery.php', 'calendars/fr.json', 'apps.css',
+                  'assets/navigation.svg', 'assets/badges.svg', 'assets/fonts/inter.woff2'}
         for name in assets:
             (self.live / name).unlink()
         self.assertEqual(missing(), assets)

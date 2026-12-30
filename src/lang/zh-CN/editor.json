@@ -241,6 +241,8 @@
   "Retry": "重试",
   "Return to theme": "返回主题",
   "Review": "需检查",
+  "Historical timings from another build, server version or performance setup are excluded. Measure again for current results.": "已排除来自其他构建、服务器版本或性能设置的历史计时。请重新测量以获取当前结果。",
+  "Orphan images": "孤立镜像",
   "Rows": "行数",
   "Running": "运行中",
   "Sample data": "示例数据",

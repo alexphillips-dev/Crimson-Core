@@ -241,6 +241,8 @@
   "Retry": "Reintentar",
   "Return to theme": "Volver al tema",
   "Review": "Revisar",
+  "Historical timings from another build, server version or performance setup are excluded. Measure again for current results.": "Se excluyen las mediciones anteriores de otra compilación, versión del servidor o configuración de rendimiento. Vuelve a medir para obtener resultados actuales.",
+  "Orphan images": "Imágenes huérfanas",
   "Rows": "Filas",
   "Running": "En ejecución",
   "Sample data": "Datos de ejemplo",

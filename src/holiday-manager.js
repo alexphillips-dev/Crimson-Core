@@ -252,6 +252,12 @@
     apply({holidaySkip:value});
   }
 
+  // An initial preview script failure can leave this manager running alone.
+  // Replay the current selection when the preview is successfully retried.
+  host.addEventListener('cc:holiday-preview-ready', () => {
+    if (region && !body.hidden) paint(read());
+  });
+
   function syncFold() {
     const opened = months.some(group => !group.box.hidden && group.box.open);
     fold.dataset.ccHolidayAction = opened ? 'collapse' : 'expand';
@@ -470,6 +476,30 @@
     }
   });
 
+  // Full editor calendars arrive independently of the PHP first-paint plan.
+  // Reject bad rows before replacing that plan or notifying the theme.
+  function validCalendar(calendar, code) {
+    if (calendar?.region !== code || calendar.partial || !Array.isArray(calendar.events) ||
+        !calendar.events.length || !calendar.areas || typeof calendar.areas !== 'object') return false;
+    const art = ids(host.dataset.art);
+    const seen = new Set();
+    const date = md => Number.isInteger(md) && md >= 101 && md <= 1231 &&
+      md % 100 > 0 && md % 100 <= new Date(Date.UTC(2024,Math.floor(md/100),0)).getUTCDate();
+    const series = (dates, observed) => Array.isArray(dates) && dates.length === 27 &&
+      dates.every((md,i) => md === 0 || date(md) || (observed && Number.isInteger(md) &&
+        Math.abs(Math.floor(md/10000) - (2024+i)) === 1 && date(md%10000)));
+    return calendar.events.every(e => {
+      if (!e || typeof e.id !== 'string' || !/^[a-z0-9]+$/.test(e.id) || seen.has(e.id)) return false;
+      seen.add(e.id);
+      return typeof e.name === 'string' && e.name && art.has(e.art) && Object.hasOwn(categories,e.category) &&
+        (e.areas === undefined || (Array.isArray(e.areas) && e.areas.every(key=>Object.hasOwn(calendar.areas,key)))) &&
+        (e.days === undefined || (Number.isInteger(e.days) && e.days > 0 && e.days <= 31)) &&
+        (e.observed === undefined || series(e.observed,true)) &&
+        (date(e.date) || series(e.date,false) || e.date === 'easter' ||
+         (typeof e.date === 'string' && /^(?:[1-9]|1[0-2]):[0-6]:[0-4]$/.test(e.date)));
+    });
+  }
+
   async function load(code) {
     loading?.abort();
     const request = new AbortController();
@@ -484,7 +514,7 @@
       if (!response.ok) throw Error();
       const calendar = await response.json();
       if (request !== loading || read().region !== code) return;
-      if (calendar?.region !== code || calendar.partial || !Array.isArray(calendar.events)) throw Error();
+      if (!validCalendar(calendar,code)) throw Error();
       calendars[code] = calendar;
       loading = null;
       last = '';

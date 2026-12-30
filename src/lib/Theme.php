@@ -222,6 +222,35 @@ function configRevision(array $config, bool $invalid, string $dir = DIRECTORY): 
     return hash('sha256', json_encode([$config, $invalid], JSON_THROW_ON_ERROR));
 }
 
+function loginStatus(): array
+{
+    // Runtime swaps clear the RAM cache. A failed schedule can be detected
+    // from the next Settings visit, without depending on a query parameter.
+    $file = dirname(__DIR__) . '/.login-status';
+    if (!is_file($file) || is_link($file)) return [];
+    $value = json_decode((string)@file_get_contents($file, false, null, 0, 1024), true, 4);
+    return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
+}
+
+// Health is optional. Missing, empty and partially deployed copies must never
+// prevent the settings writer or login worker from restoring native styles.
+function loadHealth(): bool
+{
+    static $ready;
+    if (isset($ready)) return $ready;
+    $ready = false;
+    $path = __DIR__ . '/Health.php';
+    if (is_link($path) || !is_file($path) || @file_get_contents($path, false, null, 0, 5) !== '<?php') return false;
+    try {
+        @require_once $path;
+        // Published only after all definitions, including the snapshot API.
+        $ready = defined(__NAMESPACE__ . '\\HEALTH_READY');
+    } catch (\Throwable) {
+        return false;
+    }
+    return $ready;
+}
+
 final class StaleConfig extends \RuntimeException {}
 
 function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
@@ -329,9 +358,12 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
         // The original can fit on flash while the migrated snapshot no longer
         // fits. Keep the exact source instead of rejecting a smaller edit.
         $needsBackup = $invalid || strlen(json_encode($previous, JSON_THROW_ON_ERROR)) > MAX_SETTINGS;
-        if (!$needsBackup && is_file($file) && is_readable(__DIR__ . '/Health.php')) {
-            require_once __DIR__ . '/Health.php';
-            if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
+        if (!$needsBackup && is_file($file) && loadHealth()) {
+            try {
+                if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
+            } catch (\Throwable $failure) {
+                if ($config['enabled']) throw $failure;
+            }
         }
         if (($needsBackup && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
         $tmp = null;
@@ -474,11 +506,14 @@ function navigationLabels(): string
     ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
 }
 
+const WEBGUI_STYLES = ['tokens.css', 'theme.css', 'views.css'];
+const WEBGUI_SCRIPTS = ['appearance.js'];
+
 // The hook and panel must agree on whether the WebGUI can load this design.
 function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array $pages = [], ?string $plugins = null): array
 {
-    $css = ['tokens.css', 'theme.css', 'views.css'];
-    $required = ['appearance.js'];
+    $css = WEBGUI_STYLES;
+    $required = WEBGUI_SCRIPTS;
     $optional = [];
     if ($settingsPage || navigationMode() !== 'native') array_push($optional, 'sidebar.css', 'sidebar.js');
     $views = [];
@@ -599,17 +634,40 @@ function missingLoginAssets(array $config): array
     return $missing;
 }
 
-function measureList(string $page, string $listing, string $comparison, array $clock): void
+function reportUnraidVersion(array $state): string
+{
+    $version = $state['version'] ?? '';
+    return is_string($version) && preg_match('/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?(?:-(?:rc|beta)\.?\d{1,3}(?:\.\d{1,3})?)?$/Di', $version)
+        ? $version : 'unknown';
+}
+
+function timingContext(array $build, string $unraid, array $config): array
+{
+    // The same ordered allowlist is used on both legs and by the export UI.
+    // Preserve only validated switches and option IDs, never names or uploads.
+    $options = [];
+    foreach (['performance','motionRate','idleMotion','animated','particles','reduce','compact',
+              'integration','linkfv','linkfvpro','linkfolders'] as $name) $options[$name] = $config[$name];
+    return ['schema'=>2, 'channel'=>$build['channel'], 'version'=>$build['version'],
+        'unraid'=>$unraid, 'options'=>$options];
+}
+
+function measureList(string $page, string $listing, string $comparison, array $clock, array $state, array $config): void
 {
     localeScript('timing');
     // Monotonic deltas only. Never expose paths, settings or server timestamps.
     $parts = [$clock[2]-$clock[1], $clock[3]-$clock[2], $clock[4]-$clock[3], hrtime(true)-$clock[0]];
     if (isset($clock[6])) $parts[] = $clock[6] - $clock[5]; // No appearance step on the native leg.
     $us = implode(',', array_map(static fn($ns) => (int)round($ns / 1000), $parts));
+    // Qualify these tab-local measurements by the build that collected them.
+    $build = loadHealth() && function_exists(__NAMESPACE__ . '\\releaseInfo') && function_exists(__NAMESPACE__ . '\\installedBuild')
+        ? (releaseInfo() ?: installedBuild()) : ['channel'=>'unknown', 'version'=>'unknown'];
+    $context = timingContext($build, reportUnraidVersion($state), $config);
+    $identity = htmlspecialchars(json_encode($context, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
     if ($comparison !== '') {
-        echo '<script defer src="', asset('compare.js'), '"></script>', "\n";
+        echo '<script defer data-context="', $identity, '" src="', asset('compare.js'), '"></script>', "\n";
     }
-    echo '<script defer data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
+    echo '<script defer data-context="', $identity, '" data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
         '" data-comparison="', $comparison, '" data-hook-us="', $us, '" src="', asset('timing.js'), '"></script>', "\n";
 }
 
@@ -660,7 +718,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     // Only the two measuring scripts participate in the native leg. Never
     // change stored settings, the global hook or the normal recovery bypass.
     if ($comparison === 'native') {
-        measureList($pageName, $listing, $comparison, $clock);
+        measureList($pageName, $listing, $comparison, $clock, $state, $config);
         return;
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
@@ -725,6 +783,6 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         portHints();
     }
     if ($timed) {
-        measureList($pageName, $listing, $comparison, $clock);
+        measureList($pageName, $listing, $comparison, $clock, $state, $config);
     }
 }

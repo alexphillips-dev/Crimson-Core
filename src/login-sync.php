@@ -22,8 +22,7 @@ try {
         exit;
     }
     // DIRECTORY may be unavailable if a dependency fails during bootstrap.
-    loadLoginRenderer($argv[1] ?? '/boot/config/plugins/crimson-core', $installer);
-    syncLogin($argv[1] ?? DIRECTORY, $state, installer: $installer);
+    refreshLogin($argv[1] ?? '/boot/config/plugins/crimson-core', $state, $installer);
 } catch (\Throwable $e) {
     fwrite(STDERR, "Crimson Core could not refresh the login theme. Check the installation and login stylesheet.\n");
     exit(1);

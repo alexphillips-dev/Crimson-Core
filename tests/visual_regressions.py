@@ -137,6 +137,25 @@ def check_visual_regressions(browser, origin, tmp):
         expect(layers).to_have_count(0)
         assert p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').animationName") == 'none'
 
+        # Uploaded artwork uses CSS instead of the layered SVG controller.
+        # Match the header pan in the sample and retire both when transparent.
+        upload = file.with_name('header.image')
+        old_image = upload.read_bytes() if upload.is_file() else None
+        try:
+            upload.write_bytes((tmp/'plugins/crimson-core/crimson-core.png').read_bytes())
+            file.write_text(json.dumps(cfg | dict(art='upload',imageMove=True,motion=False)))
+            p.goto(origin + '/Settings/CrimsonCore')
+            open_section(p,'effects')
+            p.get_by_text('Artwork and effects',exact=True).click()
+            assert panels.evaluate_all("els=>els.map(el=>getComputedStyle(el,'::before').animationName)") == ['cc-header-pan']*2
+            hide_art()
+            assert p.evaluate("!document.getAnimations().some(a=>a.animationName==='cc-header-pan')")
+        finally:
+            if old_image is None:
+                upload.unlink(missing_ok=True)
+            else:
+                upload.write_bytes(old_image)
+
         preview = Path(__file__).resolve().parents[1] / 'Crimson-Core-Preview.html'
         p.clock.set_fixed_time('2026-12-25T12:00:00Z')
         p.goto(preview.as_uri() + '#settings')

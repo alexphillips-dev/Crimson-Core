@@ -52,18 +52,14 @@ if ($action === 'repair-login') {
     // Repair the persisted appearance without saving the browser's draft or
     // creating another settings revision. All requests use the checks above.
     try {
-        if (missingAssets(['lib/Login.php', 'lib/LoginRecovery.php', 'login-sync.php', 'lib/Health.php'])) {
+        if (missingAssets(['lib/LoginRecovery.php', 'login-sync.php'])) {
             reply(503, 'Reinstall Crimson Core to repair login styling.');
         }
-        require_once __DIR__ . '/lib/Login.php';
-        require_once __DIR__ . '/lib/Health.php';
+        require_once __DIR__ . '/lib/LoginRecovery.php';
         if (readConfig()[1] || !is_file(DIRECTORY . '/settings.json')) {
             reply(409, 'Invalid preferences. Reload before saving.');
         }
-        syncLogin(DIRECTORY, $state, refreshSchedule: true);
-        if (!in_array(loginStatus()['state'] ?? '', ['active','native','paused'], true)) {
-            throw new \RuntimeException();
-        }
+        refreshLogin(DIRECTORY, $state, repair: true);
     } catch (\Throwable $e) {
         reply(503, 'Login repair failed. Check the login artwork and schedule in Theme health.');
     }
@@ -113,10 +109,9 @@ if (!$ok) {
 $loginWarning = false;
 try {
     require_once __DIR__ . '/lib/LoginRecovery.php';
-    loadLoginRenderer(DIRECTORY, false, settingsLoaded: true);
     // The scheduler handles a changed, missing or failed job itself. A normal
     // appearance save must not reload the machine's unrelated cron entries.
-    syncLogin(DIRECTORY, $state);
+    refreshLogin(DIRECTORY, $state);
 } catch (\Throwable $e) {
     // The preferences were committed. Reload the saved state and its revision
     // even when the optional login refresh could not complete.

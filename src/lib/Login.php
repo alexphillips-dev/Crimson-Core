@@ -216,9 +216,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             if (!$remove) recordLoginStatus(['state' => 'native']);
             return;
         }
-        $health = is_readable(__DIR__ . '/Health.php');
-        if ($health) require_once __DIR__ . '/Health.php';
-        $previous = $health ? loginStatus() : [];
+        $previous = loginStatus();
         $refresh = $refreshSchedule || ($previous['state'] ?? '') === 'failed-schedule';
         // CLI preview intentionally ignores installed themes. Login workers
         // need the live registry even when only the WebGUI is themed.
@@ -267,7 +265,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             loginSchedule($dir, false, $refresh, $defer);
         }
         if (!$remove) {
-            if ($health && $allowed && !runtimeAssets($config, false, false)[2]) {
+            if ($allowed && loadHealth() && !runtimeAssets($config, false, false)[2]) {
                 // Only capture an applied appearance after all active components
                 // succeeded. Skip unchanged snapshots and all writes on routine ticks.
                 $revision = configRevision($config, false);

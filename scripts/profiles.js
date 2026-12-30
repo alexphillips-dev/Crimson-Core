@@ -7,13 +7,12 @@
   const form = tools?.closest('form');
   const editor = form?.crimsonCoreEditor;
   if (!editor) return;
-  const {t} = editor;
+  const {t, rates, uploads:images, fontRoles} = editor;
   const offline = form.getAttribute('action') === '#settings';
   const fields = form.elements;
   const omit = new Set(JSON.parse(tools.dataset.exclude));
   const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
   const colors = JSON.parse(tools.dataset.colors);
-  const rates = JSON.parse(tools.dataset.motionRates);
   const msg = text => byId('profile-message').textContent = text;
   const button = (label, handler) => {
     const b = create('button');
@@ -47,20 +46,11 @@
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
     return patch;
   }
-  const images=JSON.parse(tools.dataset.images);
-  const fontRoles=['font','heading','numbers','code'];
   const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
   if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
   function preview(patch, name) {
-    if ((patch.art==='upload' && !images.header) || (patch.loginArt==='upload' && !images.login)) {
-      msg(t('This look needs a stored image. Upload the matching header or login image first.'));
-      return;
-    }
-    if ((patch.ambient==='upload' && !images.background) ||
-        fontRoles.some(k=>fontId(patch[k]) && !images[patch[k]])) {
-      msg(t('This look needs a stored background or font. Upload the missing files first.'));
-      return;
-    }
+    const missing = editor.missingMedia(patch);
+    if (missing) return msg(missing);
     const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
     // Applying an unrelated preset must not erase the saved named swatch.
     if (look.palette!=='named') for (const k of Object.keys(look)) {
@@ -214,26 +204,6 @@
     } catch { msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
   };
 
-  const presets = {
-    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
-  };
-  const motionFields = Object.keys({...presets.maximum,...presets.light,motionRate:true});
-  const presetValues = key => ({...presets[key], motionRate:rates[key]});
-  editor.resetEffects = patch => {
-    if (presets[patch.performance]) return {...patch, ...presetValues(patch.performance)};
-    const current = editor.read();
-    return motionFields.some(k => Object.hasOwn(patch,k) && patch[k] !== current[k]) ?
-      {...patch,performance:'custom'} : patch;
-  };
-  fields.performance.addEventListener('change',()=>{
-    const key=fields.performance.value;
-    if (presets[key]) editor.apply(presetValues(key));
-  });
-  for (const name of motionFields) fields[name].addEventListener('change',()=>{
-    fields.performance.value='custom';
-  });
   const device='crimson-core-device-1';
   function loadDevice() {
   try {
@@ -415,7 +385,6 @@
   const status=library.querySelector('[role=status]');
   const faces=new Map();
   const groups=fontRoles.map(k=>fields[k].querySelector('optgroup'));
-  for (const option of groups[0].children) images[option.value]=option.dataset.revision;
   // Distinct files can share a filename. Keep both selectable in every role.
   const labels=new Map();
   function distinct(id,label) {
@@ -456,9 +425,16 @@
   showLibrary();
 
   function register(id,label,rev,face) {
-    if (images[id]) return;
+    const existing = Object.hasOwn(images,id);
+    if (existing && offline) return;
     images[id]=rev;
-    label=distinct(id,label);
+    // Restoring the original bytes can repair an entry whose browser face
+    // already failed to decode. Refresh the source without duplicating rows.
+    if (existing) {
+      byId('file-'+id)?.remove();
+      if (faces.has(id)) document.fonts.delete(faces.get(id));
+      groups[0].querySelector('[value="'+id+'"]').dataset.revision=rev;
+    } else label=distinct(id,label);
     const family='Crimson Upload '+id.replace(/^font-?/,'');
     if (offline) face.family=family;
     // The uploaded bytes were decoded for validation. Keep a lazy URL for
@@ -474,10 +450,14 @@
     style.textContent=selector+'{'+token+':"'+family+'",system-ui,var(--crimson-core-cjk),sans-serif}'+
       selector+'[data-crimson-core-font="'+id+'"]{--crimson-core-font:var('+token+')}';
     document.head.append(style);
+    if (existing) return;
     for (const group of groups) {
       const select=group.parentElement, before=select.value;
-      select.querySelector('option[disabled][value="'+id+'"]')?.remove();
-      const option=new Option(label,id);
+      const missing = select.querySelector('option[disabled][value="'+id+'"]');
+      // Preserve the saved selection on Discard even if the user has
+      // previewed another face while the original file was missing.
+      const option=new Option(label,id,!!missing?.defaultSelected);
+      missing?.remove();
       if (group===groups[0]) option.dataset.revision=rev;
       group.append(option);
       group.hidden=false;

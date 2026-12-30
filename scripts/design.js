@@ -69,53 +69,64 @@ function setupDesign(scheme) {
   const shared = ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
     'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
   const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
-  const swatch = ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
   const cache = new Map();
-  let lastKey, lastSeed;
+  let lastVars, lastSeed, swatch;
 
   function set(rule, name, value) {
     const key = '--crimson-core-' + name;
     if (rule.getPropertyValue(key) !== String(value)) rule.setProperty(key, value);
   }
+  // Resolve the same palette for the page, editor and an isolated preview.
+  // A preview may supply another holiday without changing the active design.
+  function palette(d, holiday, day, id) {
+    const named = id === 'named';
+    const custom = named || id === 'custom';
+    const accent = named ? d.crimsonCorePaletteAccent : d.crimsonCoreCustom || '#29b3fa';
+    const oled = d.crimsonCoreAmbient === 'oled';
+    const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
+    const key = [id, custom ? accent : '', named && d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft, oled, overrides, day && d.crimsonCoreContrast, !!day].join('|');
+    let vars = cache.get(key);
+    if (!vars) {
+      const colors = {...preset(id), ...(holiday?.colors || (custom && customColors(accent)))};
+      const map = JSON.parse(overrides);
+      if (named) {
+        map.border = d.crimsonCorePaletteBorder;
+        map.soft = d.crimsonCorePaletteSoft;
+      }
+      for (const token of ['bg','panel','raised','soft','muted','border','text']) {
+        if (map[token]) colors[token]=map[token];
+      }
+      if (oled) colors.bg = '#000000';
+      vars = correctColors(colors, map);
+      vars.artTint = map.artTint || colors.accent;
+      vars.beacon = map.light || colors.accent;
+      vars.selection = readable(map.selection || colors.accent,colors.bg);
+      vars['login-accent'] = vars.accent;
+      day?.(vars, map, id);
+      for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
+      // A continuous color picker can produce thousands of unique seeds.
+      if (cache.size >= 16) cache.delete(cache.keys().next().value);
+      cache.set(key, vars);
+    }
+    return vars;
+  }
   return function applyDesign(d, holiday, panel) {
     const day = scheme?.(d,panel);
+    const vars = palette(d, holiday, day, d.crimsonCore);
+    /*EDITOR*/
+    if (panel && panel.ccAppearance?.vars !== vars) {
+      panel.ccAppearance = {vars, light:!!day, holiday:(id, theme)=>palette(d, theme, day, 'holiday-' + id)};
+    }
     const seed = d.crimsonCoreCustom || '#29b3fa';
     if (panel && seed !== lastSeed) {
+      swatch ??= ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');
       lastSeed = seed;
       for (const [name, value] of Object.entries(customColors(seed))) set(swatch, name, value);
     }
-    const named = d.crimsonCore === 'named';
-    const custom = named || d.crimsonCore === 'custom';
-    const accent = named ? d.crimsonCorePaletteAccent : seed;
-    const oled = d.crimsonCoreAmbient === 'oled';
-    const overrides = holiday ? '{}' : d.crimsonCoreColors || '{}';
-    const key = [d.crimsonCore, custom ? accent : '', named && d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft, oled, overrides, day && d.crimsonCoreContrast, !!day].join('|');
-    if (key !== lastKey) {
-      let vars = cache.get(key);
-      if (!vars) {
-        const colors = {...preset(d.crimsonCore), ...(holiday?.colors || (custom && customColors(accent)))};
-        const map = JSON.parse(overrides);
-        if (named) {
-          map.border = d.crimsonCorePaletteBorder;
-          map.soft = d.crimsonCorePaletteSoft;
-        }
-        for (const token of ['bg','panel','raised','soft','muted','border','text']) {
-          if (map[token]) colors[token]=map[token];
-        }
-        if (oled) colors.bg = '#000000';
-        vars = correctColors(colors, map);
-        vars.artTint = map.artTint || colors.accent;
-        vars.beacon = map.light || colors.accent;
-        vars.selection = readable(map.selection || colors.accent,colors.bg);
-        vars['login-accent'] = vars.accent;
-        day?.(vars, map);
-        for (const [name, value] of Object.entries(colors)) vars['hsl-' + name] = hsl(value);
-        // A continuous color picker can produce thousands of unique seeds.
-        if (cache.size >= 16) cache.delete(cache.keys().next().value);
-        cache.set(key, vars);
-      }
+    /*END_EDITOR*/
+    if (vars !== lastVars) {
       for (const [name, value] of Object.entries(vars)) set(shared, name, value);
-      lastKey = key;
+      lastVars = vars;
     }
     for (const role of ['Heading','Numbers','Code']) {
       const font = d['crimsonCore' + role];

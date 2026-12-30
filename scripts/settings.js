@@ -56,6 +56,30 @@
   const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
   const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
   let busy = false, uploading = false;
+  // Presets own several controls in other sections. Keep this dependency in
+  // the main editor so it also works when the optional profile UI is missing.
+  const tools = one('#cc-profile-tools');
+  const rates = JSON.parse(tools.dataset.motionRates);
+  const presets = {
+    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+  };
+  for (const [key, preset] of Object.entries(presets)) preset.motionRate = rates[key];
+  const motionFields = Object.keys({...presets.maximum,...presets.light});
+  const uploads = JSON.parse(tools.dataset.images);
+  const fontRoles = ['font','heading','numbers','code'];
+  for (const option of all('[name=font] optgroup option')) uploads[option.value] = option.dataset.revision;
+  function missingMedia(patch) {
+    if ((patch.art === 'upload' && !uploads.header) || (patch.loginArt === 'upload' && !uploads.login)) {
+      return t('This look needs a stored image. Upload the matching header or login image first.');
+    }
+    if ((patch.ambient === 'upload' && !uploads.background) ||
+        fontRoles.some(k => patch[k]?.startsWith('font') && !uploads[patch[k]])) {
+      return t('This look needs a stored background or font. Upload the missing files first.');
+    }
+    return '';
+  }
 
   function read() {
     const values = {};
@@ -205,6 +229,11 @@
   });
   form.addEventListener('change', ({target}) => {
     if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+    if (target === form.elements.performance && presets[target.value]) {
+      apply({performance:target.value}, 'reset');
+      return;
+    }
+    if (motionFields.includes(target.name)) form.elements.performance.value = 'custom';
     // Programmatic edits (including removing a scheduled profile) dispatch
     // change on the form. Keep disabled hours valid before taking a snapshot.
     for (const [mode, start, end] of clocks) {
@@ -630,8 +659,24 @@
     cursor = history.length - 1;
     refreshHistory();
   }
-  function apply(patch) {
+  function resolveEffects(patch, intent) {
+    // Replay is exact. A preset selection expands to all its controls. An
+    // imported look or recovery snapshot must preserve explicit overrides.
+    if (intent === 'history') return patch;
+    const preset = presets[patch.performance];
+    if (intent === 'reset' && preset) return {...patch, ...preset};
+    if (preset) {
+      return Object.keys(preset).some(key => Object.hasOwn(patch,key) && patch[key] !== preset[key])
+        ? {...patch, performance:'custom'} : patch;
+    }
+    if (patch.performance || !motionFields.some(key => Object.hasOwn(patch,key))) return patch;
+    const current = read();
+    return motionFields.some(key => Object.hasOwn(patch,key) && patch[key] !== current[key])
+      ? {...patch, performance:'custom'} : patch;
+  }
+  function apply(patch, intent) {
     if (busy) return;
+    patch = resolveEffects(patch, intent);
     for (const el of fields) {
       if (!Object.hasOwn(patch, el.name) || (el.name === 'enabled' && el.disabled)) continue;
       const value = patch[el.name];
@@ -650,7 +695,7 @@
     if (busy || !history[cursor + direction]) return;
     cursor += direction;
     stepping = true;
-    try { apply(history[cursor]); } finally { stepping = false; }
+    try { apply(history[cursor], 'history'); } finally { stepping = false; }
     refreshHistory();
   }
   function forgetUpload(names, value) {
@@ -671,7 +716,8 @@
   }
   onClick(undo, () => step(-1));
   onClick(redo, () => step(1));
-  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, canNavigate: () => !unsaved && !busy && !uploading && !pending};
+  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, missingMedia, uploads, rates, fontRoles,
+    canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
@@ -707,9 +753,7 @@
   const resets = new Map();
   const galleries = new Map();
   function resetDefaults(patch) {
-    // Only resets should expand dependent fields. Undo and redo must apply
-    // the recorded draft verbatim, including any custom motion settings.
-    apply(form.crimsonCoreEditor.resetEffects?.(patch) ?? patch);
+    apply(patch, 'reset');
   }
   function makeButton(text, label) {
     const button = create('button');

@@ -170,6 +170,42 @@ def check_art_galleries(browser, origin, tmp):
     print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
 
 
+def check_dependencies(browser, origin, tmp):
+    # Preset expansion and recovery must remain functional if the optional
+    # profile manager is unavailable. Check the saved values, not just labels.
+    config, defaults = seed(tmp)
+    script = tmp/'plugins/crimson-core/profiles.js'
+    original = script.read_bytes()
+    for missing in (False, True):
+        if missing:
+            script.unlink()
+        config.write_text(json.dumps(defaults))
+        page = browser.new_page()
+        try:
+            page.goto(origin+SETTINGS)
+            open_section(page, 'performance')
+            preset = page.locator('[name=performance]')
+            preset.select_option('light')
+            submit(page, 'save')
+            light = json.loads(config.read_text())
+            assert light['performance']=='light' and light['motionRate']=='15'
+            assert not any(light[k] for k in ('animated','effects','motion','loginMotion','particles','ambientMotion'))
+            open_section(page, 'advanced')
+            page.get_by_role('button',name='Reset login design').click()
+            expect(preset).to_have_value('custom')
+            expect(page.locator('[name=loginMotion]')).to_be_checked()
+            page.locator('#cc-undo').click()
+            expect(preset).to_have_value('light')
+            expect(page.locator('[name=loginMotion]')).not_to_be_checked()
+            page.locator('#cc-redo').click()
+            submit(page, 'save')
+            assert json.loads(config.read_text()) == light | dict(loginMotion=True,performance='custom')
+        finally:
+            page.close()
+            if missing:
+                script.write_bytes(original)
+
+
 def run(browser, engine, origin, tmp):
     config, defaults = seed(tmp)
     page = browser.new_page(viewport={'width': 1420, 'height': 950}, has_touch=engine!='chromium', device_scale_factor=1.25)
@@ -307,6 +343,10 @@ def run(browser, engine, origin, tmp):
         buffer=b'{"format":"crimson-core","version":1,"values":{"enabled":false}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
+    import_file(dict(name='overrides.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"light","motionRate":"30","loginMotion":true}}'))
+    expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
+    assert read()['performance']=='custom' and read()['motionRate']=='30' and read()['loginMotion']
     import_file(dict(name='legacy.json',mimeType='application/json',
         buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"maximum"}}'))
     expect(rate).to_have_value('full')
@@ -471,6 +511,9 @@ if __name__=='__main__':
             browser=getattr(pw,engine).launch()
             try:
                 check_surfaces(browser)
+                if engine == 'chromium':
+                    with host() as (origin,tmp):
+                        check_dependencies(browser,origin,tmp)
                 with host() as (origin,tmp):
                     check_backgrounds(browser,origin,tmp)
                     check_art_galleries(browser,origin,tmp)
