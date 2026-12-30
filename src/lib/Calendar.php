@@ -12,8 +12,9 @@ function holidayCalendar(string $code): array
     if (!isset($cache[$code])) {
         // A parseable but incomplete event must never escape into the page hook
         // or login job. Check the compiled single-line document once per request.
-        $text = rtrim((string) @file_get_contents(dirname(__DIR__)."/calendars/$code.json"), "\r\n");
-        $cache[$code] = defined(__NAMESPACE__ . '\\HOLIDAY_DIGESTS') && hash('sha256', $text) === (HOLIDAY_DIGESTS[$code] ?? null)
+        $text = (string) @file_get_contents(dirname(__DIR__)."/calendars/$code.json");
+        $digest = 'sha256-' . base64_encode(hash('sha256', $text, true));
+        $cache[$code] = defined(__NAMESPACE__ . '\\HOLIDAY_DIGESTS') && in_array($digest, explode(' ', HOLIDAY_DIGESTS[$code] ?? ''), true)
             ? json_decode($text, true) : [];
     }
     return $cache[$code];
@@ -40,27 +41,6 @@ function activeCalendar(string $code, string $raw): array
         $events[] = $event;
     }
     return ['region'=>$code,'events'=>$events,'partial'=>true];
-}
-
-function validHolidayPreferences(string $raw): bool
-{
-    if (!str_starts_with($raw, '{')) return validList($raw, HOLIDAY_LABELS);
-    if (strlen($raw) > 16384 || !is_object($prefs = json_decode($raw, false, 4))) return false;
-    foreach ($prefs as $code=>$row) {
-        if (!isset(HOLIDAY_REGIONS[$code]) || !is_object($row)) return false;
-        foreach ($row as $key=>$value) {
-            if (!is_string($value)) return false;
-            if ($key === 'area' && ($value === '' || in_array($value, explode(',', HOLIDAY_AREAS[$code] ?? ''), true))) continue;
-            if ($key === 'mode' && in_array($value, ['actual','observed','both'], true)) continue;
-            if ($key === 'span' && in_array($value, ['first','full'], true)) continue;
-            if ($key === 'groups' && validList($value, array_flip(['national','regional','international','cultural','family','seasonal','memorial']))) continue;
-            if (!in_array($key, ['off','on'], true) || !validList($value, array_flip(explode(',', HOLIDAY_EVENTS[$code])))) return false;
-        }
-        if (!empty($row->on) && !empty($row->off) && array_intersect(explode(',', $row->on), explode(',', $row->off))) {
-            return false;
-        }
-    }
-    return true;
 }
 
 function holidayDate(int|string|array $rule, int $year): int
@@ -144,3 +124,5 @@ function loginHoliday(\DateTimeImmutable $date, array $settings = []): ?string
     if (isset($hits['juneteenth'], $hits['fathers'])) return 'joint';
     return $best;
 }
+
+const CALENDAR_READY = true;

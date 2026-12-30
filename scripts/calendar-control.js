@@ -6,7 +6,7 @@ function calendarController(start, offset, refresh) {
   }
   globalThis.ccHoliday = {holidayPreferences,holidayDate,holidayArt,holidayDates,holidayEnabled,holidayMatch,now:()=>Date.now()+offset};
   let formatter, timer, enabled, current, theme, season, calendarKey;
-  let fetching;
+  let fetching, retry, scheduled;
   let nextMidnight = 0, previousTime = 0;
   function schedule(on, region, skip) {
     clearTimeout(timer);
@@ -51,21 +51,26 @@ function calendarController(start, offset, refresh) {
     const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
     const on = allow === 'on' || allow === true;
     const settingsKey = region + '/' + skip;
-    let id = checkDate || on !== enabled || calendarKey !== settingsKey
-      ? schedule(on, region, skip) : current;
+    if (checkDate || on !== enabled || calendarKey !== settingsKey) scheduled = schedule(on, region, skip);
+    let id = scheduled;
     enabled = on;
     calendarKey = settingsKey;
     let illustration;
     if (id && !globalThis.ccPanorama) {
       // A long-lived tab or a settings change can reach a holiday without a
       // preload. Share the editor's ordered script queue and recheck the date.
-      if (!fetching && start?.dataset.festivals) {
+      if (!fetching && start?.dataset.festivals && !retry?.pending()) {
         fetching = document.getElementById('cc-festival-art') || document.createElement('script');
-        fetching.addEventListener('load', () => {
+        const finish = () => {
+          if (!globalThis.ccPanorama) {
+            fetching.remove();
+            if (scheduled) (retry ??= retryAt(refresh)).fail();
+          }
           fetching = null;
-          if (globalThis.ccPanorama) refresh();
-        }, {once:true});
-        fetching.addEventListener('error', () => { fetching.remove(); fetching = null; }, {once:true});
+          refresh();
+        };
+        fetching.addEventListener('load', finish, {once:true});
+        fetching.addEventListener('error', finish, {once:true});
         if (!fetching.isConnected) {
           fetching.id = 'cc-festival-art';
           fetching.async = false;
@@ -74,6 +79,9 @@ function calendarController(start, offset, refresh) {
         }
       }
       id = null;
+    } else if (retry) {
+      retry.stop();
+      retry = null;
     }
     if (id && id !== current) illustration = holidayArt(id);
     const changed = id !== current;

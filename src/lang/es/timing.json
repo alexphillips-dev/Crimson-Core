@@ -14,6 +14,7 @@
   "List requested at": "Solicitud de lista en",
   "List timing is unavailable on this page.": "No se puede medir la carga de la lista en esta página.",
   "List wait": "Espera de lista",
+  "Measurement stopped because the appearance changed. Reload to retry.": "La medición se detuvo porque cambió la apariencia. Recarga la página para reintentar.",
   "Measurement stopped in the background. Reload in the foreground to retry.": "La medición se detuvo al pasar a segundo plano. Recarga la página en primer plano para reintentar.",
   "Native": "Nativo",
   "No matching list update within 30 seconds.": "No se detectó la actualización de la lista en 30 segundos.",

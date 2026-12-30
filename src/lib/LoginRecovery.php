@@ -187,3 +187,5 @@ function recoverLogin(string $dir, bool $installer, bool $remove = false, bool $
         fclose($lock);
     }
 }
+
+const LOGINRECOVERY_READY = true;

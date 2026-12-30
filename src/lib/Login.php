@@ -10,7 +10,44 @@ require_once __DIR__ . '/Theme.php';
 // login lock must not write CSS using helpers from the previous installation.
 define(__NAMESPACE__ . '\\LOGIN_HELPER_INODE', @fileinode(__FILE__));
 
-require_once __DIR__ . '/Calendar.php';
+if (!loadModule('Calendar')) throw new \RuntimeException('Incomplete login calendar');
+
+// The native template contains short PHP tags. Inspect its static markup
+// without running it or requiring a browser/HTML extension on the server.
+// The ancestor chain must match the CSS scope used by loginCss().
+function loginLayoutSupported(string $template): bool
+{
+    if (!str_contains($template, '/webGui/styles/default-cases.css')) return false;
+    $html = preg_replace(['~<\?.*?\?>~s', '~<!--.*?-->|<(script|style|svg)\b.*?</\1\s*>~is'], '', $template);
+    if (!$html) return false;
+    $body = stripos($html, '<body');
+    if ($body !== false) $html = substr($html, $body);
+    preg_match_all('~<(/?)([a-z][a-z0-9:-]*)\b([^>]*)>~i', $html, $tags, PREG_SET_ORDER);
+    $stack = [];
+    foreach ($tags as [, $closing, $tag, $attrs]) {
+        $tag = strtolower($tag);
+        if ($tag === 'body') {
+            if ($closing) break;
+            continue;
+        }
+        if ($closing) {
+            if ((array_pop($stack)[0] ?? null) !== $tag) return false;
+            continue;
+        }
+        if (in_array($tag, ['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'], true)) continue;
+        preg_match('~\sclass\s*=\s*(["\x27])(.*?)\1~is', $attrs, $classes);
+        $tokens = preg_split('/\s+/', $classes[2] ?? '');
+        $depth = count($stack);
+        if ($depth === 3 && $stack[2][1] && $tag === 'form' && preg_match('~\saction\s*=\s*(["\x27])/login\1~', $attrs)) return true;
+        $stack[] = [$tag, match ($depth) {
+            0 => $tag === 'section' && preg_match('~\sid\s*=\s*(["\x27])login\1~', $attrs),
+            1 => $stack[0][1] && in_array('content', $tokens, true),
+            2 => $stack[1][1] && in_array('form', $tokens, true),
+            default => false,
+        }];
+    }
+    return false;
+}
 
 function loginMix(string $a, string $b, float $fraction): string
 {
@@ -106,7 +143,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $scene = $rate === 'full' ? 'full' : ($day ?: $config['loginArt']);
     $uploadVars = '';
     if ($upload) {
-        require_once __DIR__ . '/Uploads.php';
+        if (!loadModule('Uploads')) throw new \RuntimeException('Incomplete upload helper');
         $image = customLoginImage($config, $dir);
         if (!is_string($image) || !preg_match('~^data:image/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$~D', $image)) {
             throw new \RuntimeException('Missing custom login image');
@@ -237,8 +274,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         if ($active) {
             $stage = 'layout';
             $template = @file_get_contents($plugins . '/dynamix/include/.login.php');
-            if (!$template || !str_contains($template, '/webGui/styles/default-cases.css')
-                || !str_contains($template, 'id="login"') || !str_contains($template, 'action="/login"')) {
+            if (!$template || !loginLayoutSupported($template)) {
                 throw new \RuntimeException('Unsupported login layout');
             }
             $stage = 'render';

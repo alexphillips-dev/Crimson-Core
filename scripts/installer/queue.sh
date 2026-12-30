@@ -1,27 +1,77 @@
 # Stage on the same filesystem. Dot directories stay out of WebGUI page discovery.
 stage=$(mktemp -d "$plugins/.crimson-core.XXXXXXXX")
+# Keep the retired directory at the original depth. Login cleanup resolves
+# the host's dynamix directory relative to its own installed path.
+old="$stage.old"
+[[ ! -e "$old" && ! -L "$old" ]] || fail "Unexpected staging path."
 prefs_stage=
 queue_stage=
+committed=false
+queue_verified=false
+
+stage_runtime() {
+    if [[ -d "$live" ]]; then
+        mv -T -- "$live" "$old"
+    fi
+}
+
+rollback() {
+    # The shell can receive TERM after mv succeeds but before the next
+    # assignment. The marker identifies the promoted tree in that window.
+    if [[ "$stage/promoted" -ef "$live/.crimson-core" ]]; then
+        mv -T -- "$live" "$stage/new" || return 1
+    fi
+    if [[ -d "$old" ]]; then
+        [[ ! -e "$live" && ! -L "$live" ]] && mv -T -- "$old" "$live" || return 1
+    fi
+    if [[ "$stage/login-hook" -ef "$hook" ]]; then
+        rm -f -- "$hook" || return 1
+    fi
+    if [[ -f "$stage/previous-hook" ]]; then
+        [[ ! -e "$hook" && ! -L "$hook" ]] && mv -T -- "$stage/previous-hook" "$hook" || return 1
+    fi
+}
+
+restore_queue() {
+    # Removal checks that the private queue entry can be deleted before
+    # touching login or the runtime. Rebuild it from the verified snapshot
+    # only if a subsequent step failed after that deletion.
+    local backup="$queue_stage/installer.bak"
+    if $queue_verified && [[ ! -e "$backup" && ! -L "$backup" ]]; then
+        cp -- "$stage/queued.plg" "$queue_stage/retry" &&
+            cmp -s -- "$stage/queued.plg" "$queue_stage/retry" &&
+            mv -T -- "$queue_stage/retry" "$backup" || return 1
+    fi
+    if [[ -e "$backup" || -L "$backup" ]]; then
+        # Some coreutils versions report a skipped -n rename as failure.
+        # The private backup remains authoritative in that case.
+        mv -nT -- "$backup" "$pending" || [[ -e "$backup" || -L "$backup" ]] || return 1
+    fi
+}
+
 cleanup() {
-    if [[ $? != 0 && "$stage/login-hook" -ef "$hook" ]]; then
-        remove_login_hook
+    trap '' HUP INT TERM
+    local preserve=false
+    if ! $committed; then
+        rollback || preserve=true
+        if [[ -n "$queue_stage" ]]; then
+            restore_queue || preserve=true
+        fi
+    elif [[ -d "$old" ]]; then
+        rm -rf -- "$old" || echo "Crimson Core: check the retired runtime at $old." >&2
     fi
     if [[ -n "$prefs_stage" ]]; then
         rm -rf -- "$prefs_stage"
     fi
     if [[ -n "$queue_stage" ]]; then
-        # A download may have arrived after the rename. Restore a displaced
-        # candidate only if the public name is still free.
-        if [[ -e "$queue_stage/installer.bak" || -L "$queue_stage/installer.bak" ]]; then
-            mv -nT -- "$queue_stage/installer.bak" "$pending" || :
-        fi
         rmdir -- "$queue_stage" 2>/dev/null ||
             echo "Crimson Core: check the preserved queue entry at $queue_stage/installer.bak." >&2
     fi
-    if [[ -d "$stage/old" && ! -e "$live" ]]; then
-        mv -T -- "$stage/old" "$live" || fail "Restore the previous plugin from $stage/old."
+    if $preserve; then
+        echo "Crimson Core: incomplete rollback. Inspect $stage and $old." >&2
+    else
+        rm -rf -- "$stage"
     fi
-    rm -rf -- "$stage"
 }
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
@@ -107,14 +157,20 @@ claim_queue() {
         [[ ! -L "$queue_stage/installer.bak" && -f "$queue_stage/installer.bak" ]] &&
         cmp -s -- "$stage/queued.plg" "$queue_stage/installer.bak" ||
         fail "Could not reconcile the queued update. Check $pending and retry."
+    queue_verified=true
 }
 
 finish_queue() {
     [[ -n "$queue_stage" ]] || return 0
+    if [[ "$queue" != quarantine ]]; then
+        rm -- "$queue_stage/installer.bak" || fail "Could not clear the queued update. Check $pending and retry."
+    fi
+}
+
+commit_transaction() {
+    committed=true
     if [[ "$queue" == quarantine ]]; then
         echo "Crimson Core: damaged next-boot installer preserved at $queue_stage/installer.bak." >&2
         queue_stage=
-    else
-        rm -- "$queue_stage/installer.bak"
     fi
 }

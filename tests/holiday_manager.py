@@ -121,23 +121,42 @@ def damaged_event(browser, origin, path, defaults):
     data = json.loads(original)
     del data['events'][0]['date']
     p = browser.new_page()
+    # Loopback is a secure context. Route a plain HTTP hostname to the
+    # fixture so the browser actually runs without the Web Crypto API.
+    plain = 'http://crimson-core.test'
+    p.route(plain + '/**', lambda r:r.fulfill(response=r.fetch(url=r.request.url.replace(plain, origin))))
     errors = []
     p.on('pageerror', lambda e: errors.append(str(e)))
     p.set_extra_http_headers({'X-Fixture-Date':'2026-12-25T12:00:00+00:00'})
     try:
         calendar.write_text(json.dumps(data))
-        p.goto(origin+'/Dashboard')
+        p.goto(plain+'/Dashboard')
+        assert p.evaluate('!window.isSecureContext && !crypto.subtle')
         expect(p.locator('html')).to_have_attribute('data-crimson-core','violet')
-        p.goto(origin+SETTINGS)
+        p.goto(plain+SETTINGS)
         missing = json.loads(p.locator('#crimson-core-health').get_attribute('data-report'))['missingAssets']
         assert 'calendars/us.json' in missing and 'lib/Login.php' not in missing, missing
         open_section(p,'holidays')
         retry = p.locator('[data-cc-holiday-action=retry]')
         expect(retry).to_be_visible()
         expect(p.locator('html')).to_have_attribute('data-crimson-core','violet')
-        calendar.write_bytes(original)
+        # A syntactically valid subset still contains Christmas. It must not
+        # activate the holiday in Settings when PHP rejected the file.
+        subset = json.loads(original)
+        subset['events'].pop()
+        assert any(e['id']=='christmas' for e in subset['events'])
+        calendar.write_text(json.dumps(subset))
+        # Fetch rejects *after* the HTTP 200 transfer on a digest mismatch.
+        with p.expect_response(lambda r:'/calendars/us.json' in r.url and r.ok):
+            retry.click()
+        expect(retry).to_be_visible()
+        expect(p.locator('html')).to_have_attribute('data-crimson-core','violet')
+        calendar.write_bytes(original.rstrip(b'\r\n') + b'\r\n')
         retry.click()
         expect(p.locator('html')).to_have_attribute('data-crimson-core','holiday-christmas')
+        p.goto(plain + SETTINGS)
+        expect(p.locator('html')).to_have_attribute('data-crimson-core','holiday-christmas')
+        open_section(p,'holidays')
         # Exercise every generated row against the editor's validator.
         for code in p.locator('[name=region] option').evaluate_all('options=>options.map(o=>o.value)'):
             p.locator('[name=region]').select_option(code)
@@ -145,6 +164,57 @@ def damaged_event(browser, origin, path, defaults):
         assert not errors, errors
     finally:
         calendar.write_bytes(original)
+        p.close()
+
+
+def festival_recovery(browser, origin, path, defaults):
+    path.write_text(json.dumps(defaults | dict(holidays=True, palette='violet', animated=False)))
+    stamp = '2026-12-25T12:00:00+00:00'
+    for case in ('dashboard', 'cancel', 'preview'):
+        p = browser.new_page()
+        p.clock.install(time=datetime.fromisoformat(stamp))
+        p.set_extra_http_headers({'X-Fixture-Date':stamp})
+        requests, errors = [], []
+        p.on('pageerror', lambda e:errors.append(str(e)))
+        p.on('request', lambda r: requests.append(r.url) if '/festivals.js' in r.url else None)
+        p.route('**/festivals.js*', lambda r:r.abort(), times=3)
+        p.goto(origin + ('/Dashboard' if case == 'dashboard' else SETTINGS))
+        root = p.locator('html')
+        expect(root).to_have_attribute('data-crimson-core','violet')
+        expect(p.locator('#cc-festival-art')).to_have_count(0)
+        assert len(requests) == 2, requests
+        if case == 'cancel':
+            p.evaluate("document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply({holidays:false})")
+            p.clock.fast_forward(300000)
+            assert len(requests) == 2
+        elif case == 'preview':
+            # The editor can also request the script while waiting for the
+            # first timed retry. Recover the same selected row without a click.
+            open_section(p,'holidays')
+            preview = p.locator('[data-cc-event=christmas] [data-cc-holiday-action=preview]')
+            preview.click()
+            panel = p.locator('#cc-holiday-preview')
+            expect(panel).to_contain_text('Artwork unavailable')
+            p.clock.fast_forward(61000)
+            expect(root).to_have_attribute('data-crimson-core','holiday-christmas')
+            expect(panel).to_contain_text('Preview only')
+            expect(preview.locator('img')).to_be_visible()
+            assert len(requests) == 4
+        else:
+            for _ in range(3):
+                p.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
+                p.clock.fast_forward(15000)
+            assert len(requests) == 2
+            with p.expect_event('requestfailed', predicate=lambda r:'/festivals.js' in r.url):
+                p.clock.fast_forward(16000)
+            expect(p.locator('#cc-festival-art')).to_have_count(0)
+            p.clock.fast_forward(110000)
+            assert len(requests) == 3
+            p.clock.fast_forward(11000)
+            expect(root).to_have_attribute('data-crimson-core','holiday-christmas')
+            p.clock.fast_forward(300000)
+            assert len(requests) == 4
+        assert not errors, errors
         p.close()
 
 
@@ -197,5 +267,6 @@ if __name__ == '__main__':
         midnight(browser,origin,path,defaults)
         advanced(browser,origin,path,defaults)
         damaged_event(browser,origin,path,defaults)
+        festival_recovery(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline regional calendar editor')

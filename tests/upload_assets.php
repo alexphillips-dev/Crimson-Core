@@ -60,6 +60,23 @@ try {
     $revision = changeImage('background',$png,$dir,'');
     checkAsset(readImage('background',$dir) === ['image/png',$png] && !readFont('background',$dir), 'Background read');
     checkAsset(!readUpload('../background',$dir) && !readUpload('font4',$dir), 'Unknown slots');
+    // Both oversized files report the same non-revision. Neither replacing
+    // nor removing a different file based on that marker may succeed.
+    $file = "$dir/background.image";
+    file_put_contents($file, str_repeat('A', IMAGE_LIMIT + 1));
+    clearstatcache();
+    $marker = imageRevision('background', $dir);
+    checkAsset($marker === UNREADABLE_UPLOAD, 'Oversized upload has no usable revision');
+    $oversized = str_repeat('B', IMAGE_LIMIT + 2);
+    file_put_contents($file, $oversized);
+    foreach ([null, $png] as $replacement) {
+        try {
+            changeImage('background', $replacement, $dir, $marker);
+            throw new \RuntimeException('Changed unreadable file using a shared marker');
+        } catch (UnavailableUpload) {}
+        checkAsset(file_get_contents($file) === $oversized, 'Preserve oversized content');
+    }
+    file_put_contents($file, $png);
     foreach (FONT_SLOTS as $slot) {
         $key = changeImage($slot,$woff2,$dir,'');
         checkAsset($key === hash('sha256',$woff2) && $key === imageRevision($slot,$dir), 'Revision');
@@ -90,6 +107,28 @@ try {
             throw new \RuntimeException('Removed active upload '.$slot);
         } catch (MissingUpload) {}
     }
+    foreach (['{', json_encode($cfg + ['newerSetting'=>true])] as $invalid) {
+        file_put_contents("$dir/settings.json", $invalid);
+        foreach ([['background',null,$revision],['font1',null,$key],['font1',$ttf,$key]] as [$slot,$data,$expected]) {
+            try {
+                changeImage($slot,$data,$dir,$expected);
+                throw new \RuntimeException('Changed a file while stored references were unknown');
+            } catch (UnavailableUpload) {}
+            checkAsset(imageRevision($slot,$dir)===$expected, 'Protect potentially referenced uploads');
+        }
+    }
+    // Device schedules can use a profile's header, background and fonts,
+    // but never its login screen. Server-clock schedules can use both.
+    $profile['values']['loginArt'] = 'upload';
+    $device = ['schedule'=>'system', 'profiles'=>json_encode([$profile])] + $cfg;
+    checkAsset(!missingUpload($device,$dir) && isset(usedUploads($device)['font3'])
+        && isset(usedUploads($device)['background']), 'Device schedule protects WebGUI media only');
+    checkAsset(missingUpload(['schedule'=>'time'] + $device,$dir) === 'login'
+        && missingUpload(['loginArt'=>'upload'] + $device,$dir) === 'login',
+        'Base login and timed profile login both need the selected image');
+    file_put_contents("$dir/settings.json",json_encode($device));
+    $login = changeImage('login',$png,$dir,'');
+    checkAsset(changeImage('login',null,$dir,$login)==='', 'Device-only login reference does not block removal');
     unlink("$dir/settings.json");
     foreach (FONT_SLOTS as $i=>$slot) {
         checkAsset(str_contains($style,'id="cc-file-'.$slot.'"') && str_contains($style,'Crimson Upload '.($i+1))
@@ -193,6 +232,7 @@ try {
     }
     foreach (UPLOAD_SLOTS as $slot) @unlink("$dir/$slot.image");
     @unlink("$dir/settings.json");
+    @unlink("$dir/login.image");
     @unlink("$dir/.settings.lock");
     rmdir($dir);
 }

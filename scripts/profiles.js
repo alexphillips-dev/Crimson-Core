@@ -222,6 +222,7 @@
     const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};
     try {
       localStorage.setItem(device, JSON.stringify(prefs));
+      window.dispatchEvent(new Event('crimson-core:device'));
       byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');
     } catch { byId('device-status').textContent=t('This browser has disabled local storage.'); }
   };
@@ -296,6 +297,18 @@
     uploads+=delta;
     form.dispatchEvent(new CustomEvent('crimson-core:upload-busy', {detail:uploads>0}));
   }
+  // Uploads commit immediately, but their suggested selection must yield to
+  // a later picker change, profile preview, reset or undo during the request.
+  function trackChoice(field) {
+    const start = field.value;
+    let changed = false;
+    const observe = () => { changed ||= field.value !== start; };
+    document.addEventListener('crimson-core:appearance',observe);
+    return {
+      unchanged: () => !changed && field.value === start,
+      stop: () => document.removeEventListener('crimson-core:appearance',observe)
+    };
+  }
   async function transfer(slot,file,controller,font=false) {
     const data=new FormData();
     for (const key of ['csrf_token','crimson_core_csrf']) data.set(key,window.csrf_token||'');
@@ -333,6 +346,7 @@
       const controls=box.querySelectorAll('button,input');
       controls.forEach(b=>b.disabled=true);
       busy(1);
+      const choice = trackChoice(fields[name]);
       let cancel;
       try {
         const file=box.querySelector('input').files[0];
@@ -365,11 +379,14 @@
         // Repair history first so resetting the invalid selection does not
         // create a new branch that drops unrelated redo steps.
         if (clear) editor.forgetUpload([name], 'upload');
-        if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?defaults[name]:'upload'});
+        if (clear ? fields[name].value==='upload' : choice.unchanged()) {
+          editor.apply({[name]:clear?defaults[name]:'upload'});
+        }
         document.dispatchEvent(new Event('crimson-core:upload'));
       } catch (error) {
         status.textContent=error.message || t('Upload failed.');
       } finally {
+        choice.stop();
         cancel?.remove();
         controls.forEach(b=>b.disabled=false);
         clearButton.disabled=!images[slot];
@@ -475,7 +492,15 @@
     for (const [label,value] of labels) if (value===id) labels.delete(label);
     list.querySelector('[data-font-id="'+id+'"]').remove();
     for (const group of groups) {
-      group.querySelector('[value="'+id+'"]').remove();
+      const option = group.querySelector('[value="'+id+'"]');
+      if (option.defaultSelected) {
+        // A disabled theme may still have this font saved. Match the
+        // server's missing-file placeholder when Discard resets the form.
+        const missing = new Option(t('Missing uploaded font'), id, true, false);
+        missing.disabled = true;
+        group.after(missing);
+      }
+      option.remove();
       group.hidden=!group.childElementCount;
     }
     editor.forgetUpload(fontRoles, id);
@@ -489,6 +514,7 @@
     input.disabled=add.disabled=true;
     form.classList.add('cc-font-uploading');
     busy(1);
+    const choice = trackChoice(fields.font);
     const controller=new AbortController();
     const cancel=button(t('Cancel upload'),()=>controller.abort());
     add.after(cancel);
@@ -525,7 +551,7 @@
           id=result.fontId;
           register(id,result.fontName,result.imageRevision,face);
         }
-        if (!first && !fontId(fields.font.value)) editor.apply({font:id});
+        if (!first && choice.unchanged() && !fontId(fields.font.value)) editor.apply({font:id});
         first=id;
       }
       interrupted=controller.signal.aborted;
@@ -535,6 +561,7 @@
       interrupted=true;
       status.textContent=error.message || t('Upload failed.');
     } finally {
+      choice.stop();
       if (failures.length) status.textContent=(interrupted?status.textContent+' ':'')+failures.join(' · ');
       cancel.remove();
       if (!remove) input.value='';

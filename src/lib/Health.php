@@ -26,17 +26,10 @@ function readSnapshot(string $dir, string $kind, ?int &$timestamp = null): ?arra
 function artworkIssues(array $config, string $dir): array
 {
     $issues = [];
-    foreach (usedUploads($config) as $slot => $_) {
+    $looks = mediaLooks($config);
+    foreach (usedUploads($config, $looks) as $slot => $_) {
         if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) {
             $issues[] = validFontId($slot) ? 'Uploaded font' : "uploaded $slot image";
-        }
-    }
-    $looks = [$config];
-    if ($config['schedule'] !== 'off') {
-        foreach (json_decode($config['profiles'], true) as $profile) {
-            if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
-                $looks[] = $profile['values'] + DEFAULTS;
-            }
         }
     }
     $headers = array_column($looks, 'art');
@@ -129,7 +122,7 @@ function rememberApplied(string $dir, array $config): bool
     try {
         if (!flock($lock, LOCK_SH | LOCK_NB)) return false;
         clearstatcache(true);
-        return readConfig($dir) === [$config, false] && !artworkIssues($config, $dir)
+        return readConfig($dir) === [$config, false] && !inventoryIssues() && !artworkIssues($config, $dir)
             && saveSnapshot($dir, 'applied', $config);
     } finally {
         fclose($lock);
@@ -167,35 +160,44 @@ function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): arr
     return ['version' => $version[1] ?? 'unknown', 'channel' => $channel[1] ?? 'unknown'];
 }
 
-// Check only the known mounted Docker pages, on Settings visits. A leftover
-// config directory alone is not evidence of a provider. Never export paths.
+// Use the catalog's mount checks, in provider preference order. Never export paths.
 function folderProviders(string $plugins): array
 {
     $found = [];
-    foreach (['folderview.plus'=>'Plus', 'folderview.pro'=>'Pro', 'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'] as $slug=>$label) {
-        if (is_file("$plugins/$slug/$slug.Docker.page")) $found[] = $label;
+    $routes = COMPANION_LOCATIONS['linkfv'] + COMPANION_LOCATIONS['linkfvpro'];
+    foreach (FOLDER_EDITIONS as $slug=>$label) {
+        if (companionPage($plugins, $slug, $routes[$slug])) $found[] = $label;
     }
     return $found;
 }
 
-// Settings only. Use the same inventory as the builder and both install
-// checks. Never expose names from a damaged manifest in diagnostic exports.
+// Only installation, Settings and promotion of a changed recovery point
+// pay for hashing. Never trust file names from a damaged inventory.
 function inventoryIssues(): array
 {
+    static $issues;
+    if (isset($issues)) return $issues;
     $file = 'lib/runtime-files.json';
     $raw = !missingAssets([$file])
         ? @file_get_contents(dirname(__DIR__) . '/' . $file, false, null, 0, 65536) : false;
     $indexed = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH');
     if ($indexed && is_string($raw) && hash_equals(RUNTIME_FILES_HASH, hash('sha256', $raw))) {
-        return missingAssets(json_decode($raw, true, 2, JSON_THROW_ON_ERROR));
+        $files = json_decode($raw, true, 2, JSON_THROW_ON_ERROR);
+        $issues = [];
+        foreach ($files as $name => $hash) {
+            $path = dirname(__DIR__) . '/' . $name;
+            if (is_link($path) || missingAssets([$name]) ||
+                ($hash !== null && @hash_file('sha256', $path) !== $hash)) $issues[] = $name;
+        }
+        return $issues;
     }
     // Retain the independent page and script checks during repairs.
     $assets = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
-    return [$indexed ? $file : 'lib/AssetVersions.php',
+    return $issues = [$indexed ? $file : 'lib/AssetVersions.php',
         ...missingAssets([$file, 'CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$assets])];
 }
 
-function healthReport(array $state, string $dir): array
+function healthReport(array $state, string $dir, ?array &$timing = null): array
 {
     [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
@@ -205,8 +207,7 @@ function healthReport(array $state, string $dir): array
     $extra = inventoryIssues();
     if (empty(holidayCalendar($config['region'])['events'])) $extra[] = $calendar;
     $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
-    if (!in_array('lib/LoginRecovery.php', $missing, true)) require_once __DIR__ . '/LoginRecovery.php';
-    $scheduled = function_exists(__NAMESPACE__ . '\\loginSchedulePresent') && loginSchedulePresent($dir);
+    $scheduled = loadModule('LoginRecovery') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
     $unraid = reportUnraidVersion($state);
@@ -220,6 +221,7 @@ function healthReport(array $state, string $dir): array
         if (is_bool($config[$name])) $settings[$name] = $config[$name];
     }
     $build = releaseInfo() ?: installedBuild();
+    $timing = timingContext($build, $unraid, $config);
     return $build + [
         'sessionPaused' => sessionPaused(),
         'unraid' => $unraid,
@@ -242,7 +244,7 @@ function healthPanel(array $state, string $dir): void
         echo '<p>', esc(tr('Health checks and recovery snapshots are available on the installed server.')), '</p>';
         return;
     }
-    $report = healthReport($state, $dir);
+    $report = healthReport($state, $dir, $timing);
     $settings = $report['settings'];
     $expected = $settings['enabled'] && $settings['login'];
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
@@ -255,7 +257,7 @@ function healthPanel(array $state, string $dir): void
         'Preferences' => tr(ucfirst($report['preferences'])),
         'WebGUI hook' => in_array('CrimsonCoreHook.page', $report['missingAssets'], true) ? tr('Missing') : tr('Installed'),
         'Theme conflicts' => $conflicts ? tr('{count} detected', ['count' => $conflicts]) : tr('None detected'),
-        'Runtime assets' => $report['missingAssets'] ? tr('Missing {files}', ['files' => implode(', ', $report['missingAssets'])]) : tr('Available'),
+        'Runtime assets' => $report['missingAssets'] ? tr('Missing or damaged {files}', ['files' => implode(', ', $report['missingAssets'])]) : tr('Available'),
         'Selected artwork' => $report['preferences'] !== 'valid' ? tr('Unchecked') :
             ($report['artworkIssues'] ? tr('Missing or damaged {files}',
                 ['files' => implode(', ', array_map(__NAMESPACE__ . '\\tr', $report['artworkIssues']))]) : tr('Available')),
@@ -263,8 +265,7 @@ function healthPanel(array $state, string $dir): void
         'Login schedule file' => $report['scheduleFile'] ? tr('Present') : ($expected ? tr('Missing') : tr('Not needed')),
         'Plugin integration' => $settings['integration'] ? tr('Enabled') : tr('Disabled'),
     ];
-    if (is_readable(__DIR__ . '/Companions.php')) {
-        require_once __DIR__ . '/Companions.php';
+    if (loadModule('Companions')) {
         $catalog = integrationCatalog();
         $installed = array_filter($catalog, static fn($item) => $item['installed']);
         $enabled = $settings['integration'] ? count(array_filter(array_intersect_key($settings, $installed))) : 0;
@@ -282,7 +283,7 @@ function healthPanel(array $state, string $dir): void
     $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));
     ?>
     <section id="crimson-core-health" data-report="<?= $json($report) ?>"
-             data-context="<?= $json(timingContext($report, $report['unraid'], $settings)) ?>">
+             data-context="<?= $json($timing) ?>">
       <h3><?= esc(tr('Theme health')) ?></h3>
       <dl>
         <?php foreach ($rows as $title => $value): ?>

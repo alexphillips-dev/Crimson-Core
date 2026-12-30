@@ -108,6 +108,14 @@ const EXTENDED_SHEETS = [
     ],
 ];
 
+const FOLDER_EDITIONS = ['folderview.plus'=>'Plus', 'folderview.pro'=>'Pro',
+    'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'];
+
+function mountedPage(string $file): bool
+{
+    return is_file($file) && is_readable($file) && @filesize($file) > 0;
+}
+
 function companionPage(string $plugins, string $slug, string $route): bool
 {
     // Most launch routes end with the plugin's own page. For plugins that
@@ -120,8 +128,10 @@ function companionPage(string $plugins, string $slug, string $route): bool
         'compose.manager' => 'Compose',
         default => basename($route),
     };
-    $file = "$plugins/$slug/$page.page";
-    return is_file($file) && is_readable($file) && @filesize($file) > 0;
+    // A partial FolderView install can leave either the launch page or the
+    // Docker hook behind. Health and runtime must agree with the catalog.
+    return mountedPage("$plugins/$slug/$page.page")
+        && (!isset(FOLDER_EDITIONS[$slug]) || mountedPage("$plugins/$slug/$slug.Docker.page"));
 }
 
 function companionPresent(string $key, string $plugins): bool
@@ -196,7 +206,7 @@ function viewControls(array $config): void
 
 function integrationControls(array $config): void
 {
-    require_once __DIR__ . '/Companions.php';
+    if (!loadModule('Companions')) return;
     $catalog = integrationCatalog();
     $groups = [];
     $installed = $attention = 0;

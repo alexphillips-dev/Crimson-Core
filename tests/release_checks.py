@@ -249,6 +249,45 @@ class ReleaseChecks(unittest.TestCase):
             with self.assertRaises(ValueError, msg=old):
                 build.sync_template(self.root, "dev", self.version, True)
 
+    def test_archive_rolls_back_partial_export_and_allows_retry(self):
+        path = self.root / "Archives" / f"Crimson-Core-dev-{self.version}.zip"
+        sums = Path(str(path) + ".sha256")
+        original = Path.open
+        link = os.link
+
+        def full_disk(file, *args, **kwargs):
+            if file.name == sums.name:
+                raise OSError("No space for the checksum")
+            return original(file, *args, **kwargs)
+
+        def interrupted(source, target):
+            link(source, target)
+            # The link may exist even if control never returns to the caller.
+            raise OSError("Interrupted before ZIP publication")
+
+        def competing_writer(source, target):
+            if target == path:
+                sums.unlink()
+                sums.write_bytes(b"concurrent checksum")
+                path.write_bytes(b"concurrent ZIP")
+            link(source, target)
+
+        with patch.object(build, "ROOT", self.root), patch.object(release.package, "guard"):
+            with patch.object(Path, "open", full_disk), self.assertRaisesRegex(OSError, "No space"):
+                release.archive(self.version)
+            self.assertEqual(list(path.parent.iterdir()), [])
+            with patch.object(os, "link", interrupted), self.assertRaisesRegex(OSError, "Interrupted"):
+                release.archive(self.version)
+            self.assertEqual(list(path.parent.iterdir()), [])
+            with patch.object(os, "link", competing_writer), self.assertRaises(FileExistsError):
+                release.archive(self.version)
+            self.assertEqual(sums.read_bytes(), b"concurrent checksum")
+            self.assertEqual(path.read_bytes(), b"concurrent ZIP")
+            sums.unlink()
+            path.unlink()
+            release.archive(self.version)
+            self.assertEqual(sums.read_text().split()[0], build.sha256(path.read_bytes()))
+
     def test_archive_integrity_no_overwrite(self):
         # Export the actual tracked commit into an isolated directory.
         with patch.object(build, "ROOT", self.root), patch.object(release.package, "guard"):

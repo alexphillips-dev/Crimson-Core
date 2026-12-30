@@ -51,6 +51,28 @@ function validList(mixed $raw, array $options): bool
     return count($items) === count(array_unique($items)) && !array_diff($items, array_keys($options));
 }
 
+// Keep stored preferences readable during a calendar renderer repair.
+function validHolidayPreferences(string $raw): bool
+{
+    if (!str_starts_with($raw, '{')) return validList($raw, HOLIDAY_LABELS);
+    if (strlen($raw) > 16384 || !is_object($prefs = json_decode($raw, false, 4))) return false;
+    foreach ($prefs as $code=>$row) {
+        if (!isset(HOLIDAY_REGIONS[$code]) || !is_object($row)) return false;
+        foreach ($row as $key=>$value) {
+            if (!is_string($value)) return false;
+            if ($key === 'area' && ($value === '' || in_array($value, explode(',', HOLIDAY_AREAS[$code] ?? ''), true))) continue;
+            if ($key === 'mode' && in_array($value, ['actual','observed','both'], true)) continue;
+            if ($key === 'span' && in_array($value, ['first','full'], true)) continue;
+            if ($key === 'groups' && validList($value, array_flip(['national','regional','international','cultural','family','seasonal','memorial']))) continue;
+            if (!in_array($key, ['off','on'], true) || !validList($value, array_flip(explode(',', HOLIDAY_EVENTS[$code])))) return false;
+        }
+        if (!empty($row->on) && !empty($row->off) && array_intersect(explode(',', $row->on), explode(',', $row->off))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 function validExtra(string $key, mixed $raw): bool
 {
     if (!is_string($raw)) return false;
@@ -86,19 +108,29 @@ function validExtra(string $key, mixed $raw): bool
 
 final class MissingUpload extends \RuntimeException {}
 
-// A timed or seasonal override can end at any moment. Protect the base choice
-// and any active schedule, even while another scene is on screen.
-function usedUploads(array $config): array
+// The server renders sign-in before it knows a browser's light/dark preference.
+// Only a clock schedule can select a different login scene. Both schedules
+// can select a WebGUI look, and a timed or seasonal override can end at any
+// moment, so always include the base look.
+function mediaLooks(array $config): array
 {
-    if (!$config['enabled']) return [];
     $selected = [$config];
     if ($config['schedule'] !== 'off') {
         foreach (json_decode($config['profiles'], true) as $profile) {
             if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
-                $selected[] = $profile['values'] + DEFAULTS;
+                $look = $profile['values'] + DEFAULTS;
+                if ($config['schedule'] !== 'time') $look['loginArt'] = $config['loginArt'];
+                $selected[] = $look;
             }
         }
     }
+    return $selected;
+}
+
+function usedUploads(array $config, ?array $selected = null): array
+{
+    if (!$config['enabled']) return [];
+    $selected ??= mediaLooks($config);
     $used = [];
     if (in_array('upload', array_column($selected, 'art'), true)) $used['header'] = true;
     if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
@@ -164,18 +196,25 @@ function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null
     return $cfg;
 }
 
+// Rendering and diagnostics must resolve the same fallback for either slot.
+function scheduledProfiles(array $normal): array
+{
+    $base = array_intersect_key($normal, array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE)));
+    $slots = ['dayProfile'=>$base, 'nightProfile'=>$base];
+    foreach (json_decode($normal['profiles'], true) as $row) {
+        foreach (['dayProfile','nightProfile'] as $key) {
+            if ($normal[$key] === $row['id']) $slots[$key] = profileAppearance($row['values'], $normal);
+        }
+    }
+    return $slots;
+}
+
 function extraHead(array $cfg, string $dir, array $normal, bool $editor = false, array $mounted = []): void
 {
     if ($cfg['schedule'] !== 'off' || $cfg['rotation'] !== 'off') {
         $options = ['order'=>rotationOrder($cfg)];
         if ($cfg['schedule'] !== 'off') {
-            $base = array_diff_key(DEFAULTS,array_flip(PROFILE_EXCLUDE));
-            $options['dayProfile'] = $options['nightProfile'] = array_intersect_key($normal,$base);
-            foreach (json_decode($cfg['profiles'],true) as $row) {
-                foreach (['dayProfile','nightProfile'] as $key) {
-                    if ($cfg[$key]===$row['id']) $options[$key] = profileAppearance($row['values'], $normal);
-                }
-            }
+            $options += scheduledProfiles($normal);
             // A scheduled change must not restore unmounted companion flags.
             // Labels and login settings are never used by the page renderer.
             $omit = ['paletteName'=>true] + LOGIN_DEFAULTS + array_diff_key(NEW_INTEGRATIONS, $mounted);

@@ -4,7 +4,6 @@
   'use strict';
   const t = window.crimsonCoreText || ((s, values) => s.replace(/\{(\w+)\}/g, (_, key) => values[key]));
   const key = 'cc-compare-run';
-  const context = document.currentScript.dataset.context;
   const settings = '/Settings/CrimsonCore';
   const query = new URLSearchParams(location.search);
   const order = ['native', 'theme', 'theme', 'native', 'native', 'theme'];
@@ -30,14 +29,6 @@
     back.href = settings;
     back.style.color = 'inherit';
     status.append(back);
-  }
-  // An installation or channel change between visits ends this comparison.
-  // Keep the last complete result separately for its own build.
-  if (run && (run.context !== context ||
-      (Array.isArray(run.samples) && run.samples.some(sample => JSON.stringify(sample?.context) !== context)))) {
-    try { sessionStorage.removeItem(key); } catch { /* No continuation. */ }
-    stopped('Comparison interrupted.');
-    return;
   }
   if (!['Docker','VMs'].includes(page) || !run || run.page !== page ||
       !Number.isSafeInteger(run.started) || Date.now() - run.started > 300000 || run.started > Date.now() ||
@@ -70,11 +61,17 @@
   });
   if (document.hidden) return stop('Keep this tab visible to compare.');
   // The deferred timing script may arrive after a cancellation or tab switch.
-  status.ccCanMeasure = (list, variant, identity) =>
-    active && !document.hidden && list === page && variant === mode && identity === context;
+  status.ccCanMeasure = (list, variant, identity) => {
+    if (!active || document.hidden || list !== page || variant !== mode) return false;
+    if (run.context !== identity || run.samples.some(sample => JSON.stringify(sample?.context) !== identity)) {
+      stop('Comparison interrupted.');
+      return false;
+    }
+    return true;
+  };
   window.addEventListener('crimson-core:measurement', event => {
     if (!active) return;
-    if (!Number.isSafeInteger(event.detail?.renderMs) || JSON.stringify(event.detail.context) !== context ||
+    if (!Number.isSafeInteger(event.detail?.renderMs) || JSON.stringify(event.detail.context) !== run.context ||
         document.hidden) return stop('Comparison interrupted.');
     try {
       run.samples.push(event.detail);

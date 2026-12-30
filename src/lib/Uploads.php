@@ -4,6 +4,8 @@ declare(strict_types=1);
 namespace CrimsonCore;
 
 const IMAGE_LIMIT = 1536 * 1024;
+const UNREADABLE_UPLOAD = 'unreadable';
+final class UnavailableUpload extends \RuntimeException {}
 const IMAGE_SLOTS = ['header','login','background'];
 const FONT_SLOTS = ['font1','font2','font3'];
 const UPLOAD_SLOTS = [...IMAGE_SLOTS, ...FONT_SLOTS];
@@ -242,8 +244,30 @@ function imageRevision(string $slot, string $dir): string
     if (!isUploadSlot($slot)) return '';
     $path = "$dir/$slot.image";
     if (is_link($dir) || is_link($path) || !is_file($path)) return '';
+    $size = @filesize($path);
+    if ($size === false || $size > IMAGE_LIMIT) return UNREADABLE_UPLOAD;
     $data = @file_get_contents($path, false, null, 0, IMAGE_LIMIT + 1);
-    return $data === false || strlen($data) > IMAGE_LIMIT ? 'unreadable' : hash('sha256', $data);
+    return $data === false || strlen($data) !== $size ? UNREADABLE_UPLOAD : hash('sha256', $data);
+}
+
+// Called under the shared settings lock. A failed read is not a revision:
+// multiple different files can produce the same diagnostic marker.
+function writableUploadRevision(string $slot, string $dir): string
+{
+    $revision = imageRevision($slot, $dir);
+    if ($revision === UNREADABLE_UPLOAD) {
+        throw new UnavailableUpload(tr('The stored file is unreadable or too large. Check the file on the boot device before retrying.'));
+    }
+    return $revision;
+}
+
+function uploadPreferences(string $dir): array
+{
+    [$config, $invalid] = readConfig($dir);
+    if ($invalid) {
+        throw new UnavailableUpload(tr('Recover the saved preferences before removing or replacing files.'));
+    }
+    return $config;
 }
 
 function readUpload(string $slot, string $dir): ?array
@@ -422,7 +446,7 @@ function addFont(string $data, string $filename, string $dir): array
         if (is_link($path) || is_link($meta)) throw new StaleConfig();
         if (file_exists($path)) {
             if (!is_file($path)) throw new StaleConfig();
-            $current = imageRevision($id, $dir);
+            $current = writableUploadRevision($id, $dir);
             $entry = fontEntry($id, $dir);
             if (!$entry) throw new StaleConfig();
             if ($current !== $revision) {
@@ -433,6 +457,7 @@ function addFont(string $data, string $filename, string $dir): array
                 if (($record['revision'] ?? null) !== $revision || $old === false || validatedFont($old)) {
                     throw new StaleConfig();
                 }
+                uploadPreferences($dir);
                 publishUpload($path, $data, $revision);
                 $entry['revision'] = $revision;
                 storeFontRecord($meta, $entry + ['size'=>strlen($data)]);
@@ -470,7 +495,7 @@ function changeImage(string $slot, ?string $data, string $dir, string $expected)
         $meta = "$dir/$slot.name";
         $libraryFont = str_starts_with($slot, 'font-');
         if (is_link($path) || ($libraryFont && is_link($meta))) throw new StaleConfig();
-        if (imageRevision($slot, $dir) !== $expected) {
+        if (writableUploadRevision($slot, $dir) !== $expected) {
             // Same-size damage within the filesystem timestamp resolution,
             // or legacy metadata without a size, can defeat the stat check.
             // Invalidate only our cache so a reload returns the real digest.
@@ -483,14 +508,17 @@ function changeImage(string $slot, ?string $data, string $dir, string $expected)
             throw new StaleConfig();
         }
         if ($data === null) {
-            [$config] = readConfig($dir);
+            $config = uploadPreferences($dir);
             if (isset(usedUploads($config)[$slot])) throw new MissingUpload($slot);
             if (is_file($path) && !@unlink($path)) throw new \RuntimeException();
             if ($libraryFont && is_file($meta) && !@unlink($meta)) throw new \RuntimeException();
             return '';
         }
         $revision = hash('sha256', $data);
-        if ($revision !== $expected) publishUpload($path, $data, $revision);
+        if ($revision !== $expected) {
+            if ($expected !== '') uploadPreferences($dir);
+            publishUpload($path, $data, $revision);
+        }
         return $revision;
     });
 }
@@ -524,6 +552,8 @@ function handleUpload(): never
     } catch (\InvalidArgumentException) {
         reply(422,$font ? 'Use a WOFF2, WOFF, TTF or OTF font up to 1.5 MiB.' :
               'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
+    } catch (UnavailableUpload $failure) {
+        reply(409, $failure->getMessage());
     } catch (StaleConfig) {
         if ($font) reply(409,'The font changed or is unavailable. Reload before replacing it.');
         reply(409,'The image changed or is unavailable. Reload before replacing it.');
@@ -537,7 +567,7 @@ function handleUpload(): never
     $warning = false;
     if ($slot === 'login') {
         try {
-            require_once __DIR__.'/LoginRecovery.php';
+            if (!loadModule('LoginRecovery')) throw new \RuntimeException('Incomplete login recovery');
             $state = @parse_ini_file('/var/local/emhttp/var.ini',false,INI_SCANNER_RAW) ?: [];
             refreshLogin(DIRECTORY,$state);
         } catch (\Throwable) { $warning = true; }
@@ -547,3 +577,5 @@ function handleUpload(): never
     if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');
     reply(200, $message, [], $warning, $revision);
 }
+
+const UPLOADS_READY = true;

@@ -7,6 +7,45 @@ import subprocess
 
 
 class LoginLifecycle:
+    def test_corrupt_startup_cannot_replace_last_good(self):
+        self.login_host()
+        self.refresh_login()
+        applied = self.config / 'settings.applied.json'
+        original = applied.read_bytes()
+        self.settings.write_text(json.dumps(json.loads(original) | {'palette': 'emerald'}))
+        for name in ('appearance-base.js', 'appearance.js', 'theme.css'):
+            asset = self.live / name
+            saved = asset.read_bytes()
+            # A presence check, including an exact size check, cannot detect this.
+            asset.write_bytes(b' ' * len(saved))
+            self.refresh_login()
+            self.assertEqual(applied.read_bytes(), original)
+            code = r'''namespace CrimsonCore;
+                require $argv[1].'/Theme.php';
+                if (!loadHealth()) exit(1);
+                echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+            self.assertEqual(json.loads(subprocess.check_output(
+                ['php', '-r', code, self.live / 'lib', self.config])), [name])
+            asset.write_bytes(saved)
+        self.refresh_login()
+        self.assertEqual(json.loads(applied.read_bytes())['palette'], 'emerald')
+
+    def test_login_layout_requires_the_actual_ancestor_chain(self):
+        self.login_host()
+        valid = self.template.read_text()
+        for layout in (valid.replace('class="form"', 'class="signin"'),
+                       valid.replace('class="content"', 'class="other"'),
+                       valid.replace('<form ', '<div><form '),
+                       '<body><main>' + valid + '</main></body>'):
+            self.template.write_text(layout)
+            self.refresh_login(success=False)
+            self.assertEqual(self.style.read_bytes(), self.native)
+            self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-layout')
+            self.assertTrue(self.job.exists())
+        self.template.write_text('<body>' + valid.replace('class="form"', 'class="wide form"') + '</body>')
+        self.refresh_login()
+        self.assertIn(b'crimson-core:login:start', self.style.read_bytes())
+
     def test_login_corruption_and_reinstallation(self):
         self.login_host()
         self.refresh_login()
@@ -79,7 +118,8 @@ class LoginLifecycle:
         self.template.parent.mkdir(parents=True)
         self.style.parent.mkdir()
         self.style.write_bytes(self.native)
-        self.template.write_text('/webGui/styles/default-cases.css <section id="login"><form action="/login">')
+        self.template.write_text('/webGui/styles/default-cases.css <section id="login"><div class="content">'
+                                 '<div class="form"><form action="/login"></form></div></div></section>')
         self.execute()
         self.assertEqual(self.settings.read_bytes(), saved)
         self.assertEqual(json.loads(applied.read_text()), json.loads(saved))
@@ -486,7 +526,7 @@ done >active
             # the final deletion starts, after the cleanup helper has exited.
             shim = self.base / 'rm'
             shim.write_text('''#!/bin/bash
-if [[ "$1" == -rf && "$3" == */plugins/crimson-core ]]; then
+if [[ "$1" == -rf && "$3" == */plugins/.crimson-core.*.old ]]; then
     if flock -n "$(dirname "$3")/.crimson-core-login.lock" true; then exit 1; fi
     touch locked
 fi

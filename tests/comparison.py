@@ -160,7 +160,7 @@ def check_inactive(page, origin, tmp):
     visit('VMs', '', 'inactive')  # No second notice when the host list is missing.
     page.evaluate("""sessionStorage.setItem('cc-compare-run',
         JSON.stringify({page:'VMs',started:Date.now(),samples:[],
-          context:document.querySelector('script[src*="compare.js"]').dataset.context}))""")
+          context:document.querySelector('script[src*="timing.js"]').dataset.context}))""")
     visit('VMs', """<table><tbody id="kvm_list"></tbody></table>
           <script>Object.defineProperty(document, 'hidden', {value:true});</script>""",
           'Keep this tab visible')
@@ -193,7 +193,7 @@ def check_build_change(page, origin, tmp):
             data = report(page)
             assert 'Docker' in data['comparisons'] and 'Docker' in data['timings']
             context = data['timings']['Docker']['context']
-            assert context['schema']==2 and context['channel']=='dev' and context['version']==current['version']
+            assert context['schema']==3 and context['channel']=='dev' and context['version']==current['version']
             assert context['unraid']==data['unraid'] and context['options']['performance']=='balanced'
             assert data['timings']['Docker']['capturedAt'] > 0
             assert not {'paletteName','profiles','font','art'} & context['options'].keys()
@@ -224,6 +224,59 @@ def check_build_change(page, origin, tmp):
     page.goto(origin+'/Docker?crimson-core-compare=native&cc-step=0')
     expect(page.locator('#cc-comparison')).to_contain_text('Comparison interrupted')
     assert page.evaluate("sessionStorage.getItem('cc-compare-run')") is None
+
+
+def check_resolved_context(page, origin, tmp):
+    path = tmp/'config/settings.json'
+    original = path.read_bytes()
+    profile = dict(id='1234567890abcdef', name='private-name', values=dict(linkfv=False, animated=False))
+    setup(tmp, 'Docker')
+    try:
+        path.write_text(json.dumps(json.loads(original) | dict(schedule='system', dayProfile=profile['id'],
+                                                               profiles=json.dumps([profile]))))
+        page.emulate_media(color_scheme='light')
+        page.goto(origin+SETTINGS)
+        open_section(page, 'performance')
+        for key in ('compact', 'still'):
+            page.locator('#cc-device-' + key).check()
+        page.locator('#cc-device-save').click()
+        page.goto(origin+'/Docker?crimson-core-timing=1')
+        expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-linkfv', 'false')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-compact', 'on')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-reduce', 'true')
+        page.goto(origin+SETTINGS)
+        open_section(page, 'advanced')
+        page.get_by_text('Compare Docker',exact=True).click()
+        page.wait_for_url(origin+SETTINGS+'#cc-timings-Docker',timeout=40000)
+        data = report(page)
+        identity = data['timings']['Docker']['context']
+        assert identity['system'] == 'light'
+        assert all(identity['options'][key] for key in ('reduce','compact'))
+        assert not any(identity['options'][key] for key in ('linkfv','animated'))
+        for results in data['comparisons']['Docker'].values():
+            assert all(sample['context'] == identity for sample in results['samples'])
+        assert not any(value in json.dumps(data) for value in (profile['id'], profile['name'], 'dayProfile'))
+        page.emulate_media(color_scheme='dark')
+        expect(page.locator('.cc-medians')).to_have_count(0)
+        assert 'timings' not in report(page)
+        page.emulate_media(color_scheme='light')
+        expect(page.locator('.cc-medians')).to_have_count(1)
+        open_section(page, 'performance')
+        page.locator('#cc-device-still').uncheck()
+        page.locator('#cc-device-save').click()
+        open_section(page, 'advanced')
+        expect(page.locator('.cc-medians')).to_have_count(0)
+        assert 'comparisons' not in report(page)
+        setup(tmp, 'Docker', 700000)
+        page.get_by_text('Compare Docker',exact=True).click()
+        expect(page.locator('#cc-comparison')).to_contain_text('Visit 1')
+        page.emulate_media(color_scheme='dark')
+        expect(page.locator('#cc-comparison')).to_contain_text('Comparison interrupted')
+        assert page.evaluate("sessionStorage.getItem('cc-compare-run')") is None
+    finally:
+        path.write_bytes(original)
+        page.evaluate("localStorage.removeItem('crimson-core-device-1')")
 
 
 def check(browser, origin, tmp):
@@ -317,6 +370,7 @@ def check(browser, origin, tmp):
     check_inactive(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
         check_build_change(page, origin, tmp)
+        check_resolved_context(page, origin, tmp)
     (tmp/'workload.html').write_text('')
     for path in ['/Apps?crimson-core-compare=theme','/Docker?crimson-core=off&crimson-core-compare=native',
                  '/VMs?crimson-core-compare=unknown']:

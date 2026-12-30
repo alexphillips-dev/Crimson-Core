@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026.12.30.03
+
+- Roll back interrupted runtime and login hook swaps and preserve queued updates if removal fails.
+- Verify runtime files before installation and before replacing the last good appearance. Keep native recovery available when the editor is incomplete.
+- Protect stored media and newer choices during uploads, Discard and recovery. Validate scheduled and inactive login artwork consistently.
+- Confirm the Unraid login layout before applying styling. Check calendar integrity on HTTP and HTTPS and retry interrupted holiday previews.
+- Match preview opacity and motion limits. Refresh FolderView Plus on named palette changes and share companion readiness checks with Theme health.
+- Flag connected UDP ports for review and keep Docker and VM comparisons tied to the effective browser and schedule settings.
+- Publish project archives and checksums together without overwriting existing files.
+
 ## 2026.12.30.02
 
 - Keep native recovery available with damaged health helpers. Verify login job registration before reporting a repair.

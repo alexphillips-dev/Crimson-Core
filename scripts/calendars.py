@@ -1,5 +1,6 @@
 """Compile the curated calendar sources into offline, per-region runtime data."""
 from pathlib import Path
+from base64 import b64encode
 import hashlib
 import json
 import sys
@@ -57,7 +58,11 @@ def compile_calendars():
         event_index[code] = ','.join(ids)
         calendar = dict(region=code, name=country, areas=areas, events=events)
         text = json.dumps(calendar, ensure_ascii=False, separators=(',',':'))
-        fingerprints[code] = hashlib.sha256(text.encode()).hexdigest()
+        # PHP and browser Fetch integrity must accept the same single-line
+        # document, including checkouts with a different final line ending.
+        fingerprints[code] = ' '.join(
+            'sha256-' + b64encode(hashlib.sha256((text + end).encode()).digest()).decode('ascii')
+            for end in ('\n', '\r\n', ''))
         emit(OUTPUT/(code+'.json'), text)
     def php_map(data):
         def quote(v):

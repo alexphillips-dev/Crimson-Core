@@ -14,6 +14,7 @@
   "List requested at": "列表请求时间",
   "List timing is unavailable on this page.": "此页无法测量列表加载时间。",
   "List wait": "列表等待",
+  "Measurement stopped because the appearance changed. Reload to retry.": "外观已更改，测量已停止。请重新加载以重试。",
   "Measurement stopped in the background. Reload in the foreground to retry.": "标签页进入后台，测量已停止。请在前台重新加载以重试。",
   "Native": "原生",
   "No matching list update within 30 seconds.": "30 秒内未检测到相应列表更新。",

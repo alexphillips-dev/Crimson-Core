@@ -68,7 +68,7 @@ function setupDesign(scheme) {
   }
   const shared = ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
     'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
-  const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand');
+  const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand,#cc-holiday-preview .cc-hp-frame');
   const cache = new Map();
   let lastVars, lastSeed, swatch;
 

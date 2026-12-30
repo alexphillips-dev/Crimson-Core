@@ -869,6 +869,30 @@ def check_runtime_recovery(browser, origin, tmp):
     try:
         optional = ('dashboard.js', 'scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
+        for name in ('lib/Companions.php', 'lib/LoginRecovery.php', 'lib/AssetVersions.php',
+                     'lib/Uploads.php', 'lib/Calendar.php', 'lib/Panel.php', 'settings.js'):
+            asset = tmp / 'plugins/crimson-core' / name
+            original_asset = asset.read_bytes()
+            try:
+                for damage in (None, b'<?php function incomplete('):
+                    file.write_text(json.dumps(active))
+                    if damage is None:
+                        asset.unlink()
+                    else:
+                        asset.write_bytes(damage)
+                    p.goto(origin + SETTINGS + '?crimson-core=off')
+                    if name in ('lib/Calendar.php', 'lib/Panel.php', 'lib/Companions.php', 'settings.js'):
+                        expect(p.locator('#crimson-core-settings')).to_have_count(0)
+                        expect(p.locator('[role=alert]').first).to_be_visible()
+                        with p.expect_navigation(wait_until='load'):
+                            p.locator('button[value=restore]').click()
+                    else:
+                        expect(p.locator('[value=restore]')).to_be_enabled()
+                        with p.expect_navigation(wait_until='load'):
+                            p.locator('[value=restore]').click()
+                    assert json.loads(file.read_text()) == active | dict(enabled=False), name
+            finally:
+                asset.write_bytes(original_asset)
         for name in ('theme.css', 'appearance.js', 'tokens.css', *optional,
                      'settings.css', 'settings.js', 'save.php'):
             file.write_text(json.dumps(active))

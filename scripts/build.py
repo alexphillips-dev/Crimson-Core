@@ -65,6 +65,17 @@ def sha256(data):
     return hashlib.sha256(data).hexdigest()
 
 
+def runtime_inventory(src):
+    """Pin the delivered browser code and login catalogs independently of cache keys.
+
+    Keep other paths as presence checks. The inventory and its PHP index cannot
+    include their own digests, and Plugin Manager personalizes the README.
+    """
+    return {name: sha256((src / name).read_bytes()) if name.endswith(('.js', '.css', '.page'))
+            or name in ('login-palettes.json', 'login-holidays.json') else None
+            for name in sorted(REQUIRED)}
+
+
 def checksum(data):
     # Keep local Windows exports byte-identical to the Linux release workflow.
     return f"{sha256(data)}  {NAME}\n".encode("ascii")
@@ -131,7 +142,7 @@ def source_tar(root, branch="dev"):
     files = set(REQUIRED)
     directories = {parent.as_posix() for name in files for parent in Path(name).parents}
     for filename in REQUIRED:
-        if not (src / filename).is_file() or not (src / filename).stat().st_size:
+        if (src / filename).is_symlink() or not (src / filename).is_file() or not (src / filename).stat().st_size:
             raise ValueError("Missing required file: src/" + filename)
     output = BytesIO()
     with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as archive:
@@ -145,7 +156,7 @@ def source_tar(root, branch="dev"):
                 archive.addfile(info)
             elif info.name in files and path.is_file():
                 content = path.read_bytes()
-                if info.name == "lib/runtime-files.json" and json.loads(content) != sorted(REQUIRED):
+                if info.name == "lib/runtime-files.json" and json.loads(content) != runtime_inventory(src):
                     raise ValueError("Stale runtime file list. Regenerate with python3 scripts/scenes.py")
                 info.mode = 0o644
                 info.size = len(content)

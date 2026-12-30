@@ -6,6 +6,8 @@
 
 Go to **Settings → User Utilities → Crimson Core (Theme) → Advanced**. Save any pending edits. Under **Page load timing**, choose **Measure Docker** or **Measure VMs**. Keep the tab visible until the result appears above the list. Use **Return to Crimson Core** to review it in Advanced.
 
+Measurements follow the active schedule, browser appearance and device overrides. Keep those settings unchanged during a comparison. Changing them can interrupt a run or mark previous samples as historical. Diagnostic downloads exclude historical samples. Repeat the measurement with the current settings if a result is missing.
+
 ### Compare native and themed visits
 
 Choose **Compare Docker** or **Compare VMs** in Advanced. Save or discard pending edits first. Keep this tab visible for six visits to the chosen page. Crimson Core runs three pairs in the order Native/Themed, Themed/Native, Native/Themed. Each Native visit omits Crimson Core styling, artwork and integrations. The measuring scripts and other installed plugins stay active. No preference changes are made.

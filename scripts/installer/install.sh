@@ -9,6 +9,11 @@ for file in "${runtime_files[@]}"; do
     [[ -f "$stage/new/$file" && ! -L "$stage/new/$file" && -s "$stage/new/$file" ]] ||
         fail "Missing WebGUI assets: $file"
 done
+# Check the extracted browser code before changing the live install or queue.
+php -r '
+    require $argv[1];
+    exit(\CrimsonCore\loadHealth() && !\CrimsonCore\inventoryIssues() ? 0 : 1);
+' "$stage/new/lib/Theme.php" || fail "Damaged runtime files. Copy the installer again."
 # Plugin Manager reads the installed README for the Plugins row.
 printf '#### @TITLE@\n\n' > "$stage/description"
 cat "$stage/new/README.md" >> "$stage/description"
@@ -35,13 +40,10 @@ if [[ "$queue" == cancel || "$queue" == quarantine ]]; then
     claim_queue
 fi
 install_login_hook
-if [[ -d "$live" ]]; then
-    mv -T -- "$live" "$stage/old"
-fi
+ln -T -- "$stage/new/.crimson-core" "$stage/promoted"
+stage_runtime
 mv -T -- "$stage/new" "$live"
-if ! finish_queue; then
-    mv -T -- "$live" "$stage/new"
-    fail "Could not clear the queued update. Check $pending and retry."
-fi
+finish_queue
+commit_transaction
 php "$live/login-sync.php" "$config" install || echo "Login styling is unavailable. Review your login screen settings."
 echo "Crimson Core installed. Open Settings > User Utilities > Crimson Core (Theme)."

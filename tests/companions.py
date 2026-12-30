@@ -147,6 +147,22 @@ def check_panel(browser, origin, tmp):
             path.write_text(json.dumps(defaults | override))
             page.reload()
             expect(page.locator('link[href*="integration-monitor.css"]')).to_have_count(0)
+        # Both appearances use the same palette ID. The Plus host still needs
+        # to resample colors when only the three user-defined stops change.
+        page.add_init_script("""window.FolderViewPlusThemeResolver = {};
+            window.notifications = 0;
+            window.addEventListener('folderviewplus:theme-change', () => window.notifications++);""")
+        look['values'] = dict(palette='named', paletteAccent='#29b3fa', paletteSoft='#67bf89', paletteBorder='#123456')
+        path.write_text(json.dumps(defaults | dict(palette='named', schedule='system', dayProfile=look['id'],
+                                                   profiles=json.dumps([look]))))
+        page.emulate_media(color_scheme='light')
+        page.reload()
+        expect(page.locator('html')).to_have_attribute('data-fvplus-theme-name', 'Crimson Core')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-palette-accent', '#29b3fa')
+        before = page.evaluate('window.notifications')
+        page.emulate_media(color_scheme='dark')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-palette-accent', defaults['paletteAccent'])
+        page.wait_for_function('before => window.notifications > before', arg=before)
     finally:
         page.close()
 

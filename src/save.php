@@ -45,7 +45,7 @@ if ($sessionAction) {
     exit;
 }
 if ($action === 'upload') {
-    if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
+    if (!loadModule('Uploads')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();
 }
 if ($action === 'repair-login') {
@@ -55,7 +55,7 @@ if ($action === 'repair-login') {
         if (missingAssets(['lib/LoginRecovery.php', 'login-sync.php'])) {
             reply(503, 'Reinstall Crimson Core to repair login styling.');
         }
-        require_once __DIR__ . '/lib/LoginRecovery.php';
+        if (!loadModule('LoginRecovery')) reply(503, 'Reinstall Crimson Core to repair login styling.');
         if (readConfig()[1] || !is_file(DIRECTORY . '/settings.json')) {
             reply(409, 'Invalid preferences. Reload before saving.');
         }
@@ -108,7 +108,7 @@ if (!$ok) {
 }
 $loginWarning = false;
 try {
-    require_once __DIR__ . '/lib/LoginRecovery.php';
+    if (!loadModule('LoginRecovery')) throw new \RuntimeException('Incomplete login recovery');
     // The scheduler handles a changed, missing or failed job itself. A normal
     // appearance save must not reload the machine's unrelated cron entries.
     refreshLogin(DIRECTORY, $state);

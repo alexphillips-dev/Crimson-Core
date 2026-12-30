@@ -2,7 +2,10 @@
 (() => {
   'use strict';
   const t = window.crimsonCoreText || (s => s);
-  const {list: page, listing, comparison, hookUs, context} = document.currentScript.dataset;
+  /*TIMING_CONTEXT*/
+  const identity = timingIdentity(document.currentScript);
+  const context = identity.read();
+  const {list: page, listing, comparison, hookUs} = document.currentScript.dataset;
   const comparing = comparison === 'native' || comparison === 'theme';
   if (comparing && !document.getElementById('cc-comparison')?.ccCanMeasure?.(page, comparison, context)) return;
   const docker = page === 'Docker';
@@ -276,6 +279,7 @@
   }
   function save() {
     if (finished) return;
+    if (identity.read() !== context) return interrupted();
     sample.observationEndMs = ms(performance.now());
     startup();
     longFrames();
@@ -315,6 +319,7 @@
   function finish(text, detail = null) {
     if (finished) return;
     finished = true;
+    unwatch();
     clearTimeout(timeout);
     clearTimeout(folderTimeout);
     clearTimeout(artTimeout);
@@ -337,6 +342,8 @@
     if (document.hidden) finish(t('Measurement stopped in the background. Reload in the foreground to retry.'));
   };
   let folderTimeout, artTimeout;
+  const interrupted = () => finish(comparing ? null : t('Measurement stopped because the appearance changed. Reload to retry.'));
+  const unwatch = identity.watch(() => { if (identity.read() !== context) interrupted(); });
   const timeout = setTimeout(() => {
     if (sample) save();
     else finish(t('No matching list update within 30 seconds.'));

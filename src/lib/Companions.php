@@ -132,3 +132,5 @@ function integrationCatalog(?string $plugins = null, string $registry = '/var/lo
     if ($local) $snapshot = $catalog;
     return $catalog;
 }
+
+const COMPANIONS_READY = true;

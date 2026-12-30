@@ -7,9 +7,29 @@ require_once __DIR__ . '/Conflicts.php';
 require_once __DIR__ . '/Locale.php';
 require_once __DIR__ . '/Profiles.php';
 require_once __DIR__ . '/Integrations.php';
-require_once __DIR__ . '/Calendar.php';
-if (is_readable(__DIR__.'/AssetVersions.php')) require_once __DIR__.'/AssetVersions.php';
-if (is_readable(__DIR__.'/Uploads.php')) require_once __DIR__.'/Uploads.php';
+// Modules publish a completion marker after their last declaration. A broken
+// optional file must neither leak partial output nor break a recovery POST.
+function loadModule(string $name): bool
+{
+    static $loaded = [];
+    if (isset($loaded[$name])) return $loaded[$name];
+    $loaded[$name] = false;
+    $path = __DIR__ . '/' . $name . '.php';
+    if (!is_file($path) || is_link($path)) return false;
+    ob_start();
+    try {
+        @require_once $path;
+        return $loaded[$name] = defined(__NAMESPACE__ . '\\' . strtoupper($name) . '_READY');
+    } catch (\Throwable) {
+        return false;
+    } finally {
+        ob_end_clean();
+    }
+}
+
+loadModule('Calendar');
+loadModule('AssetVersions');
+loadModule('Uploads');
 
 const DIRECTORY = '/boot/config/plugins/crimson-core';
 const URL = '/plugins/crimson-core/';
@@ -236,22 +256,22 @@ function loginStatus(): array
 // prevent the settings writer or login worker from restoring native styles.
 function loadHealth(): bool
 {
-    static $ready;
-    if (isset($ready)) return $ready;
-    $ready = false;
-    $path = __DIR__ . '/Health.php';
-    if (is_link($path) || !is_file($path) || @file_get_contents($path, false, null, 0, 5) !== '<?php') return false;
-    try {
-        @require_once $path;
-        // Published only after all definitions, including the snapshot API.
-        $ready = defined(__NAMESPACE__ . '\\HEALTH_READY');
-    } catch (\Throwable) {
-        return false;
-    }
-    return $ready;
+    return loadModule('Health');
 }
 
 final class StaleConfig extends \RuntimeException {}
+
+// No JS, editor or optional modules are needed to opt out.
+function nativeRecoveryForm(string $token): void
+{
+    $token = htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    $label = htmlspecialchars(tr('Restore native theme'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    echo '<form action="', URL, 'save.php" method="post">',
+        '<input type="hidden" name="csrf_token" value="', $token, '">',
+        '<input type="hidden" name="crimson_core_csrf" value="', $token, '">',
+        '<input type="hidden" name="recovery" value="1">',
+        '<button type="submit" name="action" value="restore">', $label, '</button></form>';
+}
 
 function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null): bool
 {
@@ -586,6 +606,15 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     $missing = missingAssets(array_merge($css, $required));
     $unavailable = missingAssets($optional);
+    if ($settingsPage) {
+        if (!loadModule('Companions')) $missing[] = 'lib/Companions.php';
+        if (loadHealth() && in_array('settings.js', inventoryIssues(), true)) $missing[] = 'settings.js';
+        foreach (['Uploads', 'AssetVersions', 'Health'] as $module) {
+            if (!loadModule($module)) $unavailable[] = "lib/$module.php";
+        }
+        $missing = array_unique($missing);
+        $unavailable = array_unique($unavailable);
+    }
     array_push($css, ...array_diff($views, $unavailable));
     if ($panels && !array_intersect(['panels.css','panels.js'], $unavailable)) $css[] = 'panels.css';
     foreach (['stripes.css', 'artwork.css', 'extras.css'] as $file) {
@@ -622,6 +651,9 @@ function missingLoginAssets(array $config): array
               'login-palettes.json', 'login-holidays.json'];
     $files[] = $config['loginArt'] === 'upload' ? 'lib/Uploads.php' : 'assets/login-' . $config['loginArt'] . '.svg';
     $missing = missingAssets($files);
+    if (!loadModule('LoginRecovery') && !in_array('lib/LoginRecovery.php', $missing, true)) {
+        $missing[] = 'lib/LoginRecovery.php';
+    }
     if ($config['holidays'] && !array_intersect(['lib/Login.php', 'lib/LoginRecovery.php', 'lib/Calendar.php'], $missing)) {
         try {
             require_once __DIR__ . '/Login.php';
@@ -648,8 +680,14 @@ function timingContext(array $build, string $unraid, array $config): array
     $options = [];
     foreach (['performance','motionRate','idleMotion','animated','particles','reduce','compact',
               'integration','linkfv','linkfvpro','linkfolders'] as $name) $options[$name] = $config[$name];
-    return ['schema'=>2, 'channel'=>$build['channel'], 'version'=>$build['version'],
+    $identity = ['schema'=>3, 'channel'=>$build['channel'], 'version'=>$build['version'],
         'unraid'=>$unraid, 'options'=>$options];
+    if ($config['schedule'] === 'system') {
+        foreach (scheduledProfiles($config) as $slot=>$look) {
+            $identity['system'][$slot] = array_intersect_key($look, $options);
+        }
+    }
+    return $identity;
 }
 
 function measureList(string $page, string $listing, string $comparison, array $clock, array $state, array $config): void
@@ -665,7 +703,7 @@ function measureList(string $page, string $listing, string $comparison, array $c
     $context = timingContext($build, reportUnraidVersion($state), $config);
     $identity = htmlspecialchars(json_encode($context, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
     if ($comparison !== '') {
-        echo '<script defer data-context="', $identity, '" src="', asset('compare.js'), '"></script>', "\n";
+        echo '<script defer src="', asset('compare.js'), '"></script>', "\n";
     }
     echo '<script defer data-context="', $identity, '" data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
         '" data-comparison="', $comparison, '" data-hook-us="', $us, '" src="', asset('timing.js'), '"></script>', "\n";
@@ -693,7 +731,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $comparison = $query['crimson-core-compare'] ?? '';
     $timed = $listPage && (($query['crimson-core-timing'] ?? '') === '1' || in_array($comparison, ['native', 'theme'], true));
     if ($timed) $clock = [hrtime(true)];
-    if (sessionPaused() || bypass($state, $query, $dir) !== '') {
+    if (!loadModule('Calendar') || sessionPaused() || bypass($state, $query, $dir) !== '') {
         return;
     }
     if ($timed) $clock[] = hrtime(true);
@@ -786,3 +824,5 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         measureList($pageName, $listing, $comparison, $clock, $state, $config);
     }
 }
+
+const SETTINGS_READY = true;

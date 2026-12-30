@@ -70,12 +70,21 @@
   const uploads = JSON.parse(tools.dataset.images);
   const fontRoles = ['font','heading','numbers','code'];
   for (const option of all('[name=font] optgroup option')) uploads[option.value] = option.dataset.revision;
+  function available(slot) {
+    const revision = uploads[slot];
+    if (offline && revision === true) return true;
+    return /^[a-f0-9]{64}$/.test(revision) && (!slot.startsWith('font-') || revision.startsWith(slot.slice(5)));
+  }
   function missingMedia(patch) {
-    if ((patch.art === 'upload' && !uploads.header) || (patch.loginArt === 'upload' && !uploads.login)) {
+    // Snapshots include the master login switch. Profiles and imports leave
+    // it unchanged, so use the current draft's switch for those previews.
+    const loginEnabled = patch.login ?? form.elements.login.checked;
+    if ((patch.art === 'upload' && !available('header')) ||
+        (loginEnabled && patch.loginArt === 'upload' && !available('login'))) {
       return t('This look needs a stored image. Upload the matching header or login image first.');
     }
-    if ((patch.ambient === 'upload' && !uploads.background) ||
-        fontRoles.some(k => patch[k]?.startsWith('font') && !uploads[patch[k]])) {
+    if ((patch.ambient === 'upload' && !available('background')) ||
+        fontRoles.some(k => patch[k]?.startsWith('font') && !available(patch[k]))) {
       return t('This look needs a stored background or font. Upload the missing files first.');
     }
     return '';
@@ -551,7 +560,7 @@
   });
   if (!offline) {
     window.addEventListener('beforeunload', e => {
-      if (!unsaved) return;
+      if (!unsaved && !uploading) return;
       e.preventDefault();
       e.returnValue = true;
     });

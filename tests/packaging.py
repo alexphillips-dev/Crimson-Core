@@ -616,6 +616,84 @@ exec /bin/mv "$@"
         self.assertTrue(marker.exists())
         self.assertEqual(self.pending.read_bytes(), self.dev)
 
+    def test_interrupted_promotion_restores_old_runtime_and_registration(self):
+        hooks = self.plugins / "dynamix.plugin.manager/post-hooks"
+        hooks.mkdir(parents=True)
+        hook = hooks / "crimson-core-login"
+        self.login_host()
+        hook.write_bytes(hook.read_bytes() + b"# previous hook\n")
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        previous = {path: path.read_bytes() for path in
+                    (self.live / "release.json", hook, self.style, self.job, self.settings, self.pending)}
+        inode = self.live.stat().st_ino
+        # Signal the parent after the kernel has promoted the directory.
+        # The shell hasn't yet executed the statement following mv.
+        shim = self.base / "mv"
+        shim.write_text('#!/bin/bash\n/bin/mv "$@" || exit 1\n'
+                        'if [[ "$3" == */new && "$4" == "$LIVE" ]]; then kill -TERM "$PPID"; fi\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"], LIVE=str(self.live))
+        self.execute(package=self.main, success=False, env=env)
+        self.assertEqual(self.live.stat().st_ino, inode)
+        for path, content in previous.items():
+            self.assertEqual(path.read_bytes(), content)
+        self.assertEqual(list(self.config.glob(".queued.*")), [])
+        self.execute(package=self.main)
+        self.assertEqual(json.loads((self.live / "release.json").read_text())["channel"], "main")
+        self.assertNotIn(b"# previous hook", hook.read_bytes())
+        self.assertFalse(self.pending.exists())
+
+    def test_queue_delete_failure_aborts_install_and_remove(self):
+        hooks = self.plugins / "dynamix.plugin.manager/post-hooks"
+        hooks.mkdir(parents=True)
+        self.login_host()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        previous = {path: path.read_bytes() for path in
+                    (self.live / "release.json", hooks / "crimson-core-login",
+                     self.style, self.job, self.settings, self.pending)}
+        inode = self.live.stat().st_ino
+        shim = self.base / "rm"
+        shim.write_text('#!/bin/bash\n[[ "$2" == */installer.bak ]] && exit 1\nexec /bin/rm "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
+        for action in ("install", "remove"):
+            with self.subTest(action=action):
+                result = self.execute(action, package=self.main, success=False, env=env)
+                self.assertIn("Could not clear the queued update", result.stderr)
+                self.assertEqual(self.live.stat().st_ino, inode)
+                for path, content in previous.items():
+                    self.assertEqual(path.read_bytes(), content)
+                self.assertEqual(list(self.config.glob(".queued.*")), [])
+        self.execute("remove")
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.job.exists())
+        self.assertFalse(self.pending.exists())
+
+    def test_late_removal_failure_preserves_concurrent_download(self):
+        self.login_host()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        other = self.base / "replacement"
+        other.write_bytes(self.main)
+        shim = self.base / "php"
+        shim.write_text('#!/bin/bash\nif [[ "$3" == */lib/LoginRecovery.php ]]; then\n'
+                        '  mv -T -- "$DOWNLOAD" "$QUEUE"\n  exit 1\nfi\n'
+                        'exec ' + shlex.quote(shutil.which("php")) + ' "$@"\n')
+        shim.chmod(0o755)
+        env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"],
+                   DOWNLOAD=str(other), QUEUE=str(self.pending))
+        result = self.execute("remove", success=False, env=env)
+        self.assertIn("preserved queue entry", result.stderr)
+        self.assertEqual(self.pending.read_bytes(), self.main)
+        backup, = self.config.glob(".queued.*/installer.bak")
+        self.assertEqual(backup.read_bytes(), self.dev)
+        self.assertTrue(self.live.exists())
+        self.assertTrue(self.job.is_file())
+        self.assertNotEqual(self.style.read_bytes(), self.native)
+
     def test_concurrent_queue_replacement_rolls_back(self):
         self.execute()
         marker = self.live / "still-installed"
@@ -709,7 +787,7 @@ exec /bin/mv "$@"
         for name in build.REQUIRED:
             (src / name).parent.mkdir(exist_ok=True, parents=True)
             (src / name).write_bytes(b"fixture")
-        (src / "lib/runtime-files.json").write_text(json.dumps(sorted(build.REQUIRED)))
+        (src / "lib/runtime-files.json").write_text(json.dumps(build.runtime_inventory(src)))
         (src / "linked.css").symlink_to(src / "README.md")
         with self.assertRaises(ValueError):
             build.source_tar(self.base)
@@ -722,7 +800,9 @@ exec /bin/mv "$@"
             shutil.copyfile(ROOT / name, self.base / name)
         self.assertEqual(build.source_tar(self.base), build.source_tar(ROOT))
         inventory = src / "lib/runtime-files.json"
-        inventory.write_text(json.dumps(sorted(build.REQUIRED)[1:]))
+        stale = build.runtime_inventory(src)
+        del stale["theme.css"]
+        inventory.write_text(json.dumps(stale))
         with self.assertRaisesRegex(ValueError, "Stale runtime file list"):
             build.source_tar(self.base)
         shutil.copyfile(ROOT / "src/lib/runtime-files.json", inventory)

@@ -182,11 +182,25 @@ def archive(version):
             require(z.testzip() is None and {prefix + f for f in files} ==
                     {f.filename for f in z.infolist() if not f.is_dir()}, "Incomplete archive")
         digest = build.sha256(staged.read_bytes())
-        with path.open("xb") as output:
-            output.write(staged.read_bytes())
-    with sidecar.open("x", encoding="ascii", newline="\n") as output:
-        output.write(f"{digest}  {name}\n")
-    require(build.sha256(path.read_bytes()) == sidecar.read_text().split()[0], "Export checksum mismatch")
+        checksum = Path(tmp) / sidecar.name
+        expected = f"{digest}  {name}\n".encode("ascii")
+        with checksum.open("xb") as output:
+            output.write(expected)
+        require(checksum.read_bytes() == expected, "Export checksum mismatch")
+        # Both files are complete before either final name appears. Linking
+        # within the same directory tree is atomic and cannot replace a
+        # concurrent export. Publish the ZIP last as the completion signal.
+        outputs = ((checksum, sidecar), (staged, path))
+        try:
+            for source, target in outputs:
+                os.link(source, target)
+            require(build.sha256(path.read_bytes()) == digest and sidecar.read_bytes() == expected,
+                    "Export checksum mismatch")
+        except BaseException:
+            for source, target in reversed(outputs):
+                if target.exists() and not target.is_symlink() and target.samefile(source):
+                    target.unlink()
+            raise
     print(path, digest)
 
 

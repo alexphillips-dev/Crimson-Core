@@ -37,16 +37,16 @@ fi
 hooks="$plugins/dynamix.plugin.manager/post-hooks"
 hook="$hooks/crimson-core-login"
 hook_marker='# Crimson Core login schedule'
-remove_login_hook() {
+stage_login_hook() {
     if [[ ! -L "$hooks" && -f "$hook" && ! -L "$hook" ]] && grep -qxF "$hook_marker" "$hook"; then
-        rm -f -- "$hook"
+        mv -T -- "$hook" "$stage/previous-hook"
     fi
 }
 install_login_hook() {
     [[ -d "$plugins/dynamix.plugin.manager" ]] || return 0
     [[ ! -L "$hooks" ]] || fail "Unexpected plugin hook directory symlink."
     mkdir -p -- "$hooks"
-    remove_login_hook
+    stage_login_hook
     [[ ! -e "$hook" && ! -L "$hook" ]] || fail "Unrecognized login schedule hook."
     cat > "$stage/login-hook" <<'CRIMSON_CORE_HOOK'
 #!/bin/bash

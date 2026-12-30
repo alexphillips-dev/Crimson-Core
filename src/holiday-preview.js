@@ -150,7 +150,7 @@
       swatches = palette;
       for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
     }
-    const allowed = (card.hidden ? !!globalThis.ccHoliday.styles : !!loginImage) &&
+    const allowed = (card.hidden ? !!globalThis.ccHoliday.styles && Number(fields.opacity.value) > 0 : !!loginImage) &&
       !reduced.matches && !fields.reduce.checked &&
       fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : fields.loginMotion.checked);
     const moving = allowed && playing && visible && !document.hidden && !tab.hidden &&
@@ -309,7 +309,11 @@
       motion();
     }).observe(frame);
   }
-  for (const event of ['visibilitychange','crimson-core:motion','crimson-core:appearance','cc:holiday-styles']) {
+  document.addEventListener('crimson-core:appearance', () => {
+    if (current && !theme && globalThis.ccPanorama) choose(current);
+    else motion();
+  });
+  for (const event of ['visibilitychange','crimson-core:motion','cc:holiday-styles']) {
     document.addEventListener(event, motion);
   }
   reduced.addEventListener('change', motion);

@@ -136,7 +136,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
       <?= esc(tr('Reinstall Crimson Core from')) ?> <a href="/Plugins"><?= esc(tr('Plugins')) ?></a> <?= esc(tr('to repair the installation.')) ?>
       <?= esc(tr('Your preferences are preserved.')) ?>
     </div>
-    <?php if (array_intersect($missing, ['settings.js', 'save.php'])): ?>
+    <?php if (array_intersect($missing, ['settings.js', 'save.php', 'lib/Companions.php'])): ?>
     <?php if ($sessionControl): ?>
       <button type="submit" form="cc-session-form"><?= esc(tr($paused ? 'Resume Crimson Core' : 'Pause in this browser')) ?></button>
     <?php endif; ?>
@@ -144,12 +144,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     <p role="alert"><?= esc(tr('Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.')) ?></p>
     <?php endif; ?>
     <?php if (!in_array('save.php', $missing, true) && !empty($state['csrf_token'])): ?>
-    <form action="<?= URL ?>save.php" method="post">
-      <input type="hidden" name="csrf_token" value="<?= esc($state['csrf_token']) ?>">
-      <input type="hidden" name="crimson_core_csrf" value="<?= esc($state['csrf_token']) ?>">
-      <input type="hidden" name="recovery" value="1">
-      <button type="submit" name="action" value="restore"><?= esc(tr('Restore native theme')) ?></button>
-    </form>
+    <?php nativeRecoveryForm($state['csrf_token']); ?>
     <?php endif; ?>
     <p><?= esc(tr('Settings are unavailable. To keep the native theme during repair, create')) ?>
       <code>/boot/config/plugins/crimson-core/DISABLE</code> <?= esc(tr('and reload the WebGUI.')) ?></p>
@@ -508,6 +503,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             ?>
                             <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
                             <div id="cc-holiday-manager" data-version="<?= HOLIDAY_VERSION ?>" data-legacy="<?= legacyHolidayGroups() ?>"
+                                 data-integrity="<?= defined(__NAMESPACE__ . '\\HOLIDAY_DIGESTS') ? esc(json_encode(HOLIDAY_DIGESTS, JSON_UNESCAPED_SLASHES)) : '' ?>"
                                  data-art="<?= defined(__NAMESPACE__ . '\\HOLIDAY_ART') ? esc(HOLIDAY_ART) : '' ?>"
                                  data-festivals="<?= asset('festivals.js') ?>" data-preview="<?= asset('holiday-preview.js') ?>" data-css="<?= asset('holiday-preview.css') ?>"
                                  data-script="<?= asset('holiday-manager.js') ?>" data-style="<?= asset('holiday-manager.css') ?>"></div>
@@ -517,7 +513,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                     case 'integrations':
                         toggle($config, 'integration', 'Plugin integration', 'Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.');
                         dropdown($config, 'apps', 'App Store cards');
-                        if (function_exists(__NAMESPACE__ . '\\integrationControls') && is_readable(__DIR__ . '/Companions.php')) {
+                        if (loadModule('Companions')) {
                             ?><fieldset id="cc-integration-options"><legend><?= esc(tr('Companion plugins')) ?></legend><?php
                             integrationControls($config);
                             ?></fieldset><?php

@@ -256,7 +256,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 }
 /* Large ambient layers and gentle upload movement need fewer samples than
    foreground artwork. One step covers a complete frame of the original loop. */
-:is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-motion-rate] {
+:is(html[data-crimson-core], #crimson-core-sample, #cc-background-renderer)[data-crimson-core-motion-rate] {
   --cc-dust-easing: linear;
   --cc-rain-easing: linear;
   --cc-pan-easing: ease-in-out;

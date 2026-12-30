@@ -47,6 +47,13 @@ try {
                     }
                     file_put_contents("$dir/$marker.page", "Menu=Settings\n");
                     clearstatcache();
+                    if ($slug === 'folderview.pro') {
+                        ensure(!integrationCatalog($root, $root)[$key]['installed'], 'Missing Pro hook');
+                        touch("$dir/$slug.Docker.page");
+                        ensure(!in_array($sheet, $assets([], $pages)[0]), 'Empty Pro hook');
+                        file_put_contents("$dir/$slug.Docker.page", "Menu=Docker\n");
+                        clearstatcache();
+                    }
                     if ($slug === 'compose.manager') {
                         $entry = integrationCatalog($root, $root)[$key];
                         ensure($entry['installed'] && $entry['attention'] && !$entry['url'], 'Missing Compose settings');

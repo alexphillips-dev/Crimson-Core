@@ -5,16 +5,17 @@ if [[ "$queue" != none ]]; then
     mkdir -p -- "$config"
     claim_queue
 fi
-if [[ -s "$live/lib/LoginRecovery.php" && ! -L "$live/lib/LoginRecovery.php" ]]; then
+finish_queue
+stage_login_hook
+stage_runtime
+if [[ -s "$old/lib/LoginRecovery.php" && ! -L "$old/lib/LoginRecovery.php" ]]; then
     php -r 'require $argv[1]; \CrimsonCore\recoverLogin($argv[2], true, true);' \
-        "$live/lib/LoginRecovery.php" "$config" || fail "Could not remove login styling. Repair the installation and retry."
-elif [[ -s "$live/login-sync.php" && ! -L "$live/login-sync.php" && ! -L "$live/lib/LoginRecovery.php" ]]; then
+        "$old/lib/LoginRecovery.php" "$config" || fail "Could not remove login styling. Repair the installation and retry."
+elif [[ -s "$old/login-sync.php" && ! -L "$old/login-sync.php" && ! -L "$old/lib/LoginRecovery.php" ]]; then
     # Older installations used the renderer for removal.
-    php "$live/login-sync.php" "$config" remove || fail "Could not remove login styling. Repair the installation and retry."
+    php "$old/login-sync.php" "$config" remove || fail "Could not remove login styling. Repair the installation and retry."
 elif [[ -f "$config/login.cron" ]] || grep -qF '/* crimson-core:login:start */' "$plugins/dynamix/styles/default-cases.css" 2>/dev/null; then
     fail "Missing login cleanup helper. Reinstall Crimson Core and retry removal."
 fi
-remove_login_hook
-rm -rf -- "$live"
-finish_queue
+commit_transaction
 echo "Crimson Core removed. Refresh open tabs. Preferences retained on flash."

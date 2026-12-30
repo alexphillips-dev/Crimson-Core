@@ -45,6 +45,13 @@
               linear-gradient(var(--hp-bg),var(--hp-raised));
 }
 #cc-holiday-preview .cc-hp-frame[data-side] { aspect-ratio: 16 / 9; background-color: #020309; background-image: none; }
+#cc-holiday-preview .cc-hp-frame:not([data-side]):has(> :is(img,.cc-hp-panorama):not([hidden])) {
+  background: var(--hp-bg);
+}
+#cc-holiday-preview .cc-hp-frame:not([data-side]) > :is(img,.cc-hp-panorama) {
+  opacity: var(--crimson-core-opacity, 1);
+  filter: var(--crimson-core-art-filter, none);
+}
 #cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama,.cc-hp-sky) {
   position: absolute;
   inset: 0;

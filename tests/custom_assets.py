@@ -351,6 +351,46 @@ def check_installed(browser, origin, tmp):
     page.close()
 
 
+def check_pending_uploads(browser, origin, tmp):
+    path, defaults = seed(tmp)
+    page = browser.new_page()
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    # Store real media through PHP. Hold only delivery of the success
+    # response while the user chooses a different draft value.
+    page.evaluate("""() => {
+      const fetch = window.fetch;
+      window.fetch = async (...args) => {
+        const result = await fetch(...args);
+        if (args[1]?.body instanceof FormData) await new Promise(resolve => {window.releaseUpload=resolve});
+        return result;
+      };
+    }""")
+    for section, selector, upload_file, field, choice in [
+            ('background','.cc-upload[data-slot=background]',PNG,'ambient','grid'),
+            ('typography','#cc-font-library',FILES[0],'font','system')]:
+        open_section(page,section)
+        box = page.locator(selector)
+        box.locator('input[type=file]').set_input_files(upload_file)
+        with page.expect_response(lambda r:r.url.endswith(SAVE)) as response:
+            box.locator('[data-upload]').click()
+        assert response.value.ok
+        page.wait_for_function('()=>!!window.releaseUpload')
+        assert not page.evaluate("()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
+        page.locator('[name='+field+']').select_option(choice)
+        page.evaluate('() => {window.releaseUpload(); delete window.releaseUpload}')
+        expect(box.locator('[data-upload]')).to_be_enabled()
+        expect(page.locator('[name='+field+']')).to_have_value(choice)
+        page.locator('#cc-undo').click()
+        expect(page.locator('[name='+field+']')).to_have_value(defaults[field])
+        assert page.evaluate("()=>window.dispatchEvent(new Event('beforeunload',{cancelable:true}))")
+        page.locator('#cc-redo').click()
+        page.locator('button[type=reset]').click()
+        expect(page.locator('[value=save]')).to_be_disabled()
+    assert json.loads(path.read_text()) == defaults
+    page.close()
+
+
 def check_media_recovery(browser, origin, tmp):
     path, defaults = seed(tmp)
     page = browser.new_page()
@@ -376,6 +416,19 @@ def check_media_recovery(browser, origin, tmp):
     restore.click()
     expect(page.locator('[name=ambient]')).to_have_value('upload')
     page.locator('button[type=reset]').click()
+
+    # A snapshot carries the login master switch and may legitimately
+    # reference a removed dormant scene. Its active counterpart stays blocked.
+    native = defaults | dict(login=False,loginArt='upload',palette='teal')
+    (path.parent/'settings.previous.json').write_text(json.dumps(native))
+    page.reload()
+    restore.click()
+    expect(page.locator('[name=login]')).not_to_be_checked()
+    expect(page.locator('[name=palette]:checked')).to_have_value('teal')
+    submit(page,'save')
+    assert json.loads(path.read_text()) == native
+    path.write_text(json.dumps(defaults))
+    page.reload()
 
     def add(file):
         box = library(page)
@@ -413,6 +466,20 @@ def check_media_recovery(browser, origin, tmp):
     row.locator('[data-clear]').click()
     expect(row).to_have_count(0)
     assert not font.exists()
+
+    # Disable the theme before removing a saved font. Discard must reproduce
+    # the same missing option as a reload, even with other fonts available.
+    add(FILES[0])
+    path.write_text(json.dumps(defaults | dict(enabled=False,font=IDS[0],heading=IDS[0])))
+    page.reload()
+    row.locator('[data-clear]').click()
+    expect(row).to_have_count(0)
+    page.locator('button[type=reset]').click()
+    for role in ('font','heading'):
+        expect(page.locator(f'[name={role}]')).to_have_value(IDS[0])
+        expect(page.locator(f'[name={role}] option:checked')).to_be_disabled()
+    expect(page.locator('[value=save]')).to_be_disabled()
+    path.write_text(json.dumps(defaults))
 
     # Same-length damage in the same timestamp tick can evade the initial
     # metadata check. Reject the stale delete, then allow it after reload.
@@ -507,6 +574,8 @@ if __name__ == '__main__':
         try:
             check_installed(browser, origin, tmp)
             check_offline(browser)
+            with host() as (pending_origin, pending_tmp):
+                check_pending_uploads(browser, pending_origin, pending_tmp)
             with host() as (repair_origin, repair_tmp):
                 check_media_recovery(browser, repair_origin, repair_tmp)
             with host() as (library_origin, library_tmp):

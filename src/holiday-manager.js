@@ -47,6 +47,7 @@
   const status = node('small', 'cc-hm-status');
   status.setAttribute('role', 'status');
   const retry = button(t('Retry'), 'retry');
+  retry.hidden = true;
   const body = node('div', 'cc-hm-body');
   const division = node('label', 'cc-hm-area');
   const selector = node('select');
@@ -189,6 +190,16 @@
     }
   });
   host.replaceChildren(status, retry, body);
+  // A failed festival script leaves the editor usable without thumbnails.
+  // Restore only the current calendar after either the timed or manual retry.
+  if (!globalThis.ccPanorama) {
+    document.addEventListener('load', function ready({target}) {
+      if (target.id !== 'cc-festival-art' || !globalThis.ccPanorama) return;
+      document.removeEventListener('load', ready, true);
+      for (const button of body.querySelectorAll('[data-art]')) thumbnails.observe(button);
+      document.dispatchEvent(new Event('crimson-core:appearance'));
+    }, true);
+  }
 
   // CSV exclusions apply to every matching event, including countries added
   // after CSV saves were introduced. Preserve them without fetching calendars.
@@ -500,17 +511,25 @@
     });
   }
 
+  let digests;
   async function load(code) {
     loading?.abort();
     const request = new AbortController();
     loading = request;
+    const retrying = !retry.hidden;
     body.hidden = retry.hidden = true;
     status.hidden = false;
     status.textContent = t('Loading holiday calendar…');
     try {
       if (!/^[a-z]{2}$|^international$/.test(code) || form.getAttribute('action') === '#settings') throw Error();
+      // Native Fetch integrity also works on HTTP Unraid hosts. Check the
+      // manifest first because invalid integrity metadata is ignored by Fetch.
+      digests ??= JSON.parse(host.dataset.integrity);
+      const integrity = digests[code];
+      if (!integrity || !integrity.split(' ').every(hash => /^sha256-[A-Za-z0-9+/]{43}=$/.test(hash))) throw Error();
       const response = await fetch('/plugins/crimson-core/calendars/' + code + '.json?v=' +
-        encodeURIComponent(host.dataset.version), {signal:request.signal, credentials:'same-origin'});
+        encodeURIComponent(host.dataset.version), {signal:request.signal, mode:'same-origin', redirect:'error',
+          integrity, cache:retrying ? 'reload' : 'default'});
       if (!response.ok) throw Error();
       const calendar = await response.json();
       if (request !== loading || read().region !== code) return;

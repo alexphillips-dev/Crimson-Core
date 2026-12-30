@@ -225,6 +225,24 @@ def retry_and_colors(browser, origin, path, defaults):
     p.emulate_media(color_scheme='light')
     compare('.cc-hp-card','rgb(255, 255, 255)')
     expect(p.locator('[value=save]')).to_be_disabled()
+    # An invisible header has neither a live panorama nor a visible still.
+    # Login keeps its own dim and motion controls, even in holiday previews.
+    def opacity(value):
+        p.evaluate("opacity=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply({opacity})",value)
+    layer = p.locator('.cc-hp-panorama')
+    image = p.locator('.cc-hp-frame img')
+    dim = image.evaluate('el=>getComputedStyle(el).opacity')
+    opacity(0)
+    expect(image).to_have_css('opacity',dim)
+    p.locator('[data-cc-hp=header]').click()
+    expect(p.locator('[data-cc-hp=pause]')).to_be_disabled()
+    expect(layer.locator('svg')).to_have_count(0)
+    expect(image).to_have_css('opacity','0')
+    opacity(40)
+    expect(layer.locator('svg')).to_be_visible()
+    expect(layer).to_have_css('opacity','0.4')
+    p.locator('[data-cc-hp=pause]').click()
+    expect(image).to_have_css('opacity','0.4')
     assert not errors, errors
     p.close()
 

@@ -116,6 +116,10 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
 
 Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image or font can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference current images and fonts. They cannot restore a replaced file.
 
+**Theme health** checks installed files against the installer inventory, including content checks for scripts, stylesheets and WebGUI pages. A failed check keeps the previous **Last good appearance**. If Settings opens with only recovery controls, use **Restore native theme** or the file bypass above, then reinstall the plugin and reload Settings. Repairing login styling also checks that the native form still uses a supported layout.
+
+If Crimson Core cannot read the saved preferences, it blocks media replacement and removal to protect files that may still be in use. Back up the preferences and uploads before repairing the settings file. When choosing multiple files, let uploads finish before leaving the editor. Discard reverts unsaved choices but cannot recover deleted files.
+
 ## Update and roll back
 
 In the installer test, stable `2026.12.25.05` left the expanded Dev settings file intact and fell back to native styling. Reinstalling Dev restored the saved appearance. For a rollback to stable, restore your compatible stable backup before saving again.
