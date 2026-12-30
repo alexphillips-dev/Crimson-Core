@@ -49,10 +49,12 @@
   const retry = button(t('Retry'), 'retry');
   retry.hidden = true;
   const body = node('div', 'cc-hm-body');
-  const division = node('label', 'cc-hm-area');
+  const division = node('div', 'cc-row');
+  const areaLabel = node('label', 'crimson-core-option');
+  division.append(areaLabel);
   const selector = node('select');
   selector.id = 'cc-holiday-area';
-  division.append(node('strong', '', t('State, province or region')), selector);
+  areaLabel.append(node('strong', '', t('State, province or region')), selector);
   const advanced = node('details', 'cc-hm-advanced');
   advanced.append(node('summary', '', t('Advanced calendar settings')));
   function preference(name, label, options) {
@@ -124,7 +126,10 @@
   forward.setAttribute('aria-label',t('Next month'));
   tools.append(prev,calendarMonth,yearChoice,forward,button(t('Today'),'today'));
   navigator.append(jump,tools,grid);
-  body.append(division, overview, advanced, navigator, choices, actions, empty, list);
+  // Keep the region row in the same sizing container as the calendar and motion rows.
+  const details = node('div', 'cc-hm-details');
+  details.append(overview, advanced, navigator, choices, actions, empty, list);
+  body.append(division, details);
 
   function preview(event) {
     document.dispatchEvent(new CustomEvent('cc:holiday-preview',{detail:event}));

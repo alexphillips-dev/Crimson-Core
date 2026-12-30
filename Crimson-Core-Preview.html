@@ -3904,7 +3904,19 @@ html[data-crimson-core][data-cc-nav] {
 }
 
 /* Loaded with the Holidays tab. All colors follow the editor's effective palette. */
-#cc-holiday-manager { container: cc-holidays / inline-size; }
+#cc-holiday-manager .cc-hm-details { container: cc-holidays / inline-size; }
+#cc-section-holidays .cc-row select { flex-shrink: 0; }
+#cc-holiday-manager .cc-row { border-top: 1px solid var(--crimson-core-line); }
+/* Align with the other selects without adding a focusable reset control. */
+#cc-holiday-manager .cc-row::after { content: ""; flex: 0 0 32px; }
+@container crimson-core-panel (max-width: 780px) {
+  #cc-holiday-manager .cc-row::after { content: none; }
+  /* Mobile rows only need the reset column when a dropdown has changed. */
+  #cc-section-holidays:has(> .cc-row[data-cc-changed] select) {
+    & > .cc-row:has(select) .cc-reset:disabled { display: grid; }
+    & #cc-holiday-manager .cc-row::after { content: ""; flex-basis: 42px; }
+  }
+}
 #cc-holiday-manager .cc-hm-area {
   display: flex;
   align-items: center;
@@ -8617,10 +8629,12 @@ add.onclick=()=>changeFonts();})();
   const retry = button(t('Retry'), 'retry');
   retry.hidden = true;
   const body = node('div', 'cc-hm-body');
-  const division = node('label', 'cc-hm-area');
+  const division = node('div', 'cc-row');
+  const areaLabel = node('label', 'crimson-core-option');
+  division.append(areaLabel);
   const selector = node('select');
   selector.id = 'cc-holiday-area';
-  division.append(node('strong', '', t('State, province or region')), selector);
+  areaLabel.append(node('strong', '', t('State, province or region')), selector);
   const advanced = node('details', 'cc-hm-advanced');
   advanced.append(node('summary', '', t('Advanced calendar settings')));
   function preference(name, label, options) {
@@ -8692,7 +8706,10 @@ add.onclick=()=>changeFonts();})();
   forward.setAttribute('aria-label',t('Next month'));
   tools.append(prev,calendarMonth,yearChoice,forward,button(t('Today'),'today'));
   navigator.append(jump,tools,grid);
-  body.append(division, overview, advanced, navigator, choices, actions, empty, list);
+  // Keep the region row in the same sizing container as the calendar and motion rows.
+  const details = node('div', 'cc-hm-details');
+  details.append(overview, advanced, navigator, choices, actions, empty, list);
+  body.append(division, details);
 
   function preview(event) {
     document.dispatchEvent(new CustomEvent('cc:holiday-preview',{detail:event}));

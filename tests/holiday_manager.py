@@ -6,6 +6,18 @@ from browser import ROOT, SETTINGS, host, open_section, submit
 from profiles_ui import seed
 
 
+def check_dropdown_alignment(page, widths):
+    original = page.viewport_size
+    for width in widths:
+        page.set_viewport_size(dict(width=width, height=900))
+        boxes = page.evaluate("""() => ['[name=region]', '[name=holidayMotion]', '#cc-holiday-area'].map(s => {
+            const {left, right, height} = document.querySelector(s).getBoundingClientRect();
+            return [left, right, height];
+        })""")
+        assert all(min(axis) > 0 and max(axis) - min(axis) <= 1 for axis in zip(*boxes)), (width, boxes)
+    page.set_viewport_size(original)
+
+
 def check(browser, url, path=None):
     p = browser.new_page(viewport=dict(width=1440, height=900))
     p.set_default_timeout(4500)
@@ -21,6 +33,7 @@ def check(browser, url, path=None):
     newyear = p.locator('[data-cc-event="newyear"] input[role=switch]')
     expect(newyear).to_be_checked()
     expect(area.locator('option')).to_have_count(52)
+    check_dropdown_alignment(p, [320, 600, 830, 1100, 1440, 1920, 2560, 3840])
     old = p.locator('[name=holidaySkip]')
     if path:
         expect(old).to_have_value('christmas')
@@ -44,6 +57,7 @@ def check(browser, url, path=None):
     p.locator('[data-cc-holiday-filter="all"]').click()
     region.select_option('ca')
     expect(area.locator('option')).to_have_count(14)
+    check_dropdown_alignment(p, [320, 600, 1440])
     expect(newyear).to_be_checked()
     area.select_option('ON')
     region.select_option('us')

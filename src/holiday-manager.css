@@ -1,5 +1,17 @@
 /* Loaded with the Holidays tab. All colors follow the editor's effective palette. */
-#cc-holiday-manager { container: cc-holidays / inline-size; }
+#cc-holiday-manager .cc-hm-details { container: cc-holidays / inline-size; }
+#cc-section-holidays .cc-row select { flex-shrink: 0; }
+#cc-holiday-manager .cc-row { border-top: 1px solid var(--crimson-core-line); }
+/* Align with the other selects without adding a focusable reset control. */
+#cc-holiday-manager .cc-row::after { content: ""; flex: 0 0 32px; }
+@container crimson-core-panel (max-width: 780px) {
+  #cc-holiday-manager .cc-row::after { content: none; }
+  /* Mobile rows only need the reset column when a dropdown has changed. */
+  #cc-section-holidays:has(> .cc-row[data-cc-changed] select) {
+    & > .cc-row:has(select) .cc-reset:disabled { display: grid; }
+    & #cc-holiday-manager .cc-row::after { content: ""; flex-basis: 42px; }
+  }
+}
 #cc-holiday-manager .cc-hm-area {
   display: flex;
   align-items: center;

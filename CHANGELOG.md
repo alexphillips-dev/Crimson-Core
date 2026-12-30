@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.13
+
+- Align the State, province or region dropdown with Holiday calendar and Holiday motion across desktop and mobile layouts.
+
 ## 2026.12.30.12
 
 - Fit Dashboard meters, core grids, VM readings and device values to narrow tiles. Group Array Operation on Modern, Glass and Terminal surfaces.
