@@ -3347,6 +3347,14 @@ html[data-crimson-core] #vmform {
       color: var(--crimson-core-text);
       background-color: var(--crimson-core-bg);
     }
+    /* The flexible lead space gives way to long categories and search tools. */
+    @media (min-width: 1025px) {
+      & .searchAreaHolder > .searchArea:has(> #searchFilter > .searchSubmit) {
+        padding-left: 0;
+        &::before { content: ""; flex: 0 1 calc(50% - 150px - .5rem); }
+        & > #searchFilter { flex: none; white-space: nowrap; }
+      }
+    }
     & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)) {
       background: var(--crimson-core-panel);
       border: 1px solid var(--crimson-core-border);
@@ -3595,8 +3603,7 @@ html[data-crimson-core] #vmform {
   }
 }
 
-/* The next channel pins the search row, scroll region, menu and drawer
-   independently. Leave their measured offsets and containing blocks alone. */
+/* CA beta pins the toolbar, menu, catalog and drawer independently. */
 @media (forced-colors: none) {
   html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps]:has(.caSearchRowMain) {
     /* CA reads these from the root when constructing its charts. */
@@ -3614,6 +3621,51 @@ html[data-crimson-core] #vmform {
     --ca-scrim-background: color-mix(in srgb, var(--crimson-core-bg) 64%, transparent);
     --ca-search-modal-background: var(--crimson-core-panel);
 
+    & .menuItems > .caMenu:has(> .caMenuLogo) {
+      width: auto;
+      & > .caMenuLogo, & > .caMenuLogo + .ca_center { text-align: center; }
+      & > .caMenuLogo + .ca_center {
+        margin: .25rem auto 1rem;
+        line-height: 1.3;
+        font-size: 1.3rem;
+        text-wrap: balance;
+      }
+    }
+    @media (min-width: 1025px) {
+      /* The desktop row starts at the cards. Free its empty left gutter
+         for the logo and issue link, including the admin reload action. */
+      & .menuItems:has(> .caMenu > .caMenuLogo) { --ca-menu-top-offset: .6rem; }
+      & .searchAreaHolder:has(.caSearchRowMain) {
+        background: transparent;
+        pointer-events: none;
+        & > .searchArea {
+          margin-left: var(--search-area-card-inset, 18rem);
+          pointer-events: auto;
+        }
+      }
+    }
+    @media (min-width: 768px) {
+      & .searchAreaHolder > .searchArea:has(> .caSearchRowMain) {
+        --cc-search: clamp(21rem, 23vw, 40rem);
+        --cc-inset: var(--search-area-card-inset, 18rem);
+        @media (max-width: 1024px) { --cc-inset: 0px; }
+        /* Center against the full Apps width. Let the spacer shrink before
+           cutting into search, sort, suggestion chips or the right buttons. */
+        &::before {
+          content: "";
+          flex: 0 1 calc(50% - (var(--cc-inset) + var(--cc-search) + var(--cc-gutter, 0px)) / 2 - .5rem);
+        }
+        & > .caSearchRowMain { flex: 1 1 auto; min-width: min-content; }
+        & .caInlineStripWrap { width: 10rem; }
+        & #searchFilter { flex: 0 1 var(--cc-search); min-width: 15rem; }
+        & :is(.caSearchModalTopRow,.caDesktopSearchInline) { box-sizing: border-box; width: 100%; min-width: 0; }
+        & .caDesktopSearchInline .awesomplete { flex: 1; }
+        & #caInlineSearchBox { width: 100%; min-width: 0; }
+      }
+      /* Top navigation has a one-sided gutter. The native sidebar uses
+         that space for its rail, so center within the remaining viewport. */
+      &.Theme--nav-top .searchAreaHolder { --cc-gutter: var(--search-area-left, 0px); }
+    }
     & #searchFilter .caDesktopSearchInline {
       background: var(--crimson-core-panel);
       border-radius: var(--crimson-core-radius);

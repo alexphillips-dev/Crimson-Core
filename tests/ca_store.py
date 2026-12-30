@@ -464,6 +464,74 @@ def check_store_geometry(page, origin):
             pager.screenshot(path=str(Path(shots) / (channel + '-pager.png')))
 
 
+def check_search_layout(page, origin):
+    """Desktop CA uses a sticky stable bar or a fixed beta row with inline suggestions."""
+    for channel, base in [('stable', 'black'), ('beta', 'black'), ('beta', 'gray')]:
+        page.set_viewport_size(dict(width=1440, height=840))
+        page.goto(origin + '/Apps?base=' + base)
+        load_css(page, channel, base)
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content="""
+              .searchAreaHolder {position:fixed; inset:160px 0 auto; --search-area-card-inset:18rem}
+              .searchArea,.caSearchRowMain,.caSearchRowButtons,.caDesktopSearchInline {display:flex;gap:.5rem}
+              .searchArea {align-items:center}
+              .caSearchRowButtons {margin-left:auto}
+              .caSearchRowMain {flex:1}
+              #searchFilter {display:flex}
+              #searchBox {width:300px;box-sizing:border-box}
+              .menuItems {width:140px;position:fixed;top:calc(160px + var(--ca-menu-top-offset,4rem))}
+              ul.caMenu {margin:0;padding:0;list-style:none}
+            """)
+        controls = """<div id="searchFilter"><input type="text" id="searchBox"><span class="searchSubmit">Go</span></div>
+            <div id="maxPerPage" class="caButton">25</div>"""
+        menu = ''
+        if channel == 'beta':
+            controls = """<div class="caSearchRowMain"><div id="searchFilter"><div class="caSearchModalTopRow">
+              <div class="caDesktopSearchInline"><span class="caInlineSearchIcon">?</span>
+                <div class="awesomplete"><input type="text" id="caInlineSearchBox"></div></div></div></div>
+              <div class="caInlineStripWrap"><ul hidden></ul></div></div>
+              <div class="caSearchRowEnd"></div><div class="caSearchRowButtons">
+                <div class="caButton caCreditsInfo">Info</div><div class="caButton caSettingsGear">Settings</div></div>"""
+            menu = """<div id="mobileMenu" class="mobileMenu"><div class="menuItems menuAdjust"><ul class="caMenu">
+              <li class="caMenuLogo ca_center caMenuLogoReload" role="button"><div class="caLogoIcon">CA</div></li>
+              <li class="ca_center"><a href="#issues">Beta CA - report issues</a></li>
+              <li class="caMenuItem caInstallUpdate ca_hide"></li><li class="startupButton caMenuItem">Home</li>
+              </ul></div></div>"""
+        page.evaluate("html => document.body.insertAdjacentHTML('beforeend',html)",
+                      '<div class="searchAreaHolder"><div class="searchArea">' + controls +
+                      '</div></div><div class="ca_display_area">' + menu + '</div>')
+        field = page.locator('#searchBox' if channel == 'stable' else '.caDesktopSearchInline')
+        for width in (1440, 1100):
+            page.set_viewport_size(dict(width=width, height=840))
+            holder = page.locator('.searchAreaHolder').bounding_box()
+            box = field.bounding_box()
+            middle = holder['x'] + holder['width']/2
+            if base == 'black' and channel == 'beta':
+                middle -= holder['x']/2  # CA leaves a gutter on the left only.
+            assert abs(box['x'] + box['width']/2 - middle) <= 2, (channel, base, width, box, holder)
+        if channel == 'stable':
+            continue
+        logo = page.locator('.caMenuLogo')
+        link = page.locator('.caMenuLogo + li a')
+        home = page.locator('.startupButton')
+        logo.click(trial=True)
+        link.click(trial=True)
+        assert logo.bounding_box()['y'] < holder['y'] + 12
+        assert link.bounding_box()['y'] + link.bounding_box()['height'] + 7 <= home.bounding_box()['y']
+        page.locator('#caInlineSearchBox').fill('server')
+        page.locator('.caInlineStripWrap ul').evaluate("""ul => {
+          ul.hidden = false; ul.innerHTML = '<li class="caButton">Test server</li>'.repeat(20);
+        }""")
+        for width in (1440, 1025, 768):
+            page.set_viewport_size(dict(width=width, height=840))
+            assert page.evaluate("""()=> {
+              const [input, chips, tools] = ['.caDesktopSearchInline','.caInlineStripWrap','.caSearchRowButtons']
+                .map(s=>document.querySelector(s).getBoundingClientRect());
+              return input.right <= chips.left && chips.width > 0 && chips.right <= tools.left &&
+                tools.right <= innerWidth + 1;
+            }"""), (base, width)
+
+
 def check_ca_store(browser, origin, tmp):
     file = tmp / 'config' / 'settings.json'
     saved = file.read_bytes()
@@ -484,6 +552,7 @@ def check_ca_store(browser, origin, tmp):
 
     try:
         file.write_text(json.dumps(config))
+        check_search_layout(p, origin)
         store_css = 'link[href*="/apps.css"]'
         for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
             p.goto(origin + path)

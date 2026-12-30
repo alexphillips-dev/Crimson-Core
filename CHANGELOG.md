@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.05
+
+- Center desktop search in Community Applications and lift the Beta CA logo and report link clear of Home. Keep toolbar actions, suggestions and mobile search accessible.
+
 ## 2026.12.30.04
 
 - Hide the horizontal action bar scrollbar and adapt icon spacing to screen width. Keep plugin actions reachable by scrolling or keyboard in native, sidebar and compact layouts.
