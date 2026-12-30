@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.17
+
+- Resume development after 2026.12.30.16. This build has the same theme features and settings as the stable release and follows the Dev update channel.
+
 ## 2026.12.30.16
 
 - Feature — Upload a PNG, JPEG or WebP background for the signed-in WebGUI. Expand the preview to check it at screen size and adjust opacity independently of the header and login screen.
