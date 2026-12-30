@@ -388,8 +388,10 @@
         & .caInlineStripWrap { width: 10rem; }
         & #searchFilter { flex: 0 1 var(--cc-search); min-width: 15rem; }
         & :is(.caSearchModalTopRow,.caDesktopSearchInline) { box-sizing: border-box; width: 100%; min-width: 0; }
-        & .caDesktopSearchInline .awesomplete { flex: 1; }
-        & #caInlineSearchBox { width: 100%; min-width: 0; }
+        /* Override CA's 20ch field both before and after Awesomplete wraps it. */
+        & #searchFilter .caDesktopSearchInline > .awesomplete,
+        & #searchFilter #caInlineSearchBox { flex: 1; min-width: 0; width: 100%; }
+        & #searchFilter .caInlineSearchClear { flex: none; margin-inline-start: auto; }
       }
       /* Top navigation has a one-sided gutter. The native sidebar uses
          that space for its rail, so center within the remaining viewport. */

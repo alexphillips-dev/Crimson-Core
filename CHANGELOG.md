@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.06
+
+- Keep the Beta CA search clear button at the right edge and let the query use the full width of the centered search field.
+
 ## 2026.12.30.05
 
 - Center desktop search in Community Applications and lift the Beta CA logo and report link clear of Home. Keep toolbar actions, suggestions and mobile search accessible.

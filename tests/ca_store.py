@@ -478,6 +478,9 @@ def check_search_layout(page, origin):
               .caSearchRowButtons {margin-left:auto}
               .caSearchRowMain {flex:1}
               #searchFilter {display:flex}
+              #searchFilter .caDesktopSearchInline .awesomplete {display:inline-flex;flex:0 1 auto;min-width:0}
+              #searchFilter #caInlineSearchBox {width:20ch}
+              .ca_hide {display:none}
               #searchBox {width:300px;box-sizing:border-box}
               .menuItems {width:140px;position:fixed;top:calc(160px + var(--ca-menu-top-offset,4rem))}
               ul.caMenu {margin:0;padding:0;list-style:none}
@@ -488,7 +491,9 @@ def check_search_layout(page, origin):
         if channel == 'beta':
             controls = """<div class="caSearchRowMain"><div id="searchFilter"><div class="caSearchModalTopRow">
               <div class="caDesktopSearchInline"><span class="caInlineSearchIcon">?</span>
-                <div class="awesomplete"><input type="text" id="caInlineSearchBox"></div></div></div></div>
+                <div class="awesomplete"><input type="text" id="caInlineSearchBox"></div>
+                <span class="caInlineSearchClear ca_hide" role="button" tabindex="0" aria-label="Clear search">×</span>
+              </div></div></div>
               <div class="caInlineStripWrap"><ul hidden></ul></div></div>
               <div class="caSearchRowEnd"></div><div class="caSearchRowButtons">
                 <div class="caButton caCreditsInfo">Info</div><div class="caButton caSettingsGear">Settings</div></div>"""
@@ -518,12 +523,20 @@ def check_search_layout(page, origin):
         link.click(trial=True)
         assert logo.bounding_box()['y'] < holder['y'] + 12
         assert link.bounding_box()['y'] + link.bounding_box()['height'] + 7 <= home.bounding_box()['y']
-        page.locator('#caInlineSearchBox').fill('server')
+        query = page.locator('#caInlineSearchBox')
+        clear = page.locator('.caInlineSearchClear')
+        expect(clear).to_be_hidden()
+        query.fill('server')
+        clear.evaluate("e => e.classList.remove('ca_hide')")
         page.locator('.caInlineStripWrap ul').evaluate("""ul => {
           ul.hidden = false; ul.innerHTML = '<li class="caButton">Test server</li>'.repeat(20);
         }""")
-        for width in (1440, 1025, 768):
+        for width in (1920, 1440, 1025, 768):
             page.set_viewport_size(dict(width=width, height=840))
+            box, text, button = field.bounding_box(), query.bounding_box(), clear.bounding_box()
+            assert 0 <= box['x'] + box['width'] - button['x'] - button['width'] <= 8, (width, box, button)
+            assert 0 <= button['x'] - text['x'] - text['width'] <= 12, (width, text, button)
+            clear.click(trial=True)
             assert page.evaluate("""()=> {
               const [input, chips, tools] = ['.caDesktopSearchInline','.caInlineStripWrap','.caSearchRowButtons']
                 .map(s=>document.querySelector(s).getBoundingClientRect());
