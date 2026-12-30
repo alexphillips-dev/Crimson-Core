@@ -67,6 +67,10 @@
       color: var(--crimson-core-muted);
       border-radius: var(--crimson-core-radius);
     }
+    & .caMenu :is(.caMenuItem,.ca_selectedMenu) {
+      border-top-left-radius: 0;
+      border-bottom-left-radius: 0;
+    }
     /* Reserve the inset stripe before hover or selection. Stable CA's
        nested ul.caMenuItem already has its own indentation. */
     & .menuItems li.caMenuItem:not(:has(> hr)) {
@@ -82,7 +86,9 @@
       background: var(--crimson-core-raised);
       box-shadow: inset 3px 0 var(--crimson-core-accent);
     }
-    & .caMenu ul { border-inline-start: 1px solid var(--crimson-core-border); }
+    /* CA overlaps the parent row by .5rem. Keep the submenu's indent
+       without drawing a second line through the selection stripe. */
+    & .caMenu ul { border-inline-start: 1px solid transparent; }
     & :is(.searchAreaHolder,.searchArea,.menuItems,.pageNavigation) {
       color: var(--crimson-core-text);
       background-color: var(--crimson-core-bg);

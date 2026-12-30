@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.11
+
+- Keep a single straight highlight on Home and other Apps menu items when their submenus expand, without shifting labels.
+
 ## 2026.12.30.10
 
 - Keep the Apps sidebar highlight clear of Home, category names and nested links on hover and selection in Community Applications stable and beta.

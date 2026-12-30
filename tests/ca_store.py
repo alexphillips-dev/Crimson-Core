@@ -91,6 +91,11 @@ def check_menu_highlight(page, channel):
           '<li class="subCategory">'+child+'</li></ul>'+
           '<span id="category_list"><ul class="caMenu"><li class="categoryMenu caMenuItem">AI</li></ul></span>';
     }""", child)
+    # CA pulls the expanded submenu up into the bottom of the selected row.
+    # Its indentation must not paint a second stripe across the highlight.
+    submenu = menu.locator('.subCategory > ul')
+    expect(submenu).to_have_css('border-inline-start-color', 'rgba(0, 0, 0, 0)')
+    expect(submenu).to_have_css('border-inline-start-width', '1px')
     for item in menu.locator('.caMenuItem').all():
         rect = """el=>{
           const range=document.createRange();
@@ -101,8 +106,18 @@ def check_menu_highlight(page, channel):
         before = item.evaluate(rect)
         item.evaluate("el=>el.classList.add('selectedMenu')")
         expect(item).to_have_css('box-shadow', re.compile(r'3px.*inset|inset.*3px'))
+        for corner in ('top', 'bottom'):
+            expect(item).to_have_css(f'border-{corner}-left-radius', '0px')
         active = item.evaluate(rect)
         assert active[0] == before[0] and active[1] >= 8 and active[2] >= -1, (channel, before, active)
+        if item.evaluate("el=>el.classList.contains('startupButton')"):
+            expanded = submenu.bounding_box()
+            menu.locator('.subCategory').evaluate("el=>el.style.display='none'")
+            expect(submenu).to_be_hidden()
+            assert item.evaluate(rect) == active
+            menu.locator('.subCategory').evaluate("el=>el.style.removeProperty('display')")
+            expect(submenu).to_be_visible()
+            assert submenu.bounding_box() == expanded
         item.evaluate("el=>el.classList.remove('selectedMenu')")
     menu.evaluate("""(el,html)=>{
         el.closest('.mobileMenu').classList.remove('menuShowing');
