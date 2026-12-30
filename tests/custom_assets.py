@@ -165,6 +165,53 @@ def check_upload_defaults(page):
         expect(page.locator(f'.cc-upload[data-slot={tab}]')).to_have_js_property('open', False)
 
 
+def check_deleted_uploads(page, defaults):
+    # Keep unrelated edits on both sides of the history cursor. Neither undo
+    # nor redo may select an image after the server has removed it.
+    undo, redo = page.locator('#cc-undo'), page.locator('#cc-redo')
+    for tab, key in [('background','ambient'), ('header','art'), ('login','loginArt')]:
+        open_section(page, tab)
+        box = page.locator(f'.cc-upload[data-slot={tab}]')
+        if tab != 'background':
+            box.locator('summary').click()
+        upload(page, tab, PNG)
+        choice = page.locator(f'[name={key}]')
+        expect(choice).to_have_value('upload')
+        page.locator('[name=palette][value=teal]').check()
+        if tab == 'header':
+            undo.click()
+        box.locator('[data-clear]').click()
+        expect(box.locator('[role=status]')).to_contain_text('Image removed')
+        expect(choice).to_have_value(defaults[key])
+        if tab != 'header':
+            undo.click()
+        expect(undo).to_be_disabled()
+        expect(choice).to_have_value(defaults[key])
+        redo.click()
+        expect(page.locator('[name=palette][value=teal]')).to_be_checked()
+        expect(choice).to_have_value(defaults[key])
+        expect(redo).to_be_disabled()
+        page.locator('button[type=reset]').click()
+        expect(page.locator('[value=save]')).to_be_disabled()
+
+
+def check_named_login(page):
+    page.locator('#cc-view').select_option('Login')
+    def expect_accent(color):
+        page.wait_for_function("""color => {
+          const screen = document.querySelector('#crimson-core-login-preview').shadowRoot?.querySelector('.cc-screen');
+          return screen?.style.getPropertyValue('--cc-accent') === color &&
+            decodeURIComponent(screen.style.getPropertyValue('--cc-image')).includes(color);
+        }""", arg=color)
+    expect_accent(COLORS['paletteAccent'])
+    page.locator('[name=paletteAccent] + input').fill('#ffb347')
+    page.locator('[name=paletteAccent] + input').press('Enter')
+    expect_accent('#ffb347')
+    page.locator('#cc-undo').click()
+    expect_accent(COLORS['paletteAccent'])
+    page.locator('#cc-view').select_option('Dashboard')
+
+
 def check_installed(browser, origin, tmp):
     path, defaults = seed(tmp)
     page = browser.new_page(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
@@ -173,6 +220,7 @@ def check_installed(browser, origin, tmp):
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.goto(origin + SETTINGS)
     check_upload_defaults(page)
+    check_deleted_uploads(page, defaults)
     revision = page.locator('#crimson-core-settings').get_attribute('data-revision')
     for patch in [dict(ambient='upload'), dict(font='font1'), dict(code='font3'), dict(font=IDS[0]),
                   dict(palette='named', paletteName='<invalid>'), dict(paletteBorder='red')]:
@@ -191,6 +239,7 @@ def check_installed(browser, origin, tmp):
     expect(page.locator('[name=paletteSoft]')).not_to_have_value(COLORS['paletteSoft'])
     page.locator('#cc-redo').click()
     expect(page.locator('[name=paletteSoft]')).to_have_value(COLORS['paletteSoft'])
+    check_named_login(page)
 
     open_section(page, 'background')
     upload(page, 'background', PNG)

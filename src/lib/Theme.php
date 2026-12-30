@@ -302,7 +302,7 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
         if ($config['enabled'] && ($slot = missingUpload($config, $dir)) !== null) {
             throw new MissingUpload($slot);
         }
-        if (!$invalid && $previous === $config) {
+        if (!$invalid && $previous === $config && (!$restoring || is_file($file))) {
             return true; // Avoid an unnecessary flash write.
         }
         $data = json_encode($config, JSON_THROW_ON_ERROR);
@@ -454,6 +454,7 @@ const VIEW_SHEETS = [
 
 // Only verified native routes receive these enhancements. A mounted page
 // may be the only match on a third-party task.
+const PORT_ASSETS = ['lib/Ports.php', 'ports.js', 'ports.css'];
 const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
 
@@ -582,11 +583,11 @@ function missingAssets(array $files): array
 // the WebGUI theme or prevent the user from turning off login styling.
 function missingLoginAssets(array $config): array
 {
-    $files = ['login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'lib/Calendar.php',
+    $files = ['login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'lib/LoginRecovery.php', 'lib/Calendar.php',
               'login-palettes.json', 'login-holidays.json'];
     $files[] = $config['loginArt'] === 'upload' ? 'lib/Uploads.php' : 'assets/login-' . $config['loginArt'] . '.svg';
     $missing = missingAssets($files);
-    if ($config['holidays'] && !array_intersect(['lib/Login.php', 'lib/Calendar.php'], $missing)) {
+    if ($config['holidays'] && !array_intersect(['lib/Login.php', 'lib/LoginRecovery.php', 'lib/Calendar.php'], $missing)) {
         try {
             require_once __DIR__ . '/Login.php';
             $day = loginHoliday(new \DateTimeImmutable(), $config);
@@ -689,7 +690,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($settingsPage || $config['art'] === 'none' || $config['schedule'] !== 'off') bannerColors($display);
     if ($settingsPage) $attributes['crimsonCoreEditor'] = true;
     if ($timed) $attributes['ccTiming'] = true;
-    extraHead($config, $dir, $base, $settingsPage);
+    extraHead($config, $dir, $base, $settingsPage, $mounted);
     $target = ['Docker' => 'docker_list', 'VMs' => 'kvm_list'][$pageName] ?? '';
     $simple = !$settingsPage && $config['schedule'] === 'off'
         && !missingAssets(['appearance-base.js']);
@@ -718,7 +719,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($scenes && !$target) {
         sceneScript();
     }
-    if ($containerEditor && !missingAssets(['lib/Ports.php', 'ports.js', 'ports.css'])) {
+    if ($containerEditor && !missingAssets(PORT_ASSETS)) {
         require_once __DIR__ . '/Ports.php';
         localeScript('ports');
         portHints();

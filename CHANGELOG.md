@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.30.01
+
+- Restore native login styling even when theme dependencies are damaged. Recreate missing preferences on explicit recovery.
+- Safeguard pending updates and preserve recognized damaged installers outside the next-boot queue.
+- Keep profile clocks and upload history valid, confirm discarding unsaved changes on restore and update the named palette login preview.
+- Preserve holiday exclusions across regions, refresh the calendar at midnight and respect login preview frame-rate limits.
+- Report missing holiday and port assets, identify incomplete companion installs, and prune unused scheduled integration flags.
+- Wait for real Docker and VM results before measuring, and report FolderView Pro and Docker Folders costs separately.
+
 ## 2026.12.29.07
 
 - Redraw all 41 holiday banners and login backgrounds with full-width landscapes, local landmarks and motion unique to the occasion.

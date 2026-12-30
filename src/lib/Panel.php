@@ -8,6 +8,18 @@ function esc(string $value): string
     return htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
+// Group identical calendar memberships so old CSV exclusions can be
+// migrated by the editor without fetching every regional JSON file.
+function legacyHolidayGroups(): string
+{
+    $groups = [];
+    foreach (HOLIDAY_EVENTS as $region => $list) {
+        $legacy = array_intersect(array_keys(HOLIDAY_LABELS), explode(',', $list));
+        $groups[implode(',', $legacy)][] = $region;
+    }
+    return esc(json_encode($groups, JSON_THROW_ON_ERROR));
+}
+
 function searchLabel(string $title): string
 {
     return uiLocale() === 'en' ? '' : ' data-cc-english="' . esc($title) . '"';
@@ -495,7 +507,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             dropdown($config, 'holidayMotion', 'Holiday motion');
                             ?>
                             <input type="text" hidden name="holidaySkip" value="<?= esc($config['holidaySkip']) ?>">
-                            <div id="cc-holiday-manager" data-version="<?= HOLIDAY_VERSION ?>"
+                            <div id="cc-holiday-manager" data-version="<?= HOLIDAY_VERSION ?>" data-legacy="<?= legacyHolidayGroups() ?>"
                                  data-festivals="<?= asset('festivals.js') ?>" data-preview="<?= asset('holiday-preview.js') ?>" data-css="<?= asset('holiday-preview.css') ?>"
                                  data-script="<?= asset('holiday-manager.js') ?>" data-style="<?= asset('holiday-manager.css') ?>"></div>
                             <?php
@@ -539,7 +551,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
         <button type="submit" form="cc-session-form"><?= esc(tr('Pause in this browser')) ?></button>
       </div>
       <?php endif; ?>
-      <small class="crimson-core-help"><?= esc(tr('For recovery, open')) ?> <a href="/Settings/CrimsonCore?crimson-core=off"><?= esc(tr('this page without the theme')) ?></a><?= esc(tr('. Restore keeps your appearance preferences.')) ?></small>
+      <small class="crimson-core-help"><?= esc(tr('For recovery, open')) ?> <a href="/Settings/CrimsonCore?crimson-core=off"><?= esc(tr('this page without the theme')) ?></a><?= esc(tr('. Restore keeps your saved appearance preferences.')) ?></small>
     </form>
     <?php
     if (!$active && !in_array('appearance.js', $missing, true)) {

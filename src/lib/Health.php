@@ -194,9 +194,14 @@ function healthReport(array $state, string $dir): array
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
     $config = effectiveTheme($config, $dir);
     [, , $essential, $optional] = runtimeAssets($config, false, true);
-    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config),
-        missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', 'health.js']))));
-    if (is_readable(__DIR__ . '/Login.php')) require_once __DIR__ . '/Login.php';
+    // Check lazy features too, even if today's page or the active profile
+    // doesn't load them. The version index covers every runtime CSS and JS file.
+    $indexed = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
+    $calendar = 'calendars/' . $config['region'] . '.json';
+    $extra = missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$indexed, $calendar]);
+    if (empty(holidayCalendar($config['region'])['events'])) $extra[] = $calendar;
+    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
+    if (!in_array('lib/LoginRecovery.php', $missing, true)) require_once __DIR__ . '/LoginRecovery.php';
     $scheduled = function_exists(__NAMESPACE__ . '\\loginSchedulePresent') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
@@ -241,7 +246,7 @@ function healthPanel(array $state, string $dir): void
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
     $loginFailed = str_starts_with($report['login'], 'failed-');
     $canRepair = ($expected || $loginFailed) && $report['preferences'] === 'valid'
-        && !array_intersect(['save.php', 'lib/Login.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
+        && !array_intersect(['save.php', 'lib/Login.php', 'lib/LoginRecovery.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
     $rows = [
         'Plugin' => $report['version'] . ' · ' . $report['channel'],
         'Browser session' => $report['sessionPaused'] ? tr('Paused until sign-out') : tr('Using server settings'),
@@ -258,11 +263,12 @@ function healthPanel(array $state, string $dir): void
     ];
     if (is_readable(__DIR__ . '/Companions.php')) {
         require_once __DIR__ . '/Companions.php';
-        $installed = array_filter(integrationCatalog(), static fn($item) => $item['installed']);
+        $catalog = integrationCatalog();
+        $installed = array_filter($catalog, static fn($item) => $item['installed']);
         $enabled = $settings['integration'] ? count(array_filter(array_intersect_key($settings, $installed))) : 0;
         $rows['Companion plugins'] = tr('{enabled} of {total} enabled · {attention} need review', [
             'enabled' => $enabled, 'total' => count($installed),
-            'attention' => count(array_filter($installed, static fn($item) => $item['attention'])),
+            'attention' => count(array_filter($catalog, static fn($item) => $item['attention'])),
         ]);
     }
     if ($report['folderView']) {

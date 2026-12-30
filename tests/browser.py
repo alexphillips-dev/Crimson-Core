@@ -777,6 +777,19 @@ def check_settings_safety(browser, origin, tmp):
         p.locator('[name=enabled]').check()
         p.locator('[name=palette][value=teal]').check()
         submit(p, 'save')
+        # Cancel a dirty Restore without sending a request or losing the draft.
+        prompts, posts = [], []
+        def cancel_restore(dialog):
+            prompts.append((dialog.type, dialog.message))
+            dialog.dismiss()
+        old.on('request', lambda req: posts.append(req.url) if req.method == 'POST' else None)
+        old.once('dialog', cancel_restore)
+        old.locator('button[value=restore]').click()
+        assert len(prompts) == 1 and prompts[0][0] == 'confirm' and 'unsaved' in prompts[0][1]
+        assert not posts and json.loads(file.read_text())['enabled']
+        expect(old.locator('[name=compact]')).to_be_checked()
+        expect(old.locator('button[value=save]')).to_be_enabled()
+        old.once('dialog', lambda dialog: dialog.accept())
         submit(old, 'restore')
         assert json.loads(file.read_text()) == saved | dict(palette='teal')
 
@@ -787,6 +800,8 @@ def check_settings_safety(browser, origin, tmp):
         open_section(p, 'integrations')
         p.locator('[name=integration]').uncheck()
         for action in ['save', 'restore']:
+            if action == 'restore':
+                p.once('dialog', lambda dialog: dialog.accept())
             with p.expect_request(lambda r: r.url.endswith(SAVE)):
                 p.locator(f'button[value={action}]').click()
             expect(p.locator('#crimson-core-settings')).to_have_attribute('aria-busy', 'true')
@@ -924,9 +939,17 @@ def check_login_recovery(browser, origin, tmp):
         expect(p.locator('[name=login]')).to_be_visible()
 
     try:
-        for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'login-palettes.json',
+        for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'lib/LoginRecovery.php',
+                     'login-palettes.json',
                      'login-holidays.json', 'assets/login-tower.svg'):
             file.write_text(json.dumps(cfg))
+            if name == 'lib/Login.php':
+                # Begin with a real managed block and scheduled job. Saving
+                # the disabled preference alone would leave sign-in themed.
+                style = tmp / 'plugins/dynamix/styles/default-cases.css'
+                job = tmp / 'config/login.cron'
+                subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
+                assert b'crimson-core:login:start' in style.read_bytes() and job.exists()
             asset = plugin / name
             contents = asset.read_bytes()
             asset.unlink()
@@ -950,6 +973,8 @@ def check_login_recovery(browser, origin, tmp):
                     submit(p, 'restore')
                     expect(warning).to_contain_text('Preferences saved')
                     assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+                    assert style.read_bytes() == b'/* case styles */\n'
+                    assert not job.exists()
             finally:
                 asset.write_bytes(contents)
 

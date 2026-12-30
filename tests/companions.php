@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace CrimsonCore\Tests;
 
 use const CrimsonCore\{COMPANION_LOCATIONS, COMPANION_LABELS, DEFAULTS, EXTENDED_SHEETS, NEW_INTEGRATIONS};
-use function CrimsonCore\{decodeSettings, integrationCatalog, runtimeAssets};
+use function CrimsonCore\{decodeSettings, extraHead, integrationCatalog, runtimeAssets};
 
 require_once __DIR__ . '/../src/lib/Theme.php';
 require_once __DIR__ . '/../src/lib/Companions.php';
@@ -34,8 +34,27 @@ try {
                 ensure(!in_array($sheet, $assets([], $pages)[0]), "Stale folder $slug");
                 $marker = ['disk.activity'=>'DiskActivityColumn', 'ca.mover.tuning'=>'Mover.tuning',
                            'parity.check.tuning'=>'Parity.check.tuning', 'compose.manager'=>'Compose'][$slug] ?? basename($route);
-                touch("$dir/$marker.page");
+                $id = $slug === 'dynamix.cache.dirs' ? 'dlandon.cache.dirs' : $slug;
+                $manifest = "$root/$id.plg";
+                file_put_contents($manifest, '<PLUGIN version="2026.12.28"/>');
                 try {
+                    foreach (['missing','empty'] as $failure) {
+                        if ($failure === 'empty') touch("$dir/$marker.page");
+                        $entry = integrationCatalog($root, $root)[$key];
+                        ensure(!$entry['installed'] && $entry['attention'] && $entry['status'] === 'Unverified'
+                            && !$entry['url'], "$failure page for $slug");
+                        ensure(!in_array($sheet, $assets([], $pages)[0]), "$failure runtime $slug");
+                    }
+                    file_put_contents("$dir/$marker.page", "Menu=Settings\n");
+                    clearstatcache();
+                    if ($slug === 'compose.manager') {
+                        $entry = integrationCatalog($root, $root)[$key];
+                        ensure($entry['installed'] && $entry['attention'] && !$entry['url'], 'Missing Compose settings');
+                        file_put_contents("$dir/compose.manager.settings.page", "Menu=Settings\n");
+                    }
+                    $entry = integrationCatalog($root, $root)[$key];
+                    ensure($entry['installed'] && !$entry['attention'] && $entry['url'] === $route, "Registered $slug");
+                    unlink($manifest);
                     $entry = integrationCatalog($root, $root)[$key];
                     ensure($entry['installed'] && $entry['attention'] && $entry['url'] === $route, "Local detection $slug");
                     foreach ($pages as $page) {
@@ -47,10 +66,41 @@ try {
                     ensure(!in_array($sheet, $assets([$key=>false], $pages)[0]), "Disabled $key");
                     ensure(in_array($sheet, $assets([$key=>false,'schedule'=>'time'], $pages)[0]), "Scheduled $key");
                 } finally {
-                    unlink("$dir/$marker.page");
+                    if (is_file($manifest)) unlink($manifest);
+                    foreach (glob("$dir/*.page") as $file) unlink($file);
                     rmdir($dir);
                 }
             }
+        }
+    }
+    // A stale preferred provider must not shadow a usable alternative.
+    file_put_contents("$root/appdata.backup.plg", '<PLUGIN version="2026.01.01"/>');
+    mkdir("$root/appdata.backup.beta");
+    file_put_contents("$root/appdata.backup.beta/AB.Beta.Main.page", 'Menu=Settings');
+    try {
+        $entry = integrationCatalog($root, $root)['linkab'];
+        ensure($entry['installed'] && $entry['url'] === '/Settings/AB.Beta.Main', 'Fallback to mounted edition');
+    } finally {
+        unlink("$root/appdata.backup.plg");
+        unlink("$root/appdata.backup.beta/AB.Beta.Main.page");
+        rmdir("$root/appdata.backup.beta");
+    }
+
+    // Scheduled profiles must share the same allowlist as the head attributes,
+    // including the fallback profile when only one side has a saved look.
+    $look = ['id'=>'1234567890abcdef','name'=>'Day','values'=>['linksv'=>false,'linkab'=>false]];
+    foreach ([[], ['linksv'=>true]] as $mounted) {
+        $cfg = ['schedule'=>'system','integration'=>(bool)$mounted,'dayProfile'=>$look['id'],
+            'profiles'=>json_encode([$look])] + DEFAULTS;
+        ob_start();
+        extraHead($cfg, $root, $cfg, false, $mounted);
+        $head = ob_get_clean();
+        preg_match('~id="cc-schedule">(.*?)</script>~', $head, $match);
+        $options = json_decode($match[1], true, 8, JSON_THROW_ON_ERROR);
+        foreach (['dayProfile','nightProfile'] as $key) {
+            $flags = array_intersect_key($options[$key], NEW_INTEGRATIONS);
+            ensure($flags === ($mounted ? ['linksv'=>$key==='nightProfile'] : []), "Scoped flags for $key");
+            ensure(!isset($options[$key]['loginArt']) && !isset($options[$key]['paletteName']), "Private settings for $key");
         }
     }
 } finally {

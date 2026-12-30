@@ -21,10 +21,7 @@ git diff --quiet || fail "Unstaged changes found."
 [[ -z "$(git ls-files --others --exclude-standard)" ]] || fail "Untracked files found."
 base=$(git rev-parse HEAD)
 if $push; then
-    case "$(git remote get-url --push origin)" in
-        https://github.com/alexphillips-dev/Crimson-Core.git|git@github.com:alexphillips-dev/Crimson-Core.git) ;;
-        *) fail "Unexpected push destination." ;;
-    esac
+    "$python" scripts/release.py check-origin
     git fetch origin --tags dev main
     [[ "$base" == "$(git rev-parse origin/dev)" ]] || fail "Sync dev with origin/dev before packaging."
 fi
@@ -44,6 +41,7 @@ git diff --quiet || fail "Generated files differ from the index."
 "$python" scripts/package.py guard --branch dev --base "$base"
 git commit -m "$message"
 if $push; then
+    "$python" scripts/release.py check-origin
     git push --no-verify -u origin HEAD:refs/heads/dev
     git fetch origin dev
     [[ "$(git rev-parse HEAD)" == "$(git rev-parse origin/dev)" ]] || fail "Remote dev differs."

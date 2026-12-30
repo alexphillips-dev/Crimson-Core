@@ -60,7 +60,7 @@ class LoginLifecycle:
         history = applied.read_bytes()
         # Terminate a renderer after it has staged the new CSS but before
         # publication. Only the temporary RAM installation is instrumented.
-        helper = self.live / 'lib/Login.php'
+        helper = self.live / 'lib/LoginRecovery.php'
         code = helper.read_text()
         checkpoint = '!rename($tmp, $path)'
         self.assertEqual(code.count(checkpoint), 1)
@@ -293,7 +293,7 @@ done >active
         marker = self.base / 'refreshed'
         update.write_text('#!/bin/bash\necho retry >>' + shlex.quote(str(marker)) + '\n')
         update.chmod(0o755)
-        helper = self.live / 'lib/Login.php'
+        helper = self.live / 'lib/LoginRecovery.php'
         helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
                           .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
         self.refresh_login()
@@ -317,7 +317,7 @@ done >active
         update = self.base / 'update_cron'
         update.write_text('#!/bin/bash\ntouch ' + shlex.quote(str(marker)) + '\n')
         update.chmod(0o755)
-        helper = self.live / 'lib/Login.php'
+        helper = self.live / 'lib/LoginRecovery.php'
         # Substitute the system helper only in this disposable copy.
         helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
                           .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
@@ -325,7 +325,7 @@ done >active
         self.refresh_login()
         self.assertFalse(marker.exists())
         save = ['php', '-r', r'require $argv[1]; \CrimsonCore\syncLogin($argv[2], [], refreshSchedule: true);',
-                helper, self.config]
+                self.live / 'lib/Login.php', self.config]
         subprocess.run(save, check=True)
         self.assertTrue(marker.exists())
         self.assertEqual(self.job.stat().st_mtime_ns, stamp)
@@ -333,6 +333,72 @@ done >active
         self.assertNotEqual(subprocess.run(save, capture_output=True).returncode, 0)
         self.assertEqual(self.job.stat().st_mtime_ns, stamp)
         self.assertEqual(self.style.read_bytes(), self.native)
+
+    def test_damaged_renderer_cannot_block_emergency_cleanup(self):
+        self.login_host()
+        disable = self.config / 'DISABLE'
+        status = self.live / '.login-status'
+        schedule = self.job.read_bytes()
+        saved = self.settings.read_bytes()
+        for name in ('Calendar.php', 'CalendarIndex.php', 'Profiles.php', 'Theme.php', 'Login.php'):
+            with self.subTest(dependency=name):
+                helper = self.live / 'lib' / name
+                source = helper.read_bytes()
+                helper.unlink()
+                disable.touch()
+                self.refresh_login(success=False)
+                self.assertEqual(self.style.read_bytes(), self.native)
+                self.assertEqual(self.settings.read_bytes(), saved)
+                self.assertEqual(self.job.read_bytes(), schedule)
+                self.assertEqual(json.loads(status.read_text())['state'], 'paused')
+                helper.write_bytes(source)
+                disable.unlink()
+                self.refresh_login()
+                self.assertNotEqual(self.style.read_bytes(), self.native)
+        (self.live / 'lib/Calendar.php').unlink()
+        self.execute('remove')
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.settings.read_bytes(), saved)
+
+    def test_explicit_recovery_recreates_missing_settings(self):
+        self.login_host()
+        self.settings.unlink()
+        self.refresh_login()
+        self.assertFalse(self.settings.exists())
+        self.assertTrue(self.job.exists())
+        worker = r'''namespace CrimsonCore;
+            require $argv[1];
+            if (!restoreNative($argv[2]) || readConfig($argv[2]) !== [NATIVE_DEFAULTS, false]) exit(1);
+            syncLogin($argv[2], []);'''
+        subprocess.run(['php', '-r', worker, self.live / 'lib/Login.php', self.config], check=True)
+        self.assertFalse(json.loads(self.settings.read_text())['enabled'])
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'native')
+
+    def test_health_detects_unloaded_features_and_calendar(self):
+        self.login_host()
+        self.settings.write_text(json.dumps(json.loads(self.settings.read_text()) |
+                                 dict(holidays=True, region='fr', integration=False)))
+        code = r'''namespace CrimsonCore;
+            require $argv[1].'/Theme.php';
+            require $argv[1].'/Health.php';
+            echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+
+        def missing():
+            return set(json.loads(subprocess.check_output(
+                ['php', '-r', code, self.live / 'lib', self.config])))
+
+        self.assertFalse(missing())
+        assets = {'holiday-manager.js', 'holiday-manager.css', 'holiday-preview.js',
+                  'holiday-preview.css', 'festivals.js', 'locale.js', 'ports.js', 'ports.css',
+                  'lib/Ports.php', 'lib/LoginRecovery.php', 'calendars/fr.json', 'apps.css'}
+        for name in assets:
+            (self.live / name).unlink()
+        self.assertEqual(missing(), assets)
+        (self.live / 'calendars/fr.json').write_text('{"damaged":')
+        self.assertEqual(missing(), assets)
 
     def test_login_recovers_after_flash_interruption(self):
         self.login_host()

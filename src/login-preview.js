@@ -102,7 +102,8 @@
       // Header effects and typography edits also dispatch appearance events. Skip
       // unrelated edits before reading computed style or touching the live region.
       const light = sample.dataset.crimsonCoreLight === 'on';
-      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
+      const seed = calendar === 'named' ? sample.dataset.crimsonCorePaletteAccent : sample.dataset.crimsonCoreCustom;
+      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, seed, sample.dataset.crimsonCoreAmbient,
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;

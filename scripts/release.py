@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import re
-import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -38,11 +37,18 @@ def clean():
     require(not git("status", "--porcelain"), "Commit or set aside local changes first.")
 
 
+def check_origin():
+    """Require one configured destination in each direction, including pushurl overrides."""
+    for flags in ([], ["--push"]):
+        urls = subprocess.check_output(["git", "remote", "get-url", *flags, "--all", "origin"],
+                                       cwd=build.ROOT, encoding="utf8").splitlines()
+        require(len(urls) == 1 and urls[0] in ORIGINS,
+                "Unexpected origin. Check the fetch and push URLs.")
+
+
 def refresh():
     clean()
-    for flags in ([], ["--push"]):
-        require(git("remote", "get-url", *flags, "--all", "origin") in ORIGINS,
-                "Unexpected origin. Check the fetch and push URLs.")
+    check_origin()
     run("git", "fetch", "origin", "--tags", "main", "dev")
     for branch in ("main", "dev"):
         remote = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch).split()[0]
@@ -188,11 +194,14 @@ def main():
     os.chdir(build.ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "propose", "promote", "tag", "verify",
-                                          "sync", "archive", "check-tag", "check-assets", "notes"))
+                                          "sync", "archive", "check-tag", "check-assets", "check-origin", "notes"))
     parser.add_argument("--previous")
     parser.add_argument("--require-ci", action="store_true")
     parser.add_argument("--note", action="append")
     args = parser.parse_args()
+    if args.action == "check-origin":
+        check_origin()
+        return
     if args.action in ("check-tag", "check-assets"):
         check_tag(os.environ["GITHUB_REF_NAME"], os.environ["GITHUB_SHA"])
         if args.require_ci:
@@ -252,6 +261,7 @@ def main():
             prepare("dev", args.note or ["Resume development after " + version + "."])
             require(git("rev-parse", "origin/main") == git("ls-remote", "origin", "refs/heads/main").split()[0],
                     "Main advanced while validating")
+            check_origin()
             run("git", "push", "--no-verify", "origin", "HEAD:refs/heads/dev")
             run("git", "switch", "dev")
             run("git", "merge", "--ff-only", "sync/" + tag)

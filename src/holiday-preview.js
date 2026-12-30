@@ -51,12 +51,15 @@
   const layer = node('span', 'panorama');
   layer.setAttribute('aria-hidden', 'true');
   const shadow = layer.attachShadow({mode:'open'});
+  const sky = node('span', 'sky');
+  sky.hidden = true;
+  sky.setAttribute('aria-hidden', 'true');
   const image = node('img');
   image.alt = '';
   const card = node('div', 'card');
   // Deliberately inert. Never mount a second sign-in form.
   card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login')));
-  frame.append(image, layer, card);
+  frame.append(image, layer, sky, card);
   const dashboard = node('div', 'dashboard');
   dashboard.append(node('b','',t('Array')), node('span','',t('Sample data')),
     node('span','',t('Disk 1')), node('strong','','● ' + t('Online')), node('div','meter'));
@@ -82,8 +85,45 @@
     drawn = null;
     frame.removeAttribute('data-moving');
     shadow.replaceChildren();
-    layer.hidden = image.hidden = true;
+    layer.hidden = image.hidden = sky.hidden = true;
     image.removeAttribute('src');
+  }
+  // Match the login page's lightweight sky layer at limited rates. Load its
+  // stylesheet only on demand, scoped to a scaled, inert 16:9 preview.
+  function loginSky(rate) {
+    if (!sky.shadowRoot) {
+      const root = sky.attachShadow({mode:'open'});
+      const bundled = form.ccLoginAssets?.['login.css'];
+      if (bundled) {
+        const style = node('style');
+        style.textContent = bundled;
+        root.append(style);
+      } else if (form.getAttribute('action') !== '#settings') {
+        const link = node('link');
+        link.rel = 'stylesheet';
+        link.href = '/plugins/crimson-core/login.css?' + version;
+        root.append(link);
+      }
+      const style = node('style');
+      style.textContent = '.cc-screen{width:1440px;height:810px;min-height:0;padding:0;background:none;transform-origin:0 0}' +
+        '.cc-screen::before{content:none}.cc-screen::after{position:absolute;left:calc(28% + 18% * var(--cc-flip));width:44%;height:28%}';
+      const screen = node('div');
+      screen.className = 'cc-screen';
+      root.append(style,screen);
+      new ResizeObserver(([entry]) => {
+        screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
+      }).observe(sky);
+    }
+    const scene = rate === 'full' ? 'full' : current.art;
+    const css = sky.shadowRoot.querySelector('.cc-screen').style;
+    css.setProperty('--cc-accent',theme.colors.accent);
+    css.setProperty('--cc-flip',fields.loginLayout.value === 'right' ? '-1' : '1');
+    css.setProperty('--cc-sparks','""');
+    css.setProperty('--cc-fps','var(--cc-fps-' + rate + ')');
+    css.setProperty('--cc-sky','var(--cc-sky-' + scene + ',var(--cc-stars))');
+    css.setProperty('--cc-sky-path','var(--cc-path-' + scene + ',cc-login-drift)');
+    css.setProperty('--cc-sky-top','var(--cc-top-' + scene + ',10%)');
+    sky.hidden = false;
   }
   function panorama() {
     // Only trusted markup constructed by holidayArt() is inserted into this
@@ -122,8 +162,9 @@
       delete frame.dataset.side;
       image.style.removeProperty('opacity');
     }
-    const key = card.hidden && moving ? [fields.holidayMotion.value, fields.intensity.value,
-      fields.particles.checked, fields.speed.value, fields.motionRate.value, large.matches].join('/') : moving;
+    const rate = fields.motionRate.value;
+    const key = !moving ? false : card.hidden ? [fields.holidayMotion.value, fields.intensity.value,
+      fields.particles.checked, fields.speed.value, rate, large.matches].join('/') : rate + '/' + fields.loginLayout.value;
     if (drawn === key) return;
     clear();
     drawn = key;
@@ -133,10 +174,11 @@
       // A background SVG's SMIL clock cannot be paused from the page.
       // Swap in the still image on suspension. Never parse login markup
       // into the document, including assets returned by the server.
-      const svg = card.hidden ? theme.svg : moving ?
+      const svg = card.hidden ? theme.svg : moving && rate === 'full' ?
         loginImage.live.replace('<svg ', '<svg data-replay="' + restart + '" ') : loginImage.still;
       image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
       image.hidden = false;
+      if (!card.hidden && moving) loginSky(rate);
     }
     note.textContent = t('Preview only. Your settings stay unchanged.');
   }
@@ -225,6 +267,7 @@
     restart++;
     drawn = null;
     motion();
+    for (const animation of sky.shadowRoot?.getAnimations?.() || []) animation.currentTime = 0;
   };
   card.hidden = true;
 

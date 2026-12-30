@@ -205,6 +205,13 @@
   });
   form.addEventListener('change', ({target}) => {
     if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+    // Programmatic edits (including removing a scheduled profile) dispatch
+    // change on the form. Keep disabled hours valid before taking a snapshot.
+    for (const [mode, start, end] of clocks) {
+      if ((target !== form && target !== mode) || mode.value === 'time') continue;
+      if (!start.value) start.value = start.defaultValue;
+      if (!end.value) end.value = end.defaultValue;
+    }
     update();
     remember();
   });
@@ -646,9 +653,25 @@
     try { apply(history[cursor]); } finally { stepping = false; }
     refreshHistory();
   }
+  function forgetUpload(names, value) {
+    // A successful server deletion cannot be undone. Retain unrelated edits
+    // on both sides of the cursor and merge steps that now represent one look.
+    let next;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const state = history[i];
+      for (const name of names) if (state[name] === value) state[name] = defaults[name];
+      const key = JSON.stringify(state);
+      if (next === key) {
+        history.splice(i + 1, 1);
+        if (cursor > i) cursor--;
+      }
+      next = key;
+    }
+    refreshHistory();
+  }
   onClick(undo, () => step(-1));
   onClick(redo, () => step(1));
-  form.crimsonCoreEditor = {t, read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
+  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
@@ -785,11 +808,8 @@
   explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
   explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
   const schemeHours = one('#cc-scheme-hours');
-  const {scheme, lightStart, darkStart} = form.elements;
-  scheme.addEventListener('change', () => {
-    // read() includes disabled fields. Don't leave an empty time hidden in a draft.
-    for (const input of [lightStart, darkStart]) if (!input.value) input.value = input.defaultValue;
-  });
+  const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = form.elements;
+  const clocks = [[scheme, lightStart, darkStart], [schedule, clockDay, clockNight]];
   function updateEditor(cfg) {
     updatePalette(cfg);
     for (const sync of dependencies) sync(cfg);
@@ -940,6 +960,8 @@
   form.crimsonCoreEditor.repairLogin = () => persist('repair-login');
   async function persist(action) {
     if (busy || uploading) return;
+    if (action === 'restore' && initial !== JSON.stringify(read()) &&
+        !window.confirm(t('Discard unsaved changes and restore the native theme? Your saved appearance preferences will be kept.'))) return;
     const controls = one('#crimson-core-controls');
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.

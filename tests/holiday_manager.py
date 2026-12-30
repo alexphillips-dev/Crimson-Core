@@ -1,5 +1,6 @@
 """Exercise holiday preferences in both the installed and offline panels."""
 import json
+from datetime import datetime
 from playwright.sync_api import expect, sync_playwright
 from browser import ROOT, SETTINGS, host, open_section, submit
 from profiles_ui import seed
@@ -28,6 +29,11 @@ def check(browser, url, path=None):
     p.locator('#cc-holiday-year').select_option('2033')
     expect(p.locator('.cc-hm-grid button').first).to_be_visible()
     assert p.locator('[name=holidaySkip]').input_value()==('christmas' if path else '')
+    p.locator('[name=holidays]').check()
+    p.locator('#crimson-core-settings [type=reset]').click()
+    expect(p.locator('#cc-holiday-year')).to_have_value('2033')
+    expect(p.locator('.cc-hm-overview')).to_contain_text('2033')
+    expect(p.locator('[data-cc-event=newyear] time')).to_have_attribute('datetime','2033-01-01')
     p.locator('.cc-hm-calendar [data-cc-holiday-action=today]').click()
     p.locator('.cc-hm-calendar summary').click()
     area.select_option('CA')
@@ -61,6 +67,51 @@ def check(browser, url, path=None):
         assert not any(u.startswith('http') for u in urls), urls[:4]
     assert not errors, errors
     p.close()
+
+
+def migrate(browser, origin, path, defaults):
+    # The legacy exclusions are shared across all countries that list the
+    # event, including the Netherlands' two optional family observances.
+    legacy = {event['id'] for event in json.loads((ROOT/'calendars/core.json').read_text())}
+    path.write_text(json.dumps(defaults | dict(holidaySkip=','.join(sorted(legacy)))))
+    p = browser.new_page()
+    p.goto(origin + SETTINGS)
+    open_section(p, 'holidays')
+    p.locator('[name=region]').select_option('fr')
+    christmas = p.locator('[data-cc-event=christmas] input')
+    expect(christmas).not_to_be_checked()
+    p.locator('[data-cc-event=bastille] input').uncheck()
+    expect(christmas).not_to_be_checked()
+    submit(p,'save')
+    prefs = json.loads(json.loads(path.read_text())['holidaySkip'])
+    for file in (ROOT/'src/calendars').glob('*.json'):
+        expected = {e['id'] for e in json.loads(file.read_text())['events']} & legacy
+        if file.stem == 'fr':
+            expected.add('bastille')
+        assert set(prefs[file.stem]['off'].split(',')) == expected, file.stem
+    p.close()
+
+
+def midnight(browser, origin, path, defaults):
+    for enabled in (False, True):
+        path.write_text(json.dumps(defaults | dict(holidays=enabled)))
+        p = browser.new_page(timezone_id='America/New_York')
+        stamp = '2026-12-29T23:59:50+00:00'
+        p.clock.install(time=datetime.fromisoformat(stamp))
+        p.set_extra_http_headers({'X-Fixture-Date':stamp})
+        p.goto(origin + SETTINGS)
+        open_section(p, 'holidays')
+        p.locator('.cc-hm-calendar summary').click()
+        today = p.locator('.cc-hm-grid [aria-current=date]')
+        expect(today).to_have_text('29')
+        p.clock.fast_forward(11000)
+        expect(today).to_have_text('30')
+        if enabled:
+            expect(p.locator('.cc-hm-overview')).to_contain_text('tomorrow')
+        p.clock.fast_forward(2*86400000)
+        expect(p.locator('#cc-holiday-year')).to_have_value('2027')
+        expect(today).to_have_text('1')
+        p.close()
 
 
 def advanced(browser, origin, path, defaults):
@@ -108,6 +159,8 @@ if __name__ == '__main__':
         path.write_text(json.dumps(defaults | dict(holidaySkip='christmas')))
         check(browser, origin+SETTINGS, path)
         check(browser, (ROOT/'Crimson-Core-Preview.html').as_uri()+'#settings')
+        migrate(browser,origin,path,defaults)
+        midnight(browser,origin,path,defaults)
         advanced(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline regional calendar editor')

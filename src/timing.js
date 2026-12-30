@@ -83,6 +83,8 @@
     if (url?.origin !== location.origin) return 'other';
     if (url.pathname.startsWith('/plugins/crimson-core/')) return 'theme';
     if (url.pathname.startsWith('/plugins/folderview.plus/')) return 'folderView';
+    if (url.pathname.startsWith('/plugins/folderview.pro/')) return 'folderViewPro';
+    if (url.pathname.startsWith('/plugins/unraid-docker-folders-modern/')) return 'dockerFolders';
     const legacy = /^\/plugins\/folder\.view([23]?)\//.exec(url.pathname);
     if (legacy) return 'folderView' + (legacy[1] || '1');
     return /^\/(?:plugins\/dynamix[./]|webGui\/)/.test(url.pathname) ? 'unraid' : 'other';
@@ -158,9 +160,23 @@
     collect(batch.getEntries());
     complete();
   });
+  // Inspect the added nodes themselves. A folder can move every native row
+  // into storage in the same task, before this observer runs.
+  const nameCell = docker ? ':scope > td.ct-name' : ':scope > td.vm-name';
+  function nativeRow(node) {
+    if (node.nodeName !== 'TR' || node.matches('.folder, .fv-runtime-loading-row')) return false;
+    if (node.querySelector(nameCell)) return true;
+    // Docker may have only orphan images, with no container name cells.
+    if (docker && node.matches('.advanced') && node.querySelector(':scope > td > .outer.apps')) return true;
+    // The localized empty replies in Unraid 7.2 and 7.4 use a single centered,
+    // padded cell. A blank colspan, a detail row or loading text is insufficient.
+    const cell = node.firstElementChild;
+    return node.childElementCount === 1 && cell.nodeName === 'TD' && !cell.childElementCount &&
+      (docker ? cell.colSpan === 7 || cell.colSpan === 10 : cell.colSpan === 8) &&
+      cell.style.textAlign === 'center' && cell.style.paddingTop === '12px' && !!cell.textContent.trim();
+  }
   const rows = new MutationObserver(changes => {
-    if (!changes.some(change => Array.prototype.some.call(change.addedNodes,
-      node => node.nodeName === 'TR' && !node.matches('.folder, .fv-runtime-loading-row')))) return;
+    if (!changes.some(change => Array.prototype.some.call(change.addedNodes, nativeRow))) return;
     const at = performance.now();
     collect(resources.takeRecords());
     // A placeholder may precede the response. Later folder insertions must

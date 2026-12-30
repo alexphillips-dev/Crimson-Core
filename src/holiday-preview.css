@@ -45,7 +45,7 @@
               linear-gradient(var(--hp-bg),var(--hp-raised));
 }
 #cc-holiday-preview .cc-hp-frame[data-side] { aspect-ratio: 16 / 9; background-color: #020309; background-image: none; }
-#cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama) {
+#cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama,.cc-hp-sky) {
   position: absolute;
   inset: 0;
   width: 100%;

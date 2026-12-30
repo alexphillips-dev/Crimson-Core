@@ -169,11 +169,6 @@
       for (const input of rotation) input.checked = selected.includes(input.dataset.ccRotate);
     }
   }
-  fields.schedule.addEventListener('change',()=>{
-    for (const field of [fields.clockDay,fields.clockNight]) {
-      if (!field.value) field.value=field.defaultValue;
-    }
-  });
   for (const key of ['dayProfile','nightProfile']) byId(key).onchange=e=>editor.apply({[key]:e.target.value});
   for (const input of rotation) input.onchange=()=>editor.apply({
     rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
@@ -397,6 +392,9 @@
           '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
         if (login) form.ccLoginUrl=lastUrl;
         else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+        // Repair history first so resetting the invalid selection does not
+        // create a new branch that drops unrelated redo steps.
+        if (clear) editor.forgetUpload([name], 'upload');
         if (!clear || fields[name].value==='upload') editor.apply({[name]:clear?defaults[name]:'upload'});
         document.dispatchEvent(new Event('crimson-core:upload'));
       } catch (error) {
@@ -500,6 +498,7 @@
       group.querySelector('[value="'+id+'"]').remove();
       group.hidden=!group.childElementCount;
     }
+    editor.forgetUpload(fontRoles, id);
     editor.apply(patch);
   }
   async function changeFonts(remove) {

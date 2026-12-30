@@ -89,11 +89,17 @@ function integrationCatalog(?string $plugins = null, string $registry = '/var/lo
         // The offline demo must never collect information about its host.
         if (!$local || PHP_SAPI !== 'cli') {
             foreach (COMPANION_LOCATIONS[$key] as $slug => $route) {
-                if (!is_dir("$plugins/$slug")) continue;
                 $id = ['disklocation'=>'disklocation-master', 'dynamix.cache.dirs'=>'dlandon.cache.dirs'][$slug] ?? $slug;
                 $manifest = "$registry/$id.plg";
-                if (!is_file($manifest) && !glob("$plugins/$slug/*.page", GLOB_NOSORT)) continue;
+                if (!is_file($manifest) && (!is_dir("$plugins/$slug") || !glob("$plugins/$slug/*.page", GLOB_NOSORT))) continue;
                 [$version, $author] = companionMetadata($manifest);
+                // A stale registry entry or a partial installation cannot supply
+                // a working link. Keep looking for a mounted alternate edition.
+                if ($key !== 'linkfiles' && !companionPage($plugins, $slug, $route)) {
+                    $status = 'Unverified';
+                    $attention = true;
+                    continue;
+                }
                 $installed = true;
                 $url = $route;
                 $status = $version === '' ? 'Unverified' : 'Installed';
@@ -107,6 +113,15 @@ function integrationCatalog(?string $plugins = null, string $registry = '/var/lo
                     $status = 'Legacy';
                 } elseif ($key === 'linkfiles') {
                     $status = 'Native';
+                }
+                // Compose inserts its own page but launches a separate settings
+                // page, whose name differs between the original and Plus.
+                if ($slug === 'compose.manager') {
+                    $target = "$plugins/$slug/" . basename($url) . '.page';
+                    if (!is_file($target) || !is_readable($target) || !@filesize($target)) {
+                        $url = '';
+                        $status = 'Unverified';
+                    }
                 }
                 $attention = in_array($status, ['Legacy', 'Unverified'], true);
                 break;

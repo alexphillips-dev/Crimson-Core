@@ -287,7 +287,20 @@ def run(browser, engine, origin, tmp):
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
     assert json.loads(saved['profiles'])[1]['values']['palette']=='emerald'
     expect(page.locator('[data-cc-section=profiles]')).to_be_visible()
+    # Removing a scheduled look switches scheduling off programmatically.
+    # A cleared hour must not leave the disabled controls impossible to save.
+    field('schedule').select_option('time')
+    page.locator('#cc-dayProfile').select_option(index=2)
+    field('clockDay').clear()
+    field('clockNight').fill('21:30')
     page.locator('#cc-saved button:text-is("Remove")').last.click()
+    assert read()['schedule']=='off' and not read()['dayProfile']
+    expect(field('clockDay')).to_be_disabled()
+    assert read()['clockDay']==saved['clockDay'] and read()['clockNight']=='21:30'
+    page.locator('#cc-undo').click()
+    expect(field('clockDay')).to_be_enabled()
+    page.locator('#cc-redo').click()
+    assert read()['clockDay']==saved['clockDay'] and read()['schedule']=='off'
     page.locator('button[type=reset]').click()
     expect(page.locator('#cc-saved .cc-tools')).to_have_count(2)
     import_file(dict(name='unsafe.json',mimeType='application/json',

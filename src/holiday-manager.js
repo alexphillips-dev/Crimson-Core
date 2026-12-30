@@ -190,21 +190,17 @@
   });
   host.replaceChildren(status, retry, body);
 
-  // Upgrade the original shared CSV only after editing. Match the country
-  // memberships in calendars/core.json without fetching four other calendars.
+  // CSV exclusions apply to every matching event, including countries added
+  // after CSV saves were introduced. Preserve them without fetching calendars.
   function preferences(raw) {
     if (raw.startsWith('{')) return JSON.parse(raw);
-    const shared = 'newyear,valentine,patrick,easter,halloween,eve,christmas,countdown';
-    const original = {
-      international:shared, ca:shared + ',mothers,fathers,labor,thanksgiving,canada',
-      au:shared + ',mothers,fathers,australia',
-      us:shared + ',king,presidents,mothers,memorial,fathers,juneteenth,fourth,labor,october,veterans,thanksgiving'
-    };
+    if (!raw) return {};
     const result = {};
-    for (const [code, ids] of Object.entries(original)) {
-      const allowed = ids.split(',');
-      const off = raw.split(',').filter(id => allowed.includes(id)).join(',');
-      if (off) result[code] = {off};
+    const skipped = raw.split(',');
+    for (const [list, regions] of Object.entries(JSON.parse(host.dataset.legacy))) {
+      const allowed = ids(list);
+      const off = skipped.filter(id => allowed.has(id)).join(',');
+      if (off) for (const code of regions) result[code] = {off};
     }
     return result;
   }
@@ -373,6 +369,7 @@
     const prefs = holidayPreferences(cfg.holidaySkip, region);
     const overrides = ids([prefs.off, prefs.on].join(','));
     const disabled = ids(prefs.groups ?? 'international');
+    yearChoice.value = year;
     for (const [key, input] of categoryInputs) input.checked = !disabled.has(key);
     selector.value = prefs.area || '';
     mode.value = prefs.mode || 'actual';
@@ -534,16 +531,47 @@
     const follow = year===currentYear;
     currentYear=y; month=m; day=d;
     today = year===y ? m*100+d : year<y ? 1300 : 0;
-    if (body.hidden) return;
+    if (body.hidden) {
+      if (follow && y!==year) {
+        year = y;
+        cursor = m;
+        today = m*100+d;
+        dateRules = '';
+      }
+      return;
+    }
     if (follow && y!==year) browse(y,m);
     else {
       if (filter === 'upcoming') regroup();
       paint(read());
     }
   }
-  host.closest('[data-cc-section]').addEventListener('crimson-core:section',checkDay);
-  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkDay(); });
+  // A day can change without changing artwork, even with Holidays off. Arm
+  // one deadline while browsing, using the server zone through DST changes.
+  const section = host.closest('[data-cc-section]');
+  let midnight;
+  function watchDay() {
+    clearTimeout(midnight);
+    if (document.hidden || section.hidden) return;
+    checkDay();
+    const now = globalThis.ccHoliday.now();
+    let end = Number(clock?.midnight);
+    if (!(now >= Number(clock?.dayStart) && now < end)) {
+      const current = localDate.format(now);
+      let start = now;
+      end = now + 27 * 3600000;
+      while (end - start > 1) {
+        const mid = Math.floor((start + end) / 2);
+        if (localDate.format(mid) === current) start = mid;
+        else end = mid;
+      }
+    }
+    midnight = setTimeout(watchDay, end - now + 10);
+  }
+  new MutationObserver(watchDay).observe(section, {attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',watchDay);
   document.addEventListener('crimson-core:calendar',checkDay);
   document.addEventListener('crimson-core:appearance', refresh);
   refresh();
+  watchDay();
 })();

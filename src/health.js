@@ -29,7 +29,8 @@
     longFrameCount: 'Long animation frames', networkCount: 'Network transfers', cachedCount: 'Likely cached'};
   const sizes = {htmlTransferBytes:'Transferred', htmlEncodedBytes:'Encoded', htmlDecodedBytes:'Decoded'};
   const groups = {theme: 'Crimson Core', folderView: 'FolderView Plus', folderView1:'FolderView',
-    folderView2:'FolderView 2', folderView3:'FolderView 3', unraid: 'Unraid', other: 'Other'};
+    folderView2:'FolderView 2', folderView3:'FolderView 3', folderViewPro:'FolderView Pro',
+    dockerFolders:'Docker Folders', unraid: 'Unraid', other: 'Other'};
   const types = {script:'Scripts', style:'Stylesheets', image:'Images', font:'Fonts', other:'Other'};
   const stages = ['Before list response', 'List processing', 'After row insertion'];
   const valid = (value, max = 300000) => Number.isSafeInteger(value) && value >= 0 && value <= max;

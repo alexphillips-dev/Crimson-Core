@@ -77,6 +77,34 @@ def check(browser, url, file=None):
     button('login').click()
     expect(panel.locator('.cc-hp-card')).to_be_visible()
     expect(panel.locator('input,form')).to_have_count(0)
+    # Auto and fixed budgets use login.css's small sky layer. Only full
+    # display rate plays the independent timelines in the large SVG.
+    sky = frame.locator('.cc-hp-sky')
+    def rate(value):
+        page.evaluate("""v=>document.getElementById('crimson-core-settings').crimsonCoreEditor.apply({motionRate:v})""",value)
+    def limited(fps):
+        expect(sky).to_be_visible()
+        page.wait_for_function("""fps => {
+          const screen = document.querySelector('.cc-hp-sky').shadowRoot.querySelector('.cc-screen');
+          const motion = getComputedStyle(screen,'::after');
+          return motion.animationName === 'cc-login-fall' && motion.animationTimingFunction === 'steps(' + fps*4 + ')';
+        }""",arg=fps)
+        assert '<animate' not in picture()
+    limited(30)
+    check_frames(True)
+    page.set_viewport_size(dict(width=2560,height=1440))
+    limited(15)
+    rate('30')
+    limited(30)
+    page.set_viewport_size(dict(width=1480,height=920))
+    rate('15')
+    limited(15)
+    button('pause').click()
+    expect(sky).to_be_hidden()
+    check_frames(False)
+    button('replay').click()
+    limited(15)
+    rate('full')
     page.wait_for_function("""() => decodeURIComponent(document.querySelector('#cc-holiday-preview img').src)
         .includes('<animateTransform')""")
     expect(frame).to_have_attribute('data-moving', '')
@@ -111,6 +139,8 @@ def check(browser, url, file=None):
         page.evaluate("""state=>{ document.documentElement.style.setProperty('--crimson-core-play',state);
             document.dispatchEvent(new Event('crimson-core:motion')); }""",state)
         assert ('<animate' in picture()) == (state == 'running')
+    rate('auto')
+    limited(30)
     button('header').click()
     button('today').click()
     expect(regular).to_be_visible()

@@ -4769,7 +4769,7 @@ html[data-crimson-core][data-cc-nav] {
               linear-gradient(var(--hp-bg),var(--hp-raised));
 }
 #cc-holiday-preview .cc-hp-frame[data-side] { aspect-ratio: 16 / 9; background-color: #020309; background-image: none; }
-#cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama) {
+#cc-holiday-preview .cc-hp-frame :is(img,.cc-hp-panorama,.cc-hp-sky) {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -5848,7 +5848,7 @@ html[data-crimson-core][data-cc-nav] {
                   </select>
     </label>
                                 <input type="text" hidden name="holidaySkip" value="">
-                            <div id="cc-holiday-manager" data-version="a1b543e090a1ea98"
+                            <div id="cc-holiday-manager" data-version="a1b543e090a1ea98" data-legacy="{&quot;newyear,king,valentine,presidents,patrick,easter,mothers,memorial,fathers,juneteenth,fourth,labor,october,halloween,veterans,thanksgiving,eve,christmas,countdown&quot;:[&quot;us&quot;],&quot;newyear,valentine,patrick,easter,halloween,eve,christmas,countdown&quot;:[&quot;international&quot;,&quot;gb&quot;,&quot;ie&quot;,&quot;de&quot;,&quot;fr&quot;,&quot;be&quot;,&quot;ch&quot;,&quot;at&quot;,&quot;es&quot;,&quot;pt&quot;,&quot;it&quot;,&quot;pl&quot;,&quot;se&quot;,&quot;no&quot;,&quot;dk&quot;,&quot;fi&quot;,&quot;mx&quot;,&quot;nz&quot;,&quot;jp&quot;,&quot;kr&quot;,&quot;cn&quot;,&quot;tw&quot;,&quot;sg&quot;,&quot;in&quot;,&quot;ph&quot;,&quot;br&quot;,&quot;ar&quot;,&quot;za&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,labor,halloween,thanksgiving,eve,christmas,countdown,canada&quot;:[&quot;ca&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,halloween,eve,christmas,countdown,australia&quot;:[&quot;au&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,halloween,eve,christmas,countdown&quot;:[&quot;nl&quot;]}"
 
                                 ></div>
                                           </section>
@@ -6546,7 +6546,7 @@ html[data-crimson-core][data-cc-nav] {
         <button type="reset">Discard</button>
         <button type="submit" value="save">Save changes</button>
       </div>
-            <small class="crimson-core-help">For recovery, open <a href="#settings">this page without the theme</a>. Restore keeps your appearance preferences.</small>
+            <small class="crimson-core-help">For recovery, open <a href="#settings">this page without the theme</a>. Restore keeps your saved appearance preferences.</small>
     </form></section>
 </main>
 <footer id="footer">
@@ -7617,7 +7617,8 @@ const changed=initial!==serialized||(offline&&cfg.enabled!==(comparing||root.has
 form.addEventListener('crimson-core:upload-busy',event=>{uploading=event.detail===true;update();});function queuePreview(){if(!pending)pending=requestAnimationFrame(update);}
 form.addEventListener('input',({target})=>{if(target.type==='range'||target.type==='time')return queuePreview();if(target===paletteName)return update();const picker=pickers.get(target)||target;if(!picker.closest('.crimson-core-picker')||picker.type!=='color')return;const hex=picker.nextElementSibling;if(target===hex){if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
 const digits=hex.value.replace('#','');picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
-}else hex.value=picker.value;form.elements.palette.value=picker.name==='custom'?'custom':'named';if(target===hex)update();else queuePreview();});form.addEventListener('change',({target})=>{if(target!==form&&!fields.includes(target)&&!pickers.has(target))return;update();remember();});form.addEventListener('reset',event=>{if(uploading||busy)return event.preventDefault();if(pending)cancelAnimationFrame(pending);pending=0;setTimeout(()=>{if(comparing)compare();search.value='';selectView('Dashboard');filterSections();previous=null;update();resetHistory();},0);});const integrationOptions=one('#cc-integration-options');let syncPlugins,filterPlugins;const editor=one('.cc-editor');const search=one('.cc-search input');const jump=one('#cc-jump');const navigation=all('[data-cc-go]');const sections=new Map(all('[data-cc-section]').map(el=>[el.dataset.ccSection,el]));const login=one('#crimson-core-login-options');const loginMonitor=one('#cc-login-monitor');const view=one('#cc-view');const backgroundMonitor=one('#cc-background-monitor');const background=one('#cc-background-renderer');const backgroundDialog=one('#cc-background-dialog');const backgroundCaption=one('#cc-background-caption');let beforeBackground;onClick(one('#cc-background-expand'),()=>{backgroundDialog.append(background);backgroundDialog.showModal();});onClick(backgroundDialog.querySelector('button'),()=>backgroundDialog.close());backgroundDialog.addEventListener('close',()=>one('#cc-background-slot').append(background));const root=document.documentElement;const compareButton=one('#cc-compare');const undo=one('#cc-undo'),redo=one('#cc-redo');let comparing=false;let unsaved=false;const lastSection='crimson-core:section';const categories=[...jump.options];const keywords=new Map();const labels=new Map();let selected='overview';let beforeSearch;const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}else hex.value=picker.value;form.elements.palette.value=picker.name==='custom'?'custom':'named';if(target===hex)update();else queuePreview();});form.addEventListener('change',({target})=>{if(target!==form&&!fields.includes(target)&&!pickers.has(target))return;for(const[mode,start,end]of clocks){if((target!==form&&target!==mode)||mode.value==='time')continue;if(!start.value)start.value=start.defaultValue;if(!end.value)end.value=end.defaultValue;}
+update();remember();});form.addEventListener('reset',event=>{if(uploading||busy)return event.preventDefault();if(pending)cancelAnimationFrame(pending);pending=0;setTimeout(()=>{if(comparing)compare();search.value='';selectView('Dashboard');filterSections();previous=null;update();resetHistory();},0);});const integrationOptions=one('#cc-integration-options');let syncPlugins,filterPlugins;const editor=one('.cc-editor');const search=one('.cc-search input');const jump=one('#cc-jump');const navigation=all('[data-cc-go]');const sections=new Map(all('[data-cc-section]').map(el=>[el.dataset.ccSection,el]));const login=one('#crimson-core-login-options');const loginMonitor=one('#cc-login-monitor');const view=one('#cc-view');const backgroundMonitor=one('#cc-background-monitor');const background=one('#cc-background-renderer');const backgroundDialog=one('#cc-background-dialog');const backgroundCaption=one('#cc-background-caption');let beforeBackground;onClick(one('#cc-background-expand'),()=>{backgroundDialog.append(background);backgroundDialog.showModal();});onClick(backgroundDialog.querySelector('button'),()=>backgroundDialog.close());backgroundDialog.addEventListener('close',()=>one('#cc-background-slot').append(background));const root=document.documentElement;const compareButton=one('#cc-compare');const undo=one('#cc-undo'),redo=one('#cc-redo');let comparing=false;let unsaved=false;const lastSection='crimson-core:section';const categories=[...jump.options];const keywords=new Map();const labels=new Map();let selected='overview';let beforeSearch;const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const englishLabels=el=>form.lang==='en'?'':[el,...el.querySelectorAll('[data-cc-english]')]
 .map(node=>node.dataset.ccEnglish).filter(Boolean).join('|');function indexSections(){for(const[id,el]of sections){let text=el.textContent;if(id==='overview')text=text.replace(el.querySelector('.cc-shortcuts').textContent,'');if(id==='colors')text +=' palette ' + one('.cc-swatches').textContent + ' ' +
 (one('#cc-colors')?.dataset.keywords||'');const english=englishLabels(el);if(id==='profiles')text +=' ' +(one('#cc-presets')?.dataset.keywords||'');keywords.set(id,normalize(text + ' ' + english));labels.set(id,new Set([...el.querySelectorAll('strong,summary,legend')].map(node=>node.textContent)
@@ -7669,7 +7670,10 @@ function apply(patch){if(busy)return;for(const el of fields){if(!Object.hasOwn(p
 for(const[hex,picker]of pickers)hex.value=picker.value;form.dispatchEvent(new Event('change',{bubbles:true}));}
 function step(direction){if(busy||!history[cursor + direction])return;cursor +=direction;stepping=true;try{apply(history[cursor]);}finally{stepping=false;}
 refreshHistory();}
-onClick(undo,()=>step(-1));onClick(redo,()=>step(1));form.crimsonCoreEditor={t,read,apply,goTo,canNavigate:()=>!unsaved&&!busy&&!uploading&&!pending};const numeric=new Map();for(const range of ranges){const number=create('input');number.type='number';number.className='cc-value';number.inputMode='numeric';number.min=range.min;number.max=range.max;number.step=range.step||'1';number.setAttribute('aria-label',t('{label} percent',{label:range.closest('label').querySelector('strong').textContent}));number.addEventListener('input',()=>{if(!number.value||!number.validity.valid)return;range.value=number.value;queuePreview();});function commit(){if(number.value)range.value=number.value;number.value=range.value;range.dispatchEvent(new Event('change',{bubbles:true}));}
+function forgetUpload(names,value){let next;for(let i=history.length - 1;i>=0;i--){const state=history[i];for(const name of names)if(state[name]===value)state[name]=defaults[name];const key=JSON.stringify(state);if(next===key){history.splice(i + 1,1);if(cursor>i)cursor--;}
+next=key;}
+refreshHistory();}
+onClick(undo,()=>step(-1));onClick(redo,()=>step(1));form.crimsonCoreEditor={t,read,apply,goTo,forgetUpload,canNavigate:()=>!unsaved&&!busy&&!uploading&&!pending};const numeric=new Map();for(const range of ranges){const number=create('input');number.type='number';number.className='cc-value';number.inputMode='numeric';number.min=range.min;number.max=range.max;number.step=range.step||'1';number.setAttribute('aria-label',t('{label} percent',{label:range.closest('label').querySelector('strong').textContent}));number.addEventListener('input',()=>{if(!number.value||!number.validity.valid)return;range.value=number.value;queuePreview();});function commit(){if(number.value)range.value=number.value;number.value=range.value;range.dispatchEvent(new Event('change',{bubbles:true}));}
 number.addEventListener('change',commit);number.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();commit();}
 });range.nextElementSibling.hidden=true;range.closest('label').after(number);numeric.set(range,number);}
 const resets=new Map();const galleries=new Map();function resetDefaults(patch){apply(form.crimsonCoreEditor.resetEffects?.(patch)??patch);}
@@ -7681,7 +7685,7 @@ onClick(one('#cc-factory'),()=>{const{profiles,enabled,...appearance}=defaults;a
 const dependencies=[];function explain(names,message,inactive,lock=true){const controls=names.split(' ').map(name=>form.elements.namedItem(name)).filter(Boolean);if(!controls.length)return;const note=create('small');note.id='cc-help-' + controls[0].name;note.className='cc-dependency';note.hidden=true;note.textContent=t(message);controls[0].closest('.cc-row,.cc-tools').before(note);const targets=controls.flatMap(input=>[input,numeric.get(input),galleries.get(input)]).filter(Boolean);dependencies.push(cfg=>{const disabled=inactive(cfg);if(note.hidden===disabled){note.hidden=!disabled;for(const target of targets){if(disabled)target.setAttribute('aria-describedby',note.id);else target.removeAttribute('aria-describedby');}
 }
 if(lock)for(const input of controls)setDisabled(input,disabled);});}
-const seasonal=()=>sample.dataset.crimsonCore?.startsWith('holiday-')===true;const nativeBanner=cfg=>cfg.art==='none'&&!seasonal();explain('art','Turn off Holidays to change today’s artwork.',seasonal,false);explain('presentation wordmark scan motion','Choose a Crimson Core scene to use header effects.',nativeBanner,false);explain('brightness saturation opacity vignette halo','Choose a scene under Header artwork to adjust its appearance.',nativeBanner,false);explain('animated','The custom Unraid banner uses its original image. Choose a scene to animate the header.',nativeBanner,false);explain('particles intensity speed','Turn on Animated artwork to adjust the motion.',cfg=>!cfg.animated&&!nativeBanner(cfg),false);explain('strength','Turn on Accent glow to set its intensity.',cfg=>!cfg.glow);explain('rotateLogin','Choose a timed rotation to match the login scene. Browser sessions only change the header.',cfg=>['off','session'].includes(cfg.rotation));explain('loginArt','Turn on login styling and turn off any active holiday to choose a login scene.',cfg=>!cfg.login||seasonal());explain('loginLayout loginStyle loginDim loginMotion','Turn on Theme the login screen to adjust the sign-in page.',cfg=>!cfg.login);explain('ambientOpacity','Choose a patterned background to adjust its opacity and scale.',cfg=>['off','oled'].includes(cfg.ambient));explain('ambientScale','Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',cfg=>['off','oled','upload'].includes(cfg.ambient));explain('ambientMotion','Floating particles and Data rain support animation.',cfg=>!['dust','rain'].includes(cfg.ambient));explain('apps','Turn on Plugin integration to customize Apps and companion plugins.',cfg=>!cfg.integration);explain('clockDay clockNight','Choose Server clock to edit the day and night start times.',cfg=>cfg.schedule!=='time',false);const schemeHours=one('#cc-scheme-hours');const{scheme,lightStart,darkStart}=form.elements;scheme.addEventListener('change',()=>{for(const input of[lightStart,darkStart])if(!input.value)input.value=input.defaultValue;});function updateEditor(cfg){updatePalette(cfg);for(const sync of dependencies)sync(cfg);const timed=cfg.scheme==='time';if(schemeHours.hidden===timed)schemeHours.hidden=!timed;for(const input of[lightStart,darkStart]){setDisabled(input,!timed);if(input.required!==timed)input.required=timed;}
+const seasonal=()=>sample.dataset.crimsonCore?.startsWith('holiday-')===true;const nativeBanner=cfg=>cfg.art==='none'&&!seasonal();explain('art','Turn off Holidays to change today’s artwork.',seasonal,false);explain('presentation wordmark scan motion','Choose a Crimson Core scene to use header effects.',nativeBanner,false);explain('brightness saturation opacity vignette halo','Choose a scene under Header artwork to adjust its appearance.',nativeBanner,false);explain('animated','The custom Unraid banner uses its original image. Choose a scene to animate the header.',nativeBanner,false);explain('particles intensity speed','Turn on Animated artwork to adjust the motion.',cfg=>!cfg.animated&&!nativeBanner(cfg),false);explain('strength','Turn on Accent glow to set its intensity.',cfg=>!cfg.glow);explain('rotateLogin','Choose a timed rotation to match the login scene. Browser sessions only change the header.',cfg=>['off','session'].includes(cfg.rotation));explain('loginArt','Turn on login styling and turn off any active holiday to choose a login scene.',cfg=>!cfg.login||seasonal());explain('loginLayout loginStyle loginDim loginMotion','Turn on Theme the login screen to adjust the sign-in page.',cfg=>!cfg.login);explain('ambientOpacity','Choose a patterned background to adjust its opacity and scale.',cfg=>['off','oled'].includes(cfg.ambient));explain('ambientScale','Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',cfg=>['off','oled','upload'].includes(cfg.ambient));explain('ambientMotion','Floating particles and Data rain support animation.',cfg=>!['dust','rain'].includes(cfg.ambient));explain('apps','Turn on Plugin integration to customize Apps and companion plugins.',cfg=>!cfg.integration);explain('clockDay clockNight','Choose Server clock to edit the day and night start times.',cfg=>cfg.schedule!=='time',false);const schemeHours=one('#cc-scheme-hours');const{scheme,lightStart,darkStart,schedule,clockDay,clockNight}=form.elements;const clocks=[[scheme,lightStart,darkStart],[schedule,clockDay,clockNight]];function updateEditor(cfg){updatePalette(cfg);for(const sync of dependencies)sync(cfg);const timed=cfg.scheme==='time';if(schemeHours.hidden===timed)schemeHours.hidden=!timed;for(const input of[lightStart,darkStart]){setDisabled(input,!timed);if(input.required!==timed)input.required=timed;}
 darkStart.setCustomValidity(timed&&cfg.darkStart&&cfg.lightStart===cfg.darkStart?
 t('Choose different start times for light and dark mode.'):'');setDisabled(form.elements.presentation,nativeBanner(cfg));if(integrationOptions&&integrationOptions.disabled===cfg.integration){integrationOptions.disabled=!cfg.integration;if(cfg.integration)integrationOptions.removeAttribute('aria-describedby');else integrationOptions.setAttribute('aria-describedby','cc-help-apps');}
 if(syncPlugins&&!sections.get('integrations').hidden)syncPlugins(cfg);setDisabled(compareButton,!comparing&&!root.hasAttribute('data-crimson-core'));for(const[range,number]of numeric)setDisabled(number,range.disabled);for(const[input,item]of galleries)setDisabled(item,input.matches(':disabled'));for(const[input,item]of resets){const changed=cfg[input.name]!==defaults[input.name];setDisabled(item,!changed||input.matches(':disabled'));item.parentElement.toggleAttribute('data-cc-changed',changed);}
@@ -8030,8 +8034,7 @@ fields.clockNight.setCustomValidity(timed&&fields.clockNight.value===fields.cloc
 t('Choose different day and night start times.'):'');}
 if(rotationState!==fields.rotationList.value){rotationState=fields.rotationList.value;const selected=rotationState.split(',');for(const input of rotation)input.checked=selected.includes(input.dataset.ccRotate);}
 }
-fields.schedule.addEventListener('change',()=>{for(const field of[fields.clockDay,fields.clockNight]){if(!field.value)field.value=field.defaultValue;}
-});for(const key of['dayProfile','nightProfile'])byId(key).onchange=e=>editor.apply({[key]:e.target.value});for(const input of rotation)input.onchange=()=>editor.apply({rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
+for(const key of['dayProfile','nightProfile'])byId(key).onchange=e=>editor.apply({[key]:e.target.value});for(const input of rotation)input.onchange=()=>editor.apply({rotationList:rotation.filter(i=>i.checked).map(i=>i.dataset.ccRotate).join(',')
 });byId('export').onclick=()=>{const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
 a.download='Crimson-Core-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
 const surfaceKey=k=>['bg','panel','raised'].includes(k);const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
@@ -8068,7 +8071,7 @@ throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));const bmp=await create
 if(!offline){const controller=new AbortController();cancel=button(t('Cancel upload'),()=>controller.abort());clearButton.after(cancel);status.textContent=t('Updating image…');const result=await transfer(slot,clear?null:file,controller);status.textContent=result.message;if(!result.ok)return;images[slot]=result.imageRevision;}else{status.textContent=t('Preview only. No image was uploaded.');images[slot]=!clear;if(lastUrl)URL.revokeObjectURL(lastUrl);}
 lastUrl=clear?'':offline?URL.createObjectURL(file):
 '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-if(login)form.ccLoginUrl=lastUrl;else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');if(!clear||fields[name].value==='upload')editor.apply({[name]:clear?defaults[name]:'upload'});document.dispatchEvent(new Event('crimson-core:upload'));}catch(error){status.textContent=error.message||t('Upload failed.');}finally{cancel?.remove();controls.forEach(b=>b.disabled=false);clearButton.disabled=!images[slot];busy(-1);}
+if(login)form.ccLoginUrl=lastUrl;else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');if(clear)editor.forgetUpload([name],'upload');if(!clear||fields[name].value==='upload')editor.apply({[name]:clear?defaults[name]:'upload'});document.dispatchEvent(new Event('crimson-core:upload'));}catch(error){status.textContent=error.message||t('Upload failed.');}finally{cancel?.remove();controls.forEach(b=>b.disabled=false);clearButton.disabled=!images[slot];busy(-1);}
 }
 uploadButton.onclick=()=>upload(false);clearButton.onclick=()=>upload(true);}
 const library=byId('font-library'),list=byId('font-list');const input=library.querySelector('input'),add=library.querySelector('[data-upload]');const status=library.querySelector('[role=status]');const faces=new Map();const groups=fontRoles.map(k=>fields[k].querySelector('optgroup'));for(const option of groups[0].children)images[option.value]=option.dataset.revision;const labels=new Map();function distinct(id,label){const other=labels.get(label);if(other&&other!==id)label+=' ('+id.slice(-6)+')';labels.set(label,id);return label;}
@@ -8080,7 +8083,7 @@ document.fonts.add(face);faces.set(id,face);const style=create('style');style.id
 selector+'[data-crimson-core-font="'+id+'"]{--crimson-core-font:var('+token+')}';document.head.append(style);for(const group of groups){const select=group.parentElement,before=select.value;select.querySelector('option[disabled][value="'+id+'"]')?.remove();const option=new Option(label,id);if(group===groups[0])option.dataset.revision=rev;group.append(option);group.hidden=false;select.value=before;}
 listFont(id,label);}
 function unregister(id){const patch={};for(const key of fontRoles)if(fields[key].value===id)patch[key]=defaults[key];delete images[id];byId('file-'+id)?.remove();if(faces.has(id))document.fonts.delete(faces.get(id));faces.delete(id);for(const[label,value]of labels)if(value===id)labels.delete(label);list.querySelector('[data-font-id="'+id+'"]').remove();for(const group of groups){group.querySelector('[value="'+id+'"]').remove();group.hidden=!group.childElementCount;}
-editor.apply(patch);}
+editor.forgetUpload(fontRoles,id);editor.apply(patch);}
 async function changeFonts(remove){if(add.disabled||form.getAttribute('aria-busy')==='true')return;const files=Array.from(input.files);const invalid=t('Choose a valid WOFF2, WOFF, TTF or OTF up to 1.5 MiB.');if(!remove&&!files.length){status.textContent=invalid;return;}
 input.disabled=add.disabled=true;form.classList.add('cc-font-uploading');busy(1);const controller=new AbortController();const cancel=button(t('Cancel upload'),()=>controller.abort());add.after(cancel);status.textContent=t('Updating font…');const failures=[];let interrupted=false;try{if(remove){const result=offline?{ok:true,message:t('Preview only. No font was uploaded.')}:await transfer(remove,null,controller,true);status.textContent=result.message;if(result.ok)unregister(remove);return;}
 let first;for(const file of files){if(controller.signal.aborted)break;status.textContent=t('Updating font…')+' '+file.name;let face,bytes;try{if (!file.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
@@ -8197,7 +8200,8 @@ add.onclick=()=>changeFonts();})();
       // Header effects and typography edits also dispatch appearance events. Skip
       // unrelated edits before reading computed style or touching the live region.
       const light = sample.dataset.crimsonCoreLight === 'on';
-      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, sample.dataset.crimsonCoreCustom, sample.dataset.crimsonCoreAmbient,
+      const seed = calendar === 'named' ? sample.dataset.crimsonCorePaletteAccent : sample.dataset.crimsonCoreCustom;
+      const inputs = [file, framing, calendar, sample.dataset.crimsonCoreColors, seed, sample.dataset.crimsonCoreAmbient,
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
@@ -8540,12 +8544,15 @@ add.onclick=()=>changeFonts();})();
   const layer = node('span', 'panorama');
   layer.setAttribute('aria-hidden', 'true');
   const shadow = layer.attachShadow({mode:'open'});
+  const sky = node('span', 'sky');
+  sky.hidden = true;
+  sky.setAttribute('aria-hidden', 'true');
   const image = node('img');
   image.alt = '';
   const card = node('div', 'card');
   // Deliberately inert. Never mount a second sign-in form.
   card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login')));
-  frame.append(image, layer, card);
+  frame.append(image, layer, sky, card);
   const dashboard = node('div', 'dashboard');
   dashboard.append(node('b','',t('Array')), node('span','',t('Sample data')),
     node('span','',t('Disk 1')), node('strong','','● ' + t('Online')), node('div','meter'));
@@ -8571,8 +8578,45 @@ add.onclick=()=>changeFonts();})();
     drawn = null;
     frame.removeAttribute('data-moving');
     shadow.replaceChildren();
-    layer.hidden = image.hidden = true;
+    layer.hidden = image.hidden = sky.hidden = true;
     image.removeAttribute('src');
+  }
+  // Match the login page's lightweight sky layer at limited rates. Load its
+  // stylesheet only on demand, scoped to a scaled, inert 16:9 preview.
+  function loginSky(rate) {
+    if (!sky.shadowRoot) {
+      const root = sky.attachShadow({mode:'open'});
+      const bundled = form.ccLoginAssets?.['login.css'];
+      if (bundled) {
+        const style = node('style');
+        style.textContent = bundled;
+        root.append(style);
+      } else if (form.getAttribute('action') !== '#settings') {
+        const link = node('link');
+        link.rel = 'stylesheet';
+        link.href = '/plugins/crimson-core/login.css?' + version;
+        root.append(link);
+      }
+      const style = node('style');
+      style.textContent = '.cc-screen{width:1440px;height:810px;min-height:0;padding:0;background:none;transform-origin:0 0}' +
+        '.cc-screen::before{content:none}.cc-screen::after{position:absolute;left:calc(28% + 18% * var(--cc-flip));width:44%;height:28%}';
+      const screen = node('div');
+      screen.className = 'cc-screen';
+      root.append(style,screen);
+      new ResizeObserver(([entry]) => {
+        screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
+      }).observe(sky);
+    }
+    const scene = rate === 'full' ? 'full' : current.art;
+    const css = sky.shadowRoot.querySelector('.cc-screen').style;
+    css.setProperty('--cc-accent',theme.colors.accent);
+    css.setProperty('--cc-flip',fields.loginLayout.value === 'right' ? '-1' : '1');
+    css.setProperty('--cc-sparks','""');
+    css.setProperty('--cc-fps','var(--cc-fps-' + rate + ')');
+    css.setProperty('--cc-sky','var(--cc-sky-' + scene + ',var(--cc-stars))');
+    css.setProperty('--cc-sky-path','var(--cc-path-' + scene + ',cc-login-drift)');
+    css.setProperty('--cc-sky-top','var(--cc-top-' + scene + ',10%)');
+    sky.hidden = false;
   }
   function panorama() {
     // Only trusted markup constructed by holidayArt() is inserted into this
@@ -8611,8 +8655,9 @@ add.onclick=()=>changeFonts();})();
       delete frame.dataset.side;
       image.style.removeProperty('opacity');
     }
-    const key = card.hidden && moving ? [fields.holidayMotion.value, fields.intensity.value,
-      fields.particles.checked, fields.speed.value, fields.motionRate.value, large.matches].join('/') : moving;
+    const rate = fields.motionRate.value;
+    const key = !moving ? false : card.hidden ? [fields.holidayMotion.value, fields.intensity.value,
+      fields.particles.checked, fields.speed.value, rate, large.matches].join('/') : rate + '/' + fields.loginLayout.value;
     if (drawn === key) return;
     clear();
     drawn = key;
@@ -8622,10 +8667,11 @@ add.onclick=()=>changeFonts();})();
       // A background SVG's SMIL clock cannot be paused from the page.
       // Swap in the still image on suspension. Never parse login markup
       // into the document, including assets returned by the server.
-      const svg = card.hidden ? theme.svg : moving ?
+      const svg = card.hidden ? theme.svg : moving && rate === 'full' ?
         loginImage.live.replace('<svg ', '<svg data-replay="' + restart + '" ') : loginImage.still;
       image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
       image.hidden = false;
+      if (!card.hidden && moving) loginSky(rate);
     }
     note.textContent = t('Preview only. Your settings stay unchanged.');
   }
@@ -8714,6 +8760,7 @@ add.onclick=()=>changeFonts();})();
     restart++;
     drawn = null;
     motion();
+    for (const animation of sky.shadowRoot?.getAnimations?.() || []) animation.currentTime = 0;
   };
   card.hidden = true;
 
@@ -8947,21 +8994,17 @@ add.onclick=()=>changeFonts();})();
   });
   host.replaceChildren(status, retry, body);
 
-  // Upgrade the original shared CSV only after editing. Match the country
-  // memberships in calendars/core.json without fetching four other calendars.
+  // CSV exclusions apply to every matching event, including countries added
+  // after CSV saves were introduced. Preserve them without fetching calendars.
   function preferences(raw) {
     if (raw.startsWith('{')) return JSON.parse(raw);
-    const shared = 'newyear,valentine,patrick,easter,halloween,eve,christmas,countdown';
-    const original = {
-      international:shared, ca:shared + ',mothers,fathers,labor,thanksgiving,canada',
-      au:shared + ',mothers,fathers,australia',
-      us:shared + ',king,presidents,mothers,memorial,fathers,juneteenth,fourth,labor,october,veterans,thanksgiving'
-    };
+    if (!raw) return {};
     const result = {};
-    for (const [code, ids] of Object.entries(original)) {
-      const allowed = ids.split(',');
-      const off = raw.split(',').filter(id => allowed.includes(id)).join(',');
-      if (off) result[code] = {off};
+    const skipped = raw.split(',');
+    for (const [list, regions] of Object.entries(JSON.parse(host.dataset.legacy))) {
+      const allowed = ids(list);
+      const off = skipped.filter(id => allowed.has(id)).join(',');
+      if (off) for (const code of regions) result[code] = {off};
     }
     return result;
   }
@@ -9130,6 +9173,7 @@ add.onclick=()=>changeFonts();})();
     const prefs = holidayPreferences(cfg.holidaySkip, region);
     const overrides = ids([prefs.off, prefs.on].join(','));
     const disabled = ids(prefs.groups ?? 'international');
+    yearChoice.value = year;
     for (const [key, input] of categoryInputs) input.checked = !disabled.has(key);
     selector.value = prefs.area || '';
     mode.value = prefs.mode || 'actual';
@@ -9291,18 +9335,49 @@ add.onclick=()=>changeFonts();})();
     const follow = year===currentYear;
     currentYear=y; month=m; day=d;
     today = year===y ? m*100+d : year<y ? 1300 : 0;
-    if (body.hidden) return;
+    if (body.hidden) {
+      if (follow && y!==year) {
+        year = y;
+        cursor = m;
+        today = m*100+d;
+        dateRules = '';
+      }
+      return;
+    }
     if (follow && y!==year) browse(y,m);
     else {
       if (filter === 'upcoming') regroup();
       paint(read());
     }
   }
-  host.closest('[data-cc-section]').addEventListener('crimson-core:section',checkDay);
-  document.addEventListener('visibilitychange',()=>{ if (!document.hidden) checkDay(); });
+  // A day can change without changing artwork, even with Holidays off. Arm
+  // one deadline while browsing, using the server zone through DST changes.
+  const section = host.closest('[data-cc-section]');
+  let midnight;
+  function watchDay() {
+    clearTimeout(midnight);
+    if (document.hidden || section.hidden) return;
+    checkDay();
+    const now = globalThis.ccHoliday.now();
+    let end = Number(clock?.midnight);
+    if (!(now >= Number(clock?.dayStart) && now < end)) {
+      const current = localDate.format(now);
+      let start = now;
+      end = now + 27 * 3600000;
+      while (end - start > 1) {
+        const mid = Math.floor((start + end) / 2);
+        if (localDate.format(mid) === current) start = mid;
+        else end = mid;
+      }
+    }
+    midnight = setTimeout(watchDay, end - now + 10);
+  }
+  new MutationObserver(watchDay).observe(section, {attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',watchDay);
   document.addEventListener('crimson-core:calendar',checkDay);
   document.addEventListener('crimson-core:appearance', refresh);
   refresh();
+  watchDay();
 })();
 </script>
 </body></html>

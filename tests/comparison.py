@@ -87,16 +87,17 @@ def check_grading(page):
     item = dict(count=1, bytes=0, slowestMs=1)
     single = sample | dict(resources=dict(theme=item | dict(types=dict(script=item,style=item))),
                            longFrameScripts=[dict(group=group,phase=1,count=1,durationMs=5,forcedLayoutMs=2)
-                                             for group in ('folderView1','folderView2','folderView3','folderView')])
+                                             for group in ('folderView1','folderView2','folderView3','folderView',
+                                                           'folderViewPro','dockerFolders')])
     page.evaluate("d=>sessionStorage.setItem('cc-timing-Docker', JSON.stringify(d))",single)
     repeat()
     detail = timing.locator('details').last
     detail.locator('summary').click()
     text = detail.text_content()
-    for label in ('FolderView 2','FolderView 3','FolderView Plus'):
+    for label in ('FolderView 2','FolderView 3','FolderView Plus','FolderView Pro','Docker Folders'):
         assert '\nList processing · '+label+' scripts' in text
     assert 'Slowest 1 ms\nStylesheets' in text
-    expect(detail.locator('.cc-reading')).to_have_count(6)
+    expect(detail.locator('.cc-reading')).to_have_count(8)
     assert detail.locator('.cc-reading').evaluate_all(
         'items=>items.every((e,i)=>i===0 || e.getBoundingClientRect().top>=items[i-1].getBoundingClientRect().bottom)')
 

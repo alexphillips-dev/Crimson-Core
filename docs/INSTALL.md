@@ -34,7 +34,7 @@ Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **no
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
 
-The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
+The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. The open holiday calendar follows server midnight even with the switch off. Skipped holidays stay associated with their calendars when you switch regions. The login preview uses the selected motion rate. At capped rates it animates the sky over a still scene, just like the sign-in screen.
 
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
@@ -101,7 +101,7 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs. If you switched off the theme before a new conflict appeared, saving keeps it off after the conflict clears.
 - **Unsupported settings** — Before Save or Restore replaces an unrecognized file, Crimson Core verifies a copy under `/boot/config/plugins/crimson-core/settings.json.<random>.bak`. Restore keeps compatible fields when they form a complete valid configuration. If verification fails, the original stays in place.
 - **If files are missing** — The settings page lists the affected files when possible. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the settings page cannot load or the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
-- **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state.
+- **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state. Confirm if prompted to discard unsaved edits. This also recreates a missing `settings.json` with the theme disabled.
 - **From a terminal** — Create the persistent bypass file and reload the WebGUI.
 
   ```sh
@@ -128,7 +128,9 @@ plugin install /tmp/crimson-core.plg forced
 
 To switch channels, install the [destination URL](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
 
-A manual installation keeps a queued next-boot update only if it is newer and uses the same channel. A superseded update or one from a different channel is cleared when the new runtime is installed. If Crimson Core cannot recognize the queued installer, inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying. Failed login cleanup during removal leaves the queued installer intact.
+A manual install keeps a valid next-boot update if it is newer and uses the same channel. It clears a superseded update or one from the other channel. If a download replaces the file during cleanup, the installer preserves the replacement and reports the conflict. Failed login cleanup during removal leaves the queued installer intact.
+
+If the queued file identifies Crimson Core and its official channel but fails date or payload checks, the installer moves it to `/boot/config/plugins/crimson-core/.queued.XXXXXXXX/installer.bak` and prints the exact path. This lets a repair finish without applying the damaged update on reboot. If the identity or channel is unrecognized, installation stops. Inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying.
 
 ## Remove
 

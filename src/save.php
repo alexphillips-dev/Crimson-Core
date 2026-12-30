@@ -52,7 +52,7 @@ if ($action === 'repair-login') {
     // Repair the persisted appearance without saving the browser's draft or
     // creating another settings revision. All requests use the checks above.
     try {
-        if (missingAssets(['lib/Login.php', 'login-sync.php', 'lib/Health.php'])) {
+        if (missingAssets(['lib/Login.php', 'lib/LoginRecovery.php', 'login-sync.php', 'lib/Health.php'])) {
             reply(503, 'Reinstall Crimson Core to repair login styling.');
         }
         require_once __DIR__ . '/lib/Login.php';
@@ -112,8 +112,8 @@ if (!$ok) {
 }
 $loginWarning = false;
 try {
-    if (missingAssets(['lib/Login.php'])) throw new \RuntimeException('Missing login helper');
-    require_once __DIR__ . '/lib/Login.php';
+    require_once __DIR__ . '/lib/LoginRecovery.php';
+    loadLoginRenderer(DIRECTORY, false, settingsLoaded: true);
     // The scheduler handles a changed, missing or failed job itself. A normal
     // appearance save must not reload the machine's unrelated cron entries.
     syncLogin(DIRECTORY, $state);

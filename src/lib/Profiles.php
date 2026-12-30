@@ -164,7 +164,7 @@ function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null
     return $cfg;
 }
 
-function extraHead(array $cfg, string $dir, array $normal, bool $editor = false): void
+function extraHead(array $cfg, string $dir, array $normal, bool $editor = false, array $mounted = []): void
 {
     if ($cfg['schedule'] !== 'off' || $cfg['rotation'] !== 'off') {
         $options = ['order'=>rotationOrder($cfg)];
@@ -176,9 +176,13 @@ function extraHead(array $cfg, string $dir, array $normal, bool $editor = false)
                     if ($cfg[$key]===$row['id']) $options[$key] = profileAppearance($row['values'], $normal);
                 }
             }
+            // A scheduled change must not restore unmounted companion flags.
+            // Labels and login settings are never used by the page renderer.
+            $omit = ['paletteName'=>true] + LOGIN_DEFAULTS + array_diff_key(NEW_INTEGRATIONS, $mounted);
+            foreach (['dayProfile','nightProfile'] as $key) {
+                $options[$key] = array_diff_key($options[$key], $omit);
+            }
         }
-        // Labels are private editor metadata, never needed by the page renderer.
-        unset($options['dayProfile']['paletteName'], $options['nightProfile']['paletteName']);
         echo '<script type="application/json" id="cc-schedule">',json_encode($options,JSON_HEX_TAG|JSON_THROW_ON_ERROR),'</script>';
     }
     if (!function_exists(__NAMESPACE__ . '\\headerUploadStyle')) return;

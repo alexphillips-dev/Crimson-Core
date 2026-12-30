@@ -63,8 +63,10 @@ def check_panel(browser, origin, tmp):
             '<?xml version="1.0"?><!ENTITY version "2026.12.19"><!ENTITY author "' + author +
             '"><PLUGIN author="&author;" version="&version;" launch="https://invalid.example"/>')
     (tmp/'plugins/streamviewer').mkdir()
-    (tmp/'plugins/streamviewer/StreamViewer.page').touch()
-    (tmp/'plugins/streamviewer/StreamViewerSettings.page').touch()
+    for name in ('compose.manager/Compose', 'compose.manager/compose.manager', 'appdata.backup/AB.Main',
+                 'zfs.master/ZFSMasterSettings', 'disklocation/disklocation', 'streamviewer/StreamViewer',
+                 'streamviewer/StreamViewerSettings'):
+        (tmp/'plugins'/(name+'.page')).write_text("Menu=Settings\n")
     defaults = fresh_defaults()
     old = subprocess.check_output(['php', '-r',
         r"require 'src/lib/Theme.php'; echo json_encode(array_diff_key(\CrimsonCore\DEFAULTS,\CrimsonCore\NEW_INTEGRATIONS));"], cwd=ROOT)
@@ -110,17 +112,37 @@ def check_panel(browser, origin, tmp):
         for width in (320, 768, 1400):
             page.set_viewport_size(dict(width=width,height=800))
             assert page.locator('#cc-integration-options').evaluate('e=>e.scrollWidth<=e.clientWidth+1'), width
-        # An empty runtime directory left over after removal must not add traffic.
+        # A leftover manifest cannot activate a missing runtime or its Open link.
+        compose = tmp/'plugins/compose.manager/Compose.page'
+        compose.unlink()
+        page.reload()
+        open_section(page, 'integrations')
+        row = page.locator('[data-cc-plugin="linkcompose"]')
+        expect(row).to_contain_text('Unverified')
+        expect(row.locator('a')).to_have_count(0)
+        expect(page.locator('[data-cc-installed]')).to_have_count(5)
+        expect(page.locator('#crimson-core-health')).to_contain_text('3 of 5 enabled · 2 need review')
+        page.locator('[data-cc-filter=attention]').click()
+        expect(row).not_to_have_attribute('hidden', '')
         sheet = page.locator('link[href*="integration-companions.css"]')
         page.goto(origin+'/Docker')
         expect(sheet).to_have_count(0)
-        (tmp/'plugins/compose.manager/Compose.page').touch()
+        compose.write_text("Menu=Docker\n")
         page.reload()
         expect(sheet).to_have_count(1)
         page.goto(origin+'/Dashboard')
         expect(page.locator('html')).to_have_attribute('data-crimson-core-linksv', 'true')
         expect(page.locator('link[href*="integration-monitor.css"]')).to_have_count(1)
         assert page.locator('html').get_attribute('data-crimson-core-linkusb') is None
+        look = dict(id='1234567890abcdef', name='Day', values=dict(linksv=False, linkusb=True))
+        path.write_text(json.dumps(defaults | dict(schedule='system', dayProfile=look['id'], profiles=json.dumps([look]))))
+        page.emulate_media(color_scheme='light')
+        page.reload()
+        for scheme, expected in [('light','false'), ('dark','true')]:
+            page.emulate_media(color_scheme=scheme)
+            expect(page.locator('html')).to_have_attribute('data-crimson-core-linksv', expected)
+            assert page.locator('html').get_attribute('data-crimson-core-linkusb') is None
+            assert 'linkusb' not in page.locator('#cc-schedule').text_content()
         for override in (dict(linksv=False),dict(integration=False)):
             path.write_text(json.dumps(defaults | override))
             page.reload()

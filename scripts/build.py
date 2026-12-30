@@ -42,7 +42,7 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
             *(f"assets/texture-{texture}.svg" for texture in ("circuit","terrain","hex","rain")),
             "assets/login-holidays/canada.svg", "assets/login-holidays/australia.svg",
             "CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
-            "lib/Login.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
+            "lib/Login.php", "lib/LoginRecovery.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
             *(f"assets/login-{art}.svg" for art in ("tower","relay","orbit","reactor","horizon","dial")),
             *(f"assets/login-holidays/{day}.svg" for day in (
                 "newyear", "king", "valentine", "presidents", "patrick", "easter", "mothers", "memorial",

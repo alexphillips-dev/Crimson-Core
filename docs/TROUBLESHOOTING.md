@@ -14,9 +14,11 @@ touch /boot/config/plugins/crimson-core/DISABLE
 
 Reload the WebGUI. Allow up to a minute for login styling to refresh, then reopen the login page. See [persistent recovery](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before ending the bypass.
 
+If a renderer, profile or calendar file is damaged, the scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
+
 ## Theme and appearance
 
-Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner.
+Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner. **Theme health** checks the selected calendar and files used only on certain pages, including port hints. An **Unverified** companion may be missing its page or other expected files. Check its installation in **Plugins** before using the integration.
 
 | Symptom | What to check |
 | --- | --- |

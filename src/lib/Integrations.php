@@ -108,19 +108,26 @@ const EXTENDED_SHEETS = [
     ],
 ];
 
-function companionPresent(string $key, string $plugins): bool
+function companionPage(string $plugins, string $slug, string $route): bool
 {
     // Most launch routes end with the plugin's own page. For plugins that
     // launch a shared Unraid task, check their mounted page instead.
+    $page = match ($slug) {
+        'disk.activity' => 'DiskActivityColumn',
+        'ca.mover.tuning' => 'Mover.tuning',
+        'parity.check.tuning' => 'Parity.check.tuning',
+        'parity.check.tuning.plus' => 'Parity.check.tuning.plus',
+        'compose.manager' => 'Compose',
+        default => basename($route),
+    };
+    $file = "$plugins/$slug/$page.page";
+    return is_file($file) && is_readable($file) && @filesize($file) > 0;
+}
+
+function companionPresent(string $key, string $plugins): bool
+{
     foreach (COMPANION_LOCATIONS[$key] as $slug => $route) {
-        $page = match ($slug) {
-            'disk.activity' => 'DiskActivityColumn',
-            'ca.mover.tuning' => 'Mover.tuning',
-            'parity.check.tuning' => 'Parity.check.tuning',
-            'compose.manager' => 'Compose',
-            default => basename($route),
-        };
-        if (is_file("$plugins/$slug/$page.page")) return true;
+        if (companionPage($plugins, $slug, $route)) return true;
     }
     return false;
 }
