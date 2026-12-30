@@ -170,6 +170,83 @@ def check_art_galleries(browser, origin, tmp):
     print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
 
 
+def check_store_gallery(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    assert defaults['apps'] == 'enhanced'
+    legacy = dict(id='6789abcdef123450', name='Previous look', values={'apps': 'classic'})
+    config.write_text(json.dumps(defaults | dict(apps='classic', profiles=json.dumps([legacy]), holidays=False)))
+    page = browser.new_page(viewport=dict(width=1460, height=900))
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    open_section(page, 'integrations')
+    select = page.locator('[name=apps]')
+    view = page.locator('#cc-view')
+    sample = page.locator('#crimson-core-sample')
+    cards = sample.locator('.cc-demoapp')
+    sheet = page.locator('link[href*="apps-preview.css"]')
+    expect(select).to_have_value('native')
+    expect(sheet).to_have_count(0)
+    assert not page.locator('script[src*="/apps.js"],link[href*="/apps.css"]').count()
+    styles = ['enhanced', 'compact', 'glass', 'minimal', 'terminal', 'native']
+    assert select.locator('option').evaluate_all('options=>options.map(o=>o.value)') == styles
+    page.locator('.cc-row:has([name=apps]) .cc-gallery-button').click()
+    gallery = page.locator('#cc-gallery')
+    expect(gallery.locator('.cc-demoapp[data-state=Beta]')).to_have_count(len(styles))
+    expect(gallery.locator('.cc-demoapp').first).to_have_css('display', 'grid')
+    for width in [320, 1460]:
+        page.set_viewport_size(dict(width=width, height=900))
+        assert gallery.locator('.cc-demoapps,.cc-demoapp,.cc-demo-footer').evaluate_all(
+            'els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), width
+    gallery.locator('[data-choice=enhanced]').press('Enter')
+    expect(view).to_have_value('Apps')
+    expect(cards).to_have_count(2)
+    expect(cards.locator('.cc-demo-status')).to_have_text(['Running','Update'])
+    assert not cards.locator('button,a,input').count()
+    signatures = set()
+    for style in styles:
+        select.select_option(style)
+        expect(sample).to_have_attribute('data-cc-apps', style)
+        signatures.add(cards.first.evaluate("""e=>{
+          const s=getComputedStyle(e);
+          return [s.backgroundImage,s.padding,s.borderRadius,s.gridTemplateAreas].join('|');
+        }"""))
+    assert len(signatures) == len(styles)
+    select.select_option('terminal')
+    page.locator('[name=integration]').uncheck()
+    expect(sample).to_have_attribute('data-cc-apps', 'native')
+    page.locator('[name=integration]').check()
+    expect(sample).to_have_attribute('data-cc-apps', 'terminal')
+    apply = lambda patch: page.evaluate("patch=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(patch)", patch)
+    apply(dict(contrast=True, reduce=True, palette='cobalt'))
+    expect(cards.first).to_have_css('background-image', 'none')
+    expect(cards.first.locator('.cc-demo-icon')).to_have_css('transition-duration', '0s')
+    expect(sample).to_have_attribute('data-crimson-core', 'cobalt')
+    view.select_option('Dashboard')
+    expect(cards).to_have_count(0)
+    view.select_option('Apps')
+    expect(cards).to_have_count(2)
+    expect(sheet).to_have_count(1)
+    # Reading existing settings or trying different previews must not rewrite
+    # the saved file. Old profiles, imports and schedules retain Native too.
+    assert json.loads(config.read_text())['apps'] == 'classic'
+    open_section(page, 'profiles')
+    page.locator('#cc-saved button:text-is("Previous look")').click()
+    expect(select).to_have_value('native')
+    apply(dict(apps='minimal'))
+    page.locator('#cc-file').set_input_files(dict(name='legacy.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"apps":"classic"}}'))
+    expect(select).to_have_value('native')
+    apply(dict(apps='enhanced', schedule='system', nightProfile=legacy['id']))
+    submit(page, 'save')
+    page.emulate_media(color_scheme='dark')
+    page.goto(origin+'/Apps')
+    expect(page.locator('html')).to_have_attribute('data-crimson-core-apps','native')
+    page.emulate_media(color_scheme='light')
+    expect(page.locator('html')).to_have_attribute('data-crimson-core-apps','enhanced')
+    page.close()
+    print('PASS  App card gallery, live previews, opt-out, legacy imports and scheduled styles')
+
+
 def check_dependencies(browser, origin, tmp):
     # Preset expansion and recovery must remain functional if the optional
     # profile manager is unavailable. Check the saved values, not just labels.
@@ -517,6 +594,7 @@ if __name__=='__main__':
                 with host() as (origin,tmp):
                     check_backgrounds(browser,origin,tmp)
                     check_art_galleries(browser,origin,tmp)
+                    check_store_gallery(browser,origin,tmp)
                     run(browser,engine,origin,tmp)
             finally:
                 browser.close()

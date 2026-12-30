@@ -130,7 +130,13 @@ def exercise(browser, origin, tmp, cycles):
           const list=document.createElement('div');
           list.className='ca_templatesDisplay';
           list.innerHTML=('<div class="ca_holder"><div class="cardFlagStack"><div class="installedCardBackground">' +
-             '<span class="installedCardText">Running</span></div></div></div>').repeat(300);
+             '<span class="installedCardText">Running</span></div></div>' +
+             '<div class="ca_bottomLine"><div class="caButton infoButton">Details</div>' +
+             '<div class="caButton infoButtonAction isInstalled">Manage</div><span class="appDocker"></span></div>' +
+             '<div class="ca_appPopup"><div class="ca_iconArea"></div><div class="ca_applicationName">Sample</div>' +
+             '<div class="ca_author">Repository</div></div>' +
+             '<div class="cardDescription"><div class="cardDesc">Application summary.</div></div></div>').repeat(300);
+          list.style.cssText='display:grid;grid-template-columns:repeat(3,36rem);grid-auto-rows:24rem';
           document.querySelector('.content').append(list);
         }""")
         page.wait_for_function("document.querySelectorAll('[data-cc-status=running]').length===300")

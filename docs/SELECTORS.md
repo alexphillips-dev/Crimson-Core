@@ -36,7 +36,7 @@ Open **Show docker allocations** in the container editor to filter and sort the 
 
 ## Component colors
 
-The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).
+The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `scripts/apps.css` (compiled to `src/apps.css`) target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).
 
 The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own search bar, scroll area and drawer. The desktop search field uses a flexible spacer that shrinks to make room for other toolbar controls. Above 1024px, the beta menu starts alongside the search row. Its logo and issue link stay clickable through the empty toolbar gutter. Mobile search keeps CA's modal and launcher. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
 

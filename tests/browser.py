@@ -687,6 +687,28 @@ def check_demo(browser, shots):
             compare_screenshot(p, name, p.screenshot(full_page=True), shots)
     p.locator('a[href="#apps"]').click()
     expect(p.locator('#apps .cc-ca-eye')).to_be_visible()
+    switch = p.locator('#demo-cards')
+    expect(switch).to_have_value('enhanced')
+    for mode in ('native','minimal','glass','terminal','compact','enhanced'):
+        switch.select_option(mode)
+        expect(p.locator('html')).to_have_attribute('data-crimson-core-apps', mode)
+        assert p.locator('#apps .ca_holder').evaluate_all('''cards => cards.every(card => {
+          const rect = selector => card.querySelector(selector).getBoundingClientRect();
+          const logo = rect('.ca_displayIcon'), frame = rect('.ca_iconArea');
+          return logo.left >= frame.left - 1 && logo.right <= frame.right + 1 &&
+              (rect('.cardDesc').bottom <= rect('.ca_bottomLine').top + 1) ===
+                  (document.documentElement.dataset.crimsonCoreApps !== 'native');
+        })'''), mode
+    for key in ('integration','linkca'):
+        for enabled in (False, True):
+            p.evaluate('''([key,enabled])=>{
+              const form=document.querySelector('#crimson-core-settings');
+              form.elements[key].checked=enabled;
+              form.dispatchEvent(new Event('change'));
+            }''', [key,enabled])
+            assert switch.is_enabled() == enabled
+            assert p.locator('#apps .ca_holder').evaluate_all(
+                'cards=>cards.every(card=>card.scrollHeight<=card.clientHeight+1)')
     assert p.locator('#apps .cardFlagStack > div, #apps .homespotlightIconArea').evaluate_all(
         """els=>els.length===10 && els.every(el=>getComputedStyle(el,'::before').maskImage.includes('data:image/svg+xml'))""")
     p.locator('#searchBox').fill('Harbor')

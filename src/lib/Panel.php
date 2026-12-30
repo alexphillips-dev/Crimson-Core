@@ -251,7 +251,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
           <div class="cc-monitor" role="region" aria-label="<?= esc(tr('Live preview and palette')) ?>">
             <div class="cc-monitor-title">
               <strong><?= esc(tr('Live preview')) ?></strong>
-              <select aria-label="<?= esc(tr('Preview page')) ?>" id="cc-view">
+              <select aria-label="<?= esc(tr('Preview page')) ?>" id="cc-view"<?php if (!in_array('apps-preview.css', $optional, true)): ?> data-style="<?= asset('apps-preview.css') ?>"<?php endif; ?>>
                 <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background', 'Login'] as $view): ?>
                   <?php if ($view !== 'Login' || $previewAvailable): ?>
                     <option value="<?= $view ?>"><?= esc(tr($view)) ?></option>

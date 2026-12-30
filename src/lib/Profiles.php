@@ -170,6 +170,7 @@ function legacyMotionRate(array $values): string
 // never silently turn off an accessibility preference on the server.
 function profileAppearance(array $values, array $base): array
 {
+    if (($values['apps'] ?? null) === 'classic') $values['apps'] = 'native';
     $look = $values + ['motionRate'=>legacyMotionRate($values)] + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
     foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
     return $look;

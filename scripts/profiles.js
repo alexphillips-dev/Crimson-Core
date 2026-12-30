@@ -52,6 +52,7 @@
     const missing = editor.missingMedia(patch);
     if (missing) return msg(missing);
     const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
+    if (look.apps === 'classic') look.apps = 'native';
     // Applying an unrelated preset must not erase the saved named swatch.
     if (look.palette!=='named') for (const k of Object.keys(look)) {
       if (k.startsWith('palette') && k!=='palette') delete look[k];
@@ -175,6 +176,7 @@
   const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
   function valid(k,v) {
     if (!Object.hasOwn(defaults,k) || typeof defaults[k]!==typeof v) return false;
+    if (k==='apps' && v==='classic') return true;
     const el=fields[k];
     if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
     if (fontRoles.includes(k) && fontId(v)) return true;

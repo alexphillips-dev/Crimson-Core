@@ -7,6 +7,7 @@
 *.ttf binary
 *.plg linguist-generated=true
 Crimson-Core-Preview.html linguist-generated=true
+src/apps.css linguist-generated=true
 src/scenes.js linguist-generated=true
 src/festivals.js linguist-generated=true
 src/appearance.js linguist-generated=true

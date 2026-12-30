@@ -36,7 +36,7 @@ Open **Settings → User Utilities → Crimson Core (Theme)** to check the statu
 ## Slow pages and plugin conflicts
 
 1. Repeat the same action on the same page with **Reduce motion** enabled. Save and reload. For a login-only issue, switch off **Animate background**.
-2. For a companion plugin, try disabling **Plugin integration** and reloading. In Apps, compare Classic cards with your previous style and note whether Community Applications is on stable or beta.
+2. For a companion plugin, try disabling **Plugin integration** and reloading. In Apps, compare Native cards with your previous style and note whether Community Applications is on stable or beta.
 3. Compare the affected page with styling bypassed. Append `?crimson-core=off` to its URL, or `&crimson-core=off` if it already has query parameters. Restore your preferred settings afterward.
 4. If the problem persists, include the slow action, last working version, browser, device and the results of any checks you tried in a [performance report](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=performance_issue.yml).
 

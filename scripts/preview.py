@@ -36,13 +36,13 @@ def render():
         """], cwd=ROOT, text=True, encoding="utf-8")
     panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
     panel = re.sub(r' data-preview-src="[^"]+"', '', panel)
-    panel = re.sub(r' data-(?:script|style|preview|css|festivals)="[^"]+/(?:sidebar|holiday-manager|holiday-preview|festivals)\.(?:js|css)[^"]*"', '', panel)
+    panel = re.sub(r' data-(?:script|style|preview|css|festivals)="[^"]+/(?:apps-preview|sidebar|holiday-manager|holiday-preview|festivals)\.(?:js|css)[^"]*"', '', panel)
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
     panel = panel.replace('/Settings/CrimsonCore?crimson-core=off', '#settings')
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in (
         'tokens.css', 'theme.css', 'views.css', 'views-dashboard.css', 'views-lists.css',
-        'views-devices.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'settings.css', 'sidebar.css', 'holiday-manager.css', 'holiday-preview.css')]
+        'views-devices.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'apps-preview.css', 'settings.css', 'sidebar.css', 'holiday-manager.css', 'holiday-preview.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)(?:\?v=\d+)?"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')

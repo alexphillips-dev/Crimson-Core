@@ -101,7 +101,8 @@ const CHOICES = [
     'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
     'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
     'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal'],
-    'apps' => ['classic' => 'Classic', 'enhanced' => 'Enhanced', 'compact'=>'Compact', 'glass' => 'Glass'],
+    'apps' => ['enhanced'=>'Enhanced', 'compact'=>'Compact', 'glass'=>'Glass',
+        'minimal'=>'Minimal', 'terminal'=>'Terminal', 'native'=>'Native'],
     'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
     'weight' => ['regular' => 'Regular', 'medium' => 'Medium', 'bold' => 'Bold'],
     'ambient' => ['off' => 'Plain', 'aurora' => 'Radial light', 'grid' => 'Technical grid',
@@ -131,6 +132,8 @@ function validate(mixed $candidate): ?array
     if (!is_array($candidate) || count($candidate) !== count(DEFAULTS)) {
         return null;
     }
+    // Classic retained CA's original layout. Keep that choice on upgrade.
+    if (($candidate['apps'] ?? null) === 'classic') $candidate['apps'] = 'native';
     $out = [];
     foreach (DEFAULTS as $key => $default) {
         $value = $candidate[$key] ?? null;
@@ -601,7 +604,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php', 'lib/Companions.php');
-        array_push($optional, 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
+        array_push($optional, 'apps-preview.css', 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
             'appearance-base.js', 'lib/AssetVersions.php');
     }
     $missing = missingAssets(array_merge($css, $required));

@@ -5,7 +5,7 @@
 if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;return patch;}
 const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
 if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
-function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look={...defaults,motionRate:rates[patch.performance??defaults.performance],...patch};if(look.palette!=='named')for(const k of Object.keys(look)){if(k.startsWith('palette')&&k!=='palette')delete look[k];}
+function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look={...defaults,motionRate:rates[patch.performance??defaults.performance],...patch};if(look.apps==='classic')look.apps='native';if(look.palette!=='named')for(const k of Object.keys(look)){if(k.startsWith('palette')&&k!=='palette')delete look[k];}
 for(const key of['reduce','contrast'])look[key]||=fields[key].checked;editor.apply(look);msg(t('{name} previewed. Save to apply or undo to go back.',{name}));}
 byId('presets').dataset.keywords=looks.map(([title])=>title).join(' ');for(const[title,palette,surface,art,font,ambient]of looks){const row={palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};const label=t(title);const b=button(label,()=>preview(row,label));b.dataset.preset=palette;const sample=create('span');sample.dataset.crimsonCore=palette;sample.dataset.crimsonCoreArt=art;sample.dataset.crimsonCoreSurface=surface;sample.setAttribute('aria-hidden','true');sample.className='cc-preset-sample';b.prepend(sample);byId('presets').append(b);}
 const capture=()=>{const name=byId('name').value.trim();if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
@@ -26,7 +26,7 @@ for(const key of['dayProfile','nightProfile'])byId(key).onchange=e=>editor.apply
 });byId('export').onclick=()=>{const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
 a.download='Crimson-Core-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
 const surfaceKey=k=>['bg','panel','raised'].includes(k);const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
-function valid(k,v){if(!Object.hasOwn(defaults,k)||typeof defaults[k]!==typeof v)return false;const el=fields[k];if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
+function valid(k,v){if(!Object.hasOwn(defaults,k)||typeof defaults[k]!==typeof v)return false;if(k==='apps'&&v==='classic')return true;const el=fields[k];if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
 if(fontRoles.includes(k)&&fontId(v))return true;if(k==='custom'||['paletteAccent','paletteBorder','paletteSoft'].includes(k))return hex(v);if(k==='colors'){const map=JSON.parse(v);return!!map&&typeof map==='object'&&!Array.isArray(map)&&
 Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key)&&hex(color)&&
 (!surfaceKey(key)||Math.max(...channels(color))<=112));}

@@ -1,7 +1,11 @@
 {
   "BETA": "BETA",
+  "Driver": "Controlador",
   "INSTALLED": "INSTALADO",
+  "Language": "Idioma",
+  "Plugin": "Complemento",
   "RUNNING": "EN EJECUCIÓN",
+  "Repository": "Repositorio",
   "Spotlight": "Destacado",
   "UPDATE AVAILABLE": "ACTUALIZACIÓN DISPONIBLE",
   "UPDATED": "ACTUALIZADO"

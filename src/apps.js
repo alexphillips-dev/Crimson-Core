@@ -130,8 +130,12 @@
   // Never replace the store's text, title, ordering or event handlers.
   function classifyBadges() {
     const t = window.crimsonCoreText || (s => s);
-    const spotlight = t('Spotlight');
-    if (spotlight !== 'Spotlight') root.style.setProperty('--cc-spotlight-label', JSON.stringify(spotlight));
+    const captions = new Map([['spotlight-label', 'Spotlight'], ['plugin', 'Plugin'], ['driver', 'Driver'],
+      ['language', 'Language'], ['repository', 'Repository']]);
+    for (const [property, label] of captions) {
+      const localized = t(label);
+      if (localized !== label) root.style.setProperty('--cc-' + property, JSON.stringify(localized));
+    }
     const states = new Map();
     for (const [key, kind] of [['RUNNING', 'running'], ['INSTALLED', 'installed'],
       ['BETA', 'beta'], ['UPDATE AVAILABLE', 'update'], ['UPDATED', 'update']]) {
@@ -195,7 +199,7 @@
     return () => {
       labels.disconnect();
       document.removeEventListener('animationstart', inserted);
-      if (spotlight !== 'Spotlight') root.style.removeProperty('--cc-spotlight-label');
+      for (const key of captions.keys()) root.style.removeProperty('--cc-' + key);
     };
   }
 })();

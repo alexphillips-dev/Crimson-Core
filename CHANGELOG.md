@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.30.09
+
+- Redesign App Store cards with aligned headers, summaries and action bars. Choose Enhanced, Compact, Glass, Minimal, Terminal or Native, and preview each style in Settings.
+- Refine status badges, favorites, selection, keyboard focus and action feedback. Keep store controls and scrolling intact, with motion respecting reduced motion and Lightweight preferences.
+
 ## 2026.12.30.08
 
 - Replace the Beta CA menu logo with Crimson Core's animated eye. Watch for glances, double blinks, spinning rings and a rare black-and-red transformation.

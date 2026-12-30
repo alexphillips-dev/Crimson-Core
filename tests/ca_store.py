@@ -9,6 +9,7 @@ from playwright.sync_api import expect
 
 # Deliberately small markup fixtures. CA 2026.12.24 uses sibling ribbons,
 # while 2026.12.24b nests several flags inside the card and the sidebar.
+CARD_STYLES = ('enhanced', 'compact', 'glass', 'minimal', 'terminal', 'native')
 CATALOG = """
 <div id="mobileMenu" class="mobileMenu">
   <div class="menuItems menuAdjust"><ul class="caMenu"><li class="caMenuItem selectedMenu">All</li></ul></div>
@@ -210,7 +211,7 @@ def check_badge_alignment(badge):
 
 
 def check_badges(page, origin):
-    """Exercise dynamically rendered CA labels under all three card styles."""
+    """Exercise dynamically rendered CA labels under each card style."""
     page.add_init_script("window._=key=>key==='RUNNING'?'En marche':key")
     page.set_viewport_size({'width': 1280, 'height': 820})
     page.goto(origin + '/Apps')
@@ -261,7 +262,7 @@ def check_badges(page, origin):
     expect(page.locator('.installedCardText')).to_have_text([label for _, label, _ in flags + drawer])
     expect(page.locator('.cardFlagStack')).to_have_css('pointer-events', 'none')
     rows = page.locator('.cardFlagStack > *, .homespotlightIconArea, .sidebarFlagStack > *, .spotlightIconArea')
-    for mode in ['classic', 'enhanced', 'compact', 'glass']:
+    for mode in CARD_STYLES:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         computed = rows.evaluate_all("""els=>els.map(el=>{
           const icon=getComputedStyle(el,'::before');
@@ -283,7 +284,7 @@ def check_badges(page, origin):
     page.locator('.homespotlightIconArea').click()
     expect(page.locator('.ca_holder')).to_have_attribute('data-clicked', 'yes')
     assert page.evaluate("""()=>performance.getEntriesByType('resource')
-      .filter(r=>r.name.endsWith('/assets/badges.svg')).length""")==1
+      .filter(r=>new URL(r.name).pathname.endsWith('/assets/badges.svg')).length""")==1
     # Simulate CA replacing a virtualized result without any page navigation.
     page.locator('.cardFlagStack').evaluate("el=>el.innerHTML='<div class=betaCardBackground>' + "
                                            "'<span class=installedCardText>BETA</span></div>'")
@@ -319,7 +320,7 @@ def check_badges(page, origin):
     # A single publisher badge above the monthly Spotlight, as on the home page.
     page.locator('.cardFlagStack').evaluate(
         '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
-    for mode in ['classic', 'enhanced', 'compact', 'glass']:
+    for mode in CARD_STYLES:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         check_badge_alignment(page.locator('.officialCardBackground'))
         check_badge_alignment(page.locator('.homespotlightIconArea'))
@@ -339,6 +340,129 @@ def check_badges(page, origin):
         expect(card).to_have_css('translate', 'none')
         assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
     page.emulate_media(forced_colors='none', reduced_motion='reduce')
+
+
+def check_card_controls(page, channel):
+    """Exercise displayCard's button order, sibling/stacked flags and multiselect."""
+    beta = channel == 'beta'
+    flags = '<div class="warningCardBackground"><span class="installedCardText">Warning</span></div>'
+    markers = ('<span class="favCardBackground favCardBackgroundShow"></span>'
+               '<span class="pinnedCard" title="Pinned"></span>')
+    primary = ('<div class="caButton infoButton ca_appPopup">Afficher les détails</div>'
+               '<div class="caButton infoButton infoButtonAction isInstalled ca_appPopup">Gérer l’application</div>'
+               if beta else
+               '<div class="caButton infoButton ca_appPopup">Info</div>'
+               '<div class="caButton supportButton supportButtonCardContext">Support</div>'
+               '<div class="caButton actionsButton actionsButtonContext">Acciones</div>')
+    app_type = '<span class="appPlugin" title="Plugin"></span>'
+    buttons = primary + (markers + app_type if beta else app_type + markers)
+    buttons += '<input class="ca_multiselect" type="checkbox" data-type="plugin">'
+    hub = ('<div class="caButton infoButton_docker ca_href">Docker Hub</div>'
+           '<div class="caButton actionsButton similarSearch">Similar</div>'
+           '<div class="caButton actionsButton">Install</div><span class="appDocker"></span>')
+    markup = '<div class="ca_templatesDisplay">'
+    for docker, actions in [(False, buttons), (True, hub)]:
+        if docker:
+            classes = 'ca_holder ca_dockerTemplate' if beta else 'dockerHubHolder spotlightHome'
+        else:
+            classes = 'ca_holder ca_appPopup ' + ('ca_appTemplate' if beta else 'spotlightHome')
+        clickable = 'dockerCardBackground' if docker else 'ca_backgroundClickable'
+        badge = '' if docker else flags
+        if not beta:
+            markup += '<div>' + badge
+        markup += f'<div class="{classes}">'
+        if beta and badge:
+            markup += f'<div class="cardFlagStack">{badge}</div>'
+        markup += f"""
+          <div class="ca_bottomLine ca_bottomLineSpotLight">{actions}</div>
+          <div class="ca_appPopup {clickable}">
+            <div class="ca_iconArea"><img class="ca_displayIcon" src="/plugins/crimson-core/crimson-core.png"></div>
+            <div class="ca_applicationName ellipsis">SharedMedia-{'server' * 20}</div>
+            <div class="ca_author ellipsis">Bibliothèque multimédia 共有</div>
+            {'' if beta else '<div class="cardCategory">Media</div>'}
+          </div>
+          <div class="cardDescription {clickable}"><div class="cardDesc">{'Sammlung 共有 ' * 30}</div></div>"""
+        if not docker:
+            markup += """<div class="homespotlightIconArea ca_center">
+              <div><svg class="spotlightIcon" aria-label="Spotlight"></svg></div>
+              <div class="spotlightDate">Nov 2026</div></div>"""
+        markup += '</div>'
+        if not beta:
+            markup += '</div>'
+    page.evaluate("""async html=>{
+        document.body.innerHTML=html;
+        document.documentElement.dataset.crimsonCoreLinkca='false';
+        document.querySelectorAll('.caButton').forEach(b=>b.onclick=()=>b.dataset.hit='yes');
+        await document.fonts.ready;
+    }""", markup + '</div>')
+    cards = page.locator('.ca_holder,.dockerHubHolder')
+    geometry = "els=>els.map(e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility])"
+    original = cards.evaluate_all(geometry)
+    page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='true'")
+    sizes = {}
+    for mode in CARD_STYLES:
+        page.evaluate("mode=>document.documentElement.dataset.crimsonCoreApps=mode", mode)
+        assert cards.evaluate_all(geometry) == original, (channel, mode)
+        sizes[mode] = cards.first.evaluate("""el=>['.ca_applicationName','.cardDesc'].map(
+            s=>parseFloat(getComputedStyle(el.querySelector(s)).fontSize))""")
+        for card in cards.all():
+            result = card.evaluate("""el=>{
+              const box=el.getBoundingClientRect(), rect=s=>el.querySelector(s).getBoundingClientRect();
+              const title=rect('.ca_applicationName'), logo=rect('.ca_displayIcon'), author=rect('.ca_author');
+              const description=rect('.cardDesc'), footer=rect('.ca_bottomLine');
+              const controls=[...el.querySelectorAll('.caButton,.ca_multiselect')];
+              const inside=controls.every(e=>{
+                const r=e.getBoundingClientRect();
+                return r.width>0 && r.height>0 && r.left>=box.left-1 && r.right<=box.right+1 &&
+                    r.top>=box.top-1 && r.bottom<=box.bottom+1 &&
+                    e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+              });
+              const meta=[...el.querySelectorAll('.ca_author,.cardCategory')];
+              return {header:title.left>=logo.right-1 && title.right<=box.right+1 &&
+                             title.bottom<=author.top+1 && author.bottom<=description.top+1,
+                      metadata:meta.every(e=>e.offsetHeight+1>=parseFloat(getComputedStyle(e).lineHeight)),
+                      footer:description.bottom<=footer.top+1, controls:inside};
+            }""")
+            if mode == 'native':
+                assert not result['footer'], (channel, mode, result)
+            else:
+                assert all(result.values()), (channel, mode, result)
+    assert all(a < b for a, b in zip(sizes['compact'], sizes['enhanced'])), (channel, sizes)
+    page.evaluate("document.documentElement.dataset.crimsonCoreApps='enhanced'")
+    for action in page.locator('.caButton').all():
+        action.click()
+        expect(action).to_have_attribute('data-hit', 'yes')
+    card = cards.first
+    favorite = card.evaluate('e=>getComputedStyle(e).boxShadow')
+    checkbox = page.locator('.ca_multiselect')
+    checkbox.check()
+    expect(checkbox).to_be_checked()
+    expect(card).not_to_have_css('box-shadow', favorite)
+    checkbox.uncheck()
+    expect(checkbox).not_to_be_checked()
+    expect(card).to_have_css('box-shadow', favorite)
+    page.evaluate("document.documentElement.dataset.crimsonCoreContrast='true'")
+    expect(card).to_have_css('background-image', 'none')
+    assert card.evaluate("e=>getComputedStyle(e,'::before').display") == 'none'
+    page.evaluate("document.documentElement.dataset.crimsonCoreContrast='false'")
+    if beta:
+        icon = card.locator('.ca_displayIcon')
+        assert card.evaluate("""e=>getComputedStyle(e.querySelector('.infoButton'),'::before')
+                                .maskImage.includes('/assets/badges.svg')""")
+        page.evaluate("""()=>Object.assign(document.documentElement.dataset,
+                         {crimsonCoreEffects:'true',crimsonCoreReduce:'false'})""")
+        page.emulate_media(reduced_motion='no-preference')
+        card.hover()
+        expect(icon).to_have_css('scale', '1.04')
+        for key, off in [('Effects', 'false'), ('Reduce', 'true'), ('Performance', 'light')]:
+            before = page.evaluate("k=>document.documentElement.dataset['crimsonCore'+k]", key)
+            page.evaluate("([k,v])=>document.documentElement.dataset['crimsonCore'+k]=v", [key, off])
+            expect(card).to_have_css('translate', 'none')
+            expect(icon).to_have_css('scale', 'none')
+            page.evaluate("([k,v])=>document.documentElement.dataset['crimsonCore'+k]=v", [key, before])
+        page.emulate_media(reduced_motion='reduce')
+        expect(card).to_have_css('translate', 'none')
+        expect(icon).to_have_css('scale', 'none')
 
 
 def check_store_geometry(page, origin):
@@ -371,17 +495,19 @@ def check_store_geometry(page, origin):
                 load_css(page, channel, 'black')
             else:
                 page.add_style_tag(content="""
-                  .ca_holder { width:36rem; height:24rem; overflow:hidden; position:relative;
+                  .ca_holder,.dockerHubHolder { width:36rem; height:24rem; overflow:hidden; position:relative;
                     padding:1.25rem .625rem 1.25rem 1.25rem; font-size:1.2rem }
                   .ca_bottomLine {position:relative; top:15rem; height:2rem}
                   .caButton {display:inline-block}
                   .ca_iconArea {height:6.4rem; margin-top:-2rem}
+                  .ca_displayIcon {width:8rem;height:8rem}
                   .ca_backgroundClickable {height:18.5rem}
                   .cardDescription { position:relative; top:.5rem; overflow:hidden; max-height:6.5rem }
                   .cardDesc { max-height:7rem; line-height:1.5rem }
                   .cardDesc::after {content:"..."}
                   .pageNumber {margin:0 1rem}
                 """)
+            check_card_controls(page, channel)
             markup = """<div class="ca_holder spotlightHome">
               <div class="ca_bottomLine ca_bottomLineSpotLight"><div class="caButton infoButton">Details</div>
               <div class="caButton actionsButton">Install</div></div>
@@ -403,7 +529,8 @@ def check_store_geometry(page, origin):
             page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='false'")
             geometry = card.evaluate("e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility]")
             page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='true'")
-            for mode, family in [('enhanced', 'monospace'), ('compact', 'serif'), ('glass', 'sans-serif')]:
+            for index, mode in enumerate(CARD_STYLES):
+                family = ('monospace', 'serif', 'sans-serif')[index % 3]
                 page.evaluate('mode=>document.documentElement.dataset.crimsonCoreApps=mode', mode)
                 for text, lines in [('Short description', 1), ('Descripción muy larga 共有 ' * 40, 3),
                                     ('x' * 500, 3)]:
@@ -424,7 +551,8 @@ def check_store_geometry(page, origin):
             tile.evaluate("el=>el.textContent='x'.repeat(500)")
             custom = page.locator('.asga-ct > .asga-tile-desc')
             baseline = custom.evaluate("e=>getComputedStyle(e).webkitLineClamp")
-            for mode, lines in [('enhanced', '3'), ('compact', '2')]:
+            for mode in CARD_STYLES:
+                lines = '2' if mode == 'compact' else '3'
                 page.evaluate("mode=>document.documentElement.dataset.crimsonCoreApps=mode", mode)
                 expect(tile).to_have_css('-webkit-line-clamp', lines)
                 assert tile.evaluate("""(e,n)=>{

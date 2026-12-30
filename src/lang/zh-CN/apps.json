@@ -1,7 +1,11 @@
 {
   "BETA": "测试版",
+  "Driver": "驱动",
   "INSTALLED": "已安装",
+  "Language": "语言",
+  "Plugin": "插件",
   "RUNNING": "运行中",
+  "Repository": "仓库",
   "Spotlight": "精选",
   "UPDATE AVAILABLE": "有可用更新",
   "UPDATED": "已更新"

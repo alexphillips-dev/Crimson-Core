@@ -160,6 +160,8 @@
       }
     }
     const root = document.documentElement;
+    const cards = cfg.integration && (cfg.linkca || cfg.linkmodern) ? cfg.apps : 'native';
+    if (sample.dataset.ccApps !== cards) sample.dataset.ccApps = cards;
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
     // The calendar owns the effective art and palette, even during unsaved
@@ -238,6 +240,7 @@
   });
   form.addEventListener('change', ({target}) => {
     if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+    if (target === form.elements.apps && view.value !== 'Apps') selectView('Apps');
     if (target === form.elements.performance && presets[target.value]) {
       apply({performance:target.value}, 'reset');
       return;
@@ -578,7 +581,8 @@
     Main: [['Parity','Valid','32 °C'], ['Disk 1','XFS','64%'], ['Cache','ZFS','29%']],
     Docker: [['Media','Running','1.2 GB'], ['Search','Running','308 MB'], ['Backup','Stopped','—']],
     VMs: [['Ubuntu','Running','4 vCPU'], ['Windows','Paused','8 vCPU'], ['Lab','Stopped','2 vCPU']],
-    Apps: [['Media tools','Installed'], ['File browser','Update'], ['Search','Beta']],
+    Apps: [['Media tools','Running','Actions','Organize and stream your media.'],
+           ['File browser','Update','Update','Browse files on your array.']],
     Settings: [['Display settings','Dark'], ['Notifications','Enabled'], ['Scheduler','02:00']],
     Notifications: [['Array started','Online'], ['Parity check','Completed'], ['Drive temperature','Check']]
   };
@@ -588,6 +592,24 @@
     el.textContent = text;
     return el;
   };
+  // Keep the catalog stylesheet and store scripts off Settings. Only the
+  // Apps view and picker need these inert, localized sample cards.
+  function appCard([name, state, action, description]) {
+    if (!offline && view.dataset.style && !document.getElementById('cc-apps-preview')) {
+      const sheet = Object.assign(create('link'), {id:'cc-apps-preview', rel:'stylesheet', href:view.dataset.style});
+      sheet.onerror = () => sheet.remove();
+      document.head.append(sheet);
+    }
+    const card = span('cc-demoapp', '');
+    card.dataset.state = state;
+    const icon = span('cc-demo-icon', state === 'Running' ? '▶' : '▤');
+    icon.setAttribute('aria-hidden','true');
+    const footer = span('cc-demo-footer','');
+    footer.append(span('',state === 'Update' ? t('Plugin') : 'Docker'), span('',t('Details')), span('',t(action)));
+    card.append(icon, span('cc-demo-title',t(name)), span('cc-demo-repo','Crimson Core'),
+                span('cc-demo-status', t(state)), span('cc-demo-copy',t(description)), footer);
+    return card;
+  }
   // The offline demo embeds the renderer. Installed pages load it once on
   // demand and let the user retry a failed request by reopening the preview.
   function loadLoginPreview() {
@@ -627,6 +649,12 @@
     const title = originalSample[0].cloneNode(true);
     title.firstElementChild.textContent = view.selectedOptions[0].label;
     sample.append(title);
+    if (name === 'Apps') {
+      const cards = span('cc-demoapps','');
+      cards.append(...displays.Apps.map(appCard));
+      sample.append(cards);
+      return;
+    }
     for (const [label, status, value] of displays[name]) {
       const row = create('div');
       row.className = 'crimson-core-sample-row';
@@ -952,8 +980,12 @@
       } else if (select.name === 'intensity') {
         const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
         for (let i = 0; i < count; i++) preview.append(span('', ''));
+      } else if (select.name === 'apps') {
+        button.dataset.ccApps = option.value;
+        preview.className = 'cc-demoapps';
+        preview.append(appCard(['Search','Beta','Install','Search your collection.']));
       } else if (select.name !== 'ambient') {
-        preview.append(span('', '▣'), span('', select.name === 'apps' ? t('Media') : t('Array')));
+        preview.append(span('', '▣'), span('', t('Array')));
       }
       button.append(preview, span('', option.label));
       if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));
