@@ -492,7 +492,7 @@ def check_search_layout(page, origin):
             controls = """<div class="caSearchRowMain"><div id="searchFilter"><div class="caSearchModalTopRow">
               <div class="caDesktopSearchInline"><span class="caInlineSearchIcon">?</span>
                 <div class="awesomplete"><input type="text" id="caInlineSearchBox"></div>
-                <span class="caInlineSearchClear ca_hide" role="button" tabindex="0" aria-label="Clear search">×</span>
+                <span class="caInlineSearchClear ca_hide" role="button" tabindex="0" aria-label="Clear search"><i>×</i></span>
               </div></div></div>
               <div class="caInlineStripWrap"><ul hidden></ul></div></div>
               <div class="caSearchRowEnd"></div><div class="caSearchRowButtons">
@@ -531,11 +531,15 @@ def check_search_layout(page, origin):
         page.locator('.caInlineStripWrap ul').evaluate("""ul => {
           ul.hidden = false; ul.innerHTML = '<li class="caButton">Test server</li>'.repeat(20);
         }""")
-        for width in (1920, 1440, 1025, 768):
+        for width in (1920, 1536, 1440, 1025, 768):
             page.set_viewport_size(dict(width=width, height=840))
             box, text, button = field.bounding_box(), query.bounding_box(), clear.bounding_box()
-            assert 0 <= box['x'] + box['width'] - button['x'] - button['width'] <= 8, (width, box, button)
-            assert 0 <= button['x'] - text['x'] - text['width'] <= 12, (width, text, button)
+            assert abs(box['x'] + box['width'] - button['x'] - button['width']) < .5, (width, box, button)
+            assert -.5 <= button['x'] - text['x'] - text['width'] <= 12, (width, text, button)
+            assert button['width'] >= 24 and button['height'] >= 24, (width, button)
+            glyph = clear.locator('i').bounding_box()
+            assert 8 <= box['x'] + box['width'] - glyph['x'] - glyph['width']/2 <= 18
+            assert abs(box['y'] + box['height']/2 - glyph['y'] - glyph['height']/2) <= 1
             clear.click(trial=True)
             assert page.evaluate("""()=> {
               const [input, chips, tools] = ['.caDesktopSearchInline','.caInlineStripWrap','.caSearchRowButtons']
@@ -543,6 +547,19 @@ def check_search_layout(page, origin):
               return input.right <= chips.left && chips.width > 0 && chips.right <= tools.left &&
                 tools.right <= innerWidth + 1;
             }"""), (base, width)
+        # The clear target must stay pinned even if the autocomplete wrapper
+        # stops growing and the surrounding stylesheet resets flex margins.
+        page.set_viewport_size(dict(width=1536, height=840))
+        query.fill('server' * 15)
+        field.locator('.awesomplete').evaluate("el => el.style.maxWidth = '20ch'")
+        clear.evaluate("el => el.style.margin = '0'")
+        assert clear.evaluate("""el => {
+          const bar = el.closest('.caDesktopSearchInline').getBoundingClientRect();
+          const x = bar.right - 14, y = bar.top + bar.height/2;
+          return el.contains(document.elementFromPoint(x, y));
+        }""")
+        clear.evaluate("el => el.classList.add('ca_hide')")
+        expect(clear).to_be_hidden()
 
 
 def check_ca_store(browser, origin, tmp):

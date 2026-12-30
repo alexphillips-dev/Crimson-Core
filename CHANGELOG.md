@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.07
+
+- Pin the Beta CA clear button directly to the search bar's right edge, independent of autocomplete sizing. Reserve a separate click target for long queries.
+
 ## 2026.12.30.06
 
 - Keep the Beta CA search clear button at the right edge and let the query use the full width of the centered search field.

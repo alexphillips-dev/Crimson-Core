@@ -391,7 +391,21 @@
         /* Override CA's 20ch field both before and after Awesomplete wraps it. */
         & #searchFilter .caDesktopSearchInline > .awesomplete,
         & #searchFilter #caInlineSearchBox { flex: 1; min-width: 0; width: 100%; }
-        & #searchFilter .caInlineSearchClear { flex: none; margin-inline-start: auto; }
+      }
+      /* Anchor Clear to the visible field independently of the input and
+         autocomplete widths. CA still owns visibility and activation. */
+      & #searchFilter .caDesktopSearchInline {
+        position: relative;
+        min-height: 24px;
+        padding-inline-end: 28px;
+        & > .caInlineSearchClear {
+          position: absolute;
+          inset: 0 0 0 auto;
+          width: 28px;
+          margin: 0;
+          padding: 0;
+          &:not(.ca_hide) { display: grid; place-items: center; }
+        }
       }
       /* Top navigation has a one-sided gutter. The native sidebar uses
          that space for its rail, so center within the remaining viewport. */
