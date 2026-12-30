@@ -48,7 +48,8 @@ def check_backgrounds(browser, origin, tmp):
       }
       return choices.length;
     }""")
-    assert count == 16
+    assert count == 17
+    expect(page.locator('[name=ambient] option[value=upload]')).to_have_count(1)
     def apply(**patch):
         page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
     for pattern in ('circuit','terrain'):
@@ -165,8 +166,142 @@ def check_art_galleries(browser, origin, tmp):
         expect(scenes.last.locator('canvas')).to_be_visible()
         page.keyboard.press('Escape')
         expect(grid.locator('button')).to_have_count(0)
+    # Withhold the last intersection notification. Focus must still load the card.
+    page.evaluate("""() => {
+      const Observer = window.IntersectionObserver;
+      window.IntersectionObserver = class extends Observer {
+        constructor(callback, options) {
+          super((entries, observer) => callback(entries.filter(entry =>
+            !entry.target.closest('[data-choice="stream"]')), observer), options);
+        }
+      };
+    }""")
+    page.locator('[name=loginArt]').select_option('tower')
+    browse.click()
+    last = grid.locator('[data-choice=stream]')
+    expect(last.locator('canvas')).to_have_count(0)
+    last.focus()
+    expect(last).to_be_focused()
+    expect(last.locator('canvas')).to_be_visible()
+    scenes.first.focus()
+    last.focus()
+    expect(last.locator('canvas')).to_have_count(1)
+    page.keyboard.press('Escape')
     page.close()
     print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
+
+
+def check_store_gallery(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    assert defaults['apps'] == 'enhanced'
+    legacy = dict(id='6789abcdef123450', name='Previous look', values={'apps': 'classic'})
+    config.write_text(json.dumps(defaults | dict(apps='classic', profiles=json.dumps([legacy]), holidays=False)))
+    page = browser.new_page(viewport=dict(width=1460, height=900))
+    page.set_default_timeout(5000)
+    page.goto(origin + SETTINGS)
+    open_section(page, 'integrations')
+    select = page.locator('[name=apps]')
+    view = page.locator('#cc-view')
+    sample = page.locator('#crimson-core-sample')
+    cards = sample.locator('.cc-demoapp')
+    sheet = page.locator('link[href*="apps-preview.css"]')
+    expect(select).to_have_value('native')
+    expect(sheet).to_have_count(0)
+    assert not page.locator('script[src*="/apps.js"],link[href*="/apps.css"]').count()
+    styles = ['enhanced', 'compact', 'glass', 'minimal', 'terminal', 'native']
+    assert select.locator('option').evaluate_all('options=>options.map(o=>o.value)') == styles
+    page.locator('.cc-row:has([name=apps]) .cc-gallery-button').click()
+    gallery = page.locator('#cc-gallery')
+    expect(gallery.locator('.cc-demoapp[data-state=Beta]')).to_have_count(len(styles))
+    expect(gallery.locator('.cc-demoapp').first).to_have_css('display', 'grid')
+    for width in [320, 1460]:
+        page.set_viewport_size(dict(width=width, height=900))
+        assert gallery.locator('.cc-demoapps,.cc-demoapp,.cc-demo-footer').evaluate_all(
+            'els=>els.every(el=>el.scrollWidth<=el.clientWidth+1)'), width
+    gallery.locator('[data-choice=enhanced]').press('Enter')
+    expect(view).to_have_value('Apps')
+    expect(cards).to_have_count(2)
+    expect(cards.locator('.cc-demo-status')).to_have_text(['Running','Update'])
+    assert not cards.locator('button,a,input').count()
+    signatures = set()
+    for style in styles:
+        select.select_option(style)
+        expect(sample).to_have_attribute('data-cc-apps', style)
+        signatures.add(cards.first.evaluate("""e=>{
+          const s=getComputedStyle(e);
+          return [s.backgroundImage,s.padding,s.borderRadius,s.gridTemplateAreas].join('|');
+        }"""))
+    assert len(signatures) == len(styles)
+    select.select_option('terminal')
+    page.locator('[name=integration]').uncheck()
+    expect(sample).to_have_attribute('data-cc-apps', 'native')
+    page.locator('[name=integration]').check()
+    expect(sample).to_have_attribute('data-cc-apps', 'terminal')
+    apply = lambda patch: page.evaluate("patch=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(patch)", patch)
+    apply(dict(contrast=True, reduce=True, palette='cobalt'))
+    expect(cards.first).to_have_css('background-image', 'none')
+    expect(cards.first.locator('.cc-demo-icon')).to_have_css('transition-duration', '0s')
+    expect(sample).to_have_attribute('data-crimson-core', 'cobalt')
+    view.select_option('Dashboard')
+    expect(cards).to_have_count(0)
+    view.select_option('Apps')
+    expect(cards).to_have_count(2)
+    expect(sheet).to_have_count(1)
+    # Reading existing settings or trying different previews must not rewrite
+    # the saved file. Old profiles, imports and schedules retain Native too.
+    assert json.loads(config.read_text())['apps'] == 'classic'
+    open_section(page, 'profiles')
+    page.locator('#cc-saved button:text-is("Previous look")').click()
+    expect(select).to_have_value('native')
+    apply(dict(apps='minimal'))
+    page.locator('#cc-file').set_input_files(dict(name='legacy.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"apps":"classic"}}'))
+    expect(select).to_have_value('native')
+    apply(dict(apps='enhanced', schedule='system', nightProfile=legacy['id']))
+    submit(page, 'save')
+    page.emulate_media(color_scheme='dark')
+    page.goto(origin+'/Apps')
+    expect(page.locator('html')).to_have_attribute('data-crimson-core-apps','native')
+    page.emulate_media(color_scheme='light')
+    expect(page.locator('html')).to_have_attribute('data-crimson-core-apps','enhanced')
+    page.close()
+    print('PASS  App card gallery, live previews, opt-out, legacy imports and scheduled styles')
+
+
+def check_dependencies(browser, origin, tmp):
+    # Preset expansion and recovery must remain functional if the optional
+    # profile manager is unavailable. Check the saved values, not just labels.
+    config, defaults = seed(tmp)
+    script = tmp/'plugins/crimson-core/profiles.js'
+    original = script.read_bytes()
+    for missing in (False, True):
+        if missing:
+            script.unlink()
+        config.write_text(json.dumps(defaults))
+        page = browser.new_page()
+        try:
+            page.goto(origin+SETTINGS)
+            open_section(page, 'performance')
+            preset = page.locator('[name=performance]')
+            preset.select_option('light')
+            submit(page, 'save')
+            light = json.loads(config.read_text())
+            assert light['performance']=='light' and light['motionRate']=='15'
+            assert not any(light[k] for k in ('animated','effects','motion','loginMotion','particles','ambientMotion'))
+            open_section(page, 'advanced')
+            page.get_by_role('button',name='Reset login design').click()
+            expect(preset).to_have_value('custom')
+            expect(page.locator('[name=loginMotion]')).to_be_checked()
+            page.locator('#cc-undo').click()
+            expect(preset).to_have_value('light')
+            expect(page.locator('[name=loginMotion]')).not_to_be_checked()
+            page.locator('#cc-redo').click()
+            submit(page, 'save')
+            assert json.loads(config.read_text()) == light | dict(loginMotion=True,performance='custom')
+        finally:
+            page.close()
+            if missing:
+                script.write_bytes(original)
 
 
 def run(browser, engine, origin, tmp):
@@ -255,6 +390,16 @@ def run(browser, engine, origin, tmp):
     expect(rate).to_have_value('30')
     field('particles').check()
     open_section(page, 'profiles')
+    # A bad device name must never persist inside a hidden profile draft.
+    open_section(page,'typography')
+    field('deviceFont').fill('Arial, Helvetica')
+    open_section(page,'profiles')
+    page.locator('#cc-name').fill('Rejected look')
+    page.locator('#cc-capture').click()
+    expect(field('deviceFont')).to_be_visible()
+    assert read()['profiles'] == '[]'
+    field('deviceFont').fill('')
+    open_section(page,'profiles')
     page.locator('#cc-name').fill('Blue server')
     # The input serves three actions. Enter must not save server-wide changes.
     page.evaluate("""() => {
@@ -286,13 +431,30 @@ def run(browser, engine, origin, tmp):
     assert saved['palette']=='cobalt' and len(json.loads(saved['profiles']))==2
     assert json.loads(saved['profiles'])[1]['values']['palette']=='emerald'
     expect(page.locator('[data-cc-section=profiles]')).to_be_visible()
+    # Removing a scheduled look switches scheduling off programmatically.
+    # A cleared hour must not leave the disabled controls impossible to save.
+    field('schedule').select_option('time')
+    page.locator('#cc-dayProfile').select_option(index=2)
+    field('clockDay').clear()
+    field('clockNight').fill('21:30')
     page.locator('#cc-saved button:text-is("Remove")').last.click()
+    assert read()['schedule']=='off' and not read()['dayProfile']
+    expect(field('clockDay')).to_be_disabled()
+    assert read()['clockDay']==saved['clockDay'] and read()['clockNight']=='21:30'
+    page.locator('#cc-undo').click()
+    expect(field('clockDay')).to_be_enabled()
+    page.locator('#cc-redo').click()
+    assert read()['clockDay']==saved['clockDay'] and read()['schedule']=='off'
     page.locator('button[type=reset]').click()
     expect(page.locator('#cc-saved .cc-tools')).to_have_count(2)
     import_file(dict(name='unsafe.json',mimeType='application/json',
         buffer=b'{"format":"crimson-core","version":1,"values":{"enabled":false}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
+    import_file(dict(name='overrides.json',mimeType='application/json',
+        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"light","motionRate":"30","loginMotion":true}}'))
+    expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
+    assert read()['performance']=='custom' and read()['motionRate']=='30' and read()['loginMotion']
     import_file(dict(name='legacy.json',mimeType='application/json',
         buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"maximum"}}'))
     expect(rate).to_have_value('full')
@@ -457,9 +619,13 @@ if __name__=='__main__':
             browser=getattr(pw,engine).launch()
             try:
                 check_surfaces(browser)
+                if engine == 'chromium':
+                    with host() as (origin,tmp):
+                        check_dependencies(browser,origin,tmp)
                 with host() as (origin,tmp):
                     check_backgrounds(browser,origin,tmp)
                     check_art_galleries(browser,origin,tmp)
+                    check_store_gallery(browser,origin,tmp)
                     run(browser,engine,origin,tmp)
             finally:
                 browser.close()

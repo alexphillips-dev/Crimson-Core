@@ -31,7 +31,7 @@ assert(scenarios.length, 'Expected CC_FV_SCENARIO=51 or 100');
 // The production fixture already uses the real FolderView scripts. Run the
 // installed counter on its actual DOM, outside the timed part of each sample.
 const counter = fs.readFileSync(path.join(project, 'src/timing.js'), 'utf8')
-    .match(/^  function countRows\(list, docker\) \{[\s\S]*?^  \}/m)?.[0];
+    .match(/^  function listResult\([\s\S]*?^  function countRows\(list, docker\) \{[\s\S]*?^  \}/m)?.[0];
 assert(counter, 'Expected the installed row counter');
 const reports = path.join(project, 'Archives/Reports');
 fs.mkdirSync(reports, { recursive: true });
@@ -294,7 +294,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             }
             assert.deepEqual(observed.counts, { rowCount: scenario.members, visibleRowCount: visible,
                 collapsedRowCount: scenario.members - visible, folderCount: scenario.folders,
-                nestedFolderCount: scenario.nestedFolders });
+                nestedFolderCount: scenario.nestedFolders, ...(!vm && {orphanCount: 0}) });
         };
         // Members are distributed in round-robin order. The last folder is
         // nested under the first, and starts collapsed independently.

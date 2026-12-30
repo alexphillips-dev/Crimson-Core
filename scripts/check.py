@@ -2,6 +2,7 @@
 """Run the PHP, JS, asset, offline preview and browser checks on a development machine."""
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
 from xml.etree import ElementTree
@@ -52,13 +53,18 @@ def main():
             url = re.sub(r'\?v=\d+$', '', url.removeprefix('/plugins/crimson-core/'))
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
+    run('php', '-d', 'error_reporting=-1', 'tests/companions.php')
     run('php', '-d', 'error_reporting=-1', 'tests/health.php')
+    run('php', '-d', 'error_reporting=-1', 'tests/upload_assets.php')
     run('php', '-d', 'error_reporting=-1', 'tests/conflicts.php')
-    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs', 'tests/login_calendar.test.cjs')
+    run('node', '--test', 'tests/integration.test.cjs', 'tests/holidays.test.cjs', 'tests/design.test.cjs',
+        'tests/login_calendar.test.cjs', 'tests/regional_calendars.test.cjs')
+    run(sys.executable, 'scripts/calendars.py', '--check')
     run('node', 'scripts/login-holidays.cjs', '--check')
     run(sys.executable, 'scripts/scenes.py', '--check')
     run(sys.executable, 'scripts/preview.py', '--check')
     run(sys.executable, 'tests/references.py')
+    run(sys.executable, 'tests/companions.py')
     run(sys.executable, 'tests/browser.py')
     run(sys.executable, 'tests/ports.py')
     run(sys.executable, 'tests/navigation_feedback.py')
@@ -73,12 +79,19 @@ def main():
     run(sys.executable, 'tests/folderview_matrix.py')
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
+    run(sys.executable, 'tests/holiday_manager.py')
+    run(sys.executable, 'tests/holiday_preview.py')
     run(sys.executable, 'tests/profiles_ui.py')
     for case in ('mode','editor','login','art','surfaces'):
         run(sys.executable, f'tests/light_{case}.py')
     run(sys.executable, 'tests/interactions.py')
+    run(sys.executable, 'tests/custom_assets.py')
     run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
+    run(sys.executable, 'tests/list_feedback.py')
+    run(sys.executable, 'tests/appearance_controls.py')
+    if host := os.getenv('CRIMSON_CORE_WEBGUI_PLUGINS'):
+        run(sys.executable, 'tests/host_persistence.py', '--plugins', host)
 
 
 if __name__ == '__main__':

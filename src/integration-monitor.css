@@ -1,0 +1,165 @@
+/* Palette inputs and neutral surfaces only. The plugins retain ownership of
+   sensor thresholds, alarms, stream states, protocols and monitor history. */
+@media (forced-colors: none) {
+  html[data-crimson-core][data-crimson-core-linksv="true"] {
+    & :is(#sv-streams-container, .sv-header-meta, form.streamviewer-settings, .svt-wrapper) {
+      --sv-text-accent: var(--crimson-core-soft);
+      --sv-c-text: var(--crimson-core-text);
+      --sv-c-text-mid: var(--crimson-core-muted);
+      --sv-c-text-muted: var(--crimson-core-muted);
+      --sv-c-text-faint: var(--crimson-core-muted);
+      --sv-c-border: var(--crimson-core-border);
+      --sv-c-border-row: var(--crimson-core-border);
+      --sv-c-bg-faint: var(--crimson-core-raised);
+      --sv-c-bg-hover: var(--crimson-core-hover);
+      --sv-radius: var(--crimson-core-radius);
+    }
+    & #sv-streams-container, & form.streamviewer-settings {
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+      --sv-panel-bg: var(--crimson-core-panel);
+      --sv-sec-hd-bg: var(--crimson-core-raised);
+      --sv-sec-hd-hover: var(--crimson-core-hover);
+      --sv-row-even: var(--crimson-core-panel);
+      --sv-row-odd: var(--crimson-core-raised);
+      --sv-ctrl-bg: var(--crimson-core-bg);
+      --sv-ctrl-border: var(--crimson-core-border);
+      --sv-accent: var(--crimson-core-soft);
+    }
+    & .svt-wrapper {
+      --svt-bg: var(--crimson-core-bg);
+      --svt-surface: var(--crimson-core-panel);
+      --svt-surface2: var(--crimson-core-raised);
+      --svt-border: var(--crimson-core-border);
+      --svt-text: var(--crimson-core-text);
+      --svt-text-mid: var(--crimson-core-muted);
+      --svt-text-dim: var(--crimson-core-muted);
+      --svt-accent: var(--crimson-core-soft);
+      --svt-radius: var(--crimson-core-radius);
+    }
+  }
+
+  html[data-crimson-core][data-crimson-core-linkusb="true"] #usbip_devices_list > table.local_usb,
+  html[data-crimson-core][data-crimson-core-linkipmi="true"] table.tablesorter:is(#tblSensor.sensors,#tblEvent.events,#tblArchive.archive),
+  html[data-crimson-core][data-crimson-core-linknut="true"] :is(#nut_ups_wrap > table, #nutcmdstbl, #nutouttbl, #nutrwtbl),
+  html[data-crimson-core][data-crimson-core-linkkuma="true"] #uk-settings-form table.ups,
+  html[data-crimson-core][data-crimson-core-linkports="true"] #pts-app #pts-table {
+    background-color: var(--crimson-core-panel);
+    border-color: var(--crimson-core-border);
+    font-variant-numeric: tabular-nums;
+    & > thead > tr > :is(th,td) {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      font-family: var(--crimson-core-heading);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkusb="true"] #tblUSBDash > tr.header > td,
+  html[data-crimson-core][data-crimson-core-linkipmi="true"] #tblIPMIDash > tr.header > td,
+  html[data-crimson-core][data-crimson-core-linkdockerstats="true"] #docker-stats-list .docker-stats-header-row {
+    color: var(--crimson-core-muted);
+    background-color: var(--crimson-core-raised);
+    border-color: var(--crimson-core-border);
+  }
+  html[data-crimson-core][data-crimson-core-linkusb="true"] form[name="usb_manager_settings"] select,
+  html[data-crimson-core][data-crimson-core-linkipmi="true"] :is(#settings-ipmi select.ipmi-run,select.fanctrl-run),
+  html[data-crimson-core][data-crimson-core-linkfan="true"] :is(#fcp-history-window,#fcp-history-refresh),
+  html[data-crimson-core][data-crimson-core-linknetstats="true"] form[name="network_stat_settings"] .interface-alias-row input,
+  html[data-crimson-core][data-crimson-core-linkkuma="true"] #uk-period-select,
+  html[data-crimson-core][data-crimson-core-linkports="true"] #pts-app #pts-filter {
+    color: var(--crimson-core-text);
+    background-color: var(--crimson-core-bg);
+    border-color: var(--crimson-core-border);
+    &:focus-visible { outline: 2px solid var(--crimson-core-soft); }
+  }
+
+  html[data-crimson-core][data-crimson-core-linkfan="true"] {
+    & #fanctrlplus-dashboard :is(.fp-tval,.fp-rval,.fp-pct),
+    & #fanctrlplus2-dashboard .fcp-num,
+    & #fcp-airflow-count {
+      font-family: var(--crimson-core-numbers);
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(#fan-form #fan-area, #fcp-airflow-grid, #fcp-history-dashboard .fcp-history-fan) {
+      background-color: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+    }
+    & #fcp-history-dashboard .fcp-history-name { color: var(--crimson-core-text); }
+  }
+  html[data-crimson-core][data-crimson-core-linknut="true"] {
+    & :is(#tblUPSNUTDash, #nut-settings, .nut-table-wrap) {
+      --nut-border: var(--crimson-core-border);
+      --nut-muted: var(--crimson-core-muted);
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(#NCchart1,#NCchart2,#NCchart3,#NCchart4,#NCchart5,#NCchart6,#NCchart7) {
+      background-color: var(--crimson-core-panel);
+      & .apexcharts-text { fill: var(--crimson-core-muted); }
+      & .apexcharts-gridline { stroke: var(--crimson-core-border); }
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkdockerstats="true"] #docker-stats-list {
+    & .docker-stats-data-row {
+      color: var(--crimson-core-text);
+      font-variant-numeric: tabular-nums;
+      &:hover { background-color: var(--crimson-core-hover); }
+    }
+    & .docker-stats-loading { color: var(--crimson-core-muted); }
+    & .docker-stats-sortable:is(.active,:hover) { color: var(--crimson-core-soft); }
+  }
+  html[data-crimson-core][data-crimson-core-linknetstats="true"] {
+    & form[name="network_stat_settings"] .interface-alias-row label,
+    & td[id^="int-"]:is([id$="-s"],[id$="-d"]) > table h4 {
+      color: var(--crimson-core-soft);
+      font-family: var(--crimson-core-heading);
+    }
+    & td[id^="int-"]:is([id$="-s"],[id$="-d"]) > table {
+      background-color: var(--crimson-core-panel);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkplex="true"] {
+    & #plexstreams_streams .plexstreams-modern-stream {
+      background-color: var(--crimson-core-panel);
+      & .plexstreams-modern-title { color: var(--crimson-core-text); }
+      &:not(.plexstreams-is-live) .plexstreams-modern-progress-track { background-color: var(--crimson-core-border); }
+    }
+    & #plexstreams_count, & #plexstreams_settings .plexstreams-settings-heading {
+      color: var(--crimson-core-soft);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkkuma="true"] #uk-monitors {
+    & .uk-monitor { border-color: var(--crimson-core-border); }
+    & .uk-monitor-name { color: var(--crimson-core-text); }
+    & .uk-loading { color: var(--crimson-core-muted); }
+  }
+  html[data-crimson-core][data-crimson-core-linkclients="true"] {
+    & :is(#cc-root, .cc-root.cc-settings) {
+      --cc-ink: var(--crimson-core-text);
+      --cc-ink-2: var(--crimson-core-muted);
+      --cc-muted: var(--crimson-core-muted);
+      --cc-hair: var(--crimson-core-border);
+      --cc-hair-2: var(--crimson-core-border);
+      --cc-well: var(--crimson-core-raised);
+      --cc-surface: var(--crimson-core-panel);
+      --cc-page: var(--crimson-core-bg);
+    }
+    & #cc-dash .cc-d-cell {
+      background-color: var(--crimson-core-raised);
+      border-radius: var(--crimson-core-radius);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkports="true"] #pts-app {
+    & #pts-cols-popover, & .pts-pill {
+      background-color: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+      color: var(--crimson-core-text);
+    }
+    & .pts-pill:is(:hover,[aria-pressed="true"]) {
+      background-color: var(--crimson-core-hover);
+      border-color: var(--crimson-core-soft);
+      color: var(--crimson-core-soft);
+    }
+  }
+}

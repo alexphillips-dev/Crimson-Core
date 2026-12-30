@@ -109,7 +109,7 @@ def check_adaptive_login(browser):
             if ($art !== 'upload') $scenes[$art] = loginCss(['loginArt'=>$art] + DEFAULTS, $start);
         }
         foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
-            foreach (['us','ca','au'] as $region) {
+            foreach (array_keys(HOLIDAY_REGIONS) as $region) {
                 $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
                 $id = loginHoliday($day, $cfg);
                 if ($id) $scenes[$id] ??= loginCss($cfg, $day);
@@ -117,13 +117,23 @@ def check_adaptive_login(browser):
         }
         echo json_encode($scenes);
     '''], cwd=ROOT))
-    assert len(scenes) == 38
+    assert len(scenes) == 57
+    holidays = {path.stem for path in (ROOT / 'src/assets/login-holidays').glob('*.svg')}
+    assert len(holidays) == 41 and holidays <= scenes.keys()
     page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
             assert css.count('data:image/svg+xml') == 1, name
             page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
             check_gradient(page, name)
+            if name in holidays:
+                # A generic drifting star field also passes a motion comparison.
+                # Verify that the holiday-specific texture and path resolved.
+                assert page.evaluate("""() => {
+                    const sky = getComputedStyle(document.body, '::after');
+                    return sky.backgroundImage !== 'none' && sky.animationName.startsWith('cc-login-')
+                        && sky.animationName !== 'cc-login-drift' && sky.animationTimingFunction === 'steps(120)';
+                }"""), name
             def frame(time):
                 page.evaluate("""async time => {
                   const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')
@@ -136,7 +146,7 @@ def check_adaptive_login(browser):
             assert frame(250) != frame(3250), name
     finally:
         page.close()
-    print('PASS  All 38 adaptive login scenes move without an embedded SVG clock')
+    print('PASS  All 57 adaptive login scenes move without an embedded SVG clock')
 
 
 def check_idle_login(browser):

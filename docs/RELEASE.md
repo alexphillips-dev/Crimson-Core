@@ -31,7 +31,7 @@ The installer accepts only the runtime paths in `REQUIRED` in `scripts/build.py`
 
 The workflow follows [FolderView Plus](https://github.com/alexphillips-dev/FolderView-Plus/blob/dev/scripts/dev_finalize.sh). The branch determines the raw GitHub `pluginURL` and CA template URLs. The filename, plugin identity and preferences stay the same across channels. Each update is a complete snapshot with an embedded SHA-256 check.
 
-Start with a synchronized dev checkout. Stage only the intended source changes. To review the generated package before committing, fetch both branches and tags, then prepare the next revision. Use one `--note` per user-facing change.
+Start with a synchronized dev checkout. Run `python3 scripts/release.py check-origin` to verify that `origin` has exactly one fetch URL and one push URL, each pointing to the Crimson Core repository. Dev finalization checks both before fetching and again before pushing. Stage only the intended source changes. To review the generated package before committing, fetch both branches and tags, then prepare the next revision. Use one `--note` per user-facing change.
 
 ```sh
 git fetch origin --tags dev main
@@ -45,6 +45,8 @@ python3 scripts/check.py
 git diff --cached --check
 bash scripts/dev_finalize.sh --message "Describe the change here." --push
 ```
+
+After changing the runtime inventory in `scripts/build.py`, run `python3 scripts/scenes.py` to update `src/lib/runtime-files.json` and its fingerprint. The builder rejects a stale inventory. `python3 scripts/build.py --release --check` verifies the installer and the exact LF-terminated `SHA256SUMS` file on both Windows and Linux.
 
 The finalizer accepts a staged, tested package. It can also prepare the package itself when given `--note` with staged package inputs. Omit `--push` to create a local commit only. Documentation-only changes outside the installer keep the existing version. Use `PYTHON` to select the Python executable.
 
@@ -79,6 +81,8 @@ Run the [release tool](../scripts/release.py) from a clean Linux checkout with G
 | `python3 scripts/release.py tag` | Checks the raw installer and successful Main CI, creates the annotated version tag and pushes it. This triggers publication. |
 | `python3 scripts/release.py verify` | On Main, verifies the public release, both assets, provenance, tag commit and raw URL. |
 | `python3 scripts/release.py sync` | After verification on Main, creates a local sync branch, prepares a newer Dev installer from Main, runs all tests and pushes Dev by fast-forward. Returns to Dev and verifies the published Dev installer. |
+
+When rerunning the workflow for the latest published tag, the publication step skips release creation and the verification step checks the existing assets, checksums and provenance. Older tags still fail the version check.
 
 Keep Dev unchanged between preparation and sync. If the release branch is stale, review changes and prepare a fresh candidate. If Dev advanced after promotion, reconcile the histories before retrying. The tool never forces a push. A failed local test can leave a working branch with changes to inspect. Avoid moving release tags or overwriting published versions. Fix forward with a newer version. See [local rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) for individual servers.
 

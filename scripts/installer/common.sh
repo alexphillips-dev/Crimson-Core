@@ -37,16 +37,16 @@ fi
 hooks="$plugins/dynamix.plugin.manager/post-hooks"
 hook="$hooks/crimson-core-login"
 hook_marker='# Crimson Core login schedule'
-remove_login_hook() {
+stage_login_hook() {
     if [[ ! -L "$hooks" && -f "$hook" && ! -L "$hook" ]] && grep -qxF "$hook_marker" "$hook"; then
-        rm -f -- "$hook"
+        mv -T -- "$hook" "$stage/previous-hook"
     fi
 }
 install_login_hook() {
     [[ -d "$plugins/dynamix.plugin.manager" ]] || return 0
     [[ ! -L "$hooks" ]] || fail "Unexpected plugin hook directory symlink."
     mkdir -p -- "$hooks"
-    remove_login_hook
+    stage_login_hook
     [[ ! -e "$hook" && ! -L "$hook" ]] || fail "Unrecognized login schedule hook."
     cat > "$stage/login-hook" <<'CRIMSON_CORE_HOOK'
 #!/bin/bash
@@ -63,7 +63,7 @@ if ! /usr/local/sbin/update_cron; then
     [[ -f "$lock" && ! -L "$lock" ]] || exit 0
     exec 8>>"$lock"
     flock -w 10 8 || exit 0
-    helper="$plugins/crimson-core/lib/Login.php"
+    helper="$plugins/crimson-core/lib/LoginRecovery.php"
     [[ -f "$helper" && ! -L "$helper" ]] || exit 0
     php -r 'require $argv[1]; \CrimsonCore\recordLoginStatus(["state" => "failed-schedule"]);' "$helper"
 fi

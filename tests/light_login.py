@@ -99,6 +99,15 @@ def check_login_schemes(browser, origin, tmp):
     sync('12:00', scheme='light', login=False)
     assert sheet.read_bytes() == native and not job.exists()
 
+    # A palette rename is private editor metadata. Only the new accent
+    # should invalidate the cached sign-in scene and recolor its controls.
+    named = dict(palette='named', paletteName='Lagoon', paletteAccent='#55e195')
+    initial = sync('12:00', **named)
+    assert '--cc-accent:#55e195;' in sheet.read_text() and 'Lagoon' not in sheet.read_text()
+    assert sync('12:00', **(named | dict(paletteName='Seaside'))) == initial
+    assert sync('12:00', **(named | dict(paletteAccent='#92dcff'))) != initial
+    assert '--cc-accent:#92dcff;' in sheet.read_text()
+
     sync('12:00', scheme='system', palette='custom', custom='#2980ff')
     native_accent = body.evaluate("e => getComputedStyle(e).getPropertyValue('--cc-accent').trim()")
     page.goto(origin + SETTINGS)
@@ -115,6 +124,33 @@ def check_login_schemes(browser, origin, tmp):
     page.locator('[name=scheme]').select_option('time')
     submit(page, 'save')
     assert job.read_text() == schedule and json.loads(config.read_text())['scheme'] == 'time'
+
+    # The quick switch applies to this browser's WebGUI, never native sign-in.
+    page.context.add_cookies([dict(url=origin, name='cc_scheme', value='light')])
+    sync('12:00', scheme='dark')
+    expect(body).to_have_css('color-scheme', 'dark')
+    page.goto(origin + SETTINGS)
+    open_section(page, 'login')
+    expect(page.locator('html')).to_have_attribute('data-crimson-core-light', 'on')
+    expect(sample).to_have_css('color-scheme', 'dark')
+    page.set_viewport_size(dict(width=390,height=800))
+    page.evaluate('window.scrollTo(0,0)')
+    frame = page.locator('#crimson-core-login-preview')
+    expect(frame).not_to_be_in_viewport()
+    paused = """() => document.querySelector('#crimson-core-login-preview').shadowRoot
+        .querySelector('.cc-screen').style.getPropertyValue('--cc-sparks') === 'none'"""
+    page.wait_for_function(paused)
+    frame.scroll_into_view_if_needed()
+    page.wait_for_function('() => !(' + paused + ')()')
+    page.evaluate('window.scrollTo(0,0)')
+    page.wait_for_function(paused)
+
+    page.set_extra_http_headers({'X-Fixture-Date':'2026-12-25T12:00:00+00:00'})
+    config.write_text(json.dumps(defaults | dict(holidays=True,login=False)))
+    page.goto(origin + SETTINGS)
+    open_section(page,'login')
+    expect(frame).to_have_attribute('data-scene','holiday-christmas')
+    expect(page.locator('#crimson-core-login-caption')).to_contain_text('Preview only')
     assert not errors, errors
     page.close()
 

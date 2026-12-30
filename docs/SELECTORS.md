@@ -6,6 +6,8 @@ The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.
 
 ## Navigation icons
 
+The horizontal action bar (`#menu .nav-tile.right`) keeps native horizontal scrolling with its scrollbar hidden. Swipe, use a trackpad or press Tab to reach extra actions. The native top layout leaves at least half the desktop menu for task tabs. Crimson Core sidebar layouts use the space beside the drawer toggle. The native vertical sidebar retains its own scrolling behavior.
+
 ![All eleven Unraid tabs with Apps active](../screenshots/navigation.png)
 
 The strip above uses the Unraid 7.4.1 navigation template rendered locally with all eleven tasks enabled. [Aurora's navigation](https://github.com/Tunefish92/Aurora-Theme/blob/main/unraid-tapeory.css#L6316-L6367) inspired the placement beside each label.
@@ -34,9 +36,9 @@ Open **Show docker allocations** in the container editor to filter and sort the 
 
 ## Component colors
 
-The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `src/apps.css` target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).
+The design bundle derives space-separated HSL channels and CSS colors from the active preset, custom seed or holiday palette. The component mappings in `src/views.css` are scoped to `.unapi`. Apps-specific selectors in `scripts/apps.css` (compiled to `src/apps.css`) target Community Applications and Modern App Store, using the store markup. See [plugin integration](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility).
 
-The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own fixed search bar, scroll area and drawer. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
+The Community Applications beta rules match `.caSearchRowMain` inside the active Apps integration. The store positions its own search bar, scroll area and drawer. The desktop search field uses a flexible spacer that shrinks to make room for other toolbar controls. Above 1024px, the beta menu starts alongside the search row. Its logo and issue link stay clickable through the empty toolbar gutter. Mobile search keeps CA's modal and launcher. The stable skin puts the status immediately before the card in a wrapper. The beta puts `.cardFlagStack` inside the card and `.sidebarFlagStack` in the drawer. Preserve CA's priority order, pointer behavior, fixed card footprint and scroll virtualization. The monthly `.homespotlightIconArea` is separate from `.spotlightCardBackground`, which means digitally signed.
 
 CA shares markup between Running and Installed, and between Beta and Update. On Apps, `apps.js` matches those labels using the WebGUI translator. A one-millisecond CSS animation with no visible movement signals when CA inserts one of those badges. A single MutationObserver watches the text and children of these two badge types so reused elements and replaced labels get the correct icon. The handler records only the visual variant, without changing text, reading layout or polling the catalog. The initial pass covers cached results. Card hover movement is disabled in forced colors mode. Scoped CSS anchors place Spotlight below wrapped rows with a row-count fallback.
 

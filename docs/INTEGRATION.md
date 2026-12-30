@@ -2,9 +2,11 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility)
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. Only **Apps** loads the store stylesheet and the `apps.js` badge classifier. Settings checks that both are installed. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. Only **Apps** loads the store stylesheet and the `apps.js` badge and menu effects. Settings checks that both are installed. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
-On the **Integrations** tab, **Companion plugins** lets you isolate a problem by turning off just one plugin's styling. Save and reload that plugin's page. Community Applications stable and beta share a switch. Modern App Store has its own switch. See [additional companions and WebGUI version checks](COMPANIONS.md) for the 14 additional integrations.
+On the **Integrations** tab, **Companion plugins** lets you isolate a problem by turning off just one plugin's styling. Save and reload that plugin's page. Community Applications stable and beta share a switch. Modern App Store has its own switch. See [additional companions and WebGUI version checks](COMPANIONS.md) for the grouped catalog, local detection and all 50 switches.
+
+In the Community Applications beta sidebar, the Crimson Core eye follows your palette. It glances around, blinks, rotates its outer ring and occasionally turns black and red. The logo still reloads the page for administrators. Turn off **Interactive effects** under **Effects** for a still eye. Reduced motion and the Lightweight preset also keep it still. Motion pauses when the eye scrolls out of view, the tab is hidden or the idle timer expires.
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |
@@ -35,7 +37,7 @@ On the native AddContainer page, including the Apps route, the Buttons hook supp
 
 The editor compares port ranges as you type, including advanced settings and the configuration dialog. Bridge networks (including user-defined bridges) and host mode share the server check. Other networks get format and duplicate checks only. Unraid’s allocation list omits protocols and can include stopped containers, so a mapping alone warrants review. The original container identity comes from Unraid’s hidden edit field. Changing the name of a new container cannot exempt another container’s mapping.
 
-An active listener on an existing host-mode port gets an amber warning when Crimson Core cannot verify which process owns it. Check the listener before making a change. A confirmed conflict elsewhere in the same range takes priority and appears in red.
+When editing a container, an active listener on one of its original ports gets an amber warning on both bridge and host networks. Neither a saved mapping nor the socket table establishes which process owns that listener. Check the listener before making a change. A confirmed conflict elsewhere in the same range takes priority and appears in red.
 
 To verify, edit an existing mapping, enter a duplicate, switch TCP to UDP and remove the duplicate. Check a new Apps template, an advanced port and the Edit dialog. Compare a custom bridge with an isolated network. Refresh to collect a new snapshot. The indicators never change fields or block Apply.
 
@@ -43,7 +45,24 @@ To verify, edit an existing mapping, enter a duplicate, switch TCP to UDP and re
 
 Plugin Manager and Community Applications share Unraid's task dialog. Crimson Core centers **Dismiss** below the log when a task finishes or fails. The native dialog styling also applies when plugin integration is off. Tasks that Community Applications closes automatically still close on their own.
 
-The [Apps stylesheet](../src/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Classic colors existing cards. Enhanced adds highlights, compact status labels and hover transitions. Glass uses translucent gradients on scrolling cards and reserves live blur for menus and drawers. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
+The [Apps stylesheet source](../scripts/apps.css) is an original implementation inspired by the visual treatment of [Aurora's Apps tab](https://github.com/Tunefish92/Aurora-Theme/blob/f6ef19a0d3a25b381d2190613f8dd923d78279eb/unraid-tapeory.css#L1174). It uses the same palette, surface, motion and font variables as the rest of Crimson Core. Run `python scripts/scenes.py` to rebuild the installed stylesheet. Glass uses translucent gradients on scrolling cards and reserves live blur for menus and drawers. The host plugins supply all status text, icons, search results and actions. Crimson Core does not require another plugin, a GitHub token or changes to the catalog.
+
+### Choosing an App Store card style
+
+Use **App Store cards** in Settings to preview sample cards. The offline preview also has a **Card style** selector on the Apps tab. Preview actions only show sample details.
+
+| Style | Appearance |
+| --- | --- |
+| Enhanced (default) | Framed icon, title and repository grouped in the header, a three-line summary and a separate action bar. |
+| Compact | Smaller icons and tighter type within the same scrolling layout. |
+| Glass | Translucent highlights and tinted badges. |
+| Minimal | Flat panels with fewer accents. |
+| Terminal | Sharp corners, monospace text and brackets around the icon. |
+| Native | CA's original layout with theme colors. Previous Classic card selections use this style. |
+
+CA retains its own buttons, checkboxes and menu actions. The available controls depend on the app and store version. Crowded rows prioritize action labels over decorative icons. Modern App Store keeps its native grid and custom card designs. To turn off styling for either store, use its own switch in **Integrations**.
+
+Enhanced and Glass animate briefly on pointer interaction. Turn off **Interactive effects**, choose **Lightweight** or enable reduced motion to disable those animations.
 
 ### Card badges
 
@@ -51,7 +70,7 @@ The [Apps stylesheet](../src/apps.css) is an original implementation inspired by
 
 Crimson Core styles the labels supplied by Community Applications. A check marks an installation and a play or stop icon shows a container's reported state. The blue and orange shields distinguish Docker and Unraid publishers. A purple flask marks beta software, an amber arrow indicates an update and a red triangle highlights warnings. The lock marks a digitally signed container. Only a monthly Spotlight gets a gold star and date.
 
-Choose **Classic**, **Enhanced** or **Glass** under **App Store cards**. Badges follow the theme's fonts and surfaces, including custom and holiday colors. Status colors stay distinct. Classic has compact borders, Enhanced uses rounded tinted badges and Glass adds translucent highlights without per-card blur.
+Badges follow the active palette and holiday colors. Status colors stay distinct. The type icon keeps its original tooltip, even when the short label needs to be hidden to fit extra actions.
 
 Stable supplies a single corner ribbon. The beta can show multiple statuses on the same card and repeats them in the details drawer. Long labels can shorten on a crowded card. Open the beta drawer for the full text. A status that Crimson Core cannot identify keeps its original wording and a generic tag icon.
 

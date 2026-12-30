@@ -265,6 +265,31 @@ html[data-crimson-core].Theme--nav-top #menu > .nav-tile:not(.right) {
   & > .nav-item { flex: none; }
   & > .nav-item > a:focus-visible { outline-offset: -3px; }
 }
+/* Only the horizontal utility strip. Keep native scrolling and focus reveal
+   for overflow, including buttons registered by plugins after page load. */
+html[data-crimson-core]:is(.Theme--nav-top,[data-cc-nav]) #menu .nav-tile.right {
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  & > .nav-item {
+    flex: none;
+    & > a {
+      box-sizing: border-box;
+      min-width: 32px;
+      padding-inline: clamp(6px, 1vw - 4px, 10px);
+      &:focus-visible { outline-offset: -3px; }
+      @media (max-width: 900px), (pointer: coarse) { min-width: 44px; }
+    }
+  }
+}
+@media (min-width: 768px) {
+  /* Unraid's max-content column can push the entire menu off screen. */
+  html[data-crimson-core].Theme--nav-top:not([data-cc-nav]) #menu {
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    & > .nav-tile.right { justify-content: safe flex-end; }
+  }
+}
 /* Older headers let the server name push action buttons beyond the banner. */
 html[data-crimson-core] #header #UserProfile > .flex-row,
 html[data-crimson-core] #header #UserProfile .text-header-text-primary,
@@ -546,4 +571,29 @@ html[data-crimson-core] {
   html[data-crimson-core] label.checkbox > input[type=checkbox]:checked + span.checkmark { border-width: 7px; }
   html[data-crimson-core] #menu .nav-item.active a { text-decoration: underline; }
   html[data-crimson-core] :focus-visible { outline-color: Highlight; }
+}
+
+/* Native select retains keyboard, touch and platform menu behavior. */
+html[data-crimson-core] #menu .nav-tile.right #cc-quick-mode {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+  color: var(--crimson-core-soft);
+  cursor: pointer;
+  &::before { content: "◐"; font: 20px/1 system-ui; }
+  &:hover, &:focus-within { background: var(--crimson-core-hover); outline: 1px solid currentColor; }
+  & > select { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; opacity: 0; cursor: pointer; }
+}
+html[data-crimson-core-light] #cc-quick-mode::before { transform: rotate(180deg); }
+
+/* Ace measures one column for the entire line. Isolate only the native
+   File Manager's Bitstream selection from inherited text styles. */
+html[data-crimson-core] #dfm_editor.ace_editor[style*="bitstream" i] {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
 }

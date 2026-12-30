@@ -2,6 +2,7 @@
 from base64 import b64encode
 import json
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -9,6 +10,7 @@ from playwright.sync_api import expect
 
 # Deliberately small markup fixtures. CA 2026.12.24 uses sibling ribbons,
 # while 2026.12.24b nests several flags inside the card and the sidebar.
+CARD_STYLES = ('enhanced', 'compact', 'glass', 'minimal', 'terminal', 'native')
 CATALOG = """
 <div id="mobileMenu" class="mobileMenu">
   <div class="menuItems menuAdjust"><ul class="caMenu"><li class="caMenuItem selectedMenu">All</li></ul></div>
@@ -27,7 +29,7 @@ SEARCH = """
 </div></div></div>
 """
 FLAGS = """
-<div class="installedCardBackground"><span class="installedCardText">RUNNING</span></div>
+<div class="installedCardBackground"><div class="installedCardText ca_center">RUNNING</div></div>
 <div class="greenCardBackground"><span class="installedCardText">Template</span></div>
 <div class="stoppedCardBackground"><span class="installedCardText">Stopped</span></div>
 <div class="warningCardBackground"><span class="installedCardText">Warning</span></div>
@@ -72,6 +74,56 @@ def load_css(page, channel, base):
           .popupActionsArea { position: fixed; bottom: 0; right: 0; z-index: 1001; }
           .caFeedPending { opacity: .75 }
         """)
+
+
+def check_menu_highlight(page, channel):
+    """Measure the glyph area, including categories inserted after the menu."""
+    menu = page.locator('.menuItems')
+    original = menu.inner_html()
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content='li.caMenuItem{padding:0 0 5px;width:fit-content}.subCategory ul{padding-left:15px}')
+    child = ('<ul class="caMenuItem">Docker</ul>' if channel == 'stable' else
+             '<ul><li class="caMenuItem caHomeSectionItem">Recent</li></ul>')
+    menu.evaluate("""(el,child)=>{
+        el.closest('.mobileMenu').classList.add('menuShowing');
+        el.classList.add('menuShowing');
+        el.innerHTML='<ul class="caMenu"><li class="caMenuItem startupButton">Home</li>'+
+          '<li class="subCategory">'+child+'</li></ul>'+
+          '<span id="category_list"><ul class="caMenu"><li class="categoryMenu caMenuItem">AI</li></ul></span>';
+    }""", child)
+    # CA pulls the expanded submenu up into the bottom of the selected row.
+    # Its indentation must not paint a second stripe across the highlight.
+    submenu = menu.locator('.subCategory > ul')
+    expect(submenu).to_have_css('border-inline-start-color', 'rgba(0, 0, 0, 0)')
+    expect(submenu).to_have_css('border-inline-start-width', '1px')
+    for item in menu.locator('.caMenuItem').all():
+        rect = """el=>{
+          const range=document.createRange();
+          range.selectNodeContents(el);
+          const box=el.getBoundingClientRect(), text=range.getBoundingClientRect();
+          return [text.left, text.left-box.left, box.right-text.right];
+        }"""
+        before = item.evaluate(rect)
+        item.evaluate("el=>el.classList.add('selectedMenu')")
+        expect(item).to_have_css('box-shadow', re.compile(r'3px.*inset|inset.*3px'))
+        for corner in ('top', 'bottom'):
+            expect(item).to_have_css(f'border-{corner}-left-radius', '0px')
+        active = item.evaluate(rect)
+        assert active[0] == before[0] and active[1] >= 8 and active[2] >= -1, (channel, before, active)
+        if item.evaluate("el=>el.classList.contains('startupButton')"):
+            expanded = submenu.bounding_box()
+            menu.locator('.subCategory').evaluate("el=>el.style.display='none'")
+            expect(submenu).to_be_hidden()
+            assert item.evaluate(rect) == active
+            menu.locator('.subCategory').evaluate("el=>el.style.removeProperty('display')")
+            expect(submenu).to_be_visible()
+            assert submenu.bounding_box() == expanded
+        item.evaluate("el=>el.classList.remove('selectedMenu')")
+    menu.evaluate("""(el,html)=>{
+        el.closest('.mobileMenu').classList.remove('menuShowing');
+        el.classList.remove('menuShowing');
+        el.innerHTML=html;
+    }""", original)
 
 
 def check_pane_focus(page):
@@ -210,7 +262,7 @@ def check_badge_alignment(badge):
 
 
 def check_badges(page, origin):
-    """Exercise dynamically rendered CA labels under all three card styles."""
+    """Exercise dynamically rendered CA labels under each card style."""
     page.add_init_script("window._=key=>key==='RUNNING'?'En marche':key")
     page.set_viewport_size({'width': 1280, 'height': 820})
     page.goto(origin + '/Apps')
@@ -261,7 +313,7 @@ def check_badges(page, origin):
     expect(page.locator('.installedCardText')).to_have_text([label for _, label, _ in flags + drawer])
     expect(page.locator('.cardFlagStack')).to_have_css('pointer-events', 'none')
     rows = page.locator('.cardFlagStack > *, .homespotlightIconArea, .sidebarFlagStack > *, .spotlightIconArea')
-    for mode in ['classic', 'enhanced', 'compact', 'glass']:
+    for mode in CARD_STYLES:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         computed = rows.evaluate_all("""els=>els.map(el=>{
           const icon=getComputedStyle(el,'::before');
@@ -283,7 +335,7 @@ def check_badges(page, origin):
     page.locator('.homespotlightIconArea').click()
     expect(page.locator('.ca_holder')).to_have_attribute('data-clicked', 'yes')
     assert page.evaluate("""()=>performance.getEntriesByType('resource')
-      .filter(r=>r.name.endsWith('/assets/badges.svg')).length""")==1
+      .filter(r=>new URL(r.name).pathname.endsWith('/assets/badges.svg')).length""")==1
     # Simulate CA replacing a virtualized result without any page navigation.
     page.locator('.cardFlagStack').evaluate("el=>el.innerHTML='<div class=betaCardBackground>' + "
                                            "'<span class=installedCardText>BETA</span></div>'")
@@ -319,7 +371,7 @@ def check_badges(page, origin):
     # A single publisher badge above the monthly Spotlight, as on the home page.
     page.locator('.cardFlagStack').evaluate(
         '(el,html)=>el.innerHTML=html', render([('official', 'Docker Official', 30)]))
-    for mode in ['classic', 'enhanced', 'compact', 'glass']:
+    for mode in CARD_STYLES:
         page.evaluate("s=>document.documentElement.dataset.crimsonCoreApps=s", mode)
         check_badge_alignment(page.locator('.officialCardBackground'))
         check_badge_alignment(page.locator('.homespotlightIconArea'))
@@ -339,6 +391,129 @@ def check_badges(page, origin):
         expect(card).to_have_css('translate', 'none')
         assert rows.first.evaluate("el=>getComputedStyle(el,'::before').maskImage") == 'none'
     page.emulate_media(forced_colors='none', reduced_motion='reduce')
+
+
+def check_card_controls(page, channel):
+    """Exercise displayCard's button order, sibling/stacked flags and multiselect."""
+    beta = channel == 'beta'
+    flags = '<div class="warningCardBackground"><span class="installedCardText">Warning</span></div>'
+    markers = ('<span class="favCardBackground favCardBackgroundShow"></span>'
+               '<span class="pinnedCard" title="Pinned"></span>')
+    primary = ('<div class="caButton infoButton ca_appPopup">Afficher les détails</div>'
+               '<div class="caButton infoButton infoButtonAction isInstalled ca_appPopup">Gérer l’application</div>'
+               if beta else
+               '<div class="caButton infoButton ca_appPopup">Info</div>'
+               '<div class="caButton supportButton supportButtonCardContext">Support</div>'
+               '<div class="caButton actionsButton actionsButtonContext">Acciones</div>')
+    app_type = '<span class="appPlugin" title="Plugin"></span>'
+    buttons = primary + (markers + app_type if beta else app_type + markers)
+    buttons += '<input class="ca_multiselect" type="checkbox" data-type="plugin">'
+    hub = ('<div class="caButton infoButton_docker ca_href">Docker Hub</div>'
+           '<div class="caButton actionsButton similarSearch">Similar</div>'
+           '<div class="caButton actionsButton">Install</div><span class="appDocker"></span>')
+    markup = '<div class="ca_templatesDisplay">'
+    for docker, actions in [(False, buttons), (True, hub)]:
+        if docker:
+            classes = 'ca_holder ca_dockerTemplate' if beta else 'dockerHubHolder spotlightHome'
+        else:
+            classes = 'ca_holder ca_appPopup ' + ('ca_appTemplate' if beta else 'spotlightHome')
+        clickable = 'dockerCardBackground' if docker else 'ca_backgroundClickable'
+        badge = '' if docker else flags
+        if not beta:
+            markup += '<div>' + badge
+        markup += f'<div class="{classes}">'
+        if beta and badge:
+            markup += f'<div class="cardFlagStack">{badge}</div>'
+        markup += f"""
+          <div class="ca_bottomLine ca_bottomLineSpotLight">{actions}</div>
+          <div class="ca_appPopup {clickable}">
+            <div class="ca_iconArea"><img class="ca_displayIcon" src="/plugins/crimson-core/crimson-core.png"></div>
+            <div class="ca_applicationName ellipsis">SharedMedia-{'server' * 20}</div>
+            <div class="ca_author ellipsis">Bibliothèque multimédia 共有</div>
+            {'' if beta else '<div class="cardCategory">Media</div>'}
+          </div>
+          <div class="cardDescription {clickable}"><div class="cardDesc">{'Sammlung 共有 ' * 30}</div></div>"""
+        if not docker:
+            markup += """<div class="homespotlightIconArea ca_center">
+              <div><svg class="spotlightIcon" aria-label="Spotlight"></svg></div>
+              <div class="spotlightDate">Nov 2026</div></div>"""
+        markup += '</div>'
+        if not beta:
+            markup += '</div>'
+    page.evaluate("""async html=>{
+        document.body.innerHTML=html;
+        document.documentElement.dataset.crimsonCoreLinkca='false';
+        document.querySelectorAll('.caButton').forEach(b=>b.onclick=()=>b.dataset.hit='yes');
+        await document.fonts.ready;
+    }""", markup + '</div>')
+    cards = page.locator('.ca_holder,.dockerHubHolder')
+    geometry = "els=>els.map(e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility])"
+    original = cards.evaluate_all(geometry)
+    page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='true'")
+    sizes = {}
+    for mode in CARD_STYLES:
+        page.evaluate("mode=>document.documentElement.dataset.crimsonCoreApps=mode", mode)
+        assert cards.evaluate_all(geometry) == original, (channel, mode)
+        sizes[mode] = cards.first.evaluate("""el=>['.ca_applicationName','.cardDesc'].map(
+            s=>parseFloat(getComputedStyle(el.querySelector(s)).fontSize))""")
+        for card in cards.all():
+            result = card.evaluate("""el=>{
+              const box=el.getBoundingClientRect(), rect=s=>el.querySelector(s).getBoundingClientRect();
+              const title=rect('.ca_applicationName'), logo=rect('.ca_displayIcon'), author=rect('.ca_author');
+              const description=rect('.cardDesc'), footer=rect('.ca_bottomLine');
+              const controls=[...el.querySelectorAll('.caButton,.ca_multiselect')];
+              const inside=controls.every(e=>{
+                const r=e.getBoundingClientRect();
+                return r.width>0 && r.height>0 && r.left>=box.left-1 && r.right<=box.right+1 &&
+                    r.top>=box.top-1 && r.bottom<=box.bottom+1 &&
+                    e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
+              });
+              const meta=[...el.querySelectorAll('.ca_author,.cardCategory')];
+              return {header:title.left>=logo.right-1 && title.right<=box.right+1 &&
+                             title.bottom<=author.top+1 && author.bottom<=description.top+1,
+                      metadata:meta.every(e=>e.offsetHeight+1>=parseFloat(getComputedStyle(e).lineHeight)),
+                      footer:description.bottom<=footer.top+1, controls:inside};
+            }""")
+            if mode == 'native':
+                assert not result['footer'], (channel, mode, result)
+            else:
+                assert all(result.values()), (channel, mode, result)
+    assert all(a < b for a, b in zip(sizes['compact'], sizes['enhanced'])), (channel, sizes)
+    page.evaluate("document.documentElement.dataset.crimsonCoreApps='enhanced'")
+    for action in page.locator('.caButton').all():
+        action.click()
+        expect(action).to_have_attribute('data-hit', 'yes')
+    card = cards.first
+    favorite = card.evaluate('e=>getComputedStyle(e).boxShadow')
+    checkbox = page.locator('.ca_multiselect')
+    checkbox.check()
+    expect(checkbox).to_be_checked()
+    expect(card).not_to_have_css('box-shadow', favorite)
+    checkbox.uncheck()
+    expect(checkbox).not_to_be_checked()
+    expect(card).to_have_css('box-shadow', favorite)
+    page.evaluate("document.documentElement.dataset.crimsonCoreContrast='true'")
+    expect(card).to_have_css('background-image', 'none')
+    assert card.evaluate("e=>getComputedStyle(e,'::before').display") == 'none'
+    page.evaluate("document.documentElement.dataset.crimsonCoreContrast='false'")
+    if beta:
+        icon = card.locator('.ca_displayIcon')
+        assert card.evaluate("""e=>getComputedStyle(e.querySelector('.infoButton'),'::before')
+                                .maskImage.includes('/assets/badges.svg')""")
+        page.evaluate("""()=>Object.assign(document.documentElement.dataset,
+                         {crimsonCoreEffects:'true',crimsonCoreReduce:'false'})""")
+        page.emulate_media(reduced_motion='no-preference')
+        card.hover()
+        expect(icon).to_have_css('scale', '1.04')
+        for key, off in [('Effects', 'false'), ('Reduce', 'true'), ('Performance', 'light')]:
+            before = page.evaluate("k=>document.documentElement.dataset['crimsonCore'+k]", key)
+            page.evaluate("([k,v])=>document.documentElement.dataset['crimsonCore'+k]=v", [key, off])
+            expect(card).to_have_css('translate', 'none')
+            expect(icon).to_have_css('scale', 'none')
+            page.evaluate("([k,v])=>document.documentElement.dataset['crimsonCore'+k]=v", [key, before])
+        page.emulate_media(reduced_motion='reduce')
+        expect(card).to_have_css('translate', 'none')
+        expect(icon).to_have_css('scale', 'none')
 
 
 def check_store_geometry(page, origin):
@@ -371,17 +546,19 @@ def check_store_geometry(page, origin):
                 load_css(page, channel, 'black')
             else:
                 page.add_style_tag(content="""
-                  .ca_holder { width:36rem; height:24rem; overflow:hidden; position:relative;
+                  .ca_holder,.dockerHubHolder { width:36rem; height:24rem; overflow:hidden; position:relative;
                     padding:1.25rem .625rem 1.25rem 1.25rem; font-size:1.2rem }
                   .ca_bottomLine {position:relative; top:15rem; height:2rem}
                   .caButton {display:inline-block}
                   .ca_iconArea {height:6.4rem; margin-top:-2rem}
+                  .ca_displayIcon {width:8rem;height:8rem}
                   .ca_backgroundClickable {height:18.5rem}
                   .cardDescription { position:relative; top:.5rem; overflow:hidden; max-height:6.5rem }
                   .cardDesc { max-height:7rem; line-height:1.5rem }
                   .cardDesc::after {content:"..."}
                   .pageNumber {margin:0 1rem}
                 """)
+            check_card_controls(page, channel)
             markup = """<div class="ca_holder spotlightHome">
               <div class="ca_bottomLine ca_bottomLineSpotLight"><div class="caButton infoButton">Details</div>
               <div class="caButton actionsButton">Install</div></div>
@@ -403,7 +580,8 @@ def check_store_geometry(page, origin):
             page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='false'")
             geometry = card.evaluate("e=>[e.offsetWidth,e.offsetHeight,getComputedStyle(e).contentVisibility]")
             page.evaluate("document.documentElement.dataset.crimsonCoreLinkca='true'")
-            for mode, family in [('enhanced', 'monospace'), ('compact', 'serif'), ('glass', 'sans-serif')]:
+            for index, mode in enumerate(CARD_STYLES):
+                family = ('monospace', 'serif', 'sans-serif')[index % 3]
                 page.evaluate('mode=>document.documentElement.dataset.crimsonCoreApps=mode', mode)
                 for text, lines in [('Short description', 1), ('Descripción muy larga 共有 ' * 40, 3),
                                     ('x' * 500, 3)]:
@@ -424,7 +602,8 @@ def check_store_geometry(page, origin):
             tile.evaluate("el=>el.textContent='x'.repeat(500)")
             custom = page.locator('.asga-ct > .asga-tile-desc')
             baseline = custom.evaluate("e=>getComputedStyle(e).webkitLineClamp")
-            for mode, lines in [('enhanced', '3'), ('compact', '2')]:
+            for mode in CARD_STYLES:
+                lines = '2' if mode == 'compact' else '3'
                 page.evaluate("mode=>document.documentElement.dataset.crimsonCoreApps=mode", mode)
                 expect(tile).to_have_css('-webkit-line-clamp', lines)
                 assert tile.evaluate("""(e,n)=>{
@@ -464,6 +643,329 @@ def check_store_geometry(page, origin):
             pager.screenshot(path=str(Path(shots) / (channel + '-pager.png')))
 
 
+def check_search_layout(page, origin):
+    """Desktop CA uses a sticky stable bar or a fixed beta row with inline suggestions."""
+    for channel, base in [('stable', 'black'), ('beta', 'black'), ('beta', 'gray')]:
+        page.set_viewport_size(dict(width=1440, height=840))
+        page.goto(origin + '/Apps?base=' + base)
+        load_css(page, channel, base)
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content="""
+              .searchAreaHolder {position:fixed; inset:160px 0 auto; --search-area-card-inset:18rem}
+              .searchArea,.caSearchRowMain,.caSearchRowButtons,.caDesktopSearchInline {display:flex;gap:.5rem}
+              .searchArea {align-items:center}
+              .caSearchRowButtons {margin-left:auto}
+              .caSearchRowMain {flex:1}
+              #searchFilter {display:flex}
+              #searchFilter .caDesktopSearchInline .awesomplete {display:inline-flex;flex:0 1 auto;min-width:0}
+              #searchFilter #caInlineSearchBox {width:20ch}
+              .ca_hide {display:none}
+              #searchBox {width:300px;box-sizing:border-box}
+              .menuItems {width:140px;position:fixed;top:calc(160px + var(--ca-menu-top-offset,4rem))}
+              ul.caMenu {margin:0;padding:0;list-style:none}
+            """)
+        controls = """<div id="searchFilter"><input type="text" id="searchBox"><span class="searchSubmit">Go</span></div>
+            <div id="maxPerPage" class="caButton">25</div>"""
+        menu = ''
+        if channel == 'beta':
+            controls = """<div class="caSearchRowMain"><div id="searchFilter"><div class="caSearchModalTopRow">
+              <div class="caDesktopSearchInline"><span class="caInlineSearchIcon">?</span>
+                <div class="awesomplete"><input type="text" id="caInlineSearchBox"></div>
+                <span class="caInlineSearchClear ca_hide" role="button" tabindex="0" aria-label="Clear search"><i>×</i></span>
+              </div></div></div>
+              <div class="caInlineStripWrap"><ul hidden></ul></div></div>
+              <div class="caSearchRowEnd"></div><div class="caSearchRowButtons">
+                <div class="caButton caCreditsInfo">Info</div><div class="caButton caSettingsGear">Settings</div></div>"""
+            menu = """<div id="mobileMenu" class="mobileMenu"><div class="menuItems menuAdjust"><ul class="caMenu">
+              <li class="caMenuLogo ca_center caMenuLogoReload" role="button"><div class="caLogoIcon">CA</div></li>
+              <li class="ca_center"><a href="#issues">Beta CA - report issues</a></li>
+              <li class="caMenuItem caInstallUpdate ca_hide"></li><li class="startupButton caMenuItem">Home</li>
+              </ul></div></div>"""
+        page.evaluate("html => document.body.insertAdjacentHTML('beforeend',html)",
+                      '<div class="searchAreaHolder"><div class="searchArea">' + controls +
+                      '</div></div><div class="ca_display_area">' + menu + '</div>')
+        field = page.locator('#searchBox' if channel == 'stable' else '.caDesktopSearchInline')
+        for width in (1440, 1100):
+            page.set_viewport_size(dict(width=width, height=840))
+            holder = page.locator('.searchAreaHolder').bounding_box()
+            box = field.bounding_box()
+            middle = holder['x'] + holder['width']/2
+            if base == 'black' and channel == 'beta':
+                middle -= holder['x']/2  # CA leaves a gutter on the left only.
+            assert abs(box['x'] + box['width']/2 - middle) <= 2, (channel, base, width, box, holder)
+        if channel == 'stable':
+            continue
+        logo = page.locator('.caMenuLogo')
+        link = page.locator('.caMenuLogo + li a')
+        home = page.locator('.startupButton')
+        logo.click(trial=True)
+        link.click(trial=True)
+        assert logo.bounding_box()['y'] < holder['y'] + 12
+        assert link.bounding_box()['y'] + link.bounding_box()['height'] + 7 <= home.bounding_box()['y']
+        query = page.locator('#caInlineSearchBox')
+        clear = page.locator('.caInlineSearchClear')
+        expect(clear).to_be_hidden()
+        query.fill('server')
+        clear.evaluate("e => e.classList.remove('ca_hide')")
+        page.locator('.caInlineStripWrap ul').evaluate("""ul => {
+          ul.hidden = false; ul.innerHTML = '<li class="caButton">Test server</li>'.repeat(20);
+        }""")
+        for width in (1920, 1536, 1440, 1025, 768):
+            page.set_viewport_size(dict(width=width, height=840))
+            box, text, button = field.bounding_box(), query.bounding_box(), clear.bounding_box()
+            assert abs(box['x'] + box['width'] - button['x'] - button['width']) < .5, (width, box, button)
+            assert -.5 <= button['x'] - text['x'] - text['width'] <= 12, (width, text, button)
+            assert button['width'] >= 24 and button['height'] >= 24, (width, button)
+            glyph = clear.locator('i').bounding_box()
+            assert 8 <= box['x'] + box['width'] - glyph['x'] - glyph['width']/2 <= 18
+            assert abs(box['y'] + box['height']/2 - glyph['y'] - glyph['height']/2) <= 1
+            clear.click(trial=True)
+            assert page.evaluate("""()=> {
+              const [input, chips, tools] = ['.caDesktopSearchInline','.caInlineStripWrap','.caSearchRowButtons']
+                .map(s=>document.querySelector(s).getBoundingClientRect());
+              return input.right <= chips.left && chips.width > 0 && chips.right <= tools.left &&
+                tools.right <= innerWidth + 1;
+            }"""), (base, width)
+        # The clear target must stay pinned even if the autocomplete wrapper
+        # stops growing and the surrounding stylesheet resets flex margins.
+        page.set_viewport_size(dict(width=1536, height=840))
+        query.fill('server' * 15)
+        field.locator('.awesomplete').evaluate("el => el.style.maxWidth = '20ch'")
+        clear.evaluate("el => el.style.margin = '0'")
+        assert clear.evaluate("""el => {
+          const bar = el.closest('.caDesktopSearchInline').getBoundingClientRect();
+          const x = bar.right - 14, y = bar.top + bar.height/2;
+          return el.contains(document.elementFromPoint(x, y));
+        }""")
+        clear.evaluate("el => el.classList.add('ca_hide')")
+        expect(clear).to_be_hidden()
+
+
+def check_rail_and_overlays(browser, origin, file):
+    """Use the actual Crimson navigation and current CA shell boundaries."""
+    page = browser.new_page(viewport=dict(width=1440, height=840), reduced_motion='reduce')
+    page.set_default_timeout(3500)
+    page.context.add_cookies([dict(name='cc_nav', value='sidebar', url=origin)])
+    stable = """
+      <div class="searchAreaHolder"><div class="searchArea"><div id="searchFilter">
+        <input id="searchBox" type="text"><span class="searchSubmit">Go</span>
+      </div></div></div>
+      <div class="ca_display_area"><div class="mainArea">
+        <div class="navigationSection navigationSectionShift"><div class="navigationArea">
+          <span class="pageNavigation">Displaying 1–25</span><div class="pageNavigation">
+            <a class="pageNumber" href="#next">2</a></div></div></div>
+        <div class="multi_installDiv" style="display:block"><button>Install selected</button></div>
+      </div></div>
+      <ul class="caMenu"><li class="caMenuItem showCredits">Credits</li></ul>
+      <div id="alternateView" style="display:none">
+        <div class="caButton alternateViewClose">Close</div>
+        <div class="alternateViewContent"><pre style="width:1200px;height:1600px">Long log</pre></div>
+      </div>
+      <script>
+        document.getElementById('menu').after(document.querySelector('.searchAreaHolder'));
+        const panel=document.getElementById('alternateView');
+        document.querySelector('.showCredits').onclick=()=>panel.style.display='block';
+        document.querySelector('.alternateViewClose').onclick=()=>panel.style.display='none';
+        document.body.addEventListener('keydown',event=>{
+          if(event.key==='Escape' && !event.defaultPrevented) panel.style.display='none';
+        });
+      </script>"""
+    beta = SEARCH.replace('<div class="caInlineStripWrap">', """
+        <div class="ca_displayCount"><span>1 - 25 of 1350</span> —
+          <span class="caShowAllResults" role="button" tabindex="0">ALL RESULTS</span></div>
+        <div class="caInlineStripWrap">""")
+    beta += CATALOG + """
+      <button class="caCreditsInfo">Details</button>
+      <div class="sidebar" role="dialog">
+        <div class="popupCloseArea"><span class="popUpClose caButton">Close</span></div>
+        <div class="sidenav sidenavHide" tabindex="-1"><div id="sidenavContent"></div></div>
+      </div>
+      <script>
+        const drawer=document.querySelector('.sidenav');
+        document.querySelector('.caCreditsInfo').onclick=()=>{
+          drawer.className='sidenav sidenavShow';drawer.focus({preventScroll:true});
+        };
+        document.querySelector('.popUpClose').onclick=()=>drawer.className='sidenav sidenavHide';
+      </script>"""
+
+    def fixture(route):
+        response = route.fetch()
+        route.fulfill(response=response, body=response.text().replace('</body>', markup + '</body>'))
+
+    page.route('**/Apps?base=*', fixture)
+
+    def load_store(channel):
+        page.set_viewport_size(dict(width=1440, height=840))
+        page.goto(origin + '/Apps?base=black')
+        load_css(page, channel, 'black')
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content="""
+              .navigationSection,.multi_installDiv {position:fixed;bottom:0;width:100%;left:0}
+              .navigationSectionShift {bottom:5rem}
+              #alternateView {position:fixed;z-index:4000}
+              .searchAreaHolder {position:fixed;inset:150px 0 auto;--search-area-left:1rem}
+              #menu + .searchAreaHolder {position:sticky}
+              .searchArea,.caSearchRowMain,.caDesktopSearchInline {display:flex;gap:.5rem}
+              .caSearchModalTopRow > .awesomplete {display:none}
+              .menuItems {position:fixed;top:200px;width:140px;z-index:2}
+              .mainArea {position:absolute;left:185px;right:0}
+            """)
+
+    saved = file.read_bytes()
+    try:
+        for channel, markup in [('stable', stable), ('beta', beta)]:
+            # Sidebar offsets belong to navigation even with native store styling.
+            # Exercise both the absent apps.css case and the Modern-only stylesheet.
+            for overrides in [dict(integration=False), dict(linkca=False, linkmodern=True)]:
+                file.write_text(json.dumps(json.loads(saved) | overrides))
+                load_store(channel)
+                expect(page.locator('script[src*="/apps.js"]')).to_have_count(0)
+                expect(page.locator('link[href*="/apps.css"]')).to_have_count(int('linkmodern' in overrides))
+                target = page.locator('.multi_installDiv button' if channel == 'stable' else '.menuItems .caMenuItem')
+                for width in (1440, 1100):
+                    page.set_viewport_size(dict(width=width, height=840))
+                    for _ in range(2):
+                        edge = page.locator('#cc-nav-drawer').bounding_box()['width']
+                        assert target.bounding_box()['x'] >= edge - 1, (channel, overrides, width, edge)
+                        target.click(trial=True)
+                        page.locator('#cc-nav-toggle').click()
+            file.write_bytes(saved)
+            load_store(channel)
+            rail = page.locator('#cc-nav-drawer')
+            for width in (1440, 1100):
+                page.set_viewport_size(dict(width=width, height=840))
+                for _ in range(2):
+                    edge = rail.bounding_box()['width']
+                    if channel == 'stable':
+                        pager = page.locator('.navigationSection').bounding_box()
+                        multi = page.locator('.multi_installDiv').bounding_box()
+                        assert pager['y'] + pager['height'] <= multi['y'] + 1
+                        for item in [pager, multi, page.locator('.searchAreaHolder').bounding_box()]:
+                            assert item['x'] >= edge - 1 and item['x']+item['width'] <= width+1, item
+                    else:
+                        menu = page.locator('.menuItems').bounding_box()
+                        grid = page.locator('.mainArea').bounding_box()
+                        box = page.locator('.caDesktopSearchInline').bounding_box()
+                        assert menu['x'] >= edge - 1 and grid['x'] >= menu['x'] + menu['width'] - 1
+                        assert abs(box['x'] + box['width']/2 - (width + edge)/2) <= 2, (box, width, edge)
+                        expect(page.locator('.caShowAllResults')).to_be_in_viewport()
+                    page.locator('#cc-nav-toggle').click()
+            if channel == 'stable':
+                page.set_viewport_size(dict(width=375, height=530))
+                trigger = page.locator('.showCredits')
+                panel = page.locator('#alternateView')
+                close = panel.locator('.alternateViewClose')
+                for key in ('Escape', 'Space', 'backdrop'):
+                    trigger.press('Enter')
+                    expect(close).to_be_focused()
+                    panel.evaluate('el=>el.scrollTop=800')
+                    expect(close).to_be_in_viewport()
+                    assert panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+                    if key == 'backdrop':
+                        panel.click(position=dict(x=3,y=100))
+                    else:
+                        page.keyboard.press(key)
+                    expect(panel).to_be_hidden()
+                    expect(trigger).to_be_focused()
+            else:
+                opener = page.locator('.caCreditsInfo')
+                opener.press('Enter')
+                expect(page.locator('.sidenav')).to_be_focused()
+                page.keyboard.press('Escape')
+                # If CA declines to dismiss a drawer (e.g. settings), we must respect that.
+                expect(page.locator('.sidenav')).to_be_focused()
+                page.locator('.popUpClose').press('Enter')
+                expect(opener).to_be_focused()
+                page.evaluate("document.documentElement.classList.replace('Theme--nav-top','Theme--sidebar')")
+                for width in (920, 390):
+                    page.set_viewport_size(dict(width=width, height=700))
+                    expect(page.locator('#cc-nav-toggle')).to_be_visible()
+                    if width == 920:
+                        assert page.locator('.ca_display_area').bounding_box()['x'] >= rail.bounding_box()['width'] - 1
+                page.evaluate("""() => {
+                  document.documentElement.dataset.crimsonCoreLinkca='false';
+                  document.dispatchEvent(new Event('crimson-core:appearance'));
+                }""")
+                assert page.locator('.popUpClose').get_attribute('tabindex') is None
+    finally:
+        file.write_bytes(saved)
+        page.close()
+
+
+def check_store_eye(browser, origin):
+    page = browser.new_page(viewport=dict(width=1460, height=840), reduced_motion='no-preference')
+    page.set_default_timeout(3500)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.clock.install()
+    try:
+        page.goto(origin + '/Apps')
+        load_css(page, 'beta', 'black')
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content='.menuItems {position:fixed; top:160px; width:14rem; z-index:2}')
+        page.evaluate("""html => {
+          Math.random = () => .1;
+          document.body.insertAdjacentHTML('beforeend', html);
+          const menu = document.querySelector('#mobileMenu .caMenu');
+          menu.insertAdjacentHTML('afterbegin', '<li class="caMenuLogo caMenuLogoReload" role="button" tabindex="0" aria-label="Reload page"><div class="caLogoIcon"></div></li>');
+          window.reloads = 0;
+          menu.firstElementChild.onclick = () => window.reloads++;
+        }""", CATALOG + SEARCH + '<div class="caLogoIcon" id="other-logo"></div>')
+        eye = page.locator('.cc-ca-eye')
+        expect(eye).to_be_visible()
+        expect(eye).to_have_count(1)
+        expect(eye).to_have_attribute('aria-hidden', 'true')
+        expect(page.locator('#other-logo svg')).to_have_count(0)
+        page.get_by_role('button', name='Reload page').click()
+        assert page.evaluate('reloads') == 1
+        # Observe actual Web Animations, including the short-lived black/red overlay.
+        def gestures():
+            return eye.evaluate("""e => e.getAnimations({subtree:true})
+              .map(a => a.effect.target.getAttribute('class')).sort()""")
+
+        for roll, expected in [(.1, ['cc-gaze']), (.7, ['cc-lids']),
+                               (.1, ['cc-demon','cc-lids','cc-orbit']), (.9, ['cc-gaze','cc-orbit'])]:
+            page.evaluate('r => Math.random = () => r', roll)
+            page.clock.fast_forward(10000)
+            assert gestures() == expected, (roll, gestures())
+            eye.evaluate('e=>e.getAnimations({subtree:true}).forEach(a=>a.finish())')
+        page.evaluate("""() => {
+          document.documentElement.style.setProperty('--crimson-core-play','paused');
+          document.dispatchEvent(new Event('crimson-core:motion'));
+        }""")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        page.evaluate("""() => {
+          document.documentElement.style.setProperty('--crimson-core-play','running');
+          document.dispatchEvent(new Event('crimson-core:motion'));
+        }""")
+        page.clock.fast_forward(3000)
+        assert gestures()
+        page.locator('.menuItems').evaluate("e=>e.style.transform='translateY(-200vh)'")
+        page.wait_for_function("!document.querySelector('.cc-ca-eye').getAnimations({subtree:true}).length")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        page.locator('.menuItems').evaluate("e=>e.style.transform=''")
+        expect(eye).to_be_in_viewport()
+        page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
+        page.clock.fast_forward(3000)
+        assert gestures()
+        page.emulate_media(reduced_motion='reduce')
+        expect(eye).to_be_visible()
+        page.wait_for_function("!document.querySelector('.cc-ca-eye').getAnimations({subtree:true}).length")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        for state in ('false', 'true', 'true'):
+            page.evaluate("""value => {
+              document.documentElement.dataset.crimsonCoreLinkca = value;
+              document.dispatchEvent(new Event('crimson-core:appearance'));
+            }""", state)
+            expect(eye).to_have_count(int(state == 'true'))
+        assert not errors, errors
+    finally:
+        page.context.close()
+
+
 def check_ca_store(browser, origin, tmp):
     file = tmp / 'config' / 'settings.json'
     saved = file.read_bytes()
@@ -483,7 +985,11 @@ def check_ca_store(browser, origin, tmp):
         }""", name)
 
     try:
+        file.write_text(json.dumps(config | dict(effects=True, idleMotion='off', reduce=False)))
+        check_store_eye(browser, origin)
         file.write_text(json.dumps(config))
+        check_search_layout(p, origin)
+        check_rail_and_overlays(browser, origin, file)
         store_css = 'link[href*="/apps.css"]'
         for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
             p.goto(origin + path)
@@ -499,6 +1005,7 @@ def check_ca_store(browser, origin, tmp):
             check_dismiss(p)
             p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)",
                        CATALOG + (SEARCH if channel == 'beta' else ''))
+            check_menu_highlight(p, channel)
             # The catalog arrives after the shell. No theme-specific render hook.
             grid = p.locator('.ca_templatesDisplay')
             if channel == 'stable':

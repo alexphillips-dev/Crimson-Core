@@ -1,0 +1,68 @@
+{
+  "linksv": {
+    "source": "https://github.com/Lazaros-Chalkidis/unraid-streamviewer/blob/main/source/StreamViewer.page",
+    "html": "<div id=\"sv-streams-container\" class=\"sv-streams\" role=\"list\"></div>",
+    "selector": "#sv-streams-container",
+    "property": "background-color"
+  },
+  "linkusb": {
+    "source": "https://github.com/SimonFair/USB_Manager/blob/main/source/USBDevices.page",
+    "html": "<div class=\"TableContainer\" id=\"usbip_devices_list\"><table class=\"local_usb\"><thead><tr><td>Port</td></tr></thead></table></div>",
+    "selector": "#usbip_devices_list table.local_usb",
+    "property": "background-color"
+  },
+  "linkipmi": {
+    "source": "https://github.com/SimonFair/IPMI-unRAID/blob/master/source/ipmi/usr/local/emhttp/plugins/ipmi/IPMISensors.page",
+    "html": "<table class=\"tablesorter shift hover-highlight sensors\" id=\"tblSensor\"></table>",
+    "selector": "#tblSensor",
+    "property": "background-color"
+  },
+  "linkfan": {
+    "source": "https://github.com/ck9393/fanctrlplus/blob/main/fanctrlplus.page",
+    "html": "<form id=\"fan-form\"><div id=\"fan-area\"></div></form>",
+    "selector": "#fan-area",
+    "property": "background-color"
+  },
+  "linknut": {
+    "source": "https://github.com/andrebrait/NUT-unRAID/blob/master/source/nut3/usr/local/emhttp/plugins/nut3/NUTdetails.page",
+    "html": "<div class=\"nut-table-wrap\" id=\"nut_ups_wrap\"><table class=\"tablesorter shift\" aria-label=\"All UPS devices\"></table></div>",
+    "selector": "#nut_ups_wrap table",
+    "property": "background-color"
+  },
+  "linkdockerstats": {
+    "source": "https://github.com/davemachado/docker-stats/blob/main/source/docker-stats/DockerStats.page",
+    "html": "<div id=\"docker-stats-list\" class=\"docker-stats-list\"><div class=\"docker-stats-grid\"><div class=\"docker-stats-header-row\"></div></div></div>",
+    "selector": ".docker-stats-header-row",
+    "property": "background-color"
+  },
+  "linknetstats": {
+    "source": "https://github.com/dorgan/Unraid-networkstats/blob/master/src/networkstats/usr/local/emhttp/plugins/networkstats/NetworkStatsStatus.page",
+    "html": "<table><tbody><tr><td id=\"int-eth0-s\"><table><tbody><tr><td><h4>eth0</h4></td></tr></tbody></table></td></tr></tbody></table>",
+    "selector": "#int-eth0-s table",
+    "property": "background-color"
+  },
+  "linkplex": {
+    "source": "https://github.com/dorgan/Unraid-plexstreams/blob/master/src/plexstreams/usr/local/emhttp/plugins/plexstreams/NewDashboard.page",
+    "html": "<div id=\"plexstreams_streams\"><div class=\"plexstreams-modern-stream\"><div class=\"plexstreams-modern-title\">Title</div></div></div>",
+    "selector": ".plexstreams-modern-stream",
+    "property": "background-color"
+  },
+  "linkkuma": {
+    "source": "https://github.com/drohack/UptimeKumaPlugin/blob/main/src/uptime-kuma/usr/local/emhttp/plugins/uptime-kuma/UptimeKumaSettings.page",
+    "html": "<form id=\"uk-settings-form\"><table class=\"tablesorter shift ups\"><thead><tr><th colspan=\"2\">General Settings</th></tr></thead></table></form>",
+    "selector": "#uk-settings-form table",
+    "property": "background-color"
+  },
+  "linkclients": {
+    "source": "https://github.com/johnpwhite/unraid-plg-connections/blob/main/src/ConnectedClientsDash.page",
+    "html": "<div class=\"cc-dash\" id=\"cc-dash\"><div class=\"cc-d-grid\"><div class=\"cc-d-cell\"><b>3</b></div></div></div>",
+    "selector": "#cc-dash .cc-d-cell",
+    "property": "background-color"
+  },
+  "linkports": {
+    "source": "https://github.com/marching-poozer/unraid-port-viewer/blob/main/src/usr/local/emhttp/plugins/ports/Ports.page",
+    "html": "<div id=\"pts-app\"><div class=\"pts-pills\"><button type=\"button\" class=\"pts-pill\" data-filter=\"tcp\" aria-pressed=\"true\">TCP</button></div></div>",
+    "selector": "#pts-app .pts-pill",
+    "property": "background-color"
+  }
+}

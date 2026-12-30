@@ -7,14 +7,24 @@ Markdown="false"
 ResponsiveLayout="true"
 ---
 <?php
+$ccBuffer = ob_get_level();
+ob_start();
 try {
     @require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+    if (!\CrimsonCore\loadModule('Calendar')) throw new \RuntimeException('Calendar unavailable');
     @require_once $docroot . '/plugins/crimson-core/lib/Panel.php';
     \CrimsonCore\panel($var ?? [], $_GET, display: is_array($display ?? null) ? $display : []);
+    ob_end_flush();
 } catch (\Throwable) {
-    // Keep these instructions independent of all runtime helpers.
+    // Discard partial markup so a hidden panel can never swallow recovery.
+    while (ob_get_level() > $ccBuffer) ob_end_clean();
     echo '<div role="alert">Crimson Core settings could not load. Reinstall Crimson Core from ',
         '<a href="/Plugins">Plugins</a>. To disable the theme during repair, create ',
         '<code>/boot/config/plugins/crimson-core/DISABLE</code> and reload the WebGUI.</div>';
+    if (!empty($var['csrf_token']) && function_exists('CrimsonCore\\nativeRecoveryForm')
+        && defined('CrimsonCore\\SETTINGS_READY') && is_file($docroot . '/plugins/crimson-core/save.php')) {
+        \CrimsonCore\nativeRecoveryForm($var['csrf_token']);
+    }
 }
+unset($ccBuffer);
 ?>

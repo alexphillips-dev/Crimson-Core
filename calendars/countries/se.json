@@ -1,0 +1,49 @@
+{
+  "name": "Sweden",
+  "events": [
+    {
+      "id": "sweden",
+      "name": "National Day of Sweden",
+      "date": 606,
+      "art": "heritage",
+      "category": "national"
+    },
+    {
+      "id": "midsummer",
+      "name": "Midsummer",
+      "date": [
+        621,
+        620,
+        619,
+        625,
+        623,
+        622,
+        621,
+        620,
+        625,
+        624,
+        623,
+        622,
+        620,
+        619,
+        625,
+        624,
+        622,
+        621,
+        620,
+        619,
+        624,
+        623,
+        622,
+        621,
+        619,
+        625,
+        624
+      ],
+      "art": "midsummer",
+      "category": "seasonal",
+      "days": 2
+    }
+  ],
+  "observed": {}
+}

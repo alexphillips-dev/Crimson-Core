@@ -1,0 +1,170 @@
+@media (forced-colors: none) {
+  /* Docker Networks uses the same tokens for cards and their nested dialogs. */
+  html[data-crimson-core][data-crimson-core-linknetworks="true"] {
+    & #docker-networks-page {
+      --dn-background-color: var(--crimson-core-panel);
+      --dn-alt-background-color: var(--crimson-core-raised);
+      --dn-text-color: var(--crimson-core-text);
+      --dn-alt-text-color: var(--crimson-core-muted);
+      --dn-border-color: var(--crimson-core-border);
+      --dn-table-header-bg: var(--crimson-core-raised);
+      --dn-table-header-color: var(--crimson-core-text);
+      --dn-brand-orange: var(--crimson-core-soft);
+      --dn-action-primary-color: var(--crimson-core-soft);
+      --dn-action-hover-bg: var(--crimson-core-hover);
+      background-color: var(--dn-background-color);
+      color: var(--dn-text-color);
+    }
+    & .dn-dash-network-row-inner:hover { background-color: var(--crimson-core-hover); }
+    & .dn-dash-network-name { color: var(--crimson-core-soft); }
+    & #dn-settings-form #MENU_LOCATION { border-color: var(--crimson-core-border); }
+  }
+
+  /* Pro reads legacy graph tokens from the document. Only supply them when
+     the host has positively identified Pro as the active provider. */
+  html[data-crimson-core][data-crimson-core-linkfvpro="true"][data-cc-folderview="pro"] {
+    --folder-view3-graph-cpu: var(--crimson-core-soft);
+    --folder-view3-graph-mem: var(--crimson-core-info);
+    --fv3-accent-color: var(--crimson-core-soft);
+    --fv3-separator-color: var(--crimson-core-border);
+    --fv3-panel-bg: var(--crimson-core-panel);
+    --fv3-panel-border: var(--crimson-core-border);
+    --fv3-hover-bg: var(--crimson-core-hover);
+    --fv3-tab-active-bg: var(--crimson-core-raised);
+    --fv3-tab-active-border: var(--crimson-core-soft);
+    --fv3-preview-border-color: var(--crimson-core-border);
+    & .fv3-page-tabs .fv3-page-tab-active, & .fv3-section > summary {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-soft);
+    }
+  }
+
+  /* Docker Folders forwards the host's Unraid colors to its own frames.
+     Keep adjustments on the host side of that boundary. */
+  html[data-crimson-core][data-crimson-core-linkfolders="true"] {
+    & #docker_folders_view .dfm-summary-track { background-color: var(--crimson-core-border); }
+    & #docker_folders_view #dfm-summary-cpu { background-color: var(--crimson-core-soft); }
+    & #docker_folders_view #dfm-summary-memory { background-color: var(--crimson-core-info); }
+    & #dfm-modal-card, & .settings-container:has(#distinguish-healthy) {
+      --background-color: var(--crimson-core-panel);
+      --border-color: var(--crimson-core-border);
+      --text-color: var(--crimson-core-text);
+    }
+    & .settings-container:has(#distinguish-healthy) .setting-row:hover {
+      background-color: var(--crimson-core-hover);
+    }
+  }
+
+  /* Compose Manager Plus keeps status badges, dangerous actions, and
+     syntax highlighting independent from stack and editor surfaces. */
+  html[data-crimson-core][data-crimson-core-linkcompose="true"] {
+    & #compose_stacks > thead th, & #stack-actions-modal .stack-actions-modal-header,
+    & #editor-modal-overlay .editor-modal-header, & .compose-modal .compose-modal-header {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+    }
+    & #stack-actions-modal, & #editor-modal-overlay .editor-modal,
+    & .compose-modal-overlay .compose-modal, & .compose-git-deploy-key-panel {
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-border);
+    }
+    & #stack-actions-modal .stack-action-item:not(.stack-action-danger,:disabled):is(:hover,:focus-visible),
+    & #compose_stacks .compose-sortable:hover > .col-name, & .compose-dash-stack:hover {
+      background-color: var(--crimson-core-hover);
+    }
+    & .compose-dash-name, & .compose-tabs .compose-tab.active,
+    & #editor-modal-overlay .editor-tab[aria-selected="true"] {
+      color: var(--crimson-core-soft);
+    }
+    & .compose-tabs .compose-tab.active::after { background-color: var(--crimson-core-soft); }
+    & #compose-log-container {
+      background-color: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+      font-family: var(--crimson-core-code, monospace);
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] {
+    & details.zfsm-section, & .zfsm-dialog.swal2-popup {
+      --swal2-background: var(--crimson-core-panel);
+      --swal2-color: var(--crimson-core-text);
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+      border-color: var(--crimson-core-border);
+    }
+    & details.zfsm-section > summary {
+      background-color: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      &:is(:hover,:focus-visible) { background-color: var(--crimson-core-hover); }
+    }
+    & #zfsm-diag-link, & #zfs_master .zfsm-snap-count { color: var(--crimson-core-soft); }
+  }
+
+  /* Leave warnings and inline state colors alone. Scope the category
+     background weakly so user styles can override it. */
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] {
+    :where(& #categories-container) .category-header {
+      background: var(--crimson-core-raised);
+      color: var(--crimson-core-text);
+      &:hover { background-color: var(--crimson-core-hover); }
+    }
+    & .export-buttons input[id^="btn_export_"] { border-color: var(--crimson-core-soft); }
+  }
+  html[data-crimson-core][data-crimson-core-linktips="true"] form[name="tips_and_tweaks"] :is(input.narrow,select),
+  html[data-crimson-core][data-crimson-core-linkcache="true"] :is(#folderTree.cd-tree,#folderList .cd-name),
+  html[data-crimson-core][data-crimson-core-linkparity="true"] form:is(#parityTuningPage,#parityProblemPage) :is(select,input.narrow),
+  html[data-crimson-core][data-crimson-core-linkscripts="true"] :is(#category-search-input.category-search-input,#view_mode_highlighting),
+  html[data-crimson-core][data-crimson-core-linkzfs="true"] :is(#zfsm-snap-filter,details.zfsm-section input[type="text"],details.zfsm-section textarea) {
+    &:not(:disabled) {
+      background-color: var(--crimson-core-panel);
+      border-color: var(--crimson-core-border);
+      color: var(--crimson-core-text);
+      &:focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: 2px; }
+    }
+  }
+  html[data-crimson-core][data-crimson-core-linkcache="true"] {
+    & #folderTree .cd-folder:is(:hover,:focus-within) { background-color: var(--crimson-core-hover); }
+    & #cachedirs_status thead th { background-color: var(--crimson-core-raised); color: var(--crimson-core-text); }
+    & form[name="cache_settings"] .cd-hint { color: var(--crimson-core-muted); }
+  }
+
+  /* Files Viewer owns its file-type colors, media and code previews. */
+  html[data-crimson-core][data-crimson-core-linkviewer="true"] {
+    & .fv-wrapper, & form.filesviewer-settings {
+      --fv-accent: var(--crimson-core-soft);
+      --fv-link: var(--crimson-core-soft);
+      --fv-bg: var(--crimson-core-bg);
+      --fv-surface: var(--crimson-core-panel);
+      --fv-surface2: var(--crimson-core-raised);
+      --fv-bg-subtle: var(--crimson-core-hover);
+      --fv-text: var(--crimson-core-text);
+      --fv-text-mid: var(--crimson-core-muted);
+      --fv-text-dim: var(--crimson-core-muted);
+      --fv-text-muted: var(--crimson-core-muted);
+      --fv-icon: var(--crimson-core-muted);
+      --fv-border: var(--crimson-core-border);
+      --fv-border-subtle: var(--crimson-core-line);
+      --fv-border-strong: var(--crimson-core-muted);
+      --fv-panel-bg: var(--crimson-core-panel);
+      --fv-sec-hd-bg: var(--crimson-core-raised);
+      --fv-sec-hd-hover: var(--crimson-core-hover);
+      --fv-row-odd: var(--crimson-core-panel);
+      --fv-row-even: var(--crimson-core-raised);
+      --fv-ctrl-bg: var(--crimson-core-bg);
+      --fv-ctrl-border: var(--crimson-core-border);
+      --fv-c-text: var(--crimson-core-text);
+      --fv-c-text-mid: var(--crimson-core-muted);
+      --fv-c-text-muted: var(--crimson-core-muted);
+      --fv-c-text-faint: var(--crimson-core-muted);
+      --fv-c-border: var(--crimson-core-border);
+    }
+    & .fv-wrapper .fv-panel {
+      background-color: var(--crimson-core-panel);
+      color: var(--crimson-core-text);
+    }
+    & .fv-wrapper .fv-item.active {
+      background-color: var(--crimson-core-hover);
+      border-left-color: var(--crimson-core-soft);
+    }
+  }
+}

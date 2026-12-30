@@ -112,6 +112,13 @@
   for (const radio of panel.querySelectorAll('input[name="palette"]')) {
     $('demo-palette').add(new Option(radio.labels[0].textContent.trim(), radio.value));
   }
+  const styles = $('demo-cards');
+  for (const option of panel.elements.apps.options) styles.add(option.cloneNode(true));
+  styles.onchange = () => {
+    panel.elements.apps.value = styles.value;
+    panel.dispatchEvent(new Event('change'));
+    apply();
+  };
   function apply() {
     const enabled = panel.elements.enabled.checked;
     if (!enabled) delete root.dataset.crimsonCore;
@@ -121,16 +128,17 @@
       root.dataset.crimsonCore = panel.dataset.crimsonCore;
       panel.dispatchEvent(new Event('change'));
     }
-    $('demo-palette').value = panel.elements.palette.value;
     $('crimson-core-state').textContent = enabled ? 'Preview active' : 'Native preview';
     document.dispatchEvent(new Event('crimson-core:appearance'));
   }
-  panel.addEventListener('change', () => {
+  function syncControls() {
     $('demo-palette').value = panel.elements.palette.value;
-  });
-  document.addEventListener('crimson-core:appearance', () => {
-    $('demo-palette').value = panel.elements.palette.value;
-  });
+    styles.value = panel.elements.apps.value;
+    styles.disabled = !panel.elements.enabled.checked || !panel.elements.integration.checked ||
+      !panel.elements.linkca.checked;
+  }
+  panel.addEventListener('change', syncControls);
+  document.addEventListener('crimson-core:appearance', syncControls);
   $('demo-palette').addEventListener('change', event => {
     panel.elements.palette.value = event.target.value;
     panel.elements.enabled.checked = true;
@@ -200,13 +208,23 @@
       '><span class="installedCardText">' + label + '</span></div>').join('');
     const date = month ? '<div class="spotlightDate">' + month + '</div>' : '';
     const item = document.createElement('article');
-    item.innerHTML = '<div class="ca_holder">' +
+    const plugin = type === 'Tools' || type === 'Storage';
+    const action = flags.some(([kind]) => kind === 'installed') ? 'Update' :
+      flags.some(([kind]) => kind === 'stopped') ? 'Manage' : 'Install';
+    const state = action === 'Manage' ? 'isInstalled' : action === 'Update' ? 'actionsUpdate' : 'notInstalled';
+    const unavailable = flags.some(([kind]) => kind === 'warning');
+    item.innerHTML = '<div class="ca_holder ca_appTemplate">' +
       (badges ? '<div class="cardFlagStack">' + badges + '</div>' : '') +
+      '<div class="ca_bottomLine"><button class="caButton infoButton">Details</button>' +
+      '<button class="caButton actionsButton ' + state + '"' + (unavailable ? ' disabled' : '') + '>' + action + '</button>' +
+      '<span class="' + (plugin ? 'appPlugin' : 'appDocker') + '">' +
+      (plugin ? '<svg viewBox="0 0 24 24"><path d="M7 3v5m10-5v5M5 8h14v3a7 7 0 0 1-14 0Zm7 10v4"/></svg>' :
+        '<svg viewBox="0 0 24 24"><path d="m12 2 10 5v10l-10 5-10-5V7Zm0 10L2 7m10 5 10-5M12 12v10M7 5l10 5"/></svg>') +
+      '</span></div><div class="ca_appPopup ca_backgroundClickable"><div class="ca_iconArea">' +
       '<svg class="ca_displayIcon" viewBox="0 0 24 24" aria-hidden="true">' +
-      '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg>' +
-      '<h3 class="ca_applicationName">' + name + '</h3><span class="ca_categories">' + type + '</span>' +
-      '<p class="cardDesc">' + description + '</p><div class="ca_bottomLine"><button class="infoButton">Info</button>' +
-      '<button class="actionsButton">Details</button></div>' +
+      '<path fill-rule="evenodd" d="' + path + '" fill="' + color + '"/></svg></div>' +
+      '<h3 class="ca_applicationName">' + name + '</h3><div class="ca_author">' + type + ' Repository</div></div>' +
+      '<div class="cardDescription"><div class="cardDesc">' + description + '</div></div>' +
       (date ? '<div class="homespotlightIconArea">' + date + '</div>' : '') + '</div>';
     for (const button of item.querySelectorAll('button')) button.onclick = () => {
       detail.querySelector('.sidebarFlagStack').innerHTML = badges +

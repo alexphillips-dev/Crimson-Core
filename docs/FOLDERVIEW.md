@@ -4,6 +4,8 @@
 
 In **Integrations**, enable **Plugin integration** and **FolderView 1–3 and Plus**. Keep the edition you already use. Crimson Core reads the active page and leaves folder creation, expansion, autostart switches, row ordering and custom folder settings to the installed plugin.
 
+**FolderView Pro** and **Docker Folders** have independent switches. Crimson Core checks same-origin plugin assets and gives Plus priority, followed by Pro and then the newest detected legacy edition. Pro gets its own graph colors and menus. Only Plus receives the Plus host identity and events. Docker Folders uses its own theme forwarding for frames.
+
 ## Source contracts
 
 | Edition | Inspected sources | Theme behavior |

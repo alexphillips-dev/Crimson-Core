@@ -30,6 +30,7 @@ MORE_ART = ('storm','neon','singularity','ghost','divide','iron','grid','forest'
 MORE_FONTS = ('inter','ibm-plex-sans','ibm-plex-mono','fira-code','rajdhani','orbitron','source-sans-3','exo-2')
 FONTS = ('mono', 'native', 'oxanium', 'space-grotesk', 'jetbrains-mono', 'system', 'serif')
 PALETTES = ('crimson', 'obsidian', 'amber', 'emerald', 'teal', 'cobalt', 'violet', 'rose', 'frost')
+PALETTE_OPTIONS = (*PALETTES, 'custom', 'named')
 
 
 def fresh_defaults():
@@ -70,6 +71,7 @@ def host():
         (tmp / 'var.ini').write_text(f'csrf_token="{TOKEN}"\nsafeMode="no"\n')
         # Change paths in the test copy only. Never expose path overrides in a plugin.
         for rel, old, new in [('lib/Conflicts.php', '/var/log/plugins', tmp / 'registry'),
+                              ('lib/Companions.php', '/var/log/plugins', tmp / 'registry'),
                               ('lib/Theme.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
                               ('save.php', '/var/local/emhttp/var.ini', tmp / 'var.ini')]:
             filename = live / rel
@@ -332,8 +334,11 @@ def check_choices(p, installed=False):
     sample = p.locator('#crimson-core-sample')
     art = p.locator('select[name=art]')
     font = p.locator('select[name=font]')
-    for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, MORE_FONTS + FONTS)]:
+    fonts = MORE_FONTS + FONTS + ('device',)
+    for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, fonts)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
+    for role in ('heading', 'numbers', 'code'):
+        assert p.locator(f'select[name={role}]').evaluate('el=>Array.from(el.options, o=>o.value)') == ['inherit', *fonts]
     title = p.locator('input[name=wordmark]')
     expect(title).not_to_be_checked()
     for index, (scene, face) in enumerate(zip(ART, FONTS)):
@@ -503,8 +508,8 @@ def check_panel_colors(p, palette):
 def check_palettes(p, shots):
     choices = p.locator('.crimson-core-choice')
     menu = p.locator('#demo-palette')
-    assert choices.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
-    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == [*PALETTES, 'custom']
+    assert choices.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTE_OPTIONS)
+    assert menu.evaluate('el=>Array.from(el.options, o=>o.value)') == list(PALETTE_OPTIONS)
     accents = set()
     swatches = choices.locator('.crimson-core-swatches')
     strips = 'els=>els.map(el=>getComputedStyle(el).backgroundImage)'
@@ -681,6 +686,29 @@ def check_demo(browser, shots):
         if name in ['dashboard', 'main', 'apps']:
             compare_screenshot(p, name, p.screenshot(full_page=True), shots)
     p.locator('a[href="#apps"]').click()
+    expect(p.locator('#apps .cc-ca-eye')).to_be_visible()
+    switch = p.locator('#demo-cards')
+    expect(switch).to_have_value('enhanced')
+    for mode in ('native','minimal','glass','terminal','compact','enhanced'):
+        switch.select_option(mode)
+        expect(p.locator('html')).to_have_attribute('data-crimson-core-apps', mode)
+        assert p.locator('#apps .ca_holder').evaluate_all('''cards => cards.every(card => {
+          const rect = selector => card.querySelector(selector).getBoundingClientRect();
+          const logo = rect('.ca_displayIcon'), frame = rect('.ca_iconArea');
+          return logo.left >= frame.left - 1 && logo.right <= frame.right + 1 &&
+              (rect('.cardDesc').bottom <= rect('.ca_bottomLine').top + 1) ===
+                  (document.documentElement.dataset.crimsonCoreApps !== 'native');
+        })'''), mode
+    for key in ('integration','linkca'):
+        for enabled in (False, True):
+            p.evaluate('''([key,enabled])=>{
+              const form=document.querySelector('#crimson-core-settings');
+              form.elements[key].checked=enabled;
+              form.dispatchEvent(new Event('change'));
+            }''', [key,enabled])
+            assert switch.is_enabled() == enabled
+            assert p.locator('#apps .ca_holder').evaluate_all(
+                'cards=>cards.every(card=>card.scrollHeight<=card.clientHeight+1)')
     assert p.locator('#apps .cardFlagStack > div, #apps .homespotlightIconArea').evaluate_all(
         """els=>els.length===10 && els.every(el=>getComputedStyle(el,'::before').maskImage.includes('data:image/svg+xml'))""")
     p.locator('#searchBox').fill('Harbor')
@@ -772,6 +800,19 @@ def check_settings_safety(browser, origin, tmp):
         p.locator('[name=enabled]').check()
         p.locator('[name=palette][value=teal]').check()
         submit(p, 'save')
+        # Cancel a dirty Restore without sending a request or losing the draft.
+        prompts, posts = [], []
+        def cancel_restore(dialog):
+            prompts.append((dialog.type, dialog.message))
+            dialog.dismiss()
+        old.on('request', lambda req: posts.append(req.url) if req.method == 'POST' else None)
+        old.once('dialog', cancel_restore)
+        old.locator('button[value=restore]').click()
+        assert len(prompts) == 1 and prompts[0][0] == 'confirm' and 'unsaved' in prompts[0][1]
+        assert not posts and json.loads(file.read_text())['enabled']
+        expect(old.locator('[name=compact]')).to_be_checked()
+        expect(old.locator('button[value=save]')).to_be_enabled()
+        old.once('dialog', lambda dialog: dialog.accept())
         submit(old, 'restore')
         assert json.loads(file.read_text()) == saved | dict(palette='teal')
 
@@ -782,6 +823,8 @@ def check_settings_safety(browser, origin, tmp):
         open_section(p, 'integrations')
         p.locator('[name=integration]').uncheck()
         for action in ['save', 'restore']:
+            if action == 'restore':
+                p.once('dialog', lambda dialog: dialog.accept())
             with p.expect_request(lambda r: r.url.endswith(SAVE)):
                 p.locator(f'button[value={action}]').click()
             expect(p.locator('#crimson-core-settings')).to_have_attribute('aria-busy', 'true')
@@ -849,6 +892,30 @@ def check_runtime_recovery(browser, origin, tmp):
     try:
         optional = ('dashboard.js', 'scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
+        for name in ('lib/Companions.php', 'lib/LoginRecovery.php', 'lib/AssetVersions.php',
+                     'lib/Uploads.php', 'lib/Calendar.php', 'lib/Panel.php', 'settings.js'):
+            asset = tmp / 'plugins/crimson-core' / name
+            original_asset = asset.read_bytes()
+            try:
+                for damage in (None, b'<?php function incomplete('):
+                    file.write_text(json.dumps(active))
+                    if damage is None:
+                        asset.unlink()
+                    else:
+                        asset.write_bytes(damage)
+                    p.goto(origin + SETTINGS + '?crimson-core=off')
+                    if name in ('lib/Calendar.php', 'lib/Panel.php', 'lib/Companions.php', 'settings.js'):
+                        expect(p.locator('#crimson-core-settings')).to_have_count(0)
+                        expect(p.locator('[role=alert]').first).to_be_visible()
+                        with p.expect_navigation(wait_until='load'):
+                            p.locator('button[value=restore]').click()
+                    else:
+                        expect(p.locator('[value=restore]')).to_be_enabled()
+                        with p.expect_navigation(wait_until='load'):
+                            p.locator('[value=restore]').click()
+                    assert json.loads(file.read_text()) == active | dict(enabled=False), name
+            finally:
+                asset.write_bytes(original_asset)
         for name in ('theme.css', 'appearance.js', 'tokens.css', *optional,
                      'settings.css', 'settings.js', 'save.php'):
             file.write_text(json.dumps(active))
@@ -919,9 +986,35 @@ def check_login_recovery(browser, origin, tmp):
         expect(p.locator('[name=login]')).to_be_visible()
 
     try:
-        for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'login-palettes.json',
+        # A damaged optional module must not interrupt the editor, JSON
+        # response or removal of a real login block and its retry schedule.
+        health = plugin / 'lib/Health.php'
+        saved_health = health.read_bytes()
+        for contents in (b'', b'<?php function interrupted('):
+            file.write_text(json.dumps(cfg))
+            subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
+            health.write_bytes(contents)
+            try:
+                p.goto(origin + SETTINGS)
+                expect(p.locator('.crimson-core-warning').filter(has_text='lib/Health.php')).to_be_visible()
+                submit(p, 'restore')
+                assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+                assert (tmp / 'plugins/dynamix/styles/default-cases.css').read_bytes() == b'/* case styles */\n'
+                assert not (file.parent / 'login.cron').exists()
+                expect(warning).to_have_count(0)
+            finally:
+                health.write_bytes(saved_health)
+        for name in ('login-preview.js', 'login.css', 'login-sync.php', 'lib/Login.php', 'lib/LoginRecovery.php',
+                     'login-palettes.json',
                      'login-holidays.json', 'assets/login-tower.svg'):
             file.write_text(json.dumps(cfg))
+            if name == 'lib/Login.php':
+                # Begin with a real managed block and scheduled job. Saving
+                # the disabled preference alone would leave sign-in themed.
+                style = tmp / 'plugins/dynamix/styles/default-cases.css'
+                job = tmp / 'config/login.cron'
+                subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
+                assert b'crimson-core:login:start' in style.read_bytes() and job.exists()
             asset = plugin / name
             contents = asset.read_bytes()
             asset.unlink()
@@ -945,6 +1038,8 @@ def check_login_recovery(browser, origin, tmp):
                     submit(p, 'restore')
                     expect(warning).to_contain_text('Preferences saved')
                     assert json.loads(file.read_text()) == cfg | dict(enabled=False)
+                    assert style.read_bytes() == b'/* case styles */\n'
+                    assert not job.exists()
             finally:
                 asset.write_bytes(contents)
 
@@ -1703,7 +1798,7 @@ def check_holidays(browser, origin, tmp):
     expect(p.locator('#header')).to_have_css('background-image', banner)
     appearance('violet', 'none')
     assert art.evaluate('e=>Array.from(e.options,o=>o.value)') == list(ART[:-1] + MORE_ART + ('none','upload'))
-    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == [*PALETTES, 'custom']
+    assert p.locator('[name=palette]').evaluate_all('els=>els.map(e=>e.value)') == list(PALETTE_OPTIONS)
     open_section(p, 'holidays')
     switch.check()
     appearance('violet', 'none')
@@ -1717,6 +1812,10 @@ def check_holidays(browser, origin, tmp):
     expect(art).to_be_disabled()
     expect(p.locator('[name=custom]')).to_be_disabled()
     expect(p.locator('#crimson-core-hex')).to_be_disabled()
+    named = ('#cc-edit-palette', '[name=palette][value=named]', '[name=paletteName]',
+             '[name=paletteBorder]', '[name=paletteAccent]', '[name=paletteSoft]')
+    for selector in named:
+        expect(p.locator(selector)).to_be_disabled()
     expect(art).to_have_value('none')
     expect(p.locator('[name=palette][value=violet]')).to_be_checked()
     expect(p.locator('#crimson-core-holiday-status')).to_contain_text('Christmas Eve')
@@ -1727,6 +1826,8 @@ def check_holidays(browser, origin, tmp):
     switch.uncheck()
     appearance('violet', 'none')
     expect(art).to_be_enabled()
+    for selector in named:
+        expect(p.locator(selector)).to_be_enabled()
     p.locator('[type=reset]').click()
     appearance('holiday-eve', 'holiday-eve')
     open_section(p, 'layout')
@@ -1773,6 +1874,11 @@ def check_holidays(browser, origin, tmp):
         else:
             p.reload(wait_until='commit')
         p.wait_for_function("document.readyState === 'interactive'")
+        # The browser can reach interactive before Playwright delivers the
+        # intercepted request on reload. Keep the script blocked during paint.
+        deadline = time.monotonic() + 5
+        while not held and time.monotonic() < deadline:
+            p.wait_for_timeout(10)
         assert len(held) == 1
         appearance('holiday-christmas', 'holiday-christmas')
         expect(p.locator('#crimson-core-season')).to_have_count(1)

@@ -61,10 +61,18 @@
   });
   if (document.hidden) return stop('Keep this tab visible to compare.');
   // The deferred timing script may arrive after a cancellation or tab switch.
-  status.ccCanMeasure = (list, variant) => active && !document.hidden && list === page && variant === mode;
+  status.ccCanMeasure = (list, variant, identity) => {
+    if (!active || document.hidden || list !== page || variant !== mode) return false;
+    if (run.context !== identity || run.samples.some(sample => JSON.stringify(sample?.context) !== identity)) {
+      stop('Comparison interrupted.');
+      return false;
+    }
+    return true;
+  };
   window.addEventListener('crimson-core:measurement', event => {
     if (!active) return;
-    if (!Number.isSafeInteger(event.detail?.renderMs) || document.hidden) return stop('Comparison interrupted.');
+    if (!Number.isSafeInteger(event.detail?.renderMs) || JSON.stringify(event.detail.context) !== run.context ||
+        document.hidden) return stop('Comparison interrupted.');
     try {
       run.samples.push(event.detail);
       const next = run.samples.length;

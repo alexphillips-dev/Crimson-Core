@@ -1,0 +1,20 @@
+{
+  "name": "Italy",
+  "events": [
+    {
+      "id": "republic",
+      "name": "Republic Day",
+      "date": 602,
+      "art": "heritage",
+      "category": "national"
+    },
+    {
+      "id": "ferragosto",
+      "name": "Ferragosto",
+      "date": 815,
+      "art": "midsummer",
+      "category": "cultural"
+    }
+  ],
+  "observed": {}
+}

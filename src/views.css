@@ -1,378 +1,77 @@
-@media (forced-colors: none) {
-  /* Unraid's native tokens also cover new rows added by nchan and tablesorter. */
-  html[data-crimson-core]:root {
-    --dashboard-background-color: var(--crimson-core-panel);
-    --dashboard-border-color: var(--crimson-core-border);
-    --dashboard-title-action-color: var(--crimson-core-raised);
-    --dashboard-icon-color: var(--crimson-core-muted);
-    --dashstats-pie-after-bg-color: var(--crimson-core-panel);
-    --usage-bar-background-color: var(--crimson-core-line);
-    --usage-bar-used-background-color: var(--crimson-core-soft);
-    --usage-disk-background-color: var(--crimson-core-line);
-    --table-background-color: var(--crimson-core-panel);
-    --table-header-background-color: var(--crimson-core-raised);
-    --table-border-color: var(--crimson-core-border);
-    --table-alt-border-color: var(--crimson-core-line);
-    --hover-table-row-background-color: var(--crimson-core-hover);
-    --dynamix-tablesorter-thead-row-border-color: var(--crimson-core-border);
-    --dynamix-tablesorter-thead-th-text-color: var(--crimson-core-muted);
-    --dynamix-tablesorter-thead-th-bg-color: var(--crimson-core-raised);
-    --dynamix-tablesorter-tbody-row-alt-bg-color: var(--crimson-core-panel);
-    --dynamix-tablesorter-tbody-row-bg-color: var(--crimson-core-bg);
-    --dynamix-tablesorter-tbody-row-border-color: var(--crimson-core-line);
-    --vm-machines-file-tree-background: var(--crimson-core-panel);
-  }
-
-  /* Main, Docker and VM tables. Keep column widths, native horizontal scrolling,
-     sort indicators, advanced mode, drag handles and nested expansion rows. */
-  html[data-crimson-core] table:is(.unraid, #docker_containers, #kvm_table) {
-    font-variant-numeric: tabular-nums;
-    background-color: var(--crimson-core-bg);
-  }
-
-  html[data-crimson-core] table.unraid > thead > tr:first-child > td,
-  html[data-crimson-core] table:is(#docker_containers, #kvm_table) > thead > tr > th {
-    color: var(--crimson-core-muted);
-    background-color: var(--crimson-core-raised);
-    border-bottom: 1px solid var(--crimson-core-border);
-    font-family: var(--crimson-core-font);
-    letter-spacing: .065em;
-    text-transform: uppercase;
-    font-weight: 600;
-  }
-
-  html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),
-  html[data-crimson-core] :is(#docker_list, #kvm_list) > tr.sortable:not(.folder) {
-    border-bottom: 1px solid var(--crimson-core-line);
-  }
-
-  /* Meter widths, numbers and threshold classes always come from Unraid. */
-  html[data-crimson-core] .usage-disk:not(.none), html[data-crimson-core] .usage-bar {
-    border-radius: 2px;
-    background-color: var(--crimson-core-line);
-    box-shadow: inset 0 0 0 1px var(--crimson-core-border);
-  }
-
-  html[data-crimson-core] :is(.usage-disk, .usage-bar) > span:first-child {
-    border-radius: 2px;
-    box-shadow: none;
-  }
-
-  html[data-crimson-core] :is(.usage-disk.sys, .usage-disk.mm):not(.none) > span:first-child:is(:not([class]), [class=""]) {
-    background: linear-gradient(90deg, var(--crimson-core-border), var(--crimson-core-soft));
-  }
-
-  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .greenbar {
-    --crimson-core-level: var(--crimson-core-success);
-  }
-
-  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .orangebar {
-    --crimson-core-level: var(--crimson-core-warning);
-  }
-
-  html[data-crimson-core] :is(.usage-disk, .usage-bar) > .redbar {
-    --crimson-core-level: var(--crimson-core-danger);
-  }
-
-  html[data-crimson-core] .usage-disk, html[data-crimson-core] .usage-bar {
-    & > .greenbar, & > .orangebar, & > .redbar {
-      background: linear-gradient(90deg, color-mix(in srgb, var(--crimson-core-level) 54%, var(--crimson-core-bg)), var(--crimson-core-level));
-    }
-  }
-
-  /* Keep labels readable over meter fills. */
-  html[data-crimson-core] .usage-disk:not(.sys, .mm) > span:first-child,
-  html[data-crimson-core] .usage-bar > span:first-child {
-    background: color-mix(in srgb, var(--crimson-core-level, var(--crimson-core-muted)) 33%, var(--crimson-core-bg));
-    box-shadow: inset 0 -2px var(--crimson-core-level, var(--crimson-core-muted));
-    color: var(--crimson-core-text);
-  }
-
-  html[data-crimson-core] .usage-disk:not(.sys, .mm) > span:last-child {
-    color: var(--crimson-core-text);
-    font-variant-numeric: tabular-nums;
-  }
-
-  /* Settings, Tools and Favorites use Panel. UserList has a separate
-     flex link with a native info tooltip and a user-supplied portrait. */
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list) {
-    border: 1px solid var(--crimson-core-border);
-    border-radius: 4px;
-    background: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 62%);
-  }
-
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a {
-    height: 100%;
-    box-sizing: border-box;
-    /* Center the two natural-height rows together inside the full-tile link. */
-    align-content: center;
-    min-width: 0;
-  }
-  html[data-crimson-core] .Panels > .user-list > a {
-    color: var(--crimson-core-text);
-    overflow-wrap: anywhere;
-    word-break: normal;
-    & > img.picture { object-fit: contain; }
-  }
-
-  html[data-crimson-core] .Panels > .Panel .PanelText {
-    overflow-wrap: anywhere;
-    color: var(--crimson-core-text);
-    line-height: 1.35;
-  }
-
-  html[data-crimson-core] .Panels > .Panel .PanelIcon {
-    color: var(--crimson-core-soft);
-  }
-
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list):is(:hover, :focus-within) {
-    background: var(--crimson-core-hover);
-    border-color: var(--crimson-core-accent);
-    box-shadow: var(--crimson-core-glow);
-  }
-
-  /* Preserve the notification stack's placement, dismissal and rich colors. */
-  html[data-crimson-core] uui-toaster {
-    font-family: var(--crimson-core-font);
-  }
-
-  html[data-crimson-core] p.notice {
-    background-color: var(--crimson-core-panel);
-    box-shadow: inset 3px 0 var(--crimson-core-warning);
-    color: var(--crimson-core-warning);
-    height: auto;
-    min-height: 6rem;
-    line-height: 1.5;
-    padding-block: 1.75rem;
-    box-sizing: border-box;
-  }
-
-  html[data-crimson-core] .upgrade_notice, html[data-crimson-core] .ca_element_notice {
-    --crimson-core-notice: var(--crimson-core-warning);
-    overflow-wrap: anywhere;
-    background-color: var(--crimson-core-bg);
-    color: var(--crimson-core-notice);
-    border: 1px solid var(--crimson-core-notice);
-    border-radius: 4px;
-    box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px var(--cc-shadow-color, #0008);
-    font-family: var(--crimson-core-font);
-    & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
-      color: var(--crimson-core-notice);
-    }
-  }
-
-  html[data-crimson-core] .upgrade_notice.done {
-    --crimson-core-notice: var(--crimson-core-success);
-  }
-
-  html[data-crimson-core] .upgrade_notice.alert {
-    --crimson-core-notice: var(--crimson-core-danger);
-  }
-
-  html[data-crimson-core] table > tbody > tr.warn {
-    color: var(--crimson-core-warning);
-    background-color: var(--crimson-core-panel);
-  }
-
-  html[data-crimson-core] table > tbody > tr.alert {
-    color: var(--crimson-core-danger);
-    background-color: var(--crimson-core-panel);
-  }
+/* Generated by scripts/scenes.py. Edit scripts/views.css. */
+@media (forced-colors: none){html[data-crimson-core]:root{--dashboard-background-color: var(--crimson-core-panel);--dashboard-border-color: var(--crimson-core-border);--dashboard-title-action-color: var(--crimson-core-raised);--dashboard-icon-color: var(--crimson-core-muted);--dashstats-pie-after-bg-color: var(--crimson-core-panel);--usage-bar-background-color: var(--crimson-core-line);--usage-bar-used-background-color: var(--crimson-core-soft);--usage-disk-background-color: var(--crimson-core-line);--table-background-color: var(--crimson-core-panel);--table-header-background-color: var(--crimson-core-raised);--table-border-color: var(--crimson-core-border);--table-alt-border-color: var(--crimson-core-line);--hover-table-row-background-color: var(--crimson-core-hover);--dynamix-tablesorter-thead-row-border-color: var(--crimson-core-border);--dynamix-tablesorter-thead-th-text-color: var(--crimson-core-muted);--dynamix-tablesorter-thead-th-bg-color: var(--crimson-core-raised);--dynamix-tablesorter-tbody-row-alt-bg-color: var(--crimson-core-panel);--dynamix-tablesorter-tbody-row-bg-color: var(--crimson-core-bg);--dynamix-tablesorter-tbody-row-border-color: var(--crimson-core-line);--vm-machines-file-tree-background: var(--crimson-core-panel);}
+html[data-crimson-core] table:is(.unraid,#docker_containers,#kvm_table){font-variant-numeric: tabular-nums;background-color: var(--crimson-core-bg);}
+html[data-crimson-core] table.unraid > thead > tr:first-child > td,html[data-crimson-core] table:is(#docker_containers,#kvm_table) > thead > tr > th{color: var(--crimson-core-muted);background-color: var(--crimson-core-raised);border-bottom: 1px solid var(--crimson-core-border);font-family: var(--crimson-core-font);letter-spacing: .065em;text-transform: uppercase;font-weight: 600;}
+html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder){border-bottom: 1px solid var(--crimson-core-line);}
+html[data-crimson-core] .usage-disk:not(.none),html[data-crimson-core] .usage-bar{border-radius: 2px;background-color: var(--crimson-core-line);box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
+html[data-crimson-core] :is(.usage-disk,.usage-bar) > span:first-child{border-radius: 2px;box-shadow: none;}
+html[data-crimson-core] :is(.usage-disk.sys,.usage-disk.mm):not(.none) > span:first-child:is(:not([class]),[class=""]){background: linear-gradient(90deg,var(--crimson-core-border),var(--crimson-core-soft));}
+html[data-crimson-core] :is(.usage-disk,.usage-bar) > .greenbar{--crimson-core-level: var(--crimson-core-success);}
+html[data-crimson-core] :is(.usage-disk,.usage-bar) > .orangebar{--crimson-core-level: var(--crimson-core-warning);}
+html[data-crimson-core] :is(.usage-disk,.usage-bar) > .redbar{--crimson-core-level: var(--crimson-core-danger);}
+html[data-crimson-core] .usage-disk,html[data-crimson-core] .usage-bar{& > .greenbar,& > .orangebar,& > .redbar{background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));}
 }
-
-/* Keep the component variables local to Unraid's UI. In particular do not
-   replace third-party .dark themes or their primary/destructive colors. */
-@media (forced-colors: none) {
-  html[data-crimson-core] .unapi, html[data-crimson-core] .unapi.dark, html[data-crimson-core] .unapi [data-theme] {
-    --background: var(--crimson-core-hsl-bg);
-    --foreground: var(--crimson-core-hsl-text);
-    --card: var(--crimson-core-hsl-panel);
-    --card-foreground: var(--crimson-core-hsl-text);
-    --popover: var(--crimson-core-hsl-raised);
-    --popover-foreground: var(--crimson-core-hsl-text);
-    --muted: var(--crimson-core-hsl-raised);
-    --muted-foreground: var(--crimson-core-hsl-muted);
-    --primary: var(--crimson-core-hsl-accent);
-    --primary-foreground: var(--crimson-core-hsl-bg);
-    --secondary: var(--crimson-core-hsl-raised);
-    --secondary-foreground: var(--crimson-core-hsl-text);
-    --accent: var(--crimson-core-hsl-hover);
-    --accent-foreground: var(--crimson-core-hsl-soft);
-    --border: var(--crimson-core-hsl-border);
-    --input: var(--crimson-core-hsl-muted);
-    --ring: var(--crimson-core-hsl-soft);
-    --destructive: var(--crimson-core-hsl-danger);
-    --destructive-foreground: var(--crimson-core-hsl-bg);
-    --ui-bg: var(--crimson-core-bg);
-    --ui-bg-muted: var(--crimson-core-panel);
-    --ui-bg-elevated: var(--crimson-core-raised);
-    --ui-bg-accented: var(--crimson-core-hover);
-    --ui-bg-inverted: var(--crimson-core-text);
-    --ui-text: var(--crimson-core-text);
-    --ui-text-highlighted: var(--crimson-core-text);
-    --ui-text-toned: var(--crimson-core-text);
-    --ui-text-muted: var(--crimson-core-muted);
-    --ui-text-dimmed: var(--crimson-core-muted);
-    --ui-text-inverted: var(--crimson-core-bg);
-    --ui-border: var(--crimson-core-border);
-    --ui-border-muted: var(--crimson-core-line);
-    --ui-border-accented: var(--crimson-core-muted);
-    --ui-primary: var(--crimson-core-soft);
-    /* Unraid's Tailwind and Nuxt components read different shade families.
-       Keep computed colors inside .unapi so schedule and holiday changes flow through. */
-    --color-primary-50: color-mix(in srgb, var(--crimson-core-accent) 6%, white);
-    --color-primary-100: color-mix(in srgb, var(--crimson-core-accent) 15%, white);
-    --color-primary-200: color-mix(in srgb, var(--crimson-core-accent) 30%, white);
-    --color-primary-300: color-mix(in srgb, var(--crimson-core-accent) 50%, white);
-    --color-primary-400: color-mix(in srgb, var(--crimson-core-accent) 75%, white);
-    --color-primary-500: var(--crimson-core-accent);
-    --color-primary-600: color-mix(in srgb, var(--crimson-core-accent) 85%, black);
-    --color-primary-700: color-mix(in srgb, var(--crimson-core-accent) 70%, black);
-    --color-primary-800: color-mix(in srgb, var(--crimson-core-accent) 55%, black);
-    --color-primary-900: color-mix(in srgb, var(--crimson-core-accent) 40%, black);
-    --color-primary-950: color-mix(in srgb, var(--crimson-core-accent) 22%, black);
-    --ui-color-primary-50: var(--color-primary-50);
-    --ui-color-primary-100: var(--color-primary-100);
-    --ui-color-primary-200: var(--color-primary-200);
-    --ui-color-primary-300: var(--color-primary-300);
-    --ui-color-primary-400: var(--color-primary-400);
-    --ui-color-primary-500: var(--color-primary-500);
-    --ui-color-primary-600: var(--color-primary-600);
-    --ui-color-primary-700: var(--color-primary-700);
-    --ui-color-primary-800: var(--color-primary-800);
-    --ui-color-primary-900: var(--color-primary-900);
-    --ui-color-primary-950: var(--color-primary-950);
-    --ui-primary-hover: var(--color-primary-600);
-    --ui-primary-active: var(--color-primary-700);
-    --ui-color-neutral-50: color-mix(in srgb, var(--crimson-core-text), var(--cc-ink-limit, white));
-    --ui-color-neutral-100: var(--crimson-core-text);
-    --ui-color-neutral-200: color-mix(in srgb, var(--crimson-core-text), var(--crimson-core-muted));
-    --ui-color-neutral-300: var(--crimson-core-muted);
-    --ui-color-neutral-400: color-mix(in srgb, var(--crimson-core-muted) 80%, var(--crimson-core-bg));
-    --ui-color-neutral-500: color-mix(in srgb, var(--crimson-core-muted) 65%, var(--crimson-core-bg));
-    --ui-color-neutral-600: color-mix(in srgb, var(--crimson-core-muted) 48%, var(--crimson-core-bg));
-    --ui-color-neutral-700: color-mix(in srgb, var(--crimson-core-muted) 28%, var(--crimson-core-bg));
-    --ui-color-neutral-800: var(--crimson-core-raised);
-    --ui-color-neutral-900: var(--crimson-core-panel);
-    --ui-color-neutral-950: var(--crimson-core-bg);
-    --ui-error: var(--crimson-core-danger);
-    --radius: var(--crimson-core-radius);
-    --ui-radius: var(--crimson-core-radius);
-  }
-
-  /* Give the browser a concrete class or tag for each selector. Rightmost
-     mixed :is() groups otherwise get tested against every widget node. */
-  html[data-crimson-core] {
-    & div.title, & .sweet-alert h2, & .ui-dialog-title,
-    & #displaybox h1, & #displaybox h2, & #displaybox h3, & table.tablesorter thead th {
-      font-family: var(--crimson-core-heading, var(--crimson-core-font));
-    }
-    & .usage-disk, & .usage-bar, & :is(.usage-disk, .usage-bar) span,
-    & table.dashboard .w18, & .demo-values, & #statusbar, & td.numeric, & td[data-sort-value], & .disk_status td.text-right {
-      font-family: var(--crimson-core-numbers, var(--crimson-core-font));
-      font-variant-numeric: tabular-nums;
-    }
-    & pre, & code, & kbd, & #logBody, & .logLine, & fieldset.CMD {
-      font-family: var(--crimson-core-code, var(--crimson-core-mono));
-    }
-  }
-  html[data-crimson-core][data-crimson-core-surface="terminal"] {
-    & div.title, & .tile-header-main {
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-  }
-  html[data-crimson-core] body { font-weight: var(--crimson-core-weight, 400); }
-  html[data-crimson-core]:not([data-crimson-core-size="regular"]) {
-    & #displaybox, & table.dashboard td, & table.tablesorter td, & .PanelText {
-      font-size: calc(1.4rem * var(--crimson-core-scale, 1));
-    }
-  }
-  /* Keep a concrete class or tag at the end of each selector. A mixed
-     rightmost :is() is tested on every node in a moving folder subtree. */
-  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) {
-    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody,
-    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
-      background: var(--crimson-core-surface);
-      border-radius: var(--crimson-core-radius);
-      box-shadow: var(--crimson-core-depth);
-    }
-  }
-  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) {
-    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody,
-    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
-      border-radius: var(--crimson-core-radius);
-    }
-  }
-  /* Live blur is reserved for transient panels. Dashboard rows and settings
-     tiles keep the tinted surface without a separate filter per item. */
-  html[data-crimson-core][data-crimson-core-surface="glass"] {
-    & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
-      backdrop-filter: var(--crimson-core-blur);
-    }
-  }
-  /* Plugin Manager and CA share Unraid's task dialog. Only align its final
-     action. The host still controls visibility, including CA auto-dismiss. */
-  html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-has-cancel-button="false"]
-    > .nchan-state:is(.nchan-done, .nchan-error) ~ .sa-button-container {
-    justify-content: center;
-    & > .sa-confirm-button-container { justify-content: center; }
-    /* Unraid's task button uses these tokens in its important color rules. */
-    & button.confirm {
-      --white: var(--crimson-core-bg);
-      --orange-800: var(--crimson-core-accent);
-    }
-  }
-  html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
-  html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
-  html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]) {
-    & .sweet-overlay, & .swal2-backdrop-show { backdrop-filter: blur(5px); }
-  }
-  html[data-crimson-core] {
-    & .Panels > .Panel:is(:hover,:focus-within), & .Panels > .user-list:is(:hover,:focus-within),
-    & table.dashboard > tbody:is(:hover,:focus-within) {
-      box-shadow: var(--crimson-core-glow);
-      border-color: var(--crimson-core-accent);
-    }
-    & input:is([type=submit],[type=button],[type=text]), & button:not([role]), & a.button, & select {
-      border-radius: var(--crimson-core-radius);
-    }
-  }
-  html[data-crimson-core] input[type=submit]:enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *),
-  html[data-crimson-core] button:is([type=submit],.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *) {
-    background-image: var(--crimson-core-action);
-    color: var(--crimson-core-bg);
-    border-color: var(--crimson-core-accent);
-  }
-  html[data-crimson-core] {
-    & .usage-disk:not(.none), & .usage-bar, & :is(.usage-disk,.usage-bar) > span:first-child {
-      border-radius: var(--crimson-core-radius);
-    }
-  }
-  html[data-crimson-core] body {
-    background-image: none;
-    min-height: 100vh;
-  }
-  html[data-crimson-core][data-crimson-core-performance="light"] {
-    --crimson-core-blur: none;
-  }
-  html[data-crimson-core][data-crimson-core-contrast="true"] {
-    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody, & .ui-dialog, & .sweet-alert, & .swal2-popup {
-      background: var(--crimson-core-panel);
-      border-color: var(--crimson-core-border);
-      backdrop-filter: none;
-    }
-  }
+html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:first-child,html[data-crimson-core] .usage-bar > span:first-child{background: color-mix(in srgb,var(--crimson-core-level,var(--crimson-core-muted)) 33%,var(--crimson-core-bg));box-shadow: inset 0 -2px var(--crimson-core-level,var(--crimson-core-muted));color: var(--crimson-core-text);}
+html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:last-child{color: var(--crimson-core-text);font-variant-numeric: tabular-nums;}
+html[data-crimson-core] .Panels > :is(.Panel,.user-list){border: 1px solid var(--crimson-core-border);border-radius: 4px;background: linear-gradient(155deg,var(--crimson-core-raised),var(--crimson-core-panel) 62%);}
+html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a{height: 100%;box-sizing: border-box;align-content: center;min-width: 0;}
+html[data-crimson-core] .Panels > .user-list > a{color: var(--crimson-core-text);overflow-wrap: anywhere;word-break: normal;& > img.picture{object-fit: contain;}
 }
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"] {
-    & input:is([type=submit],[type=text]), & button:not([role]),
-    & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody {
-      transition: border-color .16s, box-shadow .16s, background-color .16s;
-    }
-    & input[type=submit]:enabled:hover, & button:not([role]):enabled:hover { box-shadow: var(--crimson-core-glow); }
-  }
-  /* DashStats already animates width on every update. Only fade colors. */
-  html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
-    :is(.usage-disk,.usage-bar) > span:first-child { transition: background-color .2s; }
+html[data-crimson-core] .Panels > .Panel .PanelText{overflow-wrap: anywhere;color: var(--crimson-core-text);line-height: 1.35;}
+html[data-crimson-core] .Panels > .Panel .PanelIcon{color: var(--crimson-core-soft);}
+html[data-crimson-core] .Panels > :is(.Panel,.user-list):is(:hover,:focus-within){background: var(--crimson-core-hover);border-color: var(--crimson-core-accent);box-shadow: var(--crimson-core-glow);}
+html[data-crimson-core] uui-toaster{font-family: var(--crimson-core-font);}
+html[data-crimson-core] p.notice{background-color: var(--crimson-core-panel);box-shadow: inset 3px 0 var(--crimson-core-warning);color: var(--crimson-core-warning);height: auto;min-height: 6rem;line-height: 1.5;padding-block: 1.75rem;box-sizing: border-box;}
+html[data-crimson-core] .upgrade_notice,html[data-crimson-core] .ca_element_notice{--crimson-core-notice: var(--crimson-core-warning);overflow-wrap: anywhere;background-color: var(--crimson-core-bg);color: var(--crimson-core-notice);border: 1px solid var(--crimson-core-notice);border-radius: 4px;box-shadow: inset 3px 0 var(--crimson-core-notice),0 4px 20px var(--cc-shadow-color,#0008);font-family: var(--crimson-core-font);& .bannerDismiss::before,& .bannerInfo::before,& .ca_PluginUpdateDismiss::before{color: var(--crimson-core-notice);}
+}
+html[data-crimson-core] .upgrade_notice.done{--crimson-core-notice: var(--crimson-core-success);}
+html[data-crimson-core] .upgrade_notice.alert{--crimson-core-notice: var(--crimson-core-danger);}
+html[data-crimson-core] table > tbody > tr.warn{color: var(--crimson-core-warning);background-color: var(--crimson-core-panel);}
+html[data-crimson-core] table > tbody > tr.alert{color: var(--crimson-core-danger);background-color: var(--crimson-core-panel);}
+}
+@media (forced-colors: none){html[data-crimson-core] .unapi,html[data-crimson-core] .unapi.dark,html[data-crimson-core] .unapi [data-theme]{--background: var(--crimson-core-hsl-bg);--foreground: var(--crimson-core-hsl-text);--card: var(--crimson-core-hsl-panel);--card-foreground: var(--crimson-core-hsl-text);--popover: var(--crimson-core-hsl-raised);--popover-foreground: var(--crimson-core-hsl-text);--muted: var(--crimson-core-hsl-raised);--muted-foreground: var(--crimson-core-hsl-muted);--primary: var(--crimson-core-hsl-accent);--primary-foreground: var(--crimson-core-hsl-bg);--secondary: var(--crimson-core-hsl-raised);--secondary-foreground: var(--crimson-core-hsl-text);--accent: var(--crimson-core-hsl-hover);--accent-foreground: var(--crimson-core-hsl-soft);--border: var(--crimson-core-hsl-border);--input: var(--crimson-core-hsl-muted);--ring: var(--crimson-core-hsl-soft);--destructive: var(--crimson-core-hsl-danger);--destructive-foreground: var(--crimson-core-hsl-bg);--ui-bg: var(--crimson-core-bg);--ui-bg-muted: var(--crimson-core-panel);--ui-bg-elevated: var(--crimson-core-raised);--ui-bg-accented: var(--crimson-core-hover);--ui-bg-inverted: var(--crimson-core-text);--ui-text: var(--crimson-core-text);--ui-text-highlighted: var(--crimson-core-text);--ui-text-toned: var(--crimson-core-text);--ui-text-muted: var(--crimson-core-muted);--ui-text-dimmed: var(--crimson-core-muted);--ui-text-inverted: var(--crimson-core-bg);--ui-border: var(--crimson-core-border);--ui-border-muted: var(--crimson-core-line);--ui-border-accented: var(--crimson-core-muted);--ui-primary: var(--crimson-core-soft);--color-primary-50: color-mix(in srgb,var(--crimson-core-accent) 6%,white);--color-primary-100: color-mix(in srgb,var(--crimson-core-accent) 15%,white);--color-primary-200: color-mix(in srgb,var(--crimson-core-accent) 30%,white);--color-primary-300: color-mix(in srgb,var(--crimson-core-accent) 50%,white);--color-primary-400: color-mix(in srgb,var(--crimson-core-accent) 75%,white);--color-primary-500: var(--crimson-core-accent);--color-primary-600: color-mix(in srgb,var(--crimson-core-accent) 85%,black);--color-primary-700: color-mix(in srgb,var(--crimson-core-accent) 70%,black);--color-primary-800: color-mix(in srgb,var(--crimson-core-accent) 55%,black);--color-primary-900: color-mix(in srgb,var(--crimson-core-accent) 40%,black);--color-primary-950: color-mix(in srgb,var(--crimson-core-accent) 22%,black);--ui-color-primary-50: var(--color-primary-50);--ui-color-primary-100: var(--color-primary-100);--ui-color-primary-200: var(--color-primary-200);--ui-color-primary-300: var(--color-primary-300);--ui-color-primary-400: var(--color-primary-400);--ui-color-primary-500: var(--color-primary-500);--ui-color-primary-600: var(--color-primary-600);--ui-color-primary-700: var(--color-primary-700);--ui-color-primary-800: var(--color-primary-800);--ui-color-primary-900: var(--color-primary-900);--ui-color-primary-950: var(--color-primary-950);--ui-primary-hover: var(--color-primary-600);--ui-primary-active: var(--color-primary-700);--ui-color-neutral-50: color-mix(in srgb,var(--crimson-core-text),var(--cc-ink-limit,white));--ui-color-neutral-100: var(--crimson-core-text);--ui-color-neutral-200: color-mix(in srgb,var(--crimson-core-text),var(--crimson-core-muted));--ui-color-neutral-300: var(--crimson-core-muted);--ui-color-neutral-400: color-mix(in srgb,var(--crimson-core-muted) 80%,var(--crimson-core-bg));--ui-color-neutral-500: color-mix(in srgb,var(--crimson-core-muted) 65%,var(--crimson-core-bg));--ui-color-neutral-600: color-mix(in srgb,var(--crimson-core-muted) 48%,var(--crimson-core-bg));--ui-color-neutral-700: color-mix(in srgb,var(--crimson-core-muted) 28%,var(--crimson-core-bg));--ui-color-neutral-800: var(--crimson-core-raised);--ui-color-neutral-900: var(--crimson-core-panel);--ui-color-neutral-950: var(--crimson-core-bg);--ui-error: var(--crimson-core-danger);--radius: var(--crimson-core-radius);--ui-radius: var(--crimson-core-radius);}
+html[data-crimson-core]{& div.title,& .sweet-alert h2,& .ui-dialog-title,& #displaybox h1,& #displaybox h2,& #displaybox h3,& table.tablesorter thead th{font-family: var(--crimson-core-heading,var(--crimson-core-font));}
+& .usage-disk,& .usage-bar,& :is(.usage-disk,.usage-bar) span,& table.dashboard .w18,& .demo-values,& #statusbar,& td.numeric,& td[data-sort-value],& .disk_status td.text-right{font-family: var(--crimson-core-numbers,var(--crimson-core-font));font-variant-numeric: tabular-nums;}
+& pre,& code,& kbd,& #logBody,& .logLine,& fieldset.CMD{font-family: var(--crimson-core-code,var(--crimson-core-mono));}
+}
+html[data-crimson-core][data-crimson-core-surface="terminal"]{& div.title,& .tile-header-main{letter-spacing: .1em;text-transform: uppercase;}
+}
+html[data-crimson-core] body{font-weight: var(--crimson-core-weight,400);}
+html[data-crimson-core]:not([data-crimson-core-size="regular"]){& #displaybox,& table.dashboard td,& table.tablesorter td,& .PanelText{font-size: calc(1.4rem * var(--crimson-core-scale,1));}
+}
+html[data-crimson-core]:not([data-crimson-core-surface="classic"]){& .Panels > .Panel,& .Panels > .user-list,& table.dashboard > tbody,& .sweet-alert,& .swal2-popup,& .ui-dialog,& .dropdown-menu,& .dropdown-context,& .ui-menu,& .upgrade_notice{background: var(--crimson-core-surface);border-radius: var(--crimson-core-radius);box-shadow: var(--crimson-core-depth);}
+}
+html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]){& .Panels > .Panel,& .Panels > .user-list,& table.dashboard > tbody,& .sweet-alert,& .swal2-popup,& .ui-dialog,& .dropdown-menu,& .dropdown-context,& .ui-menu,& .upgrade_notice{border-radius: var(--crimson-core-radius);}
+}
+html[data-crimson-core][data-crimson-core-surface="glass"]{& .sweet-alert,& .swal2-popup,& .ui-dialog,& .dropdown-menu,& .dropdown-context,& .ui-menu,& .upgrade_notice{backdrop-filter: var(--crimson-core-blur);}
+}
+html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-has-cancel-button="false"]
+    > .nchan-state:is(.nchan-done,.nchan-error) ~ .sa-button-container{justify-content: center;& > .sa-confirm-button-container{justify-content: center;}
+& button.confirm{--white: var(--crimson-core-bg);--orange-800: var(--crimson-core-accent);}
+}
+html[data-crimson-core] .swal2-popup{color: var(--crimson-core-text);background-color: var(--crimson-core-panel);}
+html[data-crimson-core] .swal2-popup :is(.swal2-title,.swal2-html-container){color: var(--crimson-core-text);}
+html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]){& .sweet-overlay,& .swal2-backdrop-show{backdrop-filter: blur(5px);}
+}
+html[data-crimson-core]{& .Panels > .Panel:is(:hover,:focus-within),& .Panels > .user-list:is(:hover,:focus-within),& table.dashboard > tbody:is(:hover,:focus-within){box-shadow: var(--crimson-core-glow);border-color: var(--crimson-core-accent);}
+& input:is([type=submit],[type=button],[type=text]),& button:not([role]),& a.button,& select{border-radius: var(--crimson-core-radius);}
+}
+html[data-crimson-core] input[type=submit]:enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *),html[data-crimson-core] button:is([type=submit],.confirm):enabled:not(.danger,.warning,.red,[data-danger],#crimson-core-settings *){background-image: var(--crimson-core-action);color: var(--crimson-core-bg);border-color: var(--crimson-core-accent);}
+html[data-crimson-core]{& .usage-disk:not(.none),& .usage-bar,& :is(.usage-disk,.usage-bar) > span:first-child{border-radius: var(--crimson-core-radius);}
+}
+html[data-crimson-core] body{background-image: none;min-height: 100vh;}
+html[data-crimson-core][data-crimson-core-performance="light"]{--crimson-core-blur: none;}
+html[data-crimson-core][data-crimson-core-contrast="true"]{& .Panels > .Panel,& .Panels > .user-list,& table.dashboard > tbody,& .ui-dialog,& .sweet-alert,& .swal2-popup{background: var(--crimson-core-panel);border-color: var(--crimson-core-border);backdrop-filter: none;}
+}
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none){html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]{& input:is([type=submit],[type=text]),& button:not([role]),& .Panels > .Panel,& .Panels > .user-list,& table.dashboard > tbody{transition: border-color .16s,box-shadow .16s,background-color .16s;}
+& input[type=submit]:enabled:hover,& button:not([role]):enabled:hover{box-shadow: var(--crimson-core-glow);}
+}
+html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-reduce="false"]
+    :is(.usage-disk,.usage-bar) > span:first-child{transition: background-color .2s;}
+}
+@media (max-width: 767px),(max-height: 520px){html[data-crimson-core] .sweet-alert.nchan{max-height: 100dvh;box-sizing: border-box;& > .sa-button-container{flex-shrink: 0;padding-bottom: max(.6rem,env(safe-area-inset-bottom));}
+& > :is(.nchan-state,h2){flex-shrink: 0;}
+& pre{overflow: auto;min-height: 0;}
+}
 }

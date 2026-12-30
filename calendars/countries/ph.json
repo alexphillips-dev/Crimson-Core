@@ -1,0 +1,55 @@
+{
+  "name": "Philippines",
+  "events": [
+    {
+      "id": "independence",
+      "name": "Independence Day",
+      "date": 612,
+      "art": "festive",
+      "category": "national"
+    },
+    {
+      "id": "heroes",
+      "name": "National Heroes Day",
+      "date": [
+        826,
+        825,
+        831,
+        830,
+        828,
+        827,
+        826,
+        825,
+        830,
+        829,
+        828,
+        827,
+        825,
+        831,
+        830,
+        829,
+        827,
+        826,
+        825,
+        831,
+        829,
+        828,
+        827,
+        826,
+        831,
+        830,
+        829
+      ],
+      "art": "remember",
+      "category": "memorial"
+    },
+    {
+      "id": "saints",
+      "name": "All Saints’ Day",
+      "date": 1101,
+      "art": "lights",
+      "category": "cultural"
+    }
+  ],
+  "observed": {}
+}

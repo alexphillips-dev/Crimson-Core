@@ -52,8 +52,24 @@ def compact_startup(source):
     if chr(96) in source or '\\\n' in source:
         return source
     spaces = re.compile(r"""('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")|(?<=[(){}\[\]=;,:?!<>|&]) +| +(?=[(){}\[\]=;,:?!<>|&])""")
-    return ''.join(line if '/' in line else spaces.sub(lambda m: m[1] or '', line)
-                   for line in source.splitlines(keepends=True))
+    def compact_line(line):
+        if '/' in line:
+            return line
+        line = spaces.sub(lambda m: m[1] or '', line)
+        # These boundaries are explicit, independent of automatic semicolon insertion.
+        return line[:-1] if line.endswith((';\n', ',\n', '{\n')) else line
+    return ''.join(map(compact_line,source.splitlines(keepends=True)))
+
+
+def compact_css(name):
+    css = (SCRIPTS / name).read_text(encoding='utf-8')
+    # Compact the internal stylesheets without removing descendant spaces.
+    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
+    css = re.sub(r'\s*([{};,])\s*', r'\1', css).strip()
+    if name in ('settings.css', 'apps.css'):
+        # Compact declaration boundaries only. Keep selector and calc() spacing intact.
+        css = re.sub(r'([;{][a-zA-Z-]+:) +', r'\1', css).replace(';}','}')
+    return css
 
 
 def render():
@@ -62,15 +78,15 @@ def render():
         return b64encode(hashlib.sha256(data).digest()).decode('ascii')
 
     scenes = {key: [[asset, digest(asset)] for asset in assets] for key, assets in manifest().items()}
-    css = (SCRIPTS / 'scenes.css').read_text(encoding='utf-8')
-    # Compact the private scene stylesheet without removing descendant spaces.
-    css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
-    css = re.sub(r'\s*([{};,])\s*', r'\1', css).strip()
+    css = compact_css('scenes.css')
     js = compact_startup(module_source('scenes.js'))
     calendar = compact_startup(module_source('holidays.js') + module_source('calendar-control.js'))
     title = (SRC / 'assets/wordmark.svg').read_text(encoding='utf-8')
     calendar = calendar.replace("'' /*WORDMARK*/", json.dumps(title))
-    artwork = (SCRIPTS / 'holiday-art.js').read_text(encoding='utf-8')
+    # The only multi-line strings in this source are SVG templates where
+    # indentation is immaterial. Preserve SVG attributes and path spacing.
+    artwork = ''.join(line.lstrip() for line in (SCRIPTS / 'holiday-art.js').read_text('utf-8').splitlines(True)
+                      if not line.lstrip().startswith('//'))
     design = module_source('design.js')
     # Presets remain authored once in tokens.css. The first paint must never
     # depend on measuring the cascading styles of a partially rendered page.
@@ -94,15 +110,19 @@ def render():
         packed[name] = [colors[key] for key in fields]
     design = design.replace('[] /*TOKENS*/', json.dumps(keys, separators=(',', ':')))
     design = design.replace('{} /*PRESETS*/', json.dumps(packed, separators=(',', ':')))
-    design = compact_startup(module_source('experience.js') + '\n' + design)
+    design = compact_startup(module_source('device-profile.js') + '\n' + module_source('experience.js') + '\n' + design)
     controller = compact_startup(module_source('appearance.js'))
-    lists = compact_startup(module_source('list-start.js'))
     def appearance(seasons):
         helpers = 'calendarController' if seasons else 'null'
-        return "\n".join(["(() => {", "'use strict';", design, calendar + artwork if seasons else '',
+        # Settings always receives the full controller. Other pages do not
+        # need its swatch styles or its isolated preview palette binding.
+        before, editor = design.split('/*EDITOR*/')
+        editor, after = editor.split('/*END_EDITOR*/')
+        palette = before + (editor if seasons else '') + after
+        return "\n".join(["(() => {", "'use strict';", palette, calendar + artwork if seasons else '',
                           "if (document.currentScript?.ccCalendar) return document.currentScript.ccCalendar(calendarController);" if seasons else '',
-                          controller, lists, "const start = document.getElementById('crimson-core-start');",
-                          f"setupAppearance(start, {helpers});", "afterList(start);", "})();", ""])
+                          controller, "const start = document.getElementById('crimson-core-start');",
+                          f"setupAppearance(start, {helpers});", "})();", ""])
     start = appearance(True)
     js = js.replace('{} /*SCENES*/', json.dumps(scenes, separators=(',', ':'))).replace("'' /*CSS*/", json.dumps(css))
     if '</script' in (start + js).lower():
@@ -111,17 +131,46 @@ def render():
     return (header + start).encode(), (header + js).encode(), (json.dumps(presets, indent=2) + '\n').encode(), (header + appearance(False)).encode()
 
 
+def diagnostic_script(name):
+    # Retain readable source, including the row counter used in the FolderView benchmark.
+    modules = {'TIMING_CONTEXT': ['device-profile.js', 'timing-context.js']}
+    if name == 'timing.js':
+        modules['LIST_RESULT'] = ['list-result.js']
+    source = (SCRIPTS / name).read_text('utf-8')
+    for marker, files in modules.items():
+        token = f'  /*{marker}*/'
+        if source.count(token) != 1:
+            raise ValueError(f'Expected one {marker} in {name}')
+        lines = [line for file in files for line in (SCRIPTS / file).read_text('utf-8').splitlines()]
+        source = source.replace(token, '\n'.join('  ' + line if line else '' for line in lines))
+    return (f'// Generated by scripts/scenes.py. Edit scripts/{name} and its modules.\n' + source).encode()
+
+
 def versions():
     # Stable across repacks and reinstalls. No filesystem hashes on the PHP request path.
     files = sorted([*SRC.glob('*.css'), *SRC.glob('*.js')])
-    rows = ["<?php", "// Generated by scripts/scenes.py.", "namespace CrimsonCore;", "const ASSET_VERSIONS = ["]
+    inventory_hash = hashlib.sha256((SRC / 'lib/runtime-files.json').read_bytes()).hexdigest()
+    rows = ["<?php", "// Generated by scripts/scenes.py.", "namespace CrimsonCore;",
+            f"const RUNTIME_FILES_HASH = '{inventory_hash}';", "const ASSET_VERSIONS = ["]
+    # Both previews reuse their script query string for login CSS and artwork.
+    # An artwork-only update therefore also needs to refresh that cache key.
+    login = hashlib.sha256((SRC / 'login.css').read_bytes())
+    for path in sorted((SRC / 'assets/login-holidays').glob('*.svg')):
+        login.update(path.name.encode())
+        login.update(hashlib.sha256(path.read_bytes()).digest())
+    full = login.copy()
+    for path in sorted((SRC / 'assets').glob('login-*.svg')):
+        full.update(path.name.encode())
+        full.update(hashlib.sha256(path.read_bytes()).digest())
+    dependencies = {'holiday-preview.js':login.digest(), 'login-preview.js':full.digest()}
     for file in files:
-        digest = hashlib.sha256(file.read_bytes()).hexdigest()[:16]
+        digest = hashlib.sha256(file.read_bytes() + dependencies.get(file.name, b'')).hexdigest()[:16]
         rows.append(f"    '{file.name}' => '{digest}',")
-    return ('\n'.join(rows + ['];', ''])).encode()
+    return ('\n'.join(rows + ['];', 'const ASSETVERSIONS_READY = true;', ''])).encode()
 
 
 if __name__ == '__main__':
+    from build import runtime_inventory
     parser = argparse.ArgumentParser()
     parser.add_argument('--check', action='store_true')
     args = parser.parse_args()
@@ -132,15 +181,48 @@ if __name__ == '__main__':
                 raise SystemExit(f'Stale {name}. Run python3 scripts/scenes.py')
         else:
             dest.write_bytes(svg.encode())
-    editor = '// Generated by scripts/scenes.py. Edit scripts/settings.js.\n' + module_source('settings.js')
-    names = ('appearance.js', 'scenes.js', 'login-palettes.json', 'appearance-base.js', 'settings.js')
-    for name, content in zip(names, (*render(), editor.encode()), strict=True):
+    def browser_script(name):
+        return (f'// Generated by scripts/scenes.py. Edit scripts/{name}.\n' +
+                compact_startup(module_source(name))).encode()
+    style = '/* Generated by scripts/scenes.py. Edit scripts/settings.css. */\n' + compact_css('settings.css').replace('}', '}\n')
+    store = '/* Generated by scripts/scenes.py. Edit scripts/apps.css. */\n' + compact_css('apps.css').replace('}', '}\n')
+    lists = compact_startup(module_source('list-result.js') + '\n' + module_source('list-start.js'))
+    listing = "// Generated by scripts/scenes.py.\n(() => {\n'use strict';\n" + lists + "\nafterList(document.getElementById('crimson-core-start'));\n})();\n"
+    # Keep the authored view sheets readable while shipping only the selected compact rules.
+    views = sorted(p.name for p in SCRIPTS.glob('views*.css'))
+    sheets = [(f'/* Generated by scripts/scenes.py. Edit scripts/{name}. */\n' +
+               compact_css(name).replace('}', '}\n')).encode() for name in views]
+    names = ('appearance.js', 'scenes.js', 'login-palettes.json', 'appearance-base.js', 'settings.js', 'settings.css', 'apps.css',
+             'profiles.js', 'timing.js', 'health.js', 'list.js', 'light.js', 'integration.js', *views)
+    output = (*render(), browser_script('settings.js'), style.encode(), store.encode(), browser_script('profiles.js'),
+              diagnostic_script('timing.js'), diagnostic_script('health.js'), listing.encode(),
+              browser_script('light.js'), browser_script('integration.js'), *sheets)
+    for name, content in zip(names, output, strict=True):
         dest = SRC / name
         if args.check:
             if dest.read_bytes() != content:
                 raise SystemExit(f'Stale {name}. Run python3 scripts/scenes.py')
         else:
             dest.write_bytes(content)
+    # One versioned, local holiday library. Only the selected scene draws paths.
+    library = '\n'.join((SCRIPTS / name).read_text('utf8') for name in (
+        'festivals.js', 'holiday-landmarks.js', 'holiday-panorama.js'))
+    motion = json.dumps(compact_css('holiday-motion.css'))
+    payload = (f'// Generated by scripts/scenes.py.\n(() => {{\n{library}\nglobalThis.ccSeasonMotion={motion};\n}})();\n').encode()
+    bundle = SRC / 'festivals.js'
+    if args.check:
+        if bundle.read_bytes() != payload:
+            raise SystemExit('Stale seasonal illustrations. Run python3 scripts/scenes.py')
+    else:
+        bundle.write_bytes(payload)
+    # Pin the final bytes after generating every browser bundle.
+    inventory = SRC / 'lib/runtime-files.json'
+    manifest_bytes = (json.dumps(runtime_inventory(SRC), indent=2) + '\n').encode()
+    if args.check:
+        if not inventory.is_file() or inventory.read_bytes() != manifest_bytes:
+            raise SystemExit('Stale runtime manifest. Run python3 scripts/scenes.py')
+    else:
+        inventory.write_bytes(manifest_bytes)
     index = SRC / 'lib/AssetVersions.php'
     if args.check:
         if index.read_bytes() != versions():

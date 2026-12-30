@@ -93,19 +93,27 @@ div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16
 .demo-store-top, .demo-store, #apps .ca_bottomLine { display: flex; gap: 12px; }
 .demo-store-top { align-items: center; flex-wrap: wrap; justify-content: space-between; margin: 28px 0; }
 .demo-store-top h2 { margin: 0; }
-#apps input, #apps button { border: 0; padding: 9px 14px; max-width: 100%; }
+#apps input, #apps button:where(:not(.ca_bottomLine *)), :where(#apps) .ca_bottomLine button { border: 0; padding: 9px 14px; max-width: 100%; }
 #apps .caMenu { display: flex; flex-direction: column; gap: 5px; width: 175px; }
 #apps .caMenuItem { text-align: left; background: transparent; }
 #apps .ca_templatesDisplay { flex: 1; display: grid; gap: 18px; grid-template-columns: repeat(3, minmax(0,1fr)); }
 #apps article { position: relative; }
-#apps .ca_holder { position: relative; padding: 22px; border: 1px solid #444; height: 100%; display: flex; flex-direction: column; align-items: start; }
-#apps svg { width: 46px; height: 46px; }
-#apps .ca_applicationName { margin: 12px 0 5px; font-size: 20px; }
-#apps .ca_categories { font-size: 12px; padding: 3px 8px; }
-#apps .cardDesc { flex: 1; }
-#apps .ca_bottomLine { width: 100%; justify-content: space-between; }
-#apps .ca_holder > .cardFlagStack, #apps .ca_holder > .homespotlightIconArea { max-width: calc(100% - 8.5rem); }
-html:not([data-crimson-core]) #apps .cardFlagStack { display: flex; flex-wrap: wrap; gap: .5rem; font-size: 12px; }
+:where(#apps) .ca_holder { position: relative; padding: 14px; border: 1px solid #444; height: 24rem; overflow: hidden; }
+:where(#apps) .ca_displayIcon { width: 60px; height: 60px; }
+:where(#apps) .ca_applicationName { margin: 4px 0; font-size: 18px; }
+:where(#apps) .ca_author { font-size: 11px; }
+:where(#apps) .cardDesc { font-size: 12px; }
+#apps .ca_bottomLine { align-items: center; }
+#apps .ca_bottomLine svg { width: 17px; height: 17px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+:where(#apps) .ca_bottomLine button { padding: 5px 9px; font-size: 12px; }
+#apps .ca_bottomLine button:disabled { cursor: not-allowed; }
+html:is(:not([data-crimson-core][data-crimson-core-apps]),[data-crimson-core-apps=native],[data-crimson-core-linkca=false]) #apps {
+  & .ca_holder { display: flex; flex-direction: column; gap: 6px; height: auto; min-height: 26rem; }
+  & .ca_bottomLine { order: 1; }
+  & .cardDescription { order: 2; }
+  & .ca_bottomLine > span { margin-left: auto; }
+}
+html:is(:not([data-crimson-core][data-crimson-core-apps]),[data-crimson-core-linkca=false]) #apps .cardFlagStack { display: flex; flex-wrap: wrap; gap: .5rem; font-size: 12px; }
 #demo-detail { border: 1px solid var(--crimson-core-border); border-radius: var(--crimson-core-radius); width: min(90%,480px); padding: 25px; }
 #demo-detail::backdrop { background: #000b; }
 @media (max-width: 1120px) { #apps .ca_templatesDisplay { grid-template-columns: repeat(2,minmax(0,1fr)); } }

@@ -70,7 +70,7 @@ def fixture(tmp):
     lib = tmp/'plugins/crimson-core/lib/Ports.php'
     lib.write_text(lib.read_text().replace('/proc/net/', str(tmp) + '/'))
     for name, entries in [('tcp', [(8191,'0A'), (8192,'01')]), ('tcp6', [(8201,'0A')]),
-                          ('udp', [(9000,'07')]), ('udp6', [])]:
+                          ('udp', [(9000,'07'),(9001,'01')]), ('udp6', [(9002,'01')])]:
         address = '0' * (32 if name.endswith('6') else 8)
         (tmp/name).write_text(' sl local_address rem_address st\n' + ''.join(
             f'  {i}: {address}:{port:04X} {address}:0000 {state} 0\n'
@@ -147,11 +147,24 @@ def run(browser, origin, tmp):
     def state(row, expected):
         selector = '#dialogAddConfig' if not row else '#ConfigNum' + str(row)
         expect(page.locator(selector + ' .cc-port')).to_have_attribute('data-state', expected)
-    state(1, 'ok')
+    # The bridge allocation also covers stopped containers. A listening
+    # service on this port may have no relation to the container being edited.
+    state(1, 'review')
+    state(2, 'ok')
+    udp = page.locator('#ConfigNum2 .setting_input')
+    for port in ('9001', '9002'):
+        udp.fill(port)
+        state(2, 'bad')
+        expect(udp).to_have_accessible_description(f'UDP port {port} is in use.')
+    udp.fill('8191')
     state(2, 'ok')
     expect(page.locator('#ConfigNum3 .cc-port')).to_have_count(0)
     check_explorer(page, first)
-    expect(first).to_have_accessible_description('TCP · No conflict detected when the editor opened.')
+    expect(first).to_have_accessible_description('TCP port 8191 is in use. Check whether this container owns it.')
+    assert first.get_attribute('aria-invalid') is None
+    first.fill('8191-8201')
+    state(1, 'bad')
+    expect(page.locator('#ConfigNum1 .cc-port-note')).to_contain_text('8201')
     for invalid in ['', '65536', '0', '90-80', 'abc', '5-65536']:
         first.fill(invalid)
         state(1, 'bad')
@@ -166,8 +179,13 @@ def run(browser, origin, tmp):
     value = popup.locator('[name=Value]')
     value.fill('8201')
     state(0, 'bad')
+    # The allocation lists only a number. TCP is bound but its owner is unknown.
+    expect(value).to_have_accessible_description(
+        'TCP port 8201 is in use. media lists this number, but ownership is unknown.')
     popup.locator('[name=Mode]').select_option('udp')
     state(0, 'review')
+    expect(value).to_have_accessible_description(
+        'Port 8201 is mapped by media. Check its protocol and running state.')
     popup.locator('[name=Type]').select_option('Path')
     expect(popup.locator('.cc-port')).to_have_count(0)
     popup.locator('[name=Type]').select_option('Port')

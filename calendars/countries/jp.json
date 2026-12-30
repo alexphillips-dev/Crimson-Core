@@ -1,0 +1,28 @@
+{
+  "name": "Japan",
+  "events": [
+    {
+      "id": "showa",
+      "name": "Golden Week · Shōwa Day",
+      "date": 429,
+      "art": "spring",
+      "category": "national"
+    },
+    {
+      "id": "goldenweek",
+      "name": "Golden Week · May holidays",
+      "date": 503,
+      "art": "festive",
+      "category": "national",
+      "days": 3
+    },
+    {
+      "id": "tanabata",
+      "name": "Tanabata",
+      "date": 707,
+      "art": "lanterns",
+      "category": "cultural"
+    }
+  ],
+  "observed": {}
+}

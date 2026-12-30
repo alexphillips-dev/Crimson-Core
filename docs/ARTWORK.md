@@ -70,14 +70,15 @@ The static backgrounds remain available with motion disabled. The live scene sit
 
 The optional **Holidays** switch is off on new installs and upgrades. The holiday designs stay out of the regular palette and banner lists. A holiday temporarily replaces **Use Custom banner** and the usual image returns when the holiday ends. Typography, title visibility, scanlines, animation preferences and plugin integration stay under the user’s control.
 
-The **Holiday calendar** selects a collection of illustrated dates. Each region includes New Year’s Day, Valentine’s Day, St. Patrick’s Day, Western Easter Sunday, Halloween, Christmas Eve, Christmas Day and New Year’s Eve.
+**Holiday calendar** offers 31 countries plus International. The shared dates are New Year’s Day, Valentine’s Day, St. Patrick’s Day, Western Easter Sunday, Halloween, Christmas Eve, Christmas Day and New Year’s Eve. The default United States calendar includes the 19 dates in the table below. Earth Day and International Day of Peace are opt-in through the International category.
 
-- **International** uses just those eight dates.
-- **United States** is the default and includes all 19 dates in the table.
-- **Canada** adds Mother’s Day, Father’s Day, [Canada Day on July 1, Labour Day on the first Monday in September and Thanksgiving on the second Monday in October](https://www.canada.ca/en/immigration-refugees-citizenship/corporate/publications-manuals/discover-canada/read-online/canadian-symbols.html).
-- **Australia** adds [Australia Day on January 26](https://www.library.gov.au/learn/digital-classroom/time-and-place/australia-day), Mother’s Day and [Father’s Day on the first Sunday in September](https://www.timeanddate.com/holidays/australia/father-day).
+The optional area selector covers the United States, Canada, Australia, United Kingdom, Germany, Switzerland, Spain, New Zealand and India. Leave it at **National calendar only** to exclude local occasions. Changing country retains that country's local selection, individual overrides and scheduling rules. Previous comma-separated exclusions keep working and convert to region-specific preferences on the first calendar preference edit.
 
-Check an occasion in **Skip selected holidays** to keep your usual design on that date. When Juneteenth and Father’s Day coincide on the U.S. calendar, excluding one leaves the other active. Excluding both restores your ordinary appearance.
+An enabled switch includes the event. Filter by status, upcoming date or region. Bulk changes affect the visible filter, and each month has its own controls. **Reset calendar** restores the selected country's defaults. Use **Calendar view** to inspect other years. A date button or the adjacent preview button displays the header and login design without activating a holiday. The header preview uses the live panorama and its animation timing. The login preview plays the animated illustration behind a sample sign-in card. Use **Pause motion** or **Replay** to inspect a scene. Reduced motion takes priority.
+
+Actual dates are the default. **Observed dates** substitutes a recorded alternate date when present. **Actual and observed** includes both. Multi-day events cover all days unless set to the first day only. On shared days, the combined Juneteenth and Father’s Day scene appears when both are enabled. Otherwise local events take priority, then national events, New Year’s Day and Christmas, other occasions and optional international dates. Calendar order breaks ties. Excluding one occasion still allows others on that date.
+
+This is a curated theme calendar. It omits events without a verified date for the selected year. Tables cover 2024–2050 where available. India’s Holi, Diwali and several local records end in 2035. Singapore’s Lunar New Year table ends in 2027. Fixed and computed rules continue outside the tables. The plugin makes no remote calendar requests.
 
 **Holiday motion** follows the regular header by default. Set a different intensity for holiday headers or choose **Still** to stop their motion and the seasonal login animation. Device motion preferences and **Reduce motion** take priority.
 
@@ -94,13 +95,19 @@ Check an occasion in **Skip selected holidays** to keep your usual design on tha
 | November | Veterans Day on the 11th and Thanksgiving on the fourth Thursday |
 | December | Christmas Eve on the 24th, Christmas Day on the 25th and New Year’s Eve on the 31st |
 
-The calendar uses actual dates, including weekends. See the [U.S. Office of Personnel Management calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) for federal observances and the [U.S. Naval Observatory’s Easter date explanation](https://aa.usno.navy.mil/faq/easter) for the Gregorian calculation.
+By default the calendar uses actual dates, including weekends. See the [U.S. Office of Personnel Management calendar](https://www.opm.gov/policy-data-oversight/pay-leave/federal-holidays/) for federal observances and the [U.S. Naval Observatory’s Easter date explanation](https://aa.usno.navy.mil/faq/easter) for the Gregorian calculation.
 
 The server supplies its clock and timezone to the local appearance script. The WebGUI schedules the next local midnight and rechecks when a tab becomes visible. The [login screen](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) has a separate local check every minute. The offline preview follows the browser’s date. While `holidays` is active, normal selections remain in `palette`, `art` and `loginArt`.
 
 The head hook loads `src/appearance-base.js` before the body on regular pages. Settings, holidays and schedules use the full `src/appearance.js`. Both share `scripts/appearance.js` and `scripts/list-start.js`. The full version adds `scripts/calendar-control.js` and uses server-provided day boundaries for the initial appearance. Docker and VM pages keep the static image while the native list initializes. It resolves the palette, typography and artwork without measuring the page. A holiday generates one illustration shared by the static background and deferred scene. The browser can cache the script across page loads. The settings and schedule paths can load the animation controller even with motion currently disabled.
 
-Edit `scripts/holidays.js` for the WebGUI calendar, [Calendar.php](../src/lib/Calendar.php) for the login calendar and `scripts/holiday-art.js` for the vector compositions. Run `node scripts/login-holidays.cjs` and `python3 scripts/scenes.py` before rebuilding the preview and installer. Check both calendars with `node --test tests/login_calendar.test.cjs`.
+Edit [calendar data](../calendars/) and run `python3 scripts/calendars.py` to regenerate the per-country files and PHP index. The two source refreshers [country_dates.py](../scripts/country_dates.py) and [area_dates.py](../scripts/area_dates.py) use `holidays==0.111` for maintenance only. Source notes are in the scripts and the [MIT notice](../src/calendar-license.txt) ships with the plugin.
+
+The WebGUI and login apply those records through [holidays.js](../scripts/holidays.js) and [Calendar.php](../src/lib/Calendar.php). The 41 scene pairs share palettes and symbols from [holiday-art.js](../scripts/holiday-art.js) and [festivals.js](../scripts/festivals.js). Several calendar entries can use the same pair. For example, the heritage scene covers multiple regional anniversaries.
+
+[Panoramas](../scripts/holiday-panorama.js) combine [landmarks](../scripts/holiday-landmarks.js) with [motion](../scripts/holiday-motion.css) inside the header. The Christmas Eve sleigh travels over the village, while the lantern procession passes between pagodas for Lunar New Year. Remembrance scenes use quieter candlelight and drifting poppies. The [login illustrator](../scripts/login-holidays.cjs) builds separate full-screen views with [scene effects](../scripts/login-effects.cjs). At capped frame rates, sign-in uses a still illustration and a scene-specific CSS effect. Full motion plays the animated SVG. Reduced motion keeps the artwork still.
+
+Build from the source scripts. Run `node scripts/login-holidays.cjs`, `python3 scripts/scenes.py` and `python3 scripts/preview.py` before packaging. Verify both engines with `node --test tests/login_calendar.test.cjs tests/regional_calendars.test.cjs`.
 
 ## Artwork and effects
 

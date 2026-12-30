@@ -14,15 +14,10 @@ const check = process.argv.includes('--check');
 const read = file => fs.readFileSync(path.join(__dirname, file), 'utf8');
 const shared = vm.createContext({});
 vm.runInContext(read('design.js'), shared);
-vm.runInContext(read('holidays.js'), shared);
-
-// Expose the original vector shapes while compiling, without adding fields,
-// code or weight to the theme script delivered to every WebGUI page.
-const art = read('holiday-art.js');
-const result = 'return {name, colors, svg};';
-assert(art.includes(result), 'Check the holiday artwork interface');
-vm.runInContext(art.replace(result,
-  'return {name, colors, emblem, motif, a, b, ink, land, fireworks};'), shared);
+vm.runInContext(read('festivals.js'), shared);
+vm.runInContext(read('holiday-landmarks.js'), shared);
+vm.runInContext(read('holiday-art.js'), shared);
+const illustrate = require('./login-effects.cjs');
 
 const mix = shared.mixHex;
 const repeat = (n, draw) => Array.from({length: n}, (_, i) => draw(i)).join('');
@@ -48,8 +43,6 @@ const stop = (offset, color, opacity = 1) => `<stop offset="${offset}" stop-colo
 const gradient = (id, stops, end = 'x2="0" y2="1"') =>
   `<linearGradient id="${id}" ${end}>${stops.map(s => stop(...s)).join('')}</linearGradient>`;
 const light = (id, inner, outer) => `<radialGradient id="${id}">${stop(0, inner)}${stop(.4, outer, .54)}${stop(1, outer, 0)}</radialGradient>`;
-const ring = (r, color, dash, width = 1) =>
-  `<circle r="${r}" fill="none" stroke="${color}" stroke-width="${width}" stroke-dasharray="${dash}"/>`;
 
 // Only transform/opacity animations. Group the stars, water and windblown
 // elements into layers so motion cost is independent of the number of lights.
@@ -121,7 +114,7 @@ function landscape(id, theme) {
       const launch = (duration, delay) => cycle('scale', '.12;.94;1.16', duration, delay, .4, use('burst', 0, 0));
       lights = at(865, 234, launch(4, 1), 1.2) + at(1720, 179, launch(5.3, 3.8), .96);
     }
-    if (!fireworks && !snow) {
+    if (!fireworks && !snow && !['remember', 'anzac'].includes(id)) {
       const trail = fill(glint, 'M0 0L188-75 2 3Z') + dot('url(#halo)', 0, 0, 13);
       lights += at(1010, 135, motion('meteor', trail)) + at(1670, 184, motion('meteor late', trail), .78);
     }
@@ -131,23 +124,10 @@ function landscape(id, theme) {
       layer(.84, oval('url(#halo)', 1320, 452, 470, 439));
   }
 
-  // Place buildings and the campsite on land, while the celestial motifs
-  // sit within a slowly revolving instrument dial above the distant ridges.
-  const grounded = {presidents: 33, easter: 34, fathers: 24, joint: 24,
-    halloween: 32, thanksgiving: 26, eve: 29, christmas: 35, memorial: 32};
-  function focus() {
-    if (grounded[id]) {
-      const s = {presidents: 5.7, fathers: 6, joint: 5, eve: 6, christmas: 7.4, thanksgiving: 5}[id] || 5.35;
-      const moon = dot('url(#sun)', 1320, 435, 232) + layer(.65, at(1320, 435,
-        motion('orbit', ring(243, glint, '1 6', 3) + use('star', 243, 0, 2) + use('star', -243, 0, 2))));
-      const shore = fill(ink, 'M814 739Q1060 707 1156 663L1290 644 1426 656Q1525 700 1786 739Z');
-      return [moon, shore + at(1320, Math.round(675 - grounded[id] * s), emblem, s)];
-    }
-    const dial = motion('orbit', ring(224, glint, '24 4 2 5', 2) + ring(238, a, '1 11', 6) +
-      use('star', 224, 0, 2.4) + use('star', -224, 0, 2.4));
-    return [at(1320, 386, dot(ink, 0, 0, 213) + layer(.36, dot('url(#glow)', 0, 0, 212)) +
-      dial + at(0, 0, emblem, id === 'october' || id === 'king' ? 4 : 4.7)), ''];
-  }
+  const landmark = (key,x,y,scale) => at(x,y,shared.landmark(key,a,b,ink),scale);
+  const scene = illustrate(id, {a, b, ink, emblem, glint, night, high, low, black, defs, roll, landmark,
+    dot, oval, at, line, fill, motion, layer, group, symbol, use, gradient, repeat, mix});
+
   // Backlight each ridge from the same source as the lake reflection.
   function ridges() {
     const alpine = land === 'alpine' || snow;
@@ -266,7 +246,7 @@ function landscape(id, theme) {
       const x = 600 + roll(1320);
       return repeat(8, i => `M${x+roll(13)} ${742+i*6}h${5+roll(12)}`);
     }), 2))) : '';
-    const rings = [[1150, 854, 84, 8], [1423, 947, 121, 14], [1306, 792, 59, 5]].map(
+    const rings = [[1150, 854, 84, 8], [1423, 947, 121, 14]].map(
       ([x, y, rx, ry], i) => at(x, y, repeat(2, j => cycle('scale', '.18;.8;1.18', 4,
         (i * 13 + j * 5) / 10, .4, `<ellipse rx="${rx}" ry="${ry}"/>`, 0)))).join('');
     return fill('url(#lake)', 'M0 737H1920V1080H0Z') + reflections +
@@ -290,35 +270,32 @@ function landscape(id, theme) {
       edge = use('tree', 622, 927, 3.95) + use('tree', 765, 944, 2.6) +
         use('tree', 1853, 960, 3.84) + use('tree', 1738, 1014, 2.2);
     } else {
-      // Rooftop aerials and their suspension wires.
-      const aerial = line(black, 'M-61 0 0-383 61 0M0-383V-435M-56-36 39-121-27-205 14-287-6-338M55-36-39-121 27-205-14-287 6-338M-53-274H53M-41-319H41', 6) +
-        motion('glint', dot(a, 0, -438, 6) + dot('url(#glow)', 0, -438, 21));
-      edge = at(727, 969, aerial, .84) + at(1854, 970, aerial, .51) +
-        line(black, 'M-32 728Q326 849 683 739M771 739Q1280 947 1828 830M1880 830Q1963 848 2125 815', 3) +
-        line(black, 'M-32 642Q326 829 693 701M761 701Q1271 918 1833 807M1875 807Q1963 833 2125 785', 1.5);
+      edge = scene.rail;
     }
     return shore + edge;
   }
 
   function air() {
-    const fall = snow || land === 'autumn';
+    // Reuse the three wind layers for drifting confetti, lamps and embers.
+    const lamps = ['lunar', 'midautumn', 'lanterns', 'diwali'].includes(id);
+    const fall = !lamps && (snow || land === 'autumn' || id === 'carnival');
+    const icons = lamps || snow || summer || ['patrick','halloween','carnival','bonfire'].includes(id);
     if (snow) {
       defs.push(symbol('flake', line(glint, 'M-8 0H8M-4-7 4 7M-4 7 4-7M-6-3-3 0-6 3M6-3 3 0 6 3', 1.5)));
     }
     const flecks = repeat(3, j => {
       const dust = line(glint, repeat(55, () => `M${roll(1920)} ${roll(1240)-80}h${1+roll(3)}`), j+1);
-      const shapes = (snow || summer || ['patrick','halloween'].includes(id)) ?
+      const shapes = icons ?
         repeat(snow ? 24 : 10, i => use(snow ? 'flake' : 'icon',
-          snow ? 480 + roll(1440) : (i%2 ? 652 : 1620) + roll(380), roll(1080), .28 + roll(70)/100)) : '';
-      const wind = fall ? '-70 -235;34 0;7 235' : '-55 120;82 -135';
+          snow ? 480 + roll(1440) : (i%2 ? 652 : 1620) + roll(380), roll(1080), (lamps ? .6 : .28) + roll(70)/100)) : '';
+      const wind = lamps ? '-20 215;16 0;4 -205' : fall ? '-70 -235;34 0;7 235' : '-55 120;82 -135';
       return cycle('translate', wind, [8, 6.7, 5.4][j], [4, 6, .9][j], .24, dust + shapes);
     });
     return layer(.82, flecks);
   }
 
-  const [celestial, centerpiece] = focus();
-  const body = sky() + celestial + ridges() + horizon() + centerpiece + water() +
-    foreground() + air() + fill('url(#dusk)', 'M0 0H1920V1080H0Z');
+  const body = sky() + scene.sky + ridges() + horizon() + scene.main + (scene.terrain || water()) +
+    scene.near + foreground() + scene.frame + air() + fill('url(#dusk)', 'M0 0H1920V1080H0Z');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
 <title>Crimson Core / ${name}</title>
 ${style}
@@ -334,22 +311,17 @@ function emit(file, data) {
   } else fs.writeFileSync(file, data);
 }
 
-// A four-year cycle through 2033 includes the shared June celebration.
-const days = new Set();
-for (let year = 2030; year <= 2033; year++) {
-  for (let date = Date.UTC(year, 0, 1); date < Date.UTC(year + 1, 0, 1); date += 86400000) {
-    const day = new Date(date);
-    const key = shared.holidayOn(year, day.getUTCMonth() + 1, day.getUTCDate());
-    if (key) days.add(key);
-  }
-}
-days.add(shared.holidayOn(2030, 7, 1, 'ca'));
-days.add(shared.holidayOn(2030, 1, 26, 'au'));
-assert.equal(days.size, 22);
+// Include even rare subdivision events, plus the Father's Day and Juneteenth overlap.
+const calendars = path.join(src, 'calendars');
+const artwork = fs.readdirSync(calendars).filter(file => file.endsWith('.json')).flatMap(file =>
+  JSON.parse(fs.readFileSync(path.join(calendars, file), 'utf8')).events.map(event => event.art));
+const days = new Set(['joint', ...artwork].sort());
+for (const id of Object.keys(shared.ccFestivals)) assert(days.has(id), 'Orphaned holiday artwork: ' + id);
+assert.equal(days.size, 41);
 if (!check) fs.mkdirSync(output, {recursive: true});
 const catalog = {};
 for (const id of days) {
-  const theme = shared.holidayArt(id);
+  const theme = shared.holidayParts(id);
   const svg = landscape(id, theme);
   assert.doesNotMatch(svg, /undefined|NaN|<script|<foreignObject|href="(?!#)|url\((?!#)/i);
   for (const [, ref] of svg.matchAll(/(?:href="|url\()#([\w-]+)/g)) assert(svg.includes(`id="${ref}"`));

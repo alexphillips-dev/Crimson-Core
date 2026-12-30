@@ -6,7 +6,6 @@ function setupProfiles(start, saved, offset) {
   const fixed = schedule === 'off' && rotation === 'off';
   const options = fixed ? {} :
     JSON.parse(document.getElementById('cc-schedule')?.textContent || '{}');
-  const localKey = 'crimson-core-device-1';
   const dark = schedule === 'system' && matchMedia('(prefers-color-scheme: dark)');
   const flags = ['animated','compact','glow','motion','wordmark','particles','scan'];
   const dispatch = () => document.dispatchEvent(new Event('crimson-core:appearance'));
@@ -73,15 +72,13 @@ function setupProfiles(start, saved, offset) {
       }
     }
     if (art) d.crimsonCoreArt=art;
-    try {
-      const device=JSON.parse(localStorage.getItem(localKey)||'{}');
-      if (['crimson','obsidian','amber','teal','cobalt','frost','violet','rose','emerald'].includes(device.palette)) {
-        d.crimsonCore=device.palette;
-        d.crimsonCoreColors='{}';
-      }
-      if (device.still) d.crimsonCoreReduce=true;
-      if (device.compact) d.crimsonCoreCompact='on';
-    } catch { /* Device storage is optional. */ }
+    const device=readDevice();
+    if (Object.keys(presets).includes(device.palette)) {
+      d.crimsonCore=device.palette;
+      d.crimsonCoreColors='{}';
+    }
+    if (device.still) d.crimsonCoreReduce=true;
+    if (device.compact) d.crimsonCoreCompact='on';
     // Set flags before the first paint, then apply only changes at a schedule boundary.
     for (const key of Object.keys(saved)) if (!(key in d)) delete saved[key];
     Object.assign(saved,d);
@@ -95,7 +92,7 @@ function setupProfiles(start, saved, offset) {
     return d;
   }};
   if (dark) dark.addEventListener('change',()=>{if(!document.hidden) dispatch();});
-  window.addEventListener('storage',e=>{if (e.key===localKey) dispatch();});
+  window.addEventListener('storage',e=>{if (!e.key || e.key===localKey) dispatch();});
   if (!fixed) document.addEventListener('visibilitychange',()=>{
     if (document.hidden) clearTimeout(timer);
     else dispatch();

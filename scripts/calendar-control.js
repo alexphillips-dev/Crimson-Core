@@ -1,6 +1,12 @@
 // Shared by the editor, schedules and holiday-enabled pages only.
 function calendarController(start, offset, refresh) {
+  if (start?.dataset.calendar) {
+    const plan = JSON.parse(start.dataset.calendar);
+    calendars[plan.region] = plan;
+  }
+  globalThis.ccHoliday = {holidayPreferences,holidayDate,holidayArt,holidayDates,holidayEnabled,holidayMatch,now:()=>Date.now()+offset};
   let formatter, timer, enabled, current, theme, season, calendarKey;
+  let fetching, retry, scheduled;
   let nextMidnight = 0, previousTime = 0;
   function schedule(on, region, skip) {
     clearTimeout(timer);
@@ -45,16 +51,45 @@ function calendarController(start, offset, refresh) {
     const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
     const on = allow === 'on' || allow === true;
     const settingsKey = region + '/' + skip;
-    const id = checkDate || on !== enabled || calendarKey !== settingsKey
-      ? schedule(on, region, skip) : current;
+    if (checkDate || on !== enabled || calendarKey !== settingsKey) scheduled = schedule(on, region, skip);
+    let id = scheduled;
     enabled = on;
     calendarKey = settingsKey;
+    let illustration;
+    if (id && !globalThis.ccPanorama) {
+      // A long-lived tab or a settings change can reach a holiday without a
+      // preload. Share the editor's ordered script queue and recheck the date.
+      if (!fetching && start?.dataset.festivals && !retry?.pending()) {
+        fetching = document.getElementById('cc-festival-art') || document.createElement('script');
+        const finish = () => {
+          if (!globalThis.ccPanorama) {
+            fetching.remove();
+            if (scheduled) (retry ??= retryAt(refresh)).fail();
+          }
+          fetching = null;
+          refresh();
+        };
+        fetching.addEventListener('load', finish, {once:true});
+        fetching.addEventListener('error', finish, {once:true});
+        if (!fetching.isConnected) {
+          fetching.id = 'cc-festival-art';
+          fetching.async = false;
+          fetching.src = start.dataset.festivals;
+          document.head.append(fetching);
+        }
+      }
+      id = null;
+    } else if (retry) {
+      retry.stop();
+      retry = null;
+    }
+    if (id && id !== current) illustration = holidayArt(id);
     const changed = id !== current;
     const key = id && 'holiday-' + id;
     if (changed) {
       season?.remove();
       current = id;
-      theme = id ? holidayArt(id) : null;
+      theme = illustration;
       season = id ? installHoliday(key, theme) : null;
     }
     return {id, key, theme, changed};
@@ -69,14 +104,12 @@ function calendarController(start, offset, refresh) {
     setDisabled(controls.art, !!id);
     setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
     setDisabled(menu, !!id);
-    if (note.hidden !== !id || changed) {
+    if (note.hidden !== !id || changed || (id && note.dataset.event !== holidayOn.label)) {
+      note.dataset.event = holidayOn.label || '';
       note.hidden = !id;
-      // Reuse the translated date labels. An overlapping holiday has no
-      // checkbox of its own, so its combined name lives in the editor catalog.
       const t = window.crimsonCoreText || (text => text);
-      const label = id && panel.querySelector('[data-cc-skip="' + id + '"]')?.closest('label');
       note.textContent = id ? t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
-        .replace('{holiday}', label?.textContent.trim() || t(theme.name)) : '';
+        .replace('{holiday}', t(holidayOn.label || theme.name)) : '';
     }
     for (const name of ['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']) {
       setDisabled(controls[name], art === 'none');

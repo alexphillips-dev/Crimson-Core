@@ -6,7 +6,26 @@ The selector audit found that the nested header styling beneath a generic `table
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Integrations**. Leave **Plugin integration** on and choose the entries under **Companion plugins**. Save, then reload the affected plugin. The list includes every supported plugin regardless of what is installed. Each switch controls only the extra styling or host declaration for that entry. Unraid's shared controls can still inherit the palette.
 
-The table records the source revisions reviewed for all 22 switches. Community Applications stable and Try Beta share one switch. Dynamix has four. See the [integration guide](INTEGRATION.md) for the CSS API and troubleshooting and the [compatibility wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for conflicts with other WebGUI themes.
+## Managing the 50 switches
+
+**Installed** includes built-in File Manager. **All supported** lets you prepare preferences before installing a plugin. **Needs attention** shows legacy providers and detected plugins without readable version information. A version label identifies the installed build. It does not certify every version of a plugin. Expand a group to see individual switches and local links. The browser remembers expanded groups.
+
+**Enable installed** changes only detected entries. **Reset plugin defaults** restores all 50 styling preferences, including the default opt-out for Disk Location. Both actions support Undo, Discard and Save changes. Turning off the master switch preserves individual choices. Theme health reports the saved configuration. A counted switch only affects a page when the relevant plugin interface is present.
+
+Settings reads the bounded header of a local plugin registration for version and provider details. It never runs installer code or follows installer-supplied links. On other pages each additional stylesheet needs an enabled switch and a relevant WebGUI page with its plugin present. A scheduled profile can preload styles for a later appearance change. No plugin discovery timers, remote images or background network lookups are used.
+
+| New coverage | Integrations |
+| --- | --- |
+| Storage and files | Unassigned Devices Preclear, Recycle Bin, Disk Activity, Mover Tuning, Mover Dashboard, Dynamix File Integrity, Dynamix Cache Directories v3, Files Viewer |
+| Backup and recovery | Appdata Backup, EasyBackup, VM Backup, original Parity Check Tuning |
+| Docker and virtual machines | Docker Networks, FolderView Pro, Docker Folders, Docker Stats |
+| Hardware and sensors | USB Manager, IPMI Tools, FanCtrl Plus and Plus 2 together, Network UPS Tools v3 |
+| Networking and monitoring | Custom SMB Shares, Network Stats, Connected Clients, Ports, Stream Viewer, Plex Streams, Uptime Kuma Dashboard Widget |
+| Utilities | Tips and Tweaks |
+
+Compose Manager Plus and ZFS Master NG retain the existing switches for their older editions. User Scripts Enhanced shares the User Scripts preference. Unraid 7 includes File Manager and keeps the Browse preference. Community Applications stable and Next share one switch.
+
+The following table records the earlier source revisions for the original 22 switches. See the [integration guide](INTEGRATION.md) for the CSS API and troubleshooting and the [compatibility wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) for conflicts with other WebGUI themes.
 
 | Source revision reviewed | Visual checks |
 | --- | --- |
@@ -31,6 +50,8 @@ The table records the source revisions reviewed for all 22 switches. Community A
 | [ZFS Master](https://github.com/IkerSaint/zfs-master-unraid/tree/8cc0bb84e5f089461e34e99a755be77455747528) | Dataset and snapshot tables, refresh and settings controls |
 
 ## What the tests cover
+
+Run `python3 -B tests/companions.py` for the additional switches, edition detection, grouped editor and route checks. The [storage](../tests/storage_fixtures.json), [monitoring](../tests/monitor_fixtures.json) and [additional plugin](../tests/companions_fixtures.json) fixtures link to their upstream source files.
 
 Run `python3 -B tests/surfaces.py` with PHP and Playwright Chromium installed. The test loads the source stylesheets and integration script into small HTML fixtures. It compares computed styles with each of the 22 switches enabled, disabled and enabled again. It also checks the FolderView Plus declaration during native comparison, the public event, Compact cards, high contrast and plugin update controls at phone and tablet widths.
 

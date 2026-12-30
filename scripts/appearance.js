@@ -1,3 +1,23 @@
+// Both the date controller and its artwork use a single absolute deadline.
+// Restoring a tab must not restart the delay or create another retry chain.
+function retryAt(refresh, due) {
+  let timer, delay = 0;
+  const stop = () => clearTimeout(timer);
+  return {
+    stop,
+    pending() {
+      stop();
+      const left = due - Date.now();
+      if (left > 0) timer = setTimeout(refresh, left + 10);
+      return left > 0;
+    },
+    fail() {
+      delay = Math.min(300000, delay * 2 || 60000);
+      due = Date.now() + delay;
+    }
+  };
+}
+
 // Resolve the server date before exposing either the palette or the artwork.
 // Settings and midnight changes use this same controller after the page loads.
 function setupAppearance(start, createCalendar) {
@@ -10,13 +30,41 @@ function setupAppearance(start, createCalendar) {
   if (timing) delete saved.ccTiming;
   const offset = data.clock ? data.clock - Date.now() : 0;
   setupProfiles(start, saved, offset);
-  const apply = setupDesign(window.CrimsonLight?.(start,offset,mixHex,luminance));
+  let scheme = window.CrimsonLight?.(start,offset,mixHex,luminance);
+  const apply = setupDesign((d,panel) => scheme?.(d,panel));
+  // Keep dark pages free of extra requests until another tab enables the switch.
+  if (data.modeUrl && !scheme) {
+    let pending;
+    function loadMode(e) {
+      if (scheme || pending || document.hidden || !active() ||
+          (e.type === 'storage' && e.key !== 'cc_scheme') ||
+          (e.type === 'pageshow' && !e.persisted)) return;
+      try {
+        if (!/(?:^|;\s*)cc_scheme=(saved|light|dark|system)(?:;|$)/.test(document.cookie)) return;
+      } catch { return; }
+      pending = true;
+      if (!document.querySelector('link[href="' + data.modeStyle + '"]')) {
+        document.head.append(Object.assign(document.createElement('link'), {rel:'stylesheet',href:data.modeStyle}));
+      }
+      const script = document.createElement('script');
+      script.src = data.modeUrl;
+      script.onload = script.onerror = () => {
+        pending = false;
+        scheme = window.CrimsonLight?.(start,offset,mixHex,luminance);
+        if (scheme) document.dispatchEvent(new Event('crimson-core:appearance'));
+        else script.remove();
+      };
+      document.head.append(script);
+    }
+    window.addEventListener('storage',loadMode);
+    window.addEventListener('pageshow',loadMode);
+    document.addEventListener('visibilitychange',loadMode);
+  }
   let calendar = createCalendar?.(start, offset, refresh);
-  const later = data.calendarSrc;
-  let due = data.midnight - offset, retry, loading, backoff = 60000;
+  const retry = data.calendarSrc && retryAt(refresh, data.midnight - offset);
   // Keep one deadline, even during continuous pointer movement. Updates to
   // charts, artwork rotations and other DOM changes are not user activity.
-  let delay, timer, last, paused = false;
+  let delay, timer, last, loading, paused = false;
   function play(stop) {
     if (paused === stop) return;
     paused = stop;
@@ -36,7 +84,7 @@ function setupAppearance(start, createCalendar) {
   }
   function suspend() {
     clearTimeout(timer);
-    clearTimeout(retry);
+    retry?.stop();
     timer = 0;
     play(true);
   }
@@ -56,26 +104,15 @@ function setupAppearance(start, createCalendar) {
     if (document.hidden) return;
     if (calendar) {
       if (calendar.enabled !== false) update(true);
-    } else if (later && !loading) {
-      // Midnight and failed downloads share one deadline. Restoring the tab
-      // resumes the remaining delay instead of starting a new retry chain.
-      clearTimeout(retry);
-      const left = due - Date.now();
-      if (left > 0) {
-        retry = setTimeout(refresh, left + 10);
-        return;
-      }
+    } else if (retry && !loading && !retry.pending()) {
       loading = true;
       const script = document.createElement('script');
-      script.src = later;
+      script.src = data.calendarSrc;
       script.ccCalendar = create => { calendar = create(start, offset, refresh); };
       script.onload = script.onerror = () => {
         script.remove();
         loading = false;
-        if (!calendar) {
-          due = Date.now() + backoff;
-          backoff = Math.min(300000, backoff * 2);
-        }
+        if (!calendar) retry.fail();
         refresh();
       };
       document.head.append(script);
@@ -116,7 +153,7 @@ function setupAppearance(start, createCalendar) {
     const percent = String((value ?? 100) / 100);
     if (root.style.getPropertyValue(key) !== percent) root.style.setProperty(key, percent);
   }
-  document.addEventListener('crimson-core:appearance', () => update());
+  document.addEventListener('crimson-core:appearance', event => update(event.detail?.calendarLoaded === true));
   function visibility() {
     if (document.hidden) { clearNotice(); return suspend(); }
     wake();
@@ -159,7 +196,7 @@ function setupAppearance(start, createCalendar) {
     if (row && !row.scrollLeft && tab.offsetLeft + tab.offsetWidth > row.clientWidth)
       row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
   });
-  if (later) refresh();
+  if (retry) refresh();
   update();
   if (timing) timing.appearanceUs = Math.round((performance.now() - began) * 1000);
 }

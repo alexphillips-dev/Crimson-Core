@@ -50,7 +50,7 @@ html[data-crimson-core][data-cc-nav] {
           align-items: center;
           justify-content: center;
           min-height: 40px;
-          padding: 0 10px;
+          padding-block: 0;
           background-image: none;
           /* Sidebar themes also generate icon-font content for the same utilities. */
           &:has(> b, > img)::before { content: none; }
@@ -225,7 +225,7 @@ html[data-crimson-core][data-cc-nav] {
           background: linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
         }
       }
-      & .nav-tile.right .nav-item a { min-width: 44px; min-height: 44px; }
+      & .nav-tile.right .nav-item a { min-height: 44px; }
       & #cc-nav-drawer {
         display: none;
         position: absolute;
@@ -255,5 +255,49 @@ html[data-crimson-core][data-cc-nav] {
     & #menu #cc-nav-toggle::after { forced-color-adjust: none; color: ButtonText; }
     & #menu #cc-nav-drawer .nav-item.active > a { outline: 2px solid Highlight; outline-offset: -4px; }
     & #menu #cc-nav-drawer .nav-item > a:focus-visible, & #menu #cc-nav-toggle:focus-visible { outline-color: ButtonText; }
+  }
+}
+
+/* The CA fixed layers live outside the sidebar's normal content flow.
+   Keep controls reachable even when Apps or all integration styles are off.
+   Stable moves its sticky toolbar immediately after #menu. Next keeps
+   fixed toolbar, menu and grid layers and measures their vertical offsets. */
+html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
+  /* CA assumes Azure and Gray have no horizontal actions toolbar and
+     hides #menu on tablets. Crimson converts that same menu into a rail
+     and a horizontal toolbar, including on phones. */
+  & #menu { display: flex; }
+  & body {
+    --ca-menu-height: var(--cc-nav-bar);
+    --ca-theme-top-offset: 5rem;
+    --ca-sidebar-left: 0px;
+    --search-area-left: 1rem;
+    --search-area-card-inset: 18rem;
+  }
+}
+@media (min-width: 901px) {
+  html[data-crimson-core][data-cc-nav]:has(.ca_display_area, .caSearchRowMain) {
+    & #menu + .searchAreaHolder:not(:has(.caSearchRowMain)) {
+      margin-left: var(--cc-rail);
+      box-sizing: border-box;
+    }
+    & .navigationSection:has(> .navigationArea .pageNavigation),
+    & .ca_display_area .mainArea .multi_installDiv {
+      left: var(--cc-rail);
+      right: 0;
+      width: auto;
+      box-sizing: border-box;
+    }
+    &:has(.caSearchRowMain) {
+      & .ca_display_area { left: var(--cc-rail); }
+      & .searchAreaHolder {
+        left: calc(var(--cc-rail) + 1rem);
+        --cc-gutter: 1rem;
+        /* Size the field against the remaining space too. A visible result
+           count must not shrink it after the centering spacer is calculated. */
+        --cc-search-viewport: calc(100vw - var(--cc-rail));
+      }
+      & .menuItems { left: calc(var(--cc-rail) + 1rem); padding-left: 0; }
+    }
   }
 }

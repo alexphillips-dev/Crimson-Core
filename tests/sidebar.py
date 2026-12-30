@@ -225,6 +225,64 @@ def check_sidebar(browser, origin, tmp, base):
         page.context.close()
 
 
+def check_action_bar(browser, origin, tmp):
+    config, defaults = seed(tmp)
+    config.write_text(json.dumps(defaults | dict(holidays=False)))
+    for base, mode in [('black', 'native'), ('gray', 'sidebar'), ('black', 'compact')]:
+        page = browser.new_page(viewport=dict(width=1500, height=800), reduced_motion='reduce')
+        page.set_default_timeout(4000)
+        page.route(MENU_PAGE, install_menu)
+        if mode != 'native':
+            page.context.add_cookies([dict(name='cc_nav', value=mode, url=origin)])
+        url = origin + '/Dashboard?base=' + base
+        strip = page.locator('#menu .nav-tile.right')
+        try:
+            page.goto(url)
+            if mode != 'native':
+                expect(page.locator('html')).to_have_attribute('data-cc-nav', mode)
+            if not os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
+                # The lightweight host lacks Unraid's two-row mobile grid.
+                page.add_style_tag(content="""html:not([data-cc-nav]) #menu {display:grid;gap:0}
+                  .nav-tile {display:flex;overflow:auto;scrollbar-width:thin}
+                  @media(min-width:768px) { .nav-tile.right {justify-content:flex-end} }
+                  .nav-item a span {display:none}""")
+            expect(strip).to_have_css('scrollbar-width', 'none')
+            expect(strip).to_have_css('overflow-x', 'auto')
+            expect(strip.locator('a').first).to_have_css('padding-left', '10px')
+            strip.evaluate("""bar => {
+              for (let i=0; i<36; i++) {
+                const item = bar.querySelector('.FixtureButton').cloneNode(true);
+                item.querySelector('a').onclick = () => { window.clicked = i; return false; };
+                bar.append(item);
+              }
+            }""")
+            for width in (1024, 360):
+                page.set_viewport_size(dict(width=width, height=760))
+                padding = strip.locator('a').first.evaluate('a => parseFloat(getComputedStyle(a).paddingLeft)')
+                assert 6 <= padding < 7, (mode, width, padding)
+                assert strip.evaluate("""e => e.scrollWidth > e.clientWidth && e.clientWidth > 100 &&
+                    e.getBoundingClientRect().right <= innerWidth + 1"""), (mode, width)
+                if width == 360:
+                    assert strip.locator('a').first.bounding_box()['width'] >= 44
+                strip.locator('a').first.focus()
+                expect(strip.locator('a').first).to_be_in_viewport()
+                strip.locator('a').nth(-2).focus()
+                page.keyboard.press('Tab')
+                expect(strip.locator('a').last).to_be_focused()
+                expect(strip.locator('a').last).to_be_in_viewport()
+                assert strip.evaluate('e => e.scrollLeft > 0')
+                page.keyboard.press('Enter')
+                assert page.evaluate('clicked') == 35
+            page.goto(url + '&crimson-core=off')
+            assert page.locator('html').get_attribute('data-crimson-core') is None
+            # Headless Firefox can suppress scrollbars globally. Both native
+            # tiles should have the same browser/host default on bypass.
+            assert strip.evaluate("""e => getComputedStyle(e).scrollbarWidth ===
+                getComputedStyle(e.parentElement.querySelector('.nav-tile:not(.right)')).scrollbarWidth""")
+        finally:
+            page.context.close()
+
+
 def check_recovery(browser, origin, tmp):
     config, defaults = seed(tmp)
     config.write_text(json.dumps(defaults | dict(holidays=False)))
@@ -250,8 +308,16 @@ def check_recovery(browser, origin, tmp):
         # A saved preference uses head assets. Network failures here must not
         # leave a nonfunctional menu or silently erase the stored preference.
         for asset in (STYLESHEET, re.compile(r'/sidebar\.js(?:\?|$)')):
+            # Firefox can reuse an already parsed sheet even after the new
+            # request is aborted. Carry over the preference, not cached assets.
+            cookies = page.context.cookies(origin)
+            page.context.close()
+            page = browser.new_page()
+            page.context.add_cookies(cookies)
+            page.route(MENU_PAGE, install_menu)
             page.route(asset, lambda route: route.abort())
-            page.reload()
+            page.goto(origin + SETTINGS)
+            field = page.locator('#cc-navigation')
             open_section(page, 'layout')
             expect(page.locator('#cc-nav-toggle')).to_have_count(0)
             expect(page.locator('#cc-nav-status')).to_contain_text('Could not load')
@@ -269,6 +335,7 @@ if __name__ == '__main__':
         for name in sys.argv[1:] or ['chromium', 'firefox', 'webkit']:
             browser = getattr(pw, name).launch()
             try:
+                check_action_bar(browser, origin, tmp)
                 check_recovery(browser, origin, tmp)
                 for theme in ('black', 'white', 'gray', 'azure'):
                     check_sidebar(browser, origin, tmp, theme)

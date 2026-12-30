@@ -65,6 +65,14 @@ try {
     $night = ['schedule' => 'time', 'nightProfile' => $id,
         'profiles' => json_encode([['id' => $id, 'name' => 'Night', 'values' => ['art' => 'upload']]])] + DEFAULTS;
     check(artworkIssues($night, $dir) === ['uploaded header image'], 'Inspect scheduled artwork too');
+    $look = ['id'=>$id,'name'=>'Night','values'=>['art'=>'upload','loginArt'=>'upload']];
+    $device = ['schedule'=>'system', 'profiles'=>json_encode([$look])] + $night;
+    file_put_contents("$dir/login.image",'damaged');
+    check(artworkIssues($device, $dir) === ['uploaded header image'],
+        'Ignore device-only profile login media when checking health');
+    check(artworkIssues(['schedule'=>'time'] + $device, $dir) === ['uploaded header image','uploaded login image'],
+        'Check both scheduled media slots when using the server clock');
+    copy(__DIR__ . '/../src/crimson-core.png', "$dir/login.image");
     try {
         storeConfig($night, $dir);
         throw new \RuntimeException('Missing scheduled upload saved');
@@ -102,15 +110,21 @@ try {
     check(!healthReport([], $dir)['scheduleFile'], 'Never classify a truncated prefix as a complete schedule');
     unlink($job);
     $providers = [];
-    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.plus'=>'Plus'] as $slug=>$edition) {
+    foreach (['folder.view'=>'1','folder.view2'=>'2','folder.view3'=>'3','folderview.pro'=>'Pro','folderview.plus'=>'Plus'] as $slug=>$edition) {
         mkdir("$dir/$slug");
         check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore empty plugin directories');
-        touch("$dir/$slug/$slug.Docker.page");
+        file_put_contents("$dir/$slug/$slug.Docker.page", "Menu=Docker\n");
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore hook without launch page');
+        $page = "$dir/$slug/FolderView" . ($edition === '1' ? '' : $edition) . '.page';
+        touch($page);
+        check(\CrimsonCore\folderProviders($dir) === $providers, 'Ignore empty launch page');
+        file_put_contents($page, "Menu=Settings\n");
+        clearstatcache();
         array_unshift($providers, $edition);
         check(\CrimsonCore\folderProviders($dir) === $providers, 'Prefer Plus then newest loaded legacy provider');
     }
     foreach (glob("$dir/folder*") as $folder) {
-        unlink("$folder/" . basename($folder) . '.Docker.page');
+        foreach (glob("$folder/*.page") as $file) unlink($file);
         rmdir($folder);
     }
     $json = json_encode($report, JSON_THROW_ON_ERROR);

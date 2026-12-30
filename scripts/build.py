@@ -24,15 +24,17 @@ ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","for
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
 LANGUAGES = ("es", "zh-CN")
 CATALOGS = ("panel", "editor", "timing", "ports", "panels", "apps")
-REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.js",
+REQUIRED = ("lib/runtime-files.json", "lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.js",
             *(f"lang/{locale}/{group}.json" for locale in LANGUAGES for group in CATALOGS),
             *(f"assets/fonts/{face}-ext.woff2" for face in ("oxanium", "space-grotesk", "jetbrains-mono", "inter")),
             *(f"assets/fonts/{face}-{suffix}.woff2" for face in ("jetbrains-mono", "inter") for suffix in ("italic", "ext-italic")),
-            "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
-            "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "timing.js", "compare.js", "apps.js", "appearance-base.js", "lib/AssetVersions.php",
+            "festivals.js", "holiday-preview.js", "holiday-preview.css", "holiday-manager.js", "holiday-manager.css", "calendar-license.txt", "lib/CalendarIndex.php", *(f"calendars/{key}.json" for key in
+                 "us international ca au gb ie de fr nl be ch at es pt it pl se no dk fi mx nz jp kr cn tw sg in ph br ar za".split()), "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
+            "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "list.js", "timing.js", "compare.js", "apps.js", "apps-preview.css", "appearance-base.js", "lib/AssetVersions.php",
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",
             "integration-utilities.css", "integration-updates.css",
+            "lib/Companions.php", "integration-storage.css", "integration-monitor.css", "integration-companions.css",
             "picture.php", "profiles.js", "health.js", "artwork.css", "extras.css", "assets/fonts/Additional-OFL.txt",
             *(f"assets/fonts/{font}.woff2" for font in ADDED_FONTS),
             *(f"assets/{art}-wide.svg" for art in ADDED_SCENES),
@@ -40,12 +42,15 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
             *(f"assets/texture-{texture}.svg" for texture in ("circuit","terrain","hex","rain")),
             "assets/login-holidays/canada.svg", "assets/login-holidays/australia.svg",
             "CrimsonCore.page", "CrimsonCoreHook.page", "LICENSE.txt", "crimson-core.png", "README.md",
-            "lib/Login.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
+            "lib/Login.php", "lib/LoginRecovery.php", "login-sync.php", "login.css", "login-preview.js", "login-palettes.json", "login-holidays.json",
             *(f"assets/login-{art}.svg" for art in ("tower","relay","orbit","reactor","horizon","dial")),
             *(f"assets/login-holidays/{day}.svg" for day in (
                 "newyear", "king", "valentine", "presidents", "patrick", "easter", "mothers", "memorial",
                 "fathers", "juneteenth", "joint", "fourth", "labor", "october", "halloween", "veterans",
-                "thanksgiving", "eve", "christmas", "countdown")),
+                "thanksgiving", "eve", "christmas", "countdown",
+                "anzac", "bastille", "bonfire", "carnival", "diwali", "festive", "harvest", "heritage",
+                "kingsday", "lanterns", "lights", "lunar", "matariki", "midautumn", "midsummer",
+                "muertos", "remember", "spring", "winter")),
             "lib/Conflicts.php", "lib/Panel.php", "lib/Theme.php", "save.php", "tokens.css", "theme.css",
             "views.css", "apps.css", "assets/grain.svg", "assets/navigation.svg", "assets/badges.svg", "integration.js", "integration.css", "settings.css", "settings.js", "appearance.js", "scenes.js",
             "assets/dial.svg", "assets/signal-tower.svg", "assets/wordmark.svg", "assets/icon.svg",
@@ -58,6 +63,22 @@ REQUIRED = ("lib/Locale.php", "locale.js", "light.js", "sidebar.css", "sidebar.j
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def runtime_inventory(src):
+    """Pin the delivered browser code and login catalogs independently of cache keys.
+
+    Keep other paths as presence checks. The inventory and its PHP index cannot
+    include their own digests, and Plugin Manager personalizes the README.
+    """
+    return {name: sha256((src / name).read_bytes()) if name.endswith(('.js', '.css', '.page'))
+            or name in ('login-palettes.json', 'login-holidays.json') else None
+            for name in sorted(REQUIRED)}
+
+
+def checksum(data):
+    # Keep local Windows exports byte-identical to the Linux release workflow.
+    return f"{sha256(data)}  {NAME}\n".encode("ascii")
 
 
 def channel_url(branch):
@@ -121,7 +142,7 @@ def source_tar(root, branch="dev"):
     files = set(REQUIRED)
     directories = {parent.as_posix() for name in files for parent in Path(name).parents}
     for filename in REQUIRED:
-        if not (src / filename).is_file() or not (src / filename).stat().st_size:
+        if (src / filename).is_symlink() or not (src / filename).is_file() or not (src / filename).stat().st_size:
             raise ValueError("Missing required file: src/" + filename)
     output = BytesIO()
     with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as archive:
@@ -135,6 +156,8 @@ def source_tar(root, branch="dev"):
                 archive.addfile(info)
             elif info.name in files and path.is_file():
                 content = path.read_bytes()
+                if info.name == "lib/runtime-files.json" and json.loads(content) != runtime_inventory(src):
+                    raise ValueError("Stale runtime file list. Regenerate with python3 scripts/scenes.py")
                 info.mode = 0o644
                 info.size = len(content)
                 archive.addfile(info, BytesIO(content))
@@ -162,32 +185,25 @@ def release_notes(root):
 
 
 def release_info(root, branch):
-    """Bundle recent, plain-text changes for Settings without a runtime download."""
+    """Keep only the build identity used by Settings and diagnostics."""
     version, _ = release_notes(root)
-    changes = {}
-    entries = re.split(r"^## +", (root / "CHANGELOG.md").read_text(encoding="utf8"), flags=re.M)
-    for entry in entries[1:13]:
-        name, _, text = entry.partition("\n")
-        name = name.strip()
-        if not re.fullmatch(r"\d{4}\.\d\d\.\d\d(?:\.\d\d)?", name) or (changes and name >= min(changes)):
-            break
-        changes[name] = [line.removeprefix("- ").strip() for line in text.splitlines() if line.strip()]
-    data = json.dumps(dict(version=version, channel=branch, changes=changes), ensure_ascii=False).encode()
-    if len(data) > 65536:
-        raise ValueError("Release summary exceeds the Settings size limit")
-    return data
+    return json.dumps(dict(version=version, channel=branch)).encode()
 
 
 def manifest(root, payload, branch):
     version, notes = release_notes(root)
     templates = root / "scripts" / "installer"
     common = (templates / "common.sh").read_text(encoding="utf8")
+    common += (templates / "queue.sh").read_text(encoding="utf8")
+    files = sorted((*REQUIRED, "release.json"))
+    common = common.replace("@RUNTIME_FILES@", "\n".join("    " + path for path in files))
+    url = channel_url(branch)
+    common = common.replace("@PLUGIN_URL@", url).replace("@VERSION@", version)
     install = common + (templates / "install.sh").read_text(encoding="utf8")
     remove = common + (templates / "remove.sh").read_text(encoding="utf8")
     encoded = base64.encodebytes(payload).decode("ascii").strip()
     install = install.replace("@PAYLOAD@", encoded).replace("@SHA256@", sha256(payload))
-    url = channel_url(branch)
-    install = install.replace("@TITLE@", CHANNELS[branch]).replace("@PLUGIN_URL@", url).replace("@VERSION@", version)
+    install = install.replace("@TITLE@", CHANNELS[branch])
     xml = f'''<?xml version="1.0" encoding="UTF-8"?>
 <!-- Generated by scripts/build.py. Edit src/ and scripts/installer/ instead. -->
 <PLUGIN name="crimson-core" author="alexphillips-dev" version="{version}" min="7.2.0"
@@ -230,8 +246,12 @@ def main():
     target_dir = ROOT / "dist" if args.release else ROOT
     target = target_dir / NAME
     if args.check:
-        check(ROOT, target.read_bytes(), branch)
-        if not args.release:
+        content = target.read_bytes()
+        check(ROOT, content, branch)
+        if args.release:
+            if (target_dir / "SHA256SUMS").read_bytes() != checksum(content):
+                raise ValueError("Incorrect SHA256SUMS")
+        else:
             sync_template(ROOT, branch, release_notes(ROOT)[0], True)
         print(f"Installer matches {branch} source:", target)
         return
@@ -241,11 +261,11 @@ def main():
         sync_template(ROOT, branch, release_notes(ROOT)[0], False)
     target_dir.mkdir(exist_ok=True)
     target.write_bytes(content)
-    digest = f"{sha256(content)}  {NAME}\n"
+    digest = checksum(content)
     if args.release:
-        (target_dir / "SHA256SUMS").write_text(digest, encoding="ascii")
+        (target_dir / "SHA256SUMS").write_bytes(digest)
     print(f"Built {target} ({len(content):,} bytes)")
-    print(digest, end="")
+    print(digest.decode("ascii"), end="")
 
 
 if __name__ == "__main__":

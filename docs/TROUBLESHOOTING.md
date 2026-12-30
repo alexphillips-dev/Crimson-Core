@@ -14,9 +14,13 @@ touch /boot/config/plugins/crimson-core/DISABLE
 
 Reload the WebGUI. Allow up to a minute for login styling to refresh, then reopen the login page. See [persistent recovery](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before ending the bypass.
 
+If a renderer, profile or calendar file is damaged, the scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
+
+If **Repair login styling** cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
+
 ## Theme and appearance
 
-Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner.
+Open **Settings → User Utilities → Crimson Core (Theme)** to check the status banner. **Theme health** checks the installed files against the package inventory, including fonts, icons, calendars, textures and port hints. It also verifies the active regional calendar before applying an override. A damaged calendar leaves your ordinary theme in place. An **Unverified** companion may be missing its page or other expected files. Check its installation in **Plugins** before using the integration.
 
 | Symptom | What to check |
 | --- | --- |
@@ -32,7 +36,7 @@ Open **Settings → User Utilities → Crimson Core (Theme)** to check the statu
 ## Slow pages and plugin conflicts
 
 1. Repeat the same action on the same page with **Reduce motion** enabled. Save and reload. For a login-only issue, switch off **Animate background**.
-2. For a companion plugin, try disabling **Plugin integration** and reloading. In Apps, compare Classic cards with your previous style and note whether Community Applications is on stable or beta.
+2. For a companion plugin, try disabling **Plugin integration** and reloading. In Apps, compare Native cards with your previous style and note whether Community Applications is on stable or beta.
 3. Compare the affected page with styling bypassed. Append `?crimson-core=off` to its URL, or `&crimson-core=off` if it already has query parameters. Restore your preferred settings afterward.
 4. If the problem persists, include the slow action, last working version, browser, device and the results of any checks you tried in a [performance report](https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=performance_issue.yml).
 

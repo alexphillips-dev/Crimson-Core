@@ -1,0 +1,20 @@
+{
+  "name": "Portugal",
+  "events": [
+    {
+      "id": "portugal",
+      "name": "Portugal Day",
+      "date": 610,
+      "art": "heritage",
+      "category": "national"
+    },
+    {
+      "id": "freedom",
+      "name": "Freedom Day",
+      "date": 425,
+      "art": "spring",
+      "category": "national"
+    }
+  ],
+  "observed": {}
+}

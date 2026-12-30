@@ -1,0 +1,48 @@
+{
+  "name": "Germany",
+  "events": [
+    {
+      "id": "unity",
+      "name": "German Unity Day",
+      "date": 1003,
+      "art": "heritage",
+      "category": "national"
+    },
+    {
+      "id": "oktoberfest",
+      "name": "Oktoberfest opening",
+      "date": [
+        921,
+        920,
+        919,
+        918,
+        916,
+        922,
+        921,
+        920,
+        918,
+        917,
+        916,
+        922,
+        920,
+        919,
+        918,
+        917,
+        922,
+        921,
+        920,
+        919,
+        917,
+        916,
+        922,
+        921,
+        919,
+        918,
+        917
+      ],
+      "art": "harvest",
+      "category": "cultural"
+    }
+  ],
+  "observed": {}
+}

@@ -1,0 +1,20 @@
+{
+  "name": "France",
+  "events": [
+    {
+      "id": "bastille",
+      "name": "Bastille Day",
+      "date": 714,
+      "art": "bastille",
+      "category": "national"
+    },
+    {
+      "id": "armistice",
+      "name": "Armistice Day",
+      "date": 1111,
+      "art": "remember",
+      "category": "memorial"
+    }
+  ],
+  "observed": {}
+}

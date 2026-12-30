@@ -201,6 +201,7 @@ html[data-crimson-core], #crimson-core-settings, #crimson-core-sample, .crimson-
 :is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
 :is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
 :is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="device"] { --crimson-core-font: var(--crimson-core-face-device); }
 :is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
 :is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
@@ -256,7 +257,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 }
 /* Large ambient layers and gentle upload movement need fewer samples than
    foreground artwork. One step covers a complete frame of the original loop. */
-:is(html[data-crimson-core], #cc-background-renderer)[data-crimson-core-motion-rate] {
+:is(html[data-crimson-core], #crimson-core-sample, #cc-background-renderer)[data-crimson-core-motion-rate] {
   --cc-dust-easing: linear;
   --cc-rain-easing: linear;
   --cc-pan-easing: ease-in-out;

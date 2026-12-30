@@ -1,0 +1,62 @@
+{
+  "linknetworks": {
+    "source": "https://github.com/mstrhakr/docker.networks/blob/main/source/docker.networks/include/DockerNetworksPage.php",
+    "html": "<div id=\"docker-networks-page\"></div>",
+    "selector": "#docker-networks-page",
+    "property": "background-color"
+  },
+  "linkfvpro": {
+    "source": "https://github.com/techystreamer/folderview-pro/blob/main/src/folderview.pro/usr/local/emhttp/plugins/folderview.pro/FolderViewPro.page",
+    "html": "<div class=\"fv3-page-tabs\"><button class=\"fv3-page-tab fv3-page-tab-active\">Backup</button></div>",
+    "selector": ".fv3-page-tab-active",
+    "property": "background-color"
+  },
+  "linkfolders": {
+    "source": "https://github.com/rizowski/unraid-docker-folders/blob/main/src/backend/usr/local/emhttp/plugins/unraid-docker-folders-modern/DockerFoldersDashboard.page",
+    "html": "<table><tbody id=\"docker_folders_view\"><tr><td><span class=\"dfm-summary-track\"><span id=\"dfm-summary-cpu\"></span></span></td></tr></tbody></table>",
+    "selector": "#dfm-summary-cpu",
+    "property": "background-color"
+  },
+  "linktips": {
+    "source": "https://github.com/unraid/tips.and.tweaks/blob/master/source/Tweaks.page",
+    "html": "<form name=\"tips_and_tweaks\"><input type=\"text\" class=\"narrow\" name=\"VM_DIRTY\"></form>",
+    "selector": "[name=\"VM_DIRTY\"]",
+    "property": "background-color"
+  },
+  "linkcache": {
+    "source": "https://github.com/unraid/cache_dirs/blob/master/source/FolderCachingSettings.page",
+    "html": "<ul id=\"folderTree\" class=\"cd-tree cd-picking\"></ul>",
+    "selector": "#folderTree",
+    "property": "background-color"
+  },
+  "linkparity": {
+    "source": "https://github.com/itimpi/parity.check.tuning/blob/master/source/usr/local/emhttp/plugins/parity.check.tuning/Parity.check.tuning.page",
+    "html": "<form id=\"parityTuningPage\"><select name=\"parityTuningScheduled\" class=\"narrow\"></select></form>",
+    "selector": "#parityTuningPage select",
+    "property": "background-color"
+  },
+  "linkviewer": {
+    "source": "https://github.com/Lazaros-Chalkidis/unraid-filesviewer/blob/main/source/FilesViewerTool.page",
+    "html": "<div class=\"fv-wrapper\"><div class=\"fv-panel\"></div></div>",
+    "selector": ".fv-wrapper .fv-panel",
+    "property": "background-color"
+  },
+  "linkcompose": {
+    "source": "https://github.com/mstrhakr/compose_plugin/blob/main/source/compose.manager/include/ComposeManager.php",
+    "html": "<div id=\"stack-actions-modal\" class=\"stack-actions-modal\"><div class=\"stack-actions-modal-header\">Stack Actions</div></div>",
+    "selector": ".stack-actions-modal-header",
+    "property": "background-color"
+  },
+  "linkzfs": {
+    "source": "https://github.com/chodeus/ZFS-Master-NG/blob/main/zfs.master/ZFSMasterSettings.page",
+    "html": "<details class=\"zfsm-section\" open><summary>General Settings</summary></details>",
+    "selector": "details.zfsm-section > summary",
+    "property": "background-color"
+  },
+  "linkscripts": {
+    "source": "https://github.com/Kurotaku-sama/unraid.user.scripts.enhanced/blob/main/source/js/ui_components.js",
+    "html": "<div class=\"search-wrapper category-search-wrapper\"><input type=\"text\" id=\"category-search-input\" class=\"category-search-input\"></div>",
+    "selector": "#category-search-input",
+    "property": "background-color"
+  }
+}

@@ -52,6 +52,8 @@ def check_layout(page):
     from browser import FONTS, MORE_FONTS
 
     panel = page.locator('#crimson-core-settings')
+    # Reproduce the native button rule even in the offline fixture.
+    page.add_style_tag(content='button[data-compare-list] { white-space: nowrap; padding-inline: 15px; }')
     for width in WIDTHS:
         page.set_viewport_size(dict(width=width, height=900))
         issues = panel.evaluate("""async (form, fonts) => {
@@ -117,10 +119,10 @@ def check_contrast(page, name):
 
 
 def check_colors(page):
-    from browser import PALETTES
+    from browser import PALETTE_OPTIONS
 
     form = page.locator('#crimson-core-settings')
-    for name in (*PALETTES, 'custom'):
+    for name in PALETTE_OPTIONS:
         form.evaluate("(node,palette)=>node.crimsonCoreEditor.apply({palette,custom:'#000002'})", name)
         expect(form).to_have_attribute('data-crimson-core', name)
         check_contrast(page, name)
@@ -129,7 +131,10 @@ def check_colors(page):
         '01-01','01-19','02-14','02-16','03-17','04-05','05-10','05-25','06-19','06-21',
         '07-04','09-07','10-12','10-31','11-11','11-26','12-24','12-25','12-31')]
     dates += ['2022-06-19','2026-07-01','2026-01-26']
-    expected = set(page.locator('[data-cc-skip]').evaluate_all('els => els.map(el => el.dataset.ccSkip)')) | {'joint'}
+    from browser import ROOT
+    expected = {row['id'] for row in json.loads((ROOT/'calendars/core.json').read_text('utf8'))} | {'joint'}
+    page.evaluate("data=>Object.assign(window.ccCalendars,data)", {
+        region:json.loads((ROOT/f'src/calendars/{region}.json').read_text('utf8')) for region in ('us','au','ca')})
     seen = set()
     for date in dates:
         region = {'2026-07-01':'ca','2026-01-26':'au'}.get(date, 'us')
@@ -138,6 +143,8 @@ def check_colors(page):
           form.crimsonCoreEditor.apply({holidays:true,region});
           window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
         }""", region)
+        # The first date can require the on-demand panorama bundle.
+        page.wait_for_function("() => !!window.ccPanorama")
         name = form.get_attribute('data-crimson-core')
         assert name.startswith('holiday-'), (date, name)
         seen.add(name.removeprefix('holiday-'))
@@ -263,22 +270,25 @@ def check_offline_actions(page):
         if (e.violatedDirective === 'img-src') window.blockedImages.push(e.blockedURI);
       });
     }""")
-    for slot,field in [('header','art'), ('login','loginArt')]:
+    for slot,field,default in [('header','art','tower'), ('login','loginArt','tower'), ('background','ambient','off')]:
         open_section(page, slot)
         group = page.locator(f'.cc-upload[data-slot={slot}]')
-        group.locator('summary').click()
+        expect(group).to_have_js_property('open', slot == 'background')
+        if slot != 'background':
+            group.locator('summary').click()
         group.locator('input').set_input_files(ROOT/'src/crimson-core.png')
         group.locator('[data-upload]').click()
         expect(page.locator(f'[name={field}]')).to_have_value('upload')
         assert page.evaluate("""async slot => {
           const image = new Image();
+          const property = slot === 'background' ? '--cc-background-upload' : '--cc-upload';
           image.src = slot === 'login' ? document.getElementById('crimson-core-settings').ccLoginUrl :
-            document.documentElement.style.getPropertyValue('--cc-upload').slice(5,-2);
+            document.documentElement.style.getPropertyValue(property).slice(5,-2);
           await image.decode();
           return image.naturalWidth > 0;
         }""", slot)
         group.locator('[data-clear]').click()
-        expect(page.locator(f'[name={field}]')).to_have_value('tower')
+        expect(page.locator(f'[name={field}]')).to_have_value(default)
     assert not page.evaluate('window.blockedImages')
 
 

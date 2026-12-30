@@ -3,13 +3,51 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
+require_once __DIR__ . '/LoginRecovery.php';
 require_once __DIR__ . '/Theme.php';
 
 // Installation swaps the entire runtime. A worker that was waiting on the
 // login lock must not write CSS using helpers from the previous installation.
 define(__NAMESPACE__ . '\\LOGIN_HELPER_INODE', @fileinode(__FILE__));
 
-require_once __DIR__ . '/Calendar.php';
+if (!loadModule('Calendar')) throw new \RuntimeException('Incomplete login calendar');
+
+// The native template contains short PHP tags. Inspect its static markup
+// without running it or requiring a browser/HTML extension on the server.
+// The ancestor chain must match the CSS scope used by loginCss().
+function loginLayoutSupported(string $template): bool
+{
+    if (!str_contains($template, '/webGui/styles/default-cases.css')) return false;
+    $html = preg_replace(['~<\?.*?\?>~s', '~<!--.*?-->|<(script|style|svg)\b.*?</\1\s*>~is'], '', $template);
+    if (!$html) return false;
+    $body = stripos($html, '<body');
+    if ($body !== false) $html = substr($html, $body);
+    preg_match_all('~<(/?)([a-z][a-z0-9:-]*)\b([^>]*)>~i', $html, $tags, PREG_SET_ORDER);
+    $stack = [];
+    foreach ($tags as [, $closing, $tag, $attrs]) {
+        $tag = strtolower($tag);
+        if ($tag === 'body') {
+            if ($closing) break;
+            continue;
+        }
+        if ($closing) {
+            if ((array_pop($stack)[0] ?? null) !== $tag) return false;
+            continue;
+        }
+        if (in_array($tag, ['area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'], true)) continue;
+        preg_match('~\sclass\s*=\s*(["\x27])(.*?)\1~is', $attrs, $classes);
+        $tokens = preg_split('/\s+/', $classes[2] ?? '');
+        $depth = count($stack);
+        if ($depth === 3 && $stack[2][1] && $tag === 'form' && preg_match('~\saction\s*=\s*(["\x27])/login\1~', $attrs)) return true;
+        $stack[] = [$tag, match ($depth) {
+            0 => $tag === 'section' && preg_match('~\sid\s*=\s*(["\x27])login\1~', $attrs),
+            1 => $stack[0][1] && in_array('content', $tokens, true),
+            2 => $stack[1][1] && in_array('form', $tokens, true),
+            default => false,
+        }];
+    }
+    return false;
+}
 
 function loginMix(string $a, string $b, float $fraction): string
 {
@@ -55,19 +93,6 @@ function loginFile(string $file): string
     return $value;
 }
 
-// The login page has no theme script. Let the browser track its own scheme,
-// and use the same server clock as the calendar for a scheduled change.
-function loginScheme(array $config, \DateTimeImmutable $date): string
-{
-    $mode = $config['scheme'] ?? 'dark';
-    if ($mode !== 'time') return $mode;
-    $now = $date->format('H:i');
-    $start = $config['lightStart'];
-    $end = $config['darkStart'];
-    $light = $start <= $end ? $now >= $start && $now < $end : $now >= $start || $now < $end;
-    return $light ? 'light' : 'dark';
-}
-
 function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTORY): string
 {
     $config = validate($config);
@@ -79,7 +104,11 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
         $accent = $data[$day]['colors']['accent'] ?? '';
     } else {
         $data = json_decode(loginFile('login-palettes.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = $config['palette'] === 'custom' ? loginAccent($config['custom']) : ($data[$config['palette']]['accent'] ?? '');
+        $accent = match ($config['palette']) {
+            'custom' => loginAccent($config['custom']),
+            'named' => loginAccent($config['paletteAccent']),
+            default => $data[$config['palette']]['accent'] ?? '',
+        };
     }
     if (!is_string($accent) || !preg_match('/^#[a-f0-9]{6}$/iD', $accent)) throw new \RuntimeException('Invalid accent');
     if ($day) {
@@ -101,7 +130,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $scene = $rate === 'full' ? 'full' : ($day ?: $config['loginArt']);
     $uploadVars = '';
     if ($upload) {
-        require_once __DIR__ . '/Uploads.php';
+        if (!loadModule('Uploads')) throw new \RuntimeException('Incomplete upload helper');
         $image = customLoginImage($config, $dir);
         if (!is_string($image) || !preg_match('~^data:image/(?:png|jpeg|webp);base64,[a-zA-Z0-9+/=]+$~D', $image)) {
             throw new \RuntimeException('Missing custom login image');
@@ -156,47 +185,6 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     return $css;
 }
 
-// Unraid serves this RAM stylesheet on the login page, versioned by filemtime.
-// Keep the original bytes (including other plugins' rules) outside our own block.
-const LOGIN_START = "\n/* crimson-core:login:start */\n";
-const LOGIN_END = "\n/* crimson-core:login:end */\n";
-
-function writeLoginStyle(string $path, string $css): void
-{
-    if (is_link($path)) throw new \RuntimeException('Unexpected case stylesheet symlink');
-    if (!$css && !file_exists($path)) return;
-    $old = @file_get_contents($path);
-    if (!$old) throw new \RuntimeException('Missing case stylesheet');
-    $base = $old;
-    // A host editor can convert only part of the shared stylesheet to CRLF.
-    // Match marker lines without normalizing any other plugin's bytes.
-    $start = trim(LOGIN_START);
-    $end = trim(LOGIN_END);
-    if (str_contains($old, $start) || str_contains($old, $end)) {
-        if (substr_count($old, $start) !== 1 || substr_count($old, $end) !== 1 ||
-            !preg_match('~\r?\n' . preg_quote($start, '~') . '\r?\n~', $old, $first, PREG_OFFSET_CAPTURE) ||
-            !preg_match('~\r?\n' . preg_quote($end, '~') . '\r?\n~', $old, $last, PREG_OFFSET_CAPTURE) ||
-            $last[0][1] <= $first[0][1]) {
-            throw new \RuntimeException('Damaged login style markers');
-        }
-        $base = substr($old, 0, $first[0][1]) . substr($old, $last[0][1] + strlen($last[0][0]));
-    }
-    $new = $base . ($css ? LOGIN_START . $css . LOGIN_END : '');
-    if ($old === $new) return;
-    $tmp = $path . '.cc-' . bin2hex(random_bytes(8));
-    try {
-        $version = max(time(), filemtime($path) + 1);
-        if (file_put_contents($tmp, $new) !== strlen($new) || !chmod($tmp, fileperms($path) & 0777)
-            || !touch($tmp, $version) || file_get_contents($path) !== $old || !rename($tmp, $path)) {
-            throw new \RuntimeException('Could not refresh login style');
-        }
-    } finally {
-        if (is_file($tmp)) @unlink($tmp);
-    }
-}
-
-const LOGIN_JOB = "* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php\n";
-
 // Verify bundled content before reusing the active, RAM-resident stylesheet.
 // Uploads are atomically replaced on flash, so compare their file identity
 // instead of reading the entire image from the boot device every minute.
@@ -205,7 +193,7 @@ function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): s
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
     // Only the resolved mode affects output. A clock tick inside the same
     // interval should not rebuild the embedded scene.
-    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
+    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'paletteAccent', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {
@@ -228,87 +216,12 @@ function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): s
     return hash('sha256', json_encode($parts, JSON_THROW_ON_ERROR));
 }
 
-// The runtime lives in RAM. Store no secrets, paths, user media or raw
-// exceptions. A cache write failure can never block native sign-in.
-function recordLoginStatus(array $status): void
-{
-    $path = dirname(__DIR__) . '/.login-status';
-    if (is_link($path) || (file_exists($path) && !is_file($path))) return;
-    $data = json_encode($status, JSON_THROW_ON_ERROR);
-    if (@file_get_contents($path, false, null, 0, 1024) === $data) return;
-    $temp = $path . '.' . bin2hex(random_bytes(8));
-    $stream = @fopen($temp, 'xb');
-    if (!$stream) return;
-    $ok = @fwrite($stream, $data) === strlen($data);
-    if (!@fclose($stream) || !$ok || !@rename($temp, $path)) @unlink($temp);
-}
-
-// Recognize only our single command. A second command beyond the read limit
-// must never be hidden by trimming whitespace or truncating a foreign file.
-function loginScheduleContents(string $dir): string|false|null
-{
-    $job = $dir . '/login.cron';
-    if (is_link($dir) || is_link($job)) return false;
-    if (!file_exists($job)) return null;
-    if (!is_file($job)) return false;
-    $raw = @file_get_contents($job, false, null, 0, 513);
-    return $raw !== false && strlen($raw) <= 512 && trim($raw, " \t\r\n") === rtrim(LOGIN_JOB)
-        ? $raw : false;
-}
-
-function loginSchedulePresent(string $dir): bool
-{
-    return is_string(loginScheduleContents($dir));
-}
-
-function loginSchedule(string $dir, bool $on, bool $refresh, bool $defer): void
-{
-    $job = $dir . '/login.cron';
-    if (is_link($job) || is_link($dir)) throw new \RuntimeException('Unexpected schedule symlink');
-    $existing = loginScheduleContents($dir);
-    $changed = $existing !== ($on ? LOGIN_JOB : null);
-    if (!$changed && !$refresh) return;
-    if ($existing === false) {
-        if (!$on) return;
-        throw new \RuntimeException('Unrecognized login schedule');
-    }
-    if ($changed && $on) {
-        // A CRLF job or missing final LF may not run. Publish the canonical
-        // command atomically when repairing an existing schedule.
-        $target = $existing === null ? $job : $job . '.' . bin2hex(random_bytes(8));
-        $handle = @fopen($target, 'xb');
-        if (!$handle) throw new \RuntimeException('Cannot create login schedule');
-        $written = fwrite($handle, LOGIN_JOB);
-        $closed = fclose($handle);
-        if (!$closed || $written !== strlen(LOGIN_JOB) ||
-            ($existing !== null && (loginScheduleContents($dir) !== $existing || !@rename($target, $job)))) {
-            @unlink($target);
-            throw new \RuntimeException('Cannot write login schedule');
-        }
-    } elseif ($changed && !unlink($job)) {
-        throw new \RuntimeException('Cannot remove login schedule');
-    }
-    if (!$defer && $dir === '/boot/config/plugins/crimson-core' && is_executable('/usr/local/sbin/update_cron')) {
-        exec('/usr/local/sbin/update_cron', $output, $status);
-        if ($status !== 0) {
-            if ($changed && $existing === null) @unlink($job);
-            elseif ($changed) file_put_contents($job, $existing, LOCK_EX);
-            throw new \RuntimeException('Cannot refresh Unraid schedules');
-        }
-    }
-}
-
 function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeImmutable $date = null,
                    bool $refreshSchedule = false, bool $installer = false): void
 {
     $plugins = dirname(__DIR__, 2);
     $path = $plugins . '/dynamix/styles/default-cases.css';
-    // The installer holds descriptor 8 until the runtime swap/removal finishes.
-    // Never open the same lock a second time inside that transaction.
-    $file = $plugins . '/.crimson-core-login.lock';
-    if (is_link($file)) throw new \RuntimeException('Unexpected login lock symlink');
-    $lock = $installer ? fopen('php://fd/8', 'w') : fopen($file, 'c');
-    if (!$lock || !flock($lock, LOCK_EX)) throw new \RuntimeException('Cannot lock login styling');
+    $lock = loginLock($installer);
     $stage = 'settings';
     try {
         // A cron process or save may have been waiting while removal ran.
@@ -327,9 +240,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             if (!$remove) recordLoginStatus(['state' => 'native']);
             return;
         }
-        $health = is_readable(__DIR__ . '/Health.php');
-        if ($health) require_once __DIR__ . '/Health.php';
-        $previous = $health ? loginStatus() : [];
+        $previous = loginStatus();
         $refresh = $refreshSchedule || ($previous['state'] ?? '') === 'failed-schedule';
         // CLI preview intentionally ignores installed themes. Login workers
         // need the live registry even when only the WebGUI is themed.
@@ -350,8 +261,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         if ($active) {
             $stage = 'layout';
             $template = @file_get_contents($plugins . '/dynamix/include/.login.php');
-            if (!$template || !str_contains($template, '/webGui/styles/default-cases.css')
-                || !str_contains($template, 'id="login"') || !str_contains($template, 'action="/login"')) {
+            if (!$template || !loginLayoutSupported($template)) {
                 throw new \RuntimeException('Unsupported login layout');
             }
             $stage = 'render';
@@ -378,7 +288,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             loginSchedule($dir, false, $refresh, $defer);
         }
         if (!$remove) {
-            if ($health && $allowed && !runtimeAssets($config, false, false)[2]) {
+            if ($allowed && loadHealth() && !runtimeAssets($config, false, false)[2]) {
                 // Only capture an applied appearance after all active components
                 // succeeded. Skip unchanged snapshots and all writes on routine ticks.
                 $revision = configRevision($config, false);

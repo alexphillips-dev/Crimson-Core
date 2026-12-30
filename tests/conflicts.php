@@ -47,6 +47,15 @@ try {
         symlink("$dir/$name/README.md", "$dir/$name.plg");
     }
     file_put_contents("$dir/Aurora-Theme/README.md", 'A widget matching the Unraid theme.');
+    foreach (['aether-glass'=>'Aether Glass', 'unraid-themer'=>'Unraid Themer',
+              'cyberpunk-theme'=>'Cyberpunk Theme', 'theme.studio'=>'Theme Studio'] as $id=>$title) {
+        symlink("$dir/Aurora-Theme/README.md", "$dir/$id.plg");
+        try {
+            if (!in_array($title, scanThemePlugins($dir, $dir), true)) throw new \RuntimeException($id);
+        } finally {
+            unlink("$dir/$id.plg");
+        }
+    }
     foreach (array_merge($themes, $others) as $text) {
         file_put_contents("$dir/sample/README.md", $text);
         $expected = in_array($text, $themes, true) ? ['Aurora Theme', 'sample'] : ['Aurora Theme'];

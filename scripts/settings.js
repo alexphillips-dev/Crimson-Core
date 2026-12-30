@@ -5,37 +5,20 @@
   const form = document.getElementById('crimson-core-settings');
   if (!form || form.dataset.bound) return;
   form.dataset.bound = '1';
-  const sample = form.querySelector('#crimson-core-sample');
-  const feedback = form.querySelector('#crimson-core-feedback');
-  const save = form.querySelector('[value="save"]');
-  const discard = form.querySelector('[type="reset"]');
-  const restore = form.querySelector('[value="restore"]');
-  const sessionButton = form.querySelector('[form="cc-session-form"]');
-  const news = form.querySelector('#cc-news');
-  if (news) {
-    const current = news.dataset.version;
-    const marker = news.querySelector('summary span');
-    const key = 'crimson-core:last-release';
-    try {
-      const previous = localStorage.getItem(key);
-      if (/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/.test(previous) && previous !== current) {
-        if (previous > current) marker.textContent = t('Earlier version');
-        else {
-          const entries = [...news.querySelectorAll('[data-release]')];
-          for (const entry of entries) entry.hidden = entry.dataset.release <= previous;
-          marker.textContent = entries.at(-1).dataset.release > previous ? t('Recent updates') : t('Since {version}', {version:previous});
-        }
-      }
-    } catch { /* Storage is optional. The current notes still work. */ }
-    news.addEventListener('toggle', () => {
-      if (!news.open) return;
-      try { localStorage.setItem(key, current); } catch { /* Private browsing */ }
-    });
-  }
+  const one = selector => form.querySelector(selector);
+  const all = selector => [...form.querySelectorAll(selector)];
+  const create = tag => document.createElement(tag);
+  const onClick = (target, fn) => target.addEventListener('click', fn);
+  const sample = one('#crimson-core-sample');
+  const feedback = one('#crimson-core-feedback');
+  const save = one('[value="save"]');
+  const discard = one('[type="reset"]');
+  const restore = one('[value="restore"]');
+  const sessionButton = one('[form="cc-session-form"]');
   const offline = form.getAttribute('action') === '#settings';
-  const navChoice = form.querySelector('#cc-navigation');
+  const navChoice = one('#cc-navigation');
   const navError = () => {
-    form.querySelector('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
+    one('#cc-nav-status').textContent = t('Could not load the sidebar. Reload this page to retry.');
   };
   if (navChoice && !navChoice.dataset.bound && document.getElementById('cc-nav-style')) navError();
   // Load on first use. Servers and browsers using Unraid's own layout need no extra requests.
@@ -49,8 +32,8 @@
       return;
     }
     document.getElementById('cc-nav-style')?.remove();
-    const sheet = document.createElement('link');
-    const script = document.createElement('script');
+    const sheet = create('link');
+    const script = create('script');
     const failed = () => {
       delete navChoice.dataset.pending;
       sheet.remove();
@@ -70,20 +53,122 @@
   });
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   const defaults = JSON.parse(form.dataset.defaults);
-  const privateFields = new Set(['profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
+  const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
   const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
   let busy = false, uploading = false;
+  // Presets own several controls in other sections. Keep this dependency in
+  // the main editor so it also works when the optional profile UI is missing.
+  const tools = one('#cc-profile-tools');
+  const rates = JSON.parse(tools.dataset.motionRates);
+  const presets = {
+    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
+    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+  };
+  for (const [key, preset] of Object.entries(presets)) preset.motionRate = rates[key];
+  const motionFields = Object.keys({...presets.maximum,...presets.light});
+  const uploads = JSON.parse(tools.dataset.images);
+  const fontRoles = ['font','heading','numbers','code'];
+  for (const option of all('[name=font] optgroup option')) uploads[option.value] = option.dataset.revision;
+  function available(slot) {
+    const revision = uploads[slot];
+    if (offline && revision === true) return true;
+    return /^[a-f0-9]{64}$/.test(revision) && (!slot.startsWith('font-') || revision.startsWith(slot.slice(5)));
+  }
+  function missingMedia(patch) {
+    // Snapshots include the master login switch. Profiles and imports leave
+    // it unchanged, so use the current draft's switch for those previews.
+    const loginEnabled = patch.login ?? form.elements.login.checked;
+    if ((patch.art === 'upload' && !available('header')) ||
+        (loginEnabled && patch.loginArt === 'upload' && !available('login'))) {
+      return t('This look needs a stored image. Upload the matching header or login image first.');
+    }
+    if ((patch.ambient === 'upload' && !available('background')) ||
+        fontRoles.some(k => patch[k]?.startsWith('font') && !available(patch[k]))) {
+      return t('This look needs a stored background or font. Upload the missing files first.');
+    }
+    return '';
+  }
 
   function read() {
     const values = {};
+    if (paletteName.validity.valid) validName = paletteName.value;
     for (const el of fields) {
       if (el.type === 'radio' && !el.checked) continue;
-      values[el.name] = el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
+      values[el.name] = el === paletteName ? validName : el.type === 'checkbox' ? el.checked : typeof defaults[el.name] === 'number' ? Number(el.value) : el.value;
     }
     return values;
   }
-  const hex = form.querySelector('#crimson-core-hex');
-  const picker = form.elements.custom;
+  const pickers = new Map();
+  const bands = all('.cc-band');
+  const editPalette = one('#cc-edit-palette');
+  const paletteLabel = one('#cc-palette-label');
+  const paletteName = form.elements.paletteName;
+  const deviceFont = form.elements.deviceFont;
+  let checkedFamily, fontTimer;
+  const hint = one('#cc-device-note');
+  function checkFamily(family) {
+    if (checkedFamily === family) return;
+    checkedFamily = family;
+    clearTimeout(fontTimer);
+    hint.textContent = '';
+    if (!family) return;
+    if (!deviceFont.validity.valid) {
+      hint.textContent = t('Enter one font family without quotes or commas.');
+      return;
+    }
+    // Only probe the name entered here. Never enumerate installed fonts or register a test face.
+    fontTimer = setTimeout(async () => {
+      let found = false;
+      try {
+        await new FontFace('CC Device Preview', 'local("' + family + '")').load();
+        found = true;
+      } catch {}
+      if (checkedFamily === family) hint.textContent = found ? t('Font available on this device.') :
+        t('Could not verify this font. The system font is the fallback.');
+    }, 300);
+  }
+  let validName = paletteName.value;
+  paletteName.addEventListener('blur', () => {
+    if (!paletteName.validity.valid) {
+      paletteName.value = validName;
+      update();
+    }
+  });
+  const demoName = document.querySelector('#demo-palette option[value=named]');
+  editPalette.onclick = () => {
+    apply({palette:'named'});
+    paletteName.select();
+  };
+  for (const color of all('.crimson-core-picker [type=color]')) {
+    const hex = color.nextElementSibling;
+    pickers.set(hex, color);
+    hex.onblur = () => { hex.value = color.value; };
+  }
+  one('.cc-swatches').addEventListener('keydown', e => {
+    if (!e.target.closest('.cc-band')) return;
+    if (e.key === 'Enter' && e.target.type === 'text' && !e.isComposing) {
+      e.preventDefault();
+      e.target.blur();
+    }
+  });
+  function updatePalette(cfg) {
+    const selected = cfg.palette === 'named';
+    editPalette.hidden = selected;
+    for (const box of bands) box.hidden = !selected;
+    const name = cfg.paletteName === defaults.paletteName ? t('My palette') : cfg.paletteName;
+    if (!selected) paletteName.value = validName;
+    if (paletteLabel.textContent !== name) {
+      paletteLabel.textContent = name;
+      if (demoName) demoName.textContent = name;
+    }
+    const swatch = paletteLabel.parentElement.style;
+    for (const role of ['Border','Accent','Soft']) {
+      const key = 'palette' + role;
+      const property = '--crimson-core-' + role.toLowerCase();
+      if (swatch.getPropertyValue(property) !== cfg[key]) swatch.setProperty(property, cfg[key]);
+    }
+  }
   let initial = JSON.stringify(read());
 
   const ranges = fields.filter(el => el.type === 'range');
@@ -99,6 +184,8 @@
       }
     }
     const root = document.documentElement;
+    const cards = cfg.integration && (cfg.linkca || cfg.linkmodern) ? cfg.apps : 'native';
+    if (sample.dataset.ccApps !== cards) sample.dataset.ccApps = cards;
     const targets = [form, sample];
     if (root.hasAttribute('data-crimson-core')) targets.push(root);
     // The calendar owns the effective art and palette, even during unsaved
@@ -128,6 +215,7 @@
     const pattern = form.elements.ambient.selectedOptions[0].label;
     const caption = cfg.contrast ? t('High contrast hides background effects.') :
       ['off', 'oled'].includes(cfg.ambient) ? pattern :
+      cfg.ambient === 'upload' ? t('{pattern} · {opacity}% opacity', {pattern, opacity:cfg.ambientOpacity}) :
       t('{pattern} · {opacity}% opacity · {scale}% scale', {pattern, opacity:cfg.ambientOpacity, scale:cfg.ambientScale});
     if (backgroundCaption.textContent !== caption) {
       backgroundCaption.textContent = caption;
@@ -143,17 +231,25 @@
     // Reapplying defaults after Preview native layout is also an edit.
     const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
     unsaved = changed;
+    const tooLarge = serialized.length * 3 >= tools.dataset.limit &&
+      new TextEncoder().encode(serialized).length + Number(cfg.enabled) > tools.dataset.limit;
     const disabled = busy || uploading || !changed;
     if (sessionButton) sessionButton.disabled = busy || uploading || changed;
-    if (save.disabled !== disabled) save.disabled = disabled;
+    if (save.disabled !== (disabled || tooLarge)) save.disabled = disabled || tooLarge;
     if (discard.disabled !== disabled) discard.disabled = disabled;
     if (restore.disabled !== (busy || uploading)) restore.disabled = busy || uploading;
     feedback.removeAttribute('data-error');
-    const message = busy ? t('Saving…') : uploading ? t('Updating image…') : changed ? t('Unsaved changes') : t('No changes');
+    if (tooLarge && !busy && !uploading) {
+      feedback.dataset.error = 'true';
+      feedback.textContent = t('Settings exceed the storage limit. Remove a profile or reduce holiday selections.');
+      return;
+    }
+    const message = busy ? t('Saving…') : uploading ? (form.classList.contains('cc-font-uploading') ? t('Updating font…') : t('Updating image…')) : changed ? t('Unsaved changes') : t('No changes');
     if (feedback.textContent !== message) feedback.textContent = message;
   }
   form.addEventListener('crimson-core:upload-busy', event => {
     uploading = event.detail === true;
+    setDisabled(galleries.get(form.elements.font), galleryLocked(form.elements.font));
     update();
   });
   function queuePreview() {
@@ -161,23 +257,34 @@
   }
   form.addEventListener('input', ({target}) => {
     if (target.type === 'range' || target.type === 'time') return queuePreview();
+    if (target === paletteName || target === deviceFont) return update();
+    const picker = pickers.get(target) || target;
+    if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
+    const hex = picker.nextElementSibling;
     if (target === hex) {
       if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
       const digits = hex.value.replace('#', '');
       picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
-    } else if (target === picker) {
-      hex.value = picker.value;
-    } else return;
-    form.elements.palette.value = 'custom';
-    // Text edits need immediate validation. Batch continuous picker drags.
+    } else hex.value = picker.value;
+    form.elements.palette.value = picker.name === 'custom' ? 'custom' : 'named';
     if (target === hex) update();
     else queuePreview();
   });
-  hex.addEventListener('blur', () => { hex.value = picker.value; });
   form.addEventListener('change', ({target}) => {
-    if (target.hasAttribute('data-cc-skip')) {
-      form.elements.holidaySkip.value = exclusions.filter(el => el.checked).map(el => el.dataset.ccSkip).join(',');
-    } else if (target !== form && !fields.includes(target) && target !== hex) return;
+    if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
+    if (target === form.elements.apps && view.value !== 'Apps') selectView('Apps');
+    if (target === form.elements.performance && presets[target.value]) {
+      apply({performance:target.value}, 'reset');
+      return;
+    }
+    if (motionFields.includes(target.name)) form.elements.performance.value = 'custom';
+    // Programmatic edits (including removing a scheduled profile) dispatch
+    // change on the form. Keep disabled hours valid before taking a snapshot.
+    for (const [mode, start, end] of clocks) {
+      if ((target !== form && target !== mode) || mode.value === 'time') continue;
+      if (!start.value) start.value = start.defaultValue;
+      if (!end.value) end.value = end.defaultValue;
+    }
     update();
     remember();
   });
@@ -200,10 +307,8 @@
 
   // Section navigation leaves every setting mounted so native form state,
   // accessibility labels and third-party sections all use the same inputs.
-  const one = selector => form.querySelector(selector);
-  const all = selector => [...form.querySelectorAll(selector)];
   const integrationOptions = one('#cc-integration-options');
-  const exclusions = all('[data-cc-skip]');
+  let syncPlugins, filterPlugins;
   const editor = one('.cc-editor');
   const search = one('.cc-search input');
   const jump = one('#cc-jump');
@@ -217,11 +322,11 @@
   const backgroundDialog = one('#cc-background-dialog');
   const backgroundCaption = one('#cc-background-caption');
   let beforeBackground;
-  one('#cc-background-expand').addEventListener('click', () => {
+  onClick(one('#cc-background-expand'), () => {
     backgroundDialog.append(background);
     backgroundDialog.showModal();
   });
-  backgroundDialog.querySelector('button').addEventListener('click', () => backgroundDialog.close());
+  onClick(backgroundDialog.querySelector('button'), () => backgroundDialog.close());
   backgroundDialog.addEventListener('close', () => one('#cc-background-slot').append(background));
   const root = document.documentElement;
   const compareButton = one('#cc-compare');
@@ -242,10 +347,7 @@
     for (const [id, el] of sections) {
       // A shortcut describes its destination, not an Overview setting.
       let text = el.textContent;
-      if (id === 'overview') {
-        text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
-        if (news) text = text.replace(news.textContent, '');
-      }
+      if (id === 'overview') text = text.replace(el.querySelector('.cc-shortcuts').textContent, '');
       if (id === 'colors') text += ' palette ' + one('.cc-swatches').textContent + ' ' +
         (one('#cc-colors')?.dataset.keywords || '');
       // Keep English control names from support guides searchable in every language.
@@ -257,6 +359,21 @@
     }
   }
 
+  // Keep successful and in-flight dependencies. Only failed assets are
+  // removed, so reopening the tab retries them without rebinding listeners.
+  function holidayAsset(host, key, style=false) {
+    const id = key === 'festivals' ? 'cc-festival-art' : 'cc-hm-' + key;
+    if (document.getElementById(id) || (key === 'festivals' && globalThis.ccPanorama)) return;
+    const el = create(style ? 'link' : 'script');
+    el.id = id;
+    if (style) { el.rel = 'stylesheet'; el.href = host.dataset[key]; }
+    else { el.async = false; el.src = host.dataset[key]; }
+    el.onerror = () => {
+      el.remove();
+      if (key === 'script' && !host.dataset.bound) host.textContent = t('Reload settings to restore the appearance editor.');
+    };
+    document.head.append(el);
+  }
   // Keep all draft inputs mounted. Only the selected panel participates in
   // layout and keyboard navigation, regardless of how many tabs match a search.
   function showSection(id) {
@@ -269,6 +386,13 @@
     }
     if (jump.value !== id) jump.value = id;
     jump.toggleAttribute('disabled', !id);
+    if (id === 'holidays') {
+      const host = one('#cc-holiday-manager');
+      if (host?.dataset.script) {
+        for (const key of ['css','style']) holidayAsset(host, key, true);
+        for (const key of ['festivals','preview','script']) holidayAsset(host, key);
+      }
+    }
     sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));
     one('#cc-no-results').toggleAttribute('hidden', !!id);
     editor.scrollTop = 0;
@@ -281,11 +405,15 @@
       beforeBackground = null;
     }
     if (id === 'login' && !login.open) login.open = true;
+    if (id === 'integrations' && integrationOptions) {
+      if (!syncPlugins) bindPlugins();
+      syncPlugins(read());
+    }
     if (id === 'advanced') {
       const health = one('[data-health-src]');
       if (health && !health.dataset.loading) {
         health.dataset.loading = '1';
-        const script = document.createElement('script');
+        const script = create('script');
         script.src = health.dataset.healthSrc;
         script.onload = () => { health.inert = false; };
         script.onerror = () => {
@@ -310,7 +438,7 @@
     try { sessionStorage.setItem(lastSection, id); } catch { /* Storage may be disabled. */ }
   }
   for (const tab of navigation) {
-    tab.addEventListener('click', () => goTo(tab.dataset.ccGo));
+    onClick(tab, () => goTo(tab.dataset.ccGo));
     tab.addEventListener('keydown', event => {
       const visible = navigation.filter(item => !item.hidden);
       const i = visible.indexOf(tab);
@@ -325,7 +453,7 @@
     });
   }
   for (const link of all('[data-cc-link]')) {
-    link.addEventListener('click', () => {
+    onClick(link, () => {
       goTo(link.dataset.ccLink);
       const heading = sections.get(selected).querySelector('[role=heading]');
       heading.focus({preventScroll:true});
@@ -341,9 +469,65 @@
   }
   jump.addEventListener('change', () => goTo(jump.value));
 
+  // Filters change visibility only. Drafts, undo and save still see every switch.
+  function bindPlugins() {
+    const groups = all('#cc-integration-options details[data-cc-group]');
+    const filters = all('#cc-integration-options [data-cc-filter]');
+    const rows = all('#cc-integration-options [data-cc-plugin]');
+    const installed = rows.filter(row => row.hasAttribute('data-cc-installed')).map(row => row.dataset.ccPlugin);
+    const keys = rows.map(row => row.dataset.ccPlugin);
+    const patch = Object.fromEntries(keys.map(key => [key, defaults[key]]));
+    const count = one('#cc-plugins-enabled');
+    const enable = one('#cc-enable-installed');
+    const reset = one('#cc-reset-plugins');
+    onClick(enable, () => apply(Object.fromEntries(installed.map(key => [key, true]))));
+    onClick(reset, () => apply(patch));
+    syncPlugins = cfg => {
+      const enabled = installed.filter(key => cfg[key]).length;
+      const total = String(cfg.integration ? enabled : 0);
+      if (count.textContent !== total) count.textContent = total;
+      setDisabled(enable, enabled === installed.length);
+      setDisabled(reset, !keys.some(key => cfg[key] !== defaults[key]));
+    };
+    const storageKey = 'crimson-core:integration-groups';
+    let saved = {};
+    try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+    const state = {};
+    for (const group of groups) {
+      const name = group.dataset.ccGroup;
+      if (typeof saved[name] === 'boolean') {
+        state[name] = saved[name];
+        if (beforeSearch) {
+          if (saved[name]) beforeSearch.add(group);
+          else beforeSearch.delete(group);
+        } else group.open = saved[name];
+      }
+      group.addEventListener('toggle', () => {
+        if (beforeSearch || state[name] === group.open) return;
+        state[name] = group.open;
+        try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch {}
+      });
+    }
+    filterPlugins = mode => {
+      for (const button of filters) button.setAttribute('aria-pressed', String(button.dataset.ccFilter === mode));
+      for (const row of rows) row.hidden = mode !== 'all' && !row.hasAttribute('data-cc-' + mode);
+      let visible = 0;
+      for (const group of groups) {
+        const size = group.querySelectorAll('[data-cc-plugin]:not([hidden])').length;
+        group.hidden = !size;
+        group.querySelector('summary span').textContent = size;
+        visible += size;
+      }
+      for (const note of all('[data-cc-empty]')) note.hidden = visible > 0 || mode !== note.dataset.ccEmpty;
+    };
+    for (const button of filters) onClick(button, () => filterPlugins(button.dataset.ccFilter));
+  }
+
   function filterSections() {
     const q = normalize(search.value);
     if (q && !beforeSearch) {
+      // A previous Installed filter must not hide a global settings match.
+      filterPlugins?.('all');
       // Index only when searching, after lazy tools and custom profile names
       // have had a chance to appear. Reuse the index as the user types.
       indexSections();
@@ -358,7 +542,7 @@
     }
     for (const detail of all('.cc-editor details')) {
       // The login disclosure also controls the independent preview.
-      if (detail === login || detail === news) continue;
+      if (detail === login) continue;
       if (q) detail.toggleAttribute('open', normalize(detail.textContent + ' ' + englishLabels(detail)).includes(q));
       else if (beforeSearch) detail.toggleAttribute('open', beforeSearch.has(detail));
     }
@@ -411,13 +595,13 @@
       update();
     }
   }
-  compareButton.addEventListener('click', compare);
+  onClick(compareButton, compare);
   document.addEventListener('keydown', e => {
     if (comparing && !e.defaultPrevented && e.key === 'Escape' && !one('dialog[open]')) compare();
   });
   if (!offline) {
     window.addEventListener('beforeunload', e => {
-      if (!unsaved) return;
+      if (!unsaved && !uploading) return;
       e.preventDefault();
       e.returnValue = true;
     });
@@ -435,16 +619,35 @@
     Main: [['Parity','Valid','32 °C'], ['Disk 1','XFS','64%'], ['Cache','ZFS','29%']],
     Docker: [['Media','Running','1.2 GB'], ['Search','Running','308 MB'], ['Backup','Stopped','—']],
     VMs: [['Ubuntu','Running','4 vCPU'], ['Windows','Paused','8 vCPU'], ['Lab','Stopped','2 vCPU']],
-    Apps: [['Media tools','Installed'], ['File browser','Update'], ['Search','Beta']],
+    Apps: [['Media tools','Running','Actions','Organize and stream your media.'],
+           ['File browser','Update','Update','Browse files on your array.']],
     Settings: [['Display settings','Dark'], ['Notifications','Enabled'], ['Scheduler','02:00']],
     Notifications: [['Array started','Online'], ['Parity check','Completed'], ['Drive temperature','Check']]
   };
   const span = (kind, text) => {
-    const el = document.createElement('span');
+    const el = create('span');
     el.className = kind;
     el.textContent = text;
     return el;
   };
+  // Keep the catalog stylesheet and store scripts off Settings. Only the
+  // Apps view and picker need these inert, localized sample cards.
+  function appCard([name, state, action, description]) {
+    if (!offline && view.dataset.style && !document.getElementById('cc-apps-preview')) {
+      const sheet = Object.assign(create('link'), {id:'cc-apps-preview', rel:'stylesheet', href:view.dataset.style});
+      sheet.onerror = () => sheet.remove();
+      document.head.append(sheet);
+    }
+    const card = span('cc-demoapp', '');
+    card.dataset.state = state;
+    const icon = span('cc-demo-icon', state === 'Running' ? '▶' : '▤');
+    icon.setAttribute('aria-hidden','true');
+    const footer = span('cc-demo-footer','');
+    footer.append(span('',state === 'Update' ? t('Plugin') : 'Docker'), span('',t('Details')), span('',t(action)));
+    card.append(icon, span('cc-demo-title',t(name)), span('cc-demo-repo','Crimson Core'),
+                span('cc-demo-status', t(state)), span('cc-demo-copy',t(description)), footer);
+    return card;
+  }
   // The offline demo embeds the renderer. Installed pages load it once on
   // demand and let the user retry a failed request by reopening the preview.
   function loadLoginPreview() {
@@ -453,7 +656,7 @@
     const caption = one('#crimson-core-login-caption');
     caption.textContent = t('Loading login preview…');
     one('#crimson-core-login-expand').disabled = true;
-    const script = document.createElement('script');
+    const script = create('script');
     script.src = login.dataset.previewSrc;
     script.onerror = () => {
       script.remove();
@@ -484,8 +687,14 @@
     const title = originalSample[0].cloneNode(true);
     title.firstElementChild.textContent = view.selectedOptions[0].label;
     sample.append(title);
+    if (name === 'Apps') {
+      const cards = span('cc-demoapps','');
+      cards.append(...displays.Apps.map(appCard));
+      sample.append(cards);
+      return;
+    }
     for (const [label, status, value] of displays[name]) {
-      const row = document.createElement('div');
+      const row = create('div');
       row.className = 'crimson-core-sample-row';
       const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
         ['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
@@ -525,32 +734,69 @@
     cursor = history.length - 1;
     refreshHistory();
   }
-  function apply(patch) {
+  function resolveEffects(patch, intent) {
+    // Replay is exact. A preset selection expands to all its controls. An
+    // imported look or recovery snapshot must preserve explicit overrides.
+    if (intent === 'history') return patch;
+    const preset = presets[patch.performance];
+    if (intent === 'reset' && preset) return {...patch, ...preset};
+    if (preset) {
+      return Object.keys(preset).some(key => Object.hasOwn(patch,key) && patch[key] !== preset[key])
+        ? {...patch, performance:'custom'} : patch;
+    }
+    if (patch.performance || !motionFields.some(key => Object.hasOwn(patch,key))) return patch;
+    const current = read();
+    return motionFields.some(key => Object.hasOwn(patch,key) && patch[key] !== current[key])
+      ? {...patch, performance:'custom'} : patch;
+  }
+  function apply(patch, intent) {
     if (busy) return;
+    patch = resolveEffects(patch, intent);
     for (const el of fields) {
       if (!Object.hasOwn(patch, el.name) || (el.name === 'enabled' && el.disabled)) continue;
       const value = patch[el.name];
       if (el.type === 'checkbox') el.checked = value;
       else if (el.type === 'radio') el.checked = el.value === value;
-      else el.value = value;
+      else {
+        el.value = value;
+        // Undo may refer to a font removed from the server after this edit.
+        if (el.type === 'select-one' && el.selectedIndex < 0) el.value = defaults[el.name];
+      }
     }
-    hex.value = picker.value;
+    for (const [hex,picker] of pickers) hex.value = picker.value;
     form.dispatchEvent(new Event('change', {bubbles:true}));
   }
   function step(direction) {
     if (busy || !history[cursor + direction]) return;
     cursor += direction;
     stepping = true;
-    try { apply(history[cursor]); } finally { stepping = false; }
+    try { apply(history[cursor], 'history'); } finally { stepping = false; }
     refreshHistory();
   }
-  undo.addEventListener('click', () => step(-1));
-  redo.addEventListener('click', () => step(1));
-  form.crimsonCoreEditor = {t, read, apply, goTo, canNavigate: () => !unsaved && !busy && !uploading && !pending};
+  function forgetUpload(names, value) {
+    // A successful server deletion cannot be undone. Retain unrelated edits
+    // on both sides of the cursor and merge steps that now represent one look.
+    let next;
+    for (let i = history.length - 1; i >= 0; i--) {
+      const state = history[i];
+      for (const name of names) if (state[name] === value) state[name] = defaults[name];
+      const key = JSON.stringify(state);
+      if (next === key) {
+        history.splice(i + 1, 1);
+        if (cursor > i) cursor--;
+      }
+      next = key;
+    }
+    refreshHistory();
+  }
+  onClick(undo, () => step(-1));
+  onClick(redo, () => step(1));
+  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, missingMedia, uploads, rates, fontRoles,
+    canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
   for (const range of ranges) {
-    const number = document.createElement('input');
+    const number = create('input');
     number.type = 'number';
     number.className = 'cc-value';
     number.inputMode = 'numeric';
@@ -582,12 +828,10 @@
   const resets = new Map();
   const galleries = new Map();
   function resetDefaults(patch) {
-    // Only resets should expand dependent fields. Undo and redo must apply
-    // the recorded draft verbatim, including any custom motion settings.
-    apply(form.crimsonCoreEditor.resetEffects?.(patch) ?? patch);
+    apply(patch, 'reset');
   }
   function makeButton(text, label) {
-    const button = document.createElement('button');
+    const button = create('button');
     button.type = 'button';
     button.title = label;
     button.setAttribute('aria-label', label);
@@ -597,7 +841,7 @@
   for (const label of all('label.crimson-core-option')) {
     const input = label.querySelector('input[name],select[name]');
     if (!input || !fields.includes(input)) continue;
-    const row = document.createElement('div');
+    const row = create('div');
     row.className = 'cc-row';
     label.before(row);
     row.append(label);
@@ -607,13 +851,13 @@
       const gallery = makeButton('▦', t('Browse {title}', {title}));
       gallery.className = 'cc-gallery-button';
       gallery.setAttribute('aria-haspopup', 'dialog');
-      gallery.addEventListener('click', () => galleryFor(input, title));
+      onClick(gallery, () => galleryFor(input, title));
       row.append(gallery);
       galleries.set(input, gallery);
     }
     const reset = makeButton('↺', t('Reset {title}', {title}));
     reset.className = 'cc-reset';
-    reset.addEventListener('click', () => resetDefaults({[input.name]:defaults[input.name]}));
+    onClick(reset, () => resetDefaults({[input.name]:defaults[input.name]}));
     row.append(reset);
     resets.set(input, reset);
   }
@@ -621,13 +865,13 @@
   const resetSections = new Map();
   for (const [id, section] of sections) {
     const names = fields.filter(el => section.contains(el)).map(el => el.name);
-    if (id === 'colors') names.push('palette', 'custom');
+    if (id === 'colors') names.push('palette', 'custom', 'paletteName', 'paletteBorder', 'paletteAccent', 'paletteSoft');
     const reset = section.querySelector('[data-cc-reset-section]');
     const patch = Object.fromEntries(names.filter(key => key !== 'profiles').map(key => [key, defaults[key]]));
-    reset.addEventListener('click', () => resetDefaults(patch));
+    onClick(reset, () => resetDefaults(patch));
     resetSections.set(reset, patch);
   }
-  one('#cc-factory').addEventListener('click', () => {
+  onClick(one('#cc-factory'), () => {
     const {profiles, enabled, ...appearance} = defaults;
     apply(appearance);
   });
@@ -641,7 +885,7 @@
   function explain(names, message, inactive, lock = true) {
     const controls = names.split(' ').map(name => form.elements.namedItem(name)).filter(Boolean);
     if (!controls.length) return;
-    const note = document.createElement('small');
+    const note = create('small');
     note.id = 'cc-help-' + controls[0].name;
     note.className = 'cc-dependency';
     note.hidden = true;
@@ -674,19 +918,20 @@
   explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
     cfg => !cfg.login || seasonal());
   explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
-  explain('ambientOpacity ambientScale', 'Choose a patterned background to adjust its opacity and scale.',
+  explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
     cfg => ['off','oled'].includes(cfg.ambient));
+  explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
+    cfg => ['off','oled','upload'].includes(cfg.ambient));
   explain('ambientMotion', 'Floating particles and Data rain support animation.',
     cfg => !['dust','rain'].includes(cfg.ambient));
   explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
   explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
   const schemeHours = one('#cc-scheme-hours');
-  const {scheme, lightStart, darkStart} = form.elements;
-  scheme.addEventListener('change', () => {
-    // read() includes disabled fields. Don't leave an empty time hidden in a draft.
-    for (const input of [lightStart, darkStart]) if (!input.value) input.value = input.defaultValue;
-  });
+  const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = form.elements;
+  const clocks = [[scheme, lightStart, darkStart], [schedule, clockDay, clockNight]];
   function updateEditor(cfg) {
+    checkFamily(cfg.deviceFont);
+    updatePalette(cfg);
     for (const sync of dependencies) sync(cfg);
     const timed = cfg.scheme === 'time';
     if (schemeHours.hidden === timed) schemeHours.hidden = !timed;
@@ -702,9 +947,10 @@
       if (cfg.integration) integrationOptions.removeAttribute('aria-describedby');
       else integrationOptions.setAttribute('aria-describedby', 'cc-help-apps');
     }
+    if (syncPlugins && !sections.get('integrations').hidden) syncPlugins(cfg);
     setDisabled(compareButton, !comparing && !root.hasAttribute('data-crimson-core'));
     for (const [range, number] of numeric) setDisabled(number, range.disabled);
-    for (const [input, item] of galleries) setDisabled(item, input.matches(':disabled'));
+    for (const [input, item] of galleries) setDisabled(item, galleryLocked(input));
     for (const [input, item] of resets) {
       const changed = cfg[input.name] !== defaults[input.name];
       setDisabled(item, !changed || input.matches(':disabled'));
@@ -714,8 +960,6 @@
       const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
       if (item.hidden !== hidden) item.hidden = hidden;
     }
-    const skipped = (cfg.holidaySkip || '').split(',');
-    for (const option of exclusions) option.checked = skipped.includes(option.dataset.ccSkip);
     const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
     const message = !count ? t('Using the default appearance.') : count === 1
       ? t('{count} setting differs from defaults. Use ↺ to reset.', {count})
@@ -732,48 +976,66 @@
     posters = null;
     grid.replaceChildren();
   }
-  one('#cc-gallery-close').addEventListener('click', () => gallery.close());
+  onClick(one('#cc-gallery-close'), () => gallery.close());
   gallery.addEventListener('close', () => { if (!gallery.open) clearGallery(); });
+  function galleryLocked(select) {
+    return select.matches(':disabled') || (select.name === 'font' && form.classList.contains('cc-font-uploading'));
+  }
   function galleryFor(select, title) {
-    if (select.matches(':disabled')) return;
+    if (galleryLocked(select)) return;
     one('#cc-gallery-title').textContent = title;
     clearGallery();
     grid.dataset.gallery = select.name;
     const artwork = select.name === 'art' || select.name === 'loginArt';
     // A phone only shows a few scenes. Start decoding as each card approaches
     // the scroll window and keep its still frame until this gallery closes.
-    if (artwork && typeof IntersectionObserver === 'function') {
+    if ((artwork || select.name === 'font') && typeof IntersectionObserver === 'function') {
       posters = new IntersectionObserver((entries, observer) => {
         if (!gallery.open || observer !== posters) return;
         for (const {target, isIntersecting} of entries) {
           if (!isIntersecting) continue;
           observer.unobserve(target);
-          poster(target, target.parentElement.dataset.choice, select.name === 'loginArt');
+          const id = target.parentElement.dataset.choice;
+          if (artwork) poster(target, id, select.name === 'loginArt');
+          else target.style.fontFamily = 'var(--crimson-core-face-' + id + ')';
         }
       }, {root: grid, rootMargin: '96px 0px'});
     }
     for (const option of select.options) {
-      const button = makeButton('', option.label);
+      if (option.disabled) continue;
+      const uploaded = select.name === 'font' && option.parentElement.tagName === 'OPTGROUP';
+      const label = uploaded ? option.label + ' · ' + option.parentElement.label : option.label;
+      const button = makeButton('', label);
       button.dataset.choice = option.value;
       button.setAttribute('aria-pressed', String(option.selected));
       const preview = span('cc-card-image', '');
       preview.setAttribute('aria-hidden', 'true');
       if (artwork) {
         if (['none','upload'].includes(option.value)) preview.textContent = '▧';
-        else if (posters) posters.observe(preview);
-        else poster(preview, option.value, select.name === 'loginArt');
+        else if (posters) {
+          posters.observe(preview);
+          // Keyboard focus can reach a card before the scroll observer reports it.
+          button.onfocus = () => poster(preview, option.value, select.name === 'loginArt');
+        } else poster(preview, option.value, select.name === 'loginArt');
       } else if (select.name === 'font') {
-        preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
+        // A font library can be much larger than the built-in collection.
+        if (uploaded && posters) posters.observe(preview);
+        else preview.style.fontFamily = 'var(--crimson-core-face-' + option.value + ')';
         preview.textContent = 'Aa  34 °C   82%';
       } else if (select.name === 'intensity') {
         const count = {subtle:1, cinematic:2, dynamic:3}[option.value];
         for (let i = 0; i < count; i++) preview.append(span('', ''));
+      } else if (select.name === 'apps') {
+        button.dataset.ccApps = option.value;
+        preview.className = 'cc-demoapps';
+        preview.append(appCard(['Search','Beta','Install','Search your collection.']));
       } else if (select.name !== 'ambient') {
-        preview.append(span('', '▣'), span('', select.name === 'apps' ? t('Media') : t('Array')));
+        preview.append(span('', '▣'), span('', t('Array')));
       }
       button.append(preview, span('', option.label));
-      button.addEventListener('click', () => {
-        if (!select.matches(':disabled')) {
+      if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));
+      onClick(button, () => {
+        if (!galleryLocked(select) && select.contains(option) && !option.disabled) {
           select.value = option.value;
           select.dispatchEvent(new Event('change', {bubbles:true}));
         }
@@ -783,9 +1045,15 @@
     }
     gallery.showModal();
     grid.scrollTop = 0;
-    grid.querySelector('[aria-pressed=true]')?.focus();
+    const current = grid.querySelector('[aria-pressed=true]');
+    const firstUpload = grid.querySelector('.cc-font-tag')?.parentElement;
+    // Keep the beginning of a long library visible on first open.
+    (firstUpload && !current?.querySelector('.cc-font-tag') ? firstUpload : current)?.focus();
   }
+  const requested = new WeakSet();
   async function poster(preview, key, isLogin) {
+    if (requested.has(preview)) return;
+    requested.add(preview);
     // Decode only when the gallery is opened. Drawing a single frame keeps
     // every thumbnail still even for SVG login files with embedded animation.
     const image = new Image();
@@ -805,7 +1073,7 @@
     try {
       await Promise.all([image.decode(), subject?.decode()]);
       if (!gallery.open || !preview.isConnected) return;
-      const canvas = document.createElement('canvas');
+      const canvas = create('canvas');
       canvas.width = 480;
       canvas.height = isLogin ? 270 : 124;
       const context = canvas.getContext('2d');
@@ -821,11 +1089,13 @@
     event.preventDefault();
     persist('save');
   });
-  restore.addEventListener('click', () => persist('restore'));
+  onClick(restore, () => persist('restore'));
   form.crimsonCoreEditor.repairLogin = () => persist('repair-login');
   async function persist(action) {
     if (busy || uploading) return;
-    const controls = form.querySelector('#crimson-core-controls');
+    if (action === 'restore' && initial !== JSON.stringify(read()) &&
+        !window.confirm(t('Discard unsaved changes and restore the native theme? Your saved appearance preferences will be kept.'))) return;
+    const controls = one('#crimson-core-controls');
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.
     const fields = new URLSearchParams({action, csrf_token: token, crimson_core_csrf: token});
@@ -833,6 +1103,7 @@
     if (action === 'save') {
       fields.set('revision', form.dataset.revision);
       fields.set('settings', JSON.stringify(read()));
+      for (const slot of ['header','login','background']) fields.set('images[' + slot + ']', uploads[slot] || '');
       if (form.elements.enabled.disabled) fields.set('paused', '1');
     }
     busy = true;

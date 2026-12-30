@@ -1,0 +1,161 @@
+/* Small, non-interactive examples. Never impersonate the store's selectors
+   in the editor, where Community Applications and its scripts aren't loaded. */
+#crimson-core-settings {
+  & .cc-demoapps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr));
+    gap: 10px;
+    padding: 10px;
+  }
+  & #cc-gallery [data-gallery=apps] {
+    grid-template-columns: repeat(auto-fit,minmax(min(238px,100%),1fr));
+    & button { grid-template-columns: minmax(0,1fr); align-content: space-between; }
+    & .cc-demoapps { padding: 0; }
+  }
+  & .cc-demoapp {
+    --cc-state: var(--crimson-core-success);
+    --cc-row: 10%;
+    --cc-action-row: 20%;
+    --cc-corner: 10px;
+    --cc-type: var(--crimson-core-font);
+    --cc-head: var(--crimson-core-heading);
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) auto;
+    grid-template-areas: "icon . status" "icon name name" "icon repo repo" "copy copy copy" "footer footer footer";
+    grid-template-rows: auto auto auto 1fr auto;
+    min-width: 0;
+    gap: 2px 9px;
+    padding: 11px;
+    border: 1px solid var(--crimson-core-border);
+    border-radius: var(--cc-corner);
+    color: var(--crimson-core-text);
+    background: radial-gradient(ellipse 70% 95% at 0 0,var(--crimson-core-light),transparent),var(--crimson-core-surface);
+    box-shadow: inset 0 2px var(--cc-card-edge,var(--cc-state));
+    font: 400 12px/1.4 var(--cc-type);
+    text-align: left;
+    letter-spacing: normal;
+    text-transform: none;
+    white-space: normal;
+    &[data-state=Update] { --cc-state: var(--crimson-core-warning); --cc-row: 80%; --cc-action-row: 30%; }
+    &[data-state=Beta] {
+      --cc-state: #c5a3ff;
+      --cc-card-edge: var(--crimson-core-accent);
+      --cc-row: 50%;
+      --cc-action-row: 10%;
+    }
+    &:hover { border-color: var(--crimson-core-accent); }
+  }
+  &[data-crimson-core-light=on] .cc-demoapp[data-state=Beta] { --cc-state: #643295; }
+  & .cc-demo-icon {
+    grid-area: icon;
+    display: grid;
+    place-items: center;
+    align-self: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--crimson-core-border);
+    border-radius: var(--cc-corner);
+    background: var(--crimson-core-raised);
+    color: var(--crimson-core-soft);
+    font: 20px var(--crimson-core-ui);
+  }
+  & .cc-demo-title { grid-area: name; font: 650 14px/1.3 var(--cc-head); }
+  & .cc-demo-repo { grid-area: repo; color: var(--crimson-core-muted); font-size: 11px; }
+  & .cc-demo-status::before,
+  & [data-cc-apps]:not([data-cc-apps=native]) :is(.cc-demo-repo,.cc-demo-footer span:not(:first-child))::before {
+    content: "";
+    display: inline-block;
+    width: 1.1em;
+    height: 1.1em;
+    margin-right: 3px;
+    vertical-align: -.17em;
+    background: currentColor;
+    mask: url("assets/badges.svg?v=2") var(--cc-col,right) var(--cc-glyph,0%) / 200% 1100% no-repeat;
+  }
+  & .cc-demo-repo { --cc-glyph: 60%; }
+  & .cc-demo-footer :last-child { --cc-glyph: var(--cc-action-row); }
+  & .cc-demo-status {
+    --cc-col: left;
+    --cc-glyph: var(--cc-row);
+    grid-area: status;
+    place-self: start end;
+    border: 1px solid currentColor;
+    border-radius: 12px;
+    padding: 1px 6px;
+    font: 600 10px/1.3 var(--crimson-core-ui);
+    text-transform: uppercase;
+    color: var(--cc-state);
+  }
+  & .cc-demo-copy { grid-area: copy; margin: 8px 0; color: var(--crimson-core-muted); }
+  & .cc-demo-footer {
+    grid-area: footer;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+    border-top: 1px solid var(--crimson-core-line);
+    padding-top: 8px;
+    font-size: 11px;
+    & :first-child { margin-inline-end: auto; color: var(--crimson-core-muted); }
+    & :not(:first-child) {
+      border-radius: min(4px,var(--cc-corner));
+      background: var(--crimson-core-raised);
+      padding: 4px;
+    }
+    & :last-child { background: var(--crimson-core-action); color: var(--crimson-core-bg); }
+  }
+  & [data-state=Update] .cc-demo-footer :last-child { background: var(--cc-state); }
+  & [data-cc-apps=compact] .cc-demoapp {
+    --cc-corner: 4px;
+    padding: 7px;
+    gap: 0 7px;
+    font-size: 11px;
+    background: var(--crimson-core-panel);
+    & .cc-demo-icon { height: 32px; width: 32px; font-size: 15px; }
+    & .cc-demo-copy { margin: 4px 0; }
+    & .cc-demo-footer { padding-top: 5px; }
+  }
+  & [data-cc-apps=glass] .cc-demoapp {
+    --cc-corner: 14px;
+    background: linear-gradient(140deg,#ffffff10,var(--crimson-core-light) 25%,transparent 75%),var(--crimson-core-glass);
+  }
+  & [data-cc-apps=terminal] .cc-demoapp {
+    --cc-head: var(--crimson-core-mono);
+    --cc-type: var(--crimson-core-mono);
+    --cc-corner: 0px;
+    background: var(--crimson-core-surface);
+    & .cc-demo-status { border-radius: 0; }
+  }
+  & [data-cc-apps=terminal] .cc-demo-icon {
+    border: none;
+    --cc-mark: linear-gradient(currentColor 0 0);
+    background: var(--cc-mark) left top / 14px 2px, var(--cc-mark) left top / 2px 14px,
+                var(--cc-mark) right bottom / 14px 2px, var(--cc-mark) right bottom / 2px 14px,var(--crimson-core-raised);
+    background-repeat: no-repeat;
+  }
+  & :is([data-cc-apps=minimal],[data-cc-apps=native]) .cc-demoapp {
+    --cc-corner: 3px;
+    background: var(--crimson-core-panel);
+    box-shadow: none;
+    & .cc-demo-icon { background: transparent; }
+  }
+  & [data-cc-apps=native] .cc-demoapp {
+    & .cc-demo-icon { border: none; }
+    grid-template-areas: "icon . status" "name name name" "repo repo repo" "footer footer footer" "copy copy copy";
+    grid-template-rows: auto auto auto auto 1fr;
+    & .cc-demo-footer { border: none; }
+    & .cc-demo-footer :first-child { order: 1; margin: 0 0 0 auto; }
+  }
+  &[data-crimson-core-contrast=true] [data-cc-apps] .cc-demoapp {
+    border-color: var(--crimson-core-text);
+    box-shadow: none;
+    background: var(--crimson-core-panel);
+    & .cc-demo-footer :last-child { background: var(--crimson-core-accent); }
+  }
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #crimson-core-settings[data-crimson-core-effects=true]:not([data-crimson-core-reduce=true],[data-crimson-core-performance=light]) [data-cc-apps]:not([data-cc-apps=native]) .cc-demoapp {
+    & .cc-demo-icon { transition: transform .16s; }
+    &:hover .cc-demo-icon { transform: scale(1.04); }
+  }
+}

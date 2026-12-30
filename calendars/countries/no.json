@@ -1,0 +1,13 @@
+{
+  "name": "Norway",
+  "events": [
+    {
+      "id": "constitution",
+      "name": "Constitution Day",
+      "date": 517,
+      "art": "festive",
+      "category": "national"
+    }
+  ],
+  "observed": {}
+}

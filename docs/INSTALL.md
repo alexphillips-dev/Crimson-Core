@@ -28,13 +28,13 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 ### Updates
 
-The Settings header marks a development install with **Dev**. Expand **Overview → What’s new** for the current release notes. Opening the section records just the version in this browser’s local storage. After an upgrade, the section includes intervening releases from the last 12 bundled entries. An older build shows its own notes after a downgrade. If browser storage is unavailable, you can still read the current entry. Opening Settings makes no request to GitHub for these notes.
+The Settings header marks a development install with **Dev**. See the [release guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Releases) for stable notes and the development changelog.
 
 Versions `2026.12.24` and `2026.12.24.01` have no update URL. They can show **not available** even when the server is online. Install the chosen channel URL once over the old version. Leave your settings in place and run **Plugins → Check for Updates**.
 
 On upgrades from versions without animation controls, **Animated artwork** follows your existing **Signal flicker** setting. The two controls work independently after that. Loading your old settings leaves the file untouched.
 
-The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. Midnight changes happen automatically.
+The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. The open holiday calendar follows server midnight even with the switch off. Skipped holidays stay associated with their calendars when you switch regions. The login preview uses the selected motion rate. At capped rates it animates the sky over a still scene, just like the sign-in screen.
 
 For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
@@ -101,7 +101,7 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
 - **Normal use** — Choose **Restore native theme** on the settings page and refresh other tabs. If you switched off the theme before a new conflict appeared, saving keeps it off after the conflict clears.
 - **Unsupported settings** — Before Save or Restore replaces an unrecognized file, Crimson Core verifies a copy under `/boot/config/plugins/crimson-core/settings.json.<random>.bak`. Restore keeps compatible fields when they form a complete valid configuration. If verification fails, the original stays in place.
 - **If files are missing** — The settings page lists the affected files when possible. Choose **Restore native theme** if available, then reinstall from the same channel and reload. If the settings page cannot load or the save handler is unavailable, use the terminal bypass below. Reinstallation preserves preferences.
-- **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state.
+- **If the page is hard to use** — Open `/Settings/CrimsonCore?crimson-core=off` on your server. This bypasses the theme for that request. Choose **Restore native theme** to save the disabled state. Confirm if prompted to discard unsaved edits. This also recreates a missing `settings.json` with the theme disabled.
 - **From a terminal** — Create the persistent bypass file and reload the WebGUI.
 
   ```sh
@@ -114,7 +114,11 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
   rm -f /boot/config/plugins/crimson-core/DISABLE
   ```
 
-Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference the current image files. They cannot undo an image replacement.
+Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image or font can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference current images and fonts. They cannot restore a replaced file.
+
+**Theme health** checks installed files against the installer inventory, including content checks for scripts, stylesheets and WebGUI pages. A failed check keeps the previous **Last good appearance**. If Settings opens with only recovery controls, use **Restore native theme** or the file bypass above, then reinstall the plugin and reload Settings. Repairing login styling also checks that the native form still uses a supported layout.
+
+If Crimson Core cannot read the saved preferences, it blocks media replacement and removal to protect files that may still be in use. Back up the preferences and uploads before repairing the settings file. When choosing multiple files, let uploads finish before leaving the editor. Discard reverts unsaved choices but cannot recover deleted files.
 
 ## Update and roll back
 
@@ -128,7 +132,9 @@ plugin install /tmp/crimson-core.plg forced
 
 To switch channels, install the [destination URL](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
 
-A manual installation keeps a queued next-boot update only if it is newer and uses the same channel. A superseded update or one from a different channel is cleared when the new runtime is installed. If Crimson Core cannot recognize the queued installer, inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying. Failed login cleanup during removal leaves the queued installer intact.
+A manual install keeps a valid next-boot update if it is newer and uses the same channel. It clears a superseded update or one from the other channel. If a download replaces the file during cleanup, the installer preserves the replacement and reports the conflict. Failed login cleanup during removal leaves the queued installer intact.
+
+If the queued file identifies Crimson Core and its official channel but fails date or payload checks, the installer moves it to `/boot/config/plugins/crimson-core/.queued.XXXXXXXX/installer.bak` and prints the exact path. This lets a repair finish without applying the damaged update on reboot. Install and removal both stop before altering an unrecognized queue entry. Current packages must include every file in the runtime inventory and their release metadata. Older releases use a smaller compatibility check for the files shipped at the time. Inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying.
 
 ## Remove
 
@@ -138,7 +144,7 @@ Use **Plugins → Installed Plugins → Crimson Core → Remove**, or run the fo
 plugin remove crimson-core.plg
 ```
 
-Reload open tabs. Removal clears the plugin runtime and any pending next-boot installer. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
+Reload open tabs. Removal clears the plugin runtime and its verified next-boot installer. A replacement downloaded during removal stays in the queue. Identifiable damaged packages are preserved in the backup location above. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
 
 ## What runs
 

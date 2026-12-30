@@ -5,7 +5,6 @@ import json
 import os
 from pathlib import Path
 import re
-import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -38,11 +37,18 @@ def clean():
     require(not git("status", "--porcelain"), "Commit or set aside local changes first.")
 
 
+def check_origin():
+    """Require one configured destination in each direction, including pushurl overrides."""
+    for flags in ([], ["--push"]):
+        urls = subprocess.check_output(["git", "remote", "get-url", *flags, "--all", "origin"],
+                                       cwd=build.ROOT, encoding="utf8").splitlines()
+        require(len(urls) == 1 and urls[0] in ORIGINS,
+                "Unexpected origin. Check the fetch and push URLs.")
+
+
 def refresh():
     clean()
-    for flags in ([], ["--push"]):
-        require(git("remote", "get-url", *flags, "--all", "origin") in ORIGINS,
-                "Unexpected origin. Check the fetch and push URLs.")
+    check_origin()
     run("git", "fetch", "origin", "--tags", "main", "dev")
     for branch in ("main", "dev"):
         remote = git("ls-remote", "--exit-code", "origin", "refs/heads/" + branch).split()[0]
@@ -176,11 +182,25 @@ def archive(version):
             require(z.testzip() is None and {prefix + f for f in files} ==
                     {f.filename for f in z.infolist() if not f.is_dir()}, "Incomplete archive")
         digest = build.sha256(staged.read_bytes())
-        with path.open("xb") as output:
-            output.write(staged.read_bytes())
-    with sidecar.open("x", encoding="ascii", newline="\n") as output:
-        output.write(f"{digest}  {name}\n")
-    require(build.sha256(path.read_bytes()) == sidecar.read_text().split()[0], "Export checksum mismatch")
+        checksum = Path(tmp) / sidecar.name
+        expected = f"{digest}  {name}\n".encode("ascii")
+        with checksum.open("xb") as output:
+            output.write(expected)
+        require(checksum.read_bytes() == expected, "Export checksum mismatch")
+        # Both files are complete before either final name appears. Linking
+        # within the same directory tree is atomic and cannot replace a
+        # concurrent export. Publish the ZIP last as the completion signal.
+        outputs = ((checksum, sidecar), (staged, path))
+        try:
+            for source, target in outputs:
+                os.link(source, target)
+            require(build.sha256(path.read_bytes()) == digest and sidecar.read_bytes() == expected,
+                    "Export checksum mismatch")
+        except BaseException:
+            for source, target in reversed(outputs):
+                if target.exists() and not target.is_symlink() and target.samefile(source):
+                    target.unlink()
+            raise
     print(path, digest)
 
 
@@ -188,11 +208,14 @@ def main():
     os.chdir(build.ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "propose", "promote", "tag", "verify",
-                                          "sync", "archive", "check-tag", "check-assets", "notes"))
+                                          "sync", "archive", "check-tag", "check-assets", "check-origin", "notes"))
     parser.add_argument("--previous")
     parser.add_argument("--require-ci", action="store_true")
     parser.add_argument("--note", action="append")
     args = parser.parse_args()
+    if args.action == "check-origin":
+        check_origin()
+        return
     if args.action in ("check-tag", "check-assets"):
         check_tag(os.environ["GITHUB_REF_NAME"], os.environ["GITHUB_SHA"])
         if args.require_ci:
@@ -252,6 +275,7 @@ def main():
             prepare("dev", args.note or ["Resume development after " + version + "."])
             require(git("rev-parse", "origin/main") == git("ls-remote", "origin", "refs/heads/main").split()[0],
                     "Main advanced while validating")
+            check_origin()
             run("git", "push", "--no-verify", "origin", "HEAD:refs/heads/dev")
             run("git", "switch", "dev")
             run("git", "merge", "--ff-only", "sync/" + tag)

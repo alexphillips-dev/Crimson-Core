@@ -1,0 +1,90 @@
+{
+  "name": "India",
+  "events": [
+    {
+      "id": "diwali",
+      "name": "Diwali",
+      "date": [
+        1031,
+        1020,
+        1108,
+        1029,
+        1017,
+        1105,
+        1026,
+        1114,
+        1102,
+        1022,
+        1110,
+        1030,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "art": "diwali",
+      "category": "cultural"
+    },
+    {
+      "id": "holi",
+      "name": "Holi",
+      "date": [
+        325,
+        314,
+        304,
+        323,
+        311,
+        301,
+        320,
+        309,
+        327,
+        316,
+        305,
+        324,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "art": "carnival",
+      "category": "cultural"
+    },
+    {
+      "id": "republic",
+      "name": "Republic Day",
+      "date": 126,
+      "art": "heritage",
+      "category": "national"
+    },
+    {
+      "id": "independence",
+      "name": "Independence Day",
+      "date": 815,
+      "art": "festive",
+      "category": "national"
+    }
+  ],
+  "observed": {}
+}

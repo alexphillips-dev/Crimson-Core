@@ -1,697 +1,327 @@
-/* The Apps tab owns card dimensions, overflow, order, pinning and actions.
-   All views inherit the same design variables, even on a calendar change. */
-@media (forced-colors: none) {
-  /* Both stores share surfaces but can be disabled independently even when
-     Modern App Store has left the hidden Community Applications DOM mounted. */
-  html[data-crimson-core][data-crimson-core-apps] body {
-    --cc-store-border: var(--crimson-core-border);
-    --cc-store-radius: var(--crimson-core-radius);
-    --cc-store-fill: var(--crimson-core-surface);
-    --cc-store-blur: var(--crimson-core-blur);
-  }
-  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body {
-    --cc-store-radius: max(10px, var(--crimson-core-radius));
-    --cc-store-fill: linear-gradient(125deg, var(--crimson-core-light), transparent 55%), var(--crimson-core-surface);
-  }
-  html[data-crimson-core][data-crimson-core-apps="glass"] body {
-    --cc-store-fill: linear-gradient(140deg, #ffffff10, var(--crimson-core-light) 22%, transparent 70%), var(--crimson-core-glass);
-    --cc-store-blur: blur(14px) saturate(125%);
-  }
-  html[data-crimson-core][data-crimson-core-apps][data-crimson-core-performance="light"] body { --cc-store-blur: none; }
-  html[data-crimson-core][data-crimson-core-apps][data-crimson-core-contrast="true"] body {
-    --cc-store-fill: var(--crimson-core-panel);
-    --cc-store-blur: none;
-  }
-  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps] body:where(:has(.ca_templatesDisplay, .ca_display_area, .caSearchRowMain, .ca_homeTemplates, .ca_holder, .dockerHubHolder, .menuItems .caMenu)) {
-    --template-background: var(--crimson-core-panel);
-    --template-hover-background: var(--crimson-core-hover);
-    --template-favourite: var(--crimson-core-raised);
-    --sidebar-background: var(--crimson-core-panel);
-    --sidebar-text: var(--crimson-core-text);
-    --support-popup-text: var(--crimson-core-text);
-    --support-popup-background: var(--crimson-core-raised);
-    --ca-dark-purple-color: var(--crimson-core-soft);
-    --ca-shadow-color: var(--crimson-core-bg);
-    --a-color: var(--crimson-core-soft);
-    --unraid-66-color: var(--crimson-core-soft);
-    --chart-grid: var(--crimson-core-border);
-    & :is(.ca_holder,.dockerHubHolder,.ca_homeTemplates .ca_homeMoreCard) {
-      background: var(--cc-store-fill) !important;
-      border-color: var(--cc-store-border);
-      border-radius: var(--cc-store-radius);
-      box-shadow: var(--crimson-core-depth);
-      color: var(--crimson-core-text);
-      /* Keep the glass tint on scrolling cards. Only drawers and menus
-         sample the live backdrop, even with the Glass surface selected. */
-      backdrop-filter: none;
-    }
-    & :is(.ca_holder,.dockerHubHolder,.ca_homeMoreCard):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)) {
-      border-color: var(--crimson-core-accent) !important;
-      box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow, none);
-    }
-    & .searchArea input::placeholder { color: var(--crimson-core-muted); opacity: 1; }
-    & :is(.ca_applicationName,.popupName,.ca_homeTemplatesHeader) {
-      color: var(--crimson-core-text);
-      font-family: var(--crimson-core-heading);
-      font-weight: 650;
-    }
-    & :is(.ca_author,.cardDesc,.popupTableLeft,.ca_NoAppsFound) {
-      color: var(--crimson-core-muted);
-      font-family: var(--crimson-core-font);
-    }
-    & :is(.ca_categories,.ca_categoryText,.ca_readmore,.popup_readmore) {
-      color: var(--crimson-core-soft);
-    }
-    & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.pageNavigation .pageNumber) {
-      color: var(--crimson-core-muted);
-      border-radius: var(--crimson-core-radius);
-    }
-    & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.pageSelected,.pageNumber:hover) {
-      color: var(--crimson-core-soft);
-      background: var(--crimson-core-raised);
-      box-shadow: inset 3px 0 var(--crimson-core-accent);
-    }
-    & .caMenu ul { border-inline-start: 1px solid var(--crimson-core-border); }
-    & :is(.searchAreaHolder,.searchArea,.menuItems,.pageNavigation) {
-      color: var(--crimson-core-text);
-      background-color: var(--crimson-core-bg);
-    }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)) {
-      background: var(--crimson-core-panel);
-      border: 1px solid var(--crimson-core-border);
-      border-radius: var(--crimson-core-radius);
-      color: var(--crimson-core-text);
-      font-family: var(--crimson-core-font);
-    }
-    & :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)):focus-visible {
-      box-shadow: var(--crimson-core-glow);
-      border-color: var(--crimson-core-soft);
-    }
-    & :is(.awesomplete > ul,.multi_installDiv,.sidenav:has(#sidenavContent)) {
-      background: var(--cc-store-fill);
-      border-color: var(--cc-store-border);
-      color: var(--crimson-core-text);
-      backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
-    }
-    & :is(.awesomplete li:hover,.awesomplete [aria-selected=true]:hover) {
-      background: var(--crimson-core-hover);
-      color: var(--crimson-core-text);
-    }
-    & .awesomplete mark { color: var(--crimson-core-soft); background: var(--crimson-core-panel); }
-    & :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection) {
-      color: var(--crimson-core-text);
-      border-color: var(--crimson-core-line);
-    }
-    & :is(.caButton,.ca_bottomLine :is(.infoButton,.infoButton_docker,.supportButton,.actionsButton),
-      .actionsPopup,.searchSubmit,.multi_installButton) {
-      background: var(--crimson-core-raised) !important;
-      color: var(--crimson-core-soft) !important;
-      border-radius: var(--crimson-core-radius);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
-      font-family: var(--crimson-core-font);
-    }
-    & :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup) :is(a,span:not([class*="fa-"])) {
-      color: inherit !important;
-    }
-    & :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.multi_installButton,.searchSubmit):not(:disabled,.ca_disabled,.caFeedPending,.actionsUninstall,.caButtonRed,[aria-disabled=true]) {
-      background: var(--crimson-core-action) !important;
-      color: var(--crimson-core-bg) !important;
-    }
-    & :is(.caButton,.ca_bottomLine > div,.searchSubmit):is(:hover,:focus-visible) {
-      box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow, none);
-    }
-    & :is(.actionsUninstall,.caButtonRed,.multi_deleteButton):not(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]) {
-      background: var(--crimson-core-danger) !important;
-      color: var(--crimson-core-bg) !important;
-    }
-    & :is(.caButton,.multi_installButton,.multi_deleteButton):is(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]) {
-      background: var(--crimson-core-panel) !important;
-      color: var(--crimson-core-muted) !important;
-      box-shadow: inset 0 0 0 1px var(--crimson-core-line);
-    }
-    & :is(.spinner,.ca_menu,.popupTitle) { color: var(--crimson-core-soft); }
-    & .spinnerBackground { background: color-mix(in srgb, var(--crimson-core-bg) 55%, transparent); }
-    & .ca_spinner {
-      border-color: var(--crimson-core-border);
-      border-top-color: var(--crimson-core-soft);
-    }
-  }
-
-  html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) {
-    &:not([data-crimson-core-linkca="false"]) .ca_categories,
-    &:not([data-crimson-core-linkmodern="false"]) .asga-drawer-pill {
-      background-color: var(--crimson-core-raised);
-      border-radius: 6px;
-      font-style: normal;
-    }
-  }
-  html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkca="false"]) {
-    & .ca_NoAppsFound {
-      background-color: var(--crimson-core-panel);
-      border: 1px dashed var(--crimson-core-border);
-      border-radius: var(--cc-store-radius);
-      text-wrap: balance;
-    }
-    & :is(.popupDescription,.popupRepoDescription,.popupInfoSection,.caReadmeView) {
-      line-height: 1.5;
-      overflow-wrap: anywhere;
-    }
-    & .screenshot > img.screen {
-      border-radius: var(--crimson-core-radius);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
-    }
-    & .screenshot:is(:hover,:focus-visible) > img.screen { outline: 2px solid var(--crimson-core-soft); }
-    & .caMenu .caMenuItem:focus-visible { outline-offset: -2px; }
-    & .ca_displayIcon { object-fit: contain; }
-    /* Both Narrow skins allocate 24rem to the card, with 18.5rem above
-       the description. Keep the clickable wrapper and virtual row intact. */
-    & :is(.ca_holder,.dockerHubHolder) > :is(.cardDescription,.cardDescriptionRepo) > .cardDesc {
-      display: -webkit-box;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 3;
-      line-clamp: 3;
-      overflow: hidden;
-      overflow-wrap: anywhere;
-      line-height: 1.5rem;
-      max-height: 4.5rem;
-      /* Stable CA paints a second ellipsis even for short descriptions. */
-      &::after { content: none; }
-    }
-    /* Stable's count shares the class with the pager. Only the control
-       row wraps. The next channel owns its own virtual scroll offsets. */
-    & .navigationSection .navigationArea > div.pageNavigation {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 4px;
-      & > .pageNumber {
-        display: inline-grid;
-        place-items: center;
-        min-inline-size: max(32px, 3ch);
-        min-block-size: 32px;
-        margin: 0;
-        padding-inline: 3px;
-        font-variant-numeric: tabular-nums;
-      }
-      & > .pageSelected { font-weight: 700; color: var(--crimson-core-soft); }
-      & > .pageNavNoClick:is(:hover,:focus) { background: none; box-shadow: none; }
-    }
-  }
-  /* CA measures fixed cards for virtualization. Compact uses tighter text
-     and chips while retaining those offsets, touch targets and action slots. */
-  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkca="false"]) {
-    & :is(.ca_holder,.dockerHubHolder) .ca_applicationName { font-size: 1.65rem; line-height: 1.2; }
-    & .cardDesc { font-size: 1.15rem; }
-    & .ca_categories { font-style: normal; }
-    & #apps .demo-store .ca_holder { padding: 14px; }
-    & #apps .demo-store .ca_applicationName { margin-block: 6px 2px; }
-  }
-  html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkmodern="false"]) body:where(.asga-active,:has(#asga-view)) {
-    & :is(#asga-view,.asga-bar,.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
-      --asga-ui-t: var(--crimson-core-soft);
-      --asga-ui-e: var(--crimson-core-accent);
-      --asga-accent: var(--crimson-core-soft);
-      --asga-fg: var(--crimson-core-text);
-      --asga-muted: var(--crimson-core-muted);
-      --asga-line: var(--crimson-core-line);
-      --asga-control: var(--crimson-core-raised);
-    }
-    /* Modern App Store keeps the asga-tile and asga-btn classes on custom
-       designs. Their five-band subgrid and paired colors belong to the
-       selected card theme, including its install and update controls. */
-    & :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct) {
-      background: var(--cc-store-fill) !important;
-      color: var(--crimson-core-text);
-      border-color: var(--cc-store-border);
-      border-radius: var(--cc-store-radius);
-      box-shadow: var(--crimson-core-depth);
-      backdrop-filter: none;
-      &:is(:hover,:focus-within) {
-        border-color: var(--crimson-core-accent);
-        box-shadow: inset 0 0 0 1px var(--crimson-core-accent), var(--crimson-core-glow);
-      }
-    }
-    & :is(.asga-tile-name,.asga-drawer-title,.asga-count-title) {
-      color: var(--crimson-core-text);
-      font-family: var(--crimson-core-heading);
-      font-weight: 650;
-    }
-    & :is(.asga-tile-desc,.asga-tile-byline,.asga-count-sub,.asga-sortmenu-item) {
-      color: var(--crimson-core-muted);
-      font-family: var(--crimson-core-font);
-    }
-    & :is(.asga-tile-facts,.asga-boot) { color: var(--crimson-core-soft); }
-    /* Modern already clamps descriptions to its subgrid. Preserve its
-       native three-line and two-line variants and custom tile layouts. */
-    & .asga-tile:not(.asga-ct) > .asga-tile-desc { overflow-wrap: anywhere; }
-    & #asga-pager .asga-page {
-      display: inline-grid;
-      place-items: center;
-      min-inline-size: 32px;
-      min-block-size: 32px;
-      box-sizing: border-box;
-      font-variant-numeric: tabular-nums;
-      &.asga-page-cur {
-        background: var(--crimson-core-action);
-        color: var(--crimson-core-bg);
-        border-color: var(--crimson-core-accent);
-      }
-      &:focus-visible { outline-offset: 1px; }
-    }
-    & :is(.asga-refitem:hover,.asga-sortmenu-item:is(:hover,:focus-visible),.asga-sortmenu-cur) {
-      background: var(--crimson-core-hover);
-      color: var(--crimson-core-soft);
-    }
-    & :is(.asga-sortbtn,.asga-settings-input,.asga-bar,.asga-drawer-body) {
-      background-color: var(--crimson-core-panel);
-      border-color: var(--crimson-core-border);
-      color: var(--crimson-core-text);
-    }
-    /* Modern pins both native menus to the original Unraid body class. */
-    & :is(.asga-sortsel,.asga-settings-select) { color-scheme: var(--cc-scheme, dark); }
-    & :is(.asga-drawer-panel,.asga-sortmenu,.asga-refmenu) {
-      background: var(--cc-store-fill);
-      border-color: var(--cc-store-border);
-      color: var(--crimson-core-text);
-      backdrop-filter: var(--cc-store-blur);
-      box-shadow: 0 12px 36px var(--cc-shadow-color, #0008);
-    }
-    & :is(.asga-btn,.asga-modal-btn):not(.asga-ct *) {
-      background: var(--crimson-core-raised) !important;
-      color: var(--crimson-core-soft) !important;
-      border-radius: var(--crimson-core-radius);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
-      font-family: var(--crimson-core-font);
-      & :is(a,span:not([class*="fa-"])) { color: inherit !important; }
-      &:is(:hover,:focus-visible):not(:disabled,.asga-btn-off,[aria-disabled=true]) {
-        box-shadow: inset 0 0 0 1px var(--crimson-core-soft), var(--crimson-core-glow);
-      }
-      &:is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd) {
-        color: var(--crimson-core-success) !important;
-        background: var(--crimson-core-panel) !important;
-        border-color: currentColor;
-      }
-      &:is(.asga-appupd,.asga-modal-upd) { color: var(--crimson-core-warning) !important; }
-      &:is(:disabled,.asga-btn-off,[aria-disabled=true]) {
-        background: var(--crimson-core-panel) !important;
-        color: var(--crimson-core-muted) !important;
-        box-shadow: inset 0 0 0 1px var(--crimson-core-line);
-      }
-      &.asga-install:not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]) {
-        background: var(--crimson-core-action) !important;
-        color: var(--crimson-core-bg) !important;
-      }
-    }
-    & :is(.asga-empty-spin,.asga-boot-spin) {
-      border-color: var(--crimson-core-border);
-      border-top-color: var(--crimson-core-soft);
-    }
-  }
-  html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkmodern="false"]) #asga-view .asga-grid > .asga-tile:not(.asga-ct) {
-    & > .asga-tile-desc { height: 3em; -webkit-line-clamp: 2; }
-    & > .asga-tile-btns { padding-block: 2px 8px; }
-  }
+/* Generated by scripts/scenes.py. Edit scripts/apps.css. */
+@media (forced-colors: none){html[data-crimson-core][data-crimson-core-apps] body{--cc-store-border:var(--crimson-core-border);--cc-store-radius:var(--crimson-core-radius);--cc-store-fill:var(--crimson-core-surface);--cc-store-blur:var(--crimson-core-blur)}
+html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]) body{--cc-store-radius:max(10px,var(--crimson-core-radius));--cc-store-fill:radial-gradient(ellipse 70% 95% at 0 0,var(--crimson-core-light),transparent),var(--crimson-core-surface)}
+html[data-crimson-core][data-crimson-core-apps="glass"] body{--cc-store-fill:linear-gradient(140deg,#ffffff10,var(--crimson-core-light) 22%,transparent 70%),var(--crimson-core-glass);--cc-store-blur:blur(14px) saturate(125%)}
+html[data-crimson-core][data-crimson-core-apps][data-crimson-core-performance="light"] body{--cc-store-blur:none}
+html[data-crimson-core][data-crimson-core-apps][data-crimson-core-contrast="true"] body{--cc-store-border:var(--crimson-core-muted);--cc-store-fill:var(--crimson-core-panel);--cc-store-blur:none}
+html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps] body:where(:has(.ca_templatesDisplay,.ca_display_area,.caSearchRowMain,.ca_homeTemplates,.ca_holder,.dockerHubHolder,.menuItems .caMenu)){--template-background:var(--crimson-core-panel);--template-hover-background:var(--crimson-core-hover);--template-favourite:var(--crimson-core-raised);--sidebar-background:var(--crimson-core-panel);--sidebar-text:var(--crimson-core-text);--support-popup-text:var(--crimson-core-text);--support-popup-background:var(--crimson-core-raised);--ca-dark-purple-color:var(--crimson-core-soft);--ca-shadow-color:var(--crimson-core-bg);--a-color:var(--crimson-core-soft);--unraid-66-color: var(--crimson-core-soft);--chart-grid:var(--crimson-core-border);& :is(.ca_holder,.dockerHubHolder,.ca_homeTemplates .ca_homeMoreCard){background:var(--cc-store-fill) !important;border-color:var(--cc-store-border);border-radius:var(--cc-store-radius);box-shadow:var(--crimson-core-depth);color:var(--crimson-core-text);backdrop-filter:none}
+& :is(.ca_holder,.dockerHubHolder,.ca_homeMoreCard):is(:hover,:focus-within,.ca_holderFav,:has(.ca_multiselect:checked)){border-color:var(--crimson-core-accent) !important;box-shadow:inset 0 0 0 1px var(--crimson-core-accent),var(--crimson-core-glow,none)}
+& .searchArea input::placeholder{color:var(--crimson-core-muted);opacity:1}
+& :is(.ca_applicationName,.popupName,.ca_homeTemplatesHeader){color:var(--crimson-core-text);font-family:var(--crimson-core-heading);font-weight:650}
+& :is(.ca_author,.cardDesc,.popupTableLeft,.ca_NoAppsFound){color:var(--crimson-core-muted);font-family:var(--crimson-core-font)}
+& :is(.ca_categories,.ca_categoryText,.ca_readmore,.popup_readmore){color:var(--crimson-core-soft)}
+& :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.pageNavigation .pageNumber){color:var(--crimson-core-muted);border-radius:var(--crimson-core-radius)}
+& .caMenu :is(.caMenuItem,.ca_selectedMenu){border-top-left-radius:0;border-bottom-left-radius:0}
+& .menuItems li.caMenuItem:not(:has(> hr)){box-sizing:border-box;max-width:100%;padding-inline:8px 2px;overflow-wrap:anywhere}
+& .menuItems li.caMenuItem > a.caMenuItem{box-shadow:none}
+& :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.pageSelected,.pageNumber:hover){color:var(--crimson-core-soft);background:var(--crimson-core-raised);box-shadow:inset 3px 0 var(--crimson-core-accent)}
+& .caMenu ul{border-inline-start:1px solid transparent}
+& :is(.searchAreaHolder,.searchArea,.menuItems,.pageNavigation){color:var(--crimson-core-text);background-color:var(--crimson-core-bg)}
+@media (min-width: 1025px){& .searchAreaHolder > .searchArea:has(> #searchFilter > .searchSubmit){padding-left:0;&::before{content:"";flex:0 1 calc(50% - 150px - .5rem)}
+& > #searchFilter{flex:none;white-space:nowrap}
 }
-@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover) {
-  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
-    :is(.ca_holder,.dockerHubHolder),
-  html[data-crimson-core]:where(:not([data-crimson-core-linkmodern="false"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
-    #asga-view .asga-tile:not(.asga-ct) {
-    transition: translate .18s, box-shadow .18s, border-color .18s;
-    &:hover { translate: 0 -2px; }
-  }
 }
-
-/* The next channel pins the search row, scroll region, menu and drawer
-   independently. Leave their measured offsets and containing blocks alone. */
-@media (forced-colors: none) {
-  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps]:has(.caSearchRowMain) {
-    /* CA reads these from the root when constructing its charts. */
-    --chart-grid: var(--crimson-core-border);
-    --tooltipster-content: var(--crimson-core-text);
-    --ca-red-error-color: var(--crimson-core-danger);
-    --ca-red-color: var(--crimson-core-danger);
-    --ca-green-color: var(--crimson-core-success);
-    --ca-yellow-color: var(--crimson-core-warning);
-    --ca-light-grey-color: var(--crimson-core-soft);
-    --ca-suggestion-mark-color: var(--crimson-core-text);
-    --ca-bottomBanner-bg-from: var(--crimson-core-raised);
-    --ca-bottomBanner-bg-to: var(--crimson-core-panel);
-    --ca-bottomBanner-text: var(--crimson-core-text);
-    --ca-scrim-background: color-mix(in srgb, var(--crimson-core-bg) 64%, transparent);
-    --ca-search-modal-background: var(--crimson-core-panel);
-
-    & #searchFilter .caDesktopSearchInline {
-      background: var(--crimson-core-panel);
-      border-radius: var(--crimson-core-radius);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border);
-    }
-    & #searchFilter .caDesktopSearchInline:focus-within {
-      box-shadow: inset 0 0 0 2px var(--crimson-core-soft), var(--crimson-core-glow);
-    }
-    & #searchFilter #caInlineSearchBox::placeholder { color: var(--crimson-core-muted); opacity: 1; }
-    & :is(.caInlineSearchIcon,.caInlineSearchClear,.caInlineCaretLeft,.caInlineCaretRight,.caSearchModalIconControls) {
-      color: var(--crimson-core-soft);
-    }
-    & :is(.ca_displayCount,.ca_homeSectionSubtitle,.ca_homeSearchSubtitle,.ca_settingDescription,.caVersionTag) {
-      color: var(--crimson-core-muted);
-    }
-    & body.ca_searchModalOpen #searchFilter {
-      background: var(--crimson-core-panel);
-      box-shadow: inset 0 0 0 1px var(--crimson-core-border), 0 12px 36px var(--cc-shadow-color, #0008);
-    }
-    & body.ca_searchModalOpen #searchFilter .awesomplete > ul {
-      background: transparent;
-      box-shadow: none;
-      backdrop-filter: none;
-    }
-    /* Desktop uses a scrolling list. The mobile list gives mouse selection
-       precedence only after a pointer moves, independently of the keyboard. */
-    & :is(.caInlineStripWrap, #searchFilter .awesomplete) > ul > li.caButton mark {
-      background: transparent !important;
-      color: var(--crimson-core-text) !important;
-      text-decoration: underline;
-      text-underline-offset: .16em;
-    }
-    & .caInlineStripWrap > ul > li.caButton:is(:hover,[aria-selected=true]),
-    & body.ca_searchModalOpen.ca_suggestionMouseUsed #searchFilter .awesomplete > ul > li.caButton:hover,
-    & body.ca_searchModalOpen:not(.ca_suggestionMouseUsed) #searchFilter .awesomplete > ul > li.caButton[aria-selected=true] {
-      background: var(--crimson-core-soft) !important;
-      color: var(--crimson-core-bg) !important;
-      & mark { color: inherit !important; }
-    }
-    & :is(.caSearchRowButtons,.caSearchRowMain) .caButton:is(:hover,:focus-visible):not(.ca_disabled,[aria-disabled=true]) {
-      box-shadow: inset 0 0 0 1px var(--crimson-core-soft);
-    }
-    & :is(.caMenuItem.selectedMenu,.chartMenu.chartTabActive,#sortIconOptions .enabledIcon) {
-      color: var(--crimson-core-soft);
-      background-color: var(--crimson-core-raised);
-    }
-    & :is(.caMenu .caMenuDisabled,.caMenu .caMenuDisabled:hover) {
-      color: var(--crimson-core-muted);
-      box-shadow: none;
-    }
-
-    & :is(.ca_homeMoreTitle,.popupSectionTitle,.ca_settingsTitle,.ca_settingHeader,.caReadmeTitle,.caStatisticsTitle) {
-      color: var(--crimson-core-text);
-      font-family: var(--crimson-core-heading);
-    }
-    & :is(.ca_homeMoreArrow,.caBranchChooser a,.caShowAllResults,.caMemoryWarningAction) { color: var(--crimson-core-soft); }
-    & :is(.popupActionsArea,.popupCloseArea,.caReadmeView,.caDiffLoadingBox,.ca_settingCard,
-      .popupInfoSection,.popupRequirements,.popupChartBlock,.popupMediaSection,.caHomeOrderList > li) {
-      background-color: var(--crimson-core-panel);
-      color: var(--crimson-core-text);
-      border-color: var(--crimson-core-border);
-    }
-    & :is(.ca_settingCard,.caReadmeView,.popupInfoSection,.popupChartBlock,.popupRequirements) {
-      border-radius: var(--cc-store-radius);
-    }
-    & :is(.popupRequirements,.caMemoryWarning) { border-color: var(--crimson-core-warning); }
-    & :is(.ca_serverWarning,.featuredIncompatible,.popupDockerDisabled,.ca_red) { color: var(--crimson-core-danger); }
-    & :is(.caButton.fav,.pinPopup.pinned):not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]) {
-      background: var(--crimson-core-soft) !important;
-      color: var(--crimson-core-bg) !important;
-    }
-    & .actionsUpdate:not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]) {
-      color: var(--crimson-core-warning) !important;
-      box-shadow: inset 0 0 0 1px var(--crimson-core-warning);
-    }
-
-    /* CA forces a background on all SweetAlert actions, while the WebGUI
-       gives confirm buttons a dark label. Keep each pair on one surface. */
-    & .sweet-alert.ca_sweetalert_open:not(.nchan) .sa-button-container button {
-      color: var(--crimson-core-text);
-      &:enabled.confirm:not(.danger,.warning,.red,[data-danger]) {
-        background: var(--crimson-core-action) !important;
-        color: var(--crimson-core-bg) !important;
-      }
-      &:enabled:is(.danger,.warning,.red,[data-danger]) {
-        background: var(--crimson-core-danger) !important;
-        color: var(--crimson-core-bg) !important;
-      }
-      &:focus-visible { outline: 2px solid var(--crimson-core-soft); outline-offset: 2px; }
-    }
-
-    /* The native gauges have literal light faces. Keep the distinct warning,
-       high and critical arc colors and all server-controlled measurements. */
-    & .caLiveGaugeFace { fill: var(--crimson-core-bg); stroke: var(--crimson-core-border); }
-    & :is(.caLiveGaugeFaceRim,.caLiveGaugeTrack) { stroke: var(--crimson-core-line); }
-    & .caLiveGaugeTickMinor { stroke: var(--crimson-core-muted); }
-    & .caLiveGaugeTickMajor { stroke: var(--crimson-core-text); }
-    & :is(.caLiveGaugeTitle,.caLiveGaugeAxisText,.caLiveGaugeSubtitle) { fill: var(--crimson-core-text); }
-    & .caLiveGaugeSubtitleHeader { fill: var(--crimson-core-muted); }
-    & .caLiveGaugeHub { fill: var(--crimson-core-accent); stroke: var(--crimson-core-bg); }
-    & .caLiveGaugeHubInner { fill: var(--crimson-core-soft); }
-    & .caLiveGaugeNeedle { fill: var(--crimson-core-text); stroke: var(--crimson-core-bg); }
-
-    & .ca_diffText { font-family: var(--crimson-core-code); }
-    & .ca_diffDel { --cc-change: var(--crimson-core-danger); }
-    & .ca_diffAdd { --cc-change: var(--crimson-core-success); }
-    & .ca_diffText:is(.ca_diffDel,.ca_diffAdd) {
-      color: var(--crimson-core-text);
-      background: color-mix(in srgb, var(--cc-change) 12%, var(--crimson-core-bg));
-      box-shadow: inset 2px 0 var(--cc-change);
-      & :is(.ca_diffCharAdd,.ca_diffCharDel) {
-        color: var(--crimson-core-bg);
-        background: var(--cc-change);
-      }
-    }
-    & .ca_entitySub { background: var(--crimson-core-warning); color: var(--crimson-core-bg); }
-  }
+& :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)){background:var(--crimson-core-panel);border:1px solid var(--crimson-core-border);border-radius:var(--crimson-core-radius);color:var(--crimson-core-text);font-family:var(--crimson-core-font)}
+& :is(#searchBox,#searchBoxInput,.searchBox,.searchArea input:not(#caInlineSearchBox)):focus-visible{box-shadow:var(--crimson-core-glow);border-color:var(--crimson-core-soft)}
+& :is(.awesomplete > ul,.multi_installDiv,.sidenav:has(#sidenavContent)){background:var(--cc-store-fill);border-color:var(--cc-store-border);color:var(--crimson-core-text);backdrop-filter:var(--cc-store-blur);box-shadow:0 12px 36px var(--cc-shadow-color,#0008)}
+& :is(.awesomplete li:hover,.awesomplete [aria-selected=true]:hover){background:var(--crimson-core-hover);color:var(--crimson-core-text)}
+& .awesomplete mark{color:var(--crimson-core-soft);background:var(--crimson-core-panel)}
+& :is(.popupTableRight,.popupDescription,.popupDescriptionArea,.popupInfoSection){color:var(--crimson-core-text);border-color:var(--crimson-core-line)}
+& :is(.caButton,.ca_bottomLine :is(.infoButton,.infoButton_docker,.supportButton,.actionsButton),.actionsPopup,.searchSubmit,.multi_installButton){background:var(--crimson-core-raised) !important;color:var(--crimson-core-soft) !important;border-radius:var(--crimson-core-radius);box-shadow:inset 0 0 0 1px var(--crimson-core-border);font-family:var(--crimson-core-font)}
+& :is(.caButton,.infoButton,.supportButton,.actionsButton,.actionsPopup) :is(a,span:not([class*="fa-"])){color:inherit !important}
+& :is(.ca_bottomLine .actionsButton,.actionsInstall,.infoButtonAction,.multi_installButton,.searchSubmit):not(:disabled,.ca_disabled,.caFeedPending,.actionsUninstall,.caButtonRed,[aria-disabled=true]){background:var(--crimson-core-action) !important;color:var(--crimson-core-bg) !important}
+& :is(.caButton,.ca_bottomLine > div,.searchSubmit):is(:hover,:focus-visible){box-shadow:inset 0 0 0 1px var(--crimson-core-soft),var(--crimson-core-glow,none)}
+& :is(.actionsUninstall,.caButtonRed,.multi_deleteButton):not(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]){background:var(--crimson-core-danger) !important;color:var(--crimson-core-bg) !important}
+& :is(.caButton,.multi_installButton,.multi_deleteButton):is(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]){background:var(--crimson-core-panel) !important;color:var(--crimson-core-muted) !important;box-shadow:inset 0 0 0 1px var(--crimson-core-line)}
+& :is(.spinner,.ca_menu,.popupTitle){color:var(--crimson-core-soft)}
+& .spinnerBackground{background:color-mix(in srgb,var(--crimson-core-bg) 55%,transparent)}
+& .ca_spinner{border-color:var(--crimson-core-border);border-top-color:var(--crimson-core-soft)}
 }
-
-/* CA stable puts one ribbon BEFORE its card. Beta owns a wrapping stack
-   inside the card and another in the drawer. Keep Docker Hub content,
-   favourite stars, action buttons and selection controls out of this rule. */
-@media (forced-colors: none) {
-  html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps] {
-    --crimson-core-stopped: color-mix(in srgb, var(--crimson-core-danger) 65%, var(--crimson-core-text));
-    --cc-chip-radius: 99px;
-    --cc-chip-tint: 10%;
-    --cc-chip-face: var(--crimson-core-panel);
-    --cc-chip-shine: transparent;
-    --cc-chip-size: 2.3rem;
-    --cc-chip-font: 1.1rem;
-    &[data-crimson-core-light="on"] { --cc-ink-orange: #913400; }
-    &[data-crimson-core-apps="compact"] {
-      --cc-chip-radius: 4px;
-      --cc-chip-size: 1.9rem;
-      --cc-chip-font: 1rem;
-      --cc-chip-tint: 6%;
-    }
-    &[data-crimson-core-apps="classic"] {
-      --cc-chip-radius: var(--crimson-core-radius);
-      --cc-chip-size: 2rem;
-      --cc-chip-tint: 4%;
-    }
-    &[data-crimson-core-apps="glass"] {
-      --cc-chip-face: color-mix(in srgb, var(--crimson-core-panel) 78%, transparent);
-      --cc-chip-shine: #ffffff18;
-    }
-
-    & :is(.ca_templatesDisplay,.ca_homeTemplates) > div:has(> .ca_holder, > .dockerHubHolder),
-    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) { position: relative; }
-
-    /* Only named status wrappers are eligible. Stable still runs fitText on
-       its rotated labels, so reset those inline sizes on the text itself. */
-    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
-          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
-          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText) {
-      --cc-kind: var(--crimson-core-muted);
-      --cc-row: 100%;
-      pointer-events: none;
-      &.installedCardBackground:where(:not([data-cc-status="unknown"])), &.greenCardBackground {
-        --cc-kind: var(--crimson-core-success);
-        --cc-row: 0%;
-      }
-      &.installedCardBackground[data-cc-status="running"] { --cc-row: 10%; }
-      &.stoppedCardBackground {
-        --cc-kind: var(--crimson-core-stopped);
-        --cc-row: 20%;
-      }
-      &.officialCardBackground { --cc-kind: var(--crimson-core-info); --cc-row: 30%; }
-      &.LTOfficialCardBackground { --cc-kind: var(--cc-ink-orange, #ffab76); --cc-row: 40%; }
-      &.betaCardBackground[data-cc-status="beta"] { --cc-kind: var(--cc-ink-purple, #c5a3ff); --cc-row: 50%; }
-      &.warningCardBackground { --cc-kind: var(--crimson-core-danger); --cc-row: 60%; }
-      &.betaCardBackground[data-cc-status="update"] { --cc-kind: var(--crimson-core-warning); --cc-row: 80%; }
-      /* CA's spotlightCardBackground actually means digitally signed. */
-      &.spotlightCardBackground { --cc-kind: var(--cc-ink-teal, #68dfd4); --cc-row: 90%; }
-
-      & + :is(.ca_holder,.dockerHubHolder) { --cc-spot-top: 3.6rem; }
-      &:has(+ :is(.ca_holder,.dockerHubHolder)) {
-        position: absolute;
-        z-index: 2;
-        inset: .9rem 1.9rem auto auto;
-        --cc-limit: calc(100% - 13rem);
-        clip-path: none;
-        margin: 0;
-        width: max-content;
-      }
-      & > .installedCardText {
-        display: block;
-        position: static;
-        transform: none;
-        margin: 0;
-        padding: 0;
-        min-width: 0;
-        width: auto;
-        height: auto;
-        color: inherit;
-        font: inherit !important;
-        letter-spacing: inherit;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      /* Signal insertion even when CA clones an already classified badge. */
-      &:is(.installedCardBackground,.betaCardBackground) {
-        /* Chromium may skip zero-duration events on a subsequent render. */
-        animation: cc-ca-label 1ms;
-      }
-    }
-
-    & :is(.cardFlagStack, .sidebarFlagStack) {
-      display: flex;
-      flex-wrap: wrap;
-      gap: .35rem;
-      pointer-events: none;
-    }
-    /* Only Spotlight needs to follow the wrapped flag stack. Avoid setting
-       up anchor positioning on every card in a large search result. */
-    & .ca_holder:has(> .homespotlightIconArea) { anchor-scope: --cc-flags; }
-    & .ca_holder > .cardFlagStack {
-      &:has(~ .homespotlightIconArea) { anchor-name: --cc-flags; }
-      position: absolute;
-      inset: .9rem .9rem auto auto;
-      max-width: calc(100% - 12rem);
-      flex-direction: row-reverse;
-      justify-content: flex-start;
-      /* Bound the stack to the icon band, including long translations. */
-      &:has(> :nth-child(3)) {
-        width: calc(100% - 12rem);
-        --cc-chip-font: 1rem;
-        --cc-chip-size: 2rem;
-        & > * {
-          --cc-limit: calc(50% - .18rem);
-          padding-inline: .3rem .55rem;
-          letter-spacing: .01em;
-          gap: .3rem;
-        }
-      }
-      &:has(> :nth-child(5)) {
-        --cc-chip-size: 1.8rem;
-        gap: .2rem;
-      }
-      &:has(> :nth-child(7)) { --cc-chip-size: 1.5rem; }
-    }
-    & :is(.ca_holder,.dockerHubHolder) > .homespotlightIconArea {
-      position: absolute;
-      inset: var(--cc-spot-top, .9rem) .9rem auto auto;
-      width: max-content;
-      --cc-limit: calc(100% - 12rem);
-    }
-    & :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) .ca_applicationName {
-      width: auto;
-      max-width: calc(100% - 1rem);
-    }
-    & .cardFlagStack ~ .homespotlightIconArea { top: 3.6rem; }
-    & .cardFlagStack:has(> :nth-child(2)) ~ .homespotlightIconArea { top: 6.2rem; }
-    & .cardFlagStack:has(> :nth-child(5)) ~ .homespotlightIconArea {
-      top: 7rem;
-      --cc-chip-size: 1.85rem;
-    }
-    & .cardFlagStack:has(> :nth-child(7)) ~ .homespotlightIconArea {
-      top: 7.75rem;
-      --cc-chip-size: 1.6rem;
-    }
-    /* Follow the actual wrapped height when local anchor scoping is available.
-       Older engines reserve enough rows from the number of status labels. */
-    @supports (anchor-scope: --cc-flags) and (top: anchor(--cc-flags bottom)) {
-      & .ca_holder > .cardFlagStack ~ .homespotlightIconArea {
-        top: calc(anchor(--cc-flags bottom) + .35rem);
-      }
-    }
-    & .spotlightPopup {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1rem;
-      align-items: flex-start;
-      & .spotlightInfoArea { flex: 1 1 18rem; margin: 0; padding: 0; min-width: 0; }
-    }
-    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
-      --cc-kind: var(--cc-ink-gold, #ffd06a);
-      --cc-row: 70%;
-      /* Keep CA's accessible image name, dates and click target. */
-      & > div:has(> .spotlightIcon) { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-      & .spotlightDate {
-        margin: 0 !important;
-        min-width: 0;
-        font: inherit;
-        color: var(--crimson-core-muted);
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        &::before {
-          content: var(--cc-spotlight-label, "Spotlight");
-          display: inline-block;
-          text-box: trim-both cap alphabetic;
-          padding-block: .13em;
-          padding-right: .55rem;
-          margin-right: .55rem;
-          border-right: 1px solid color-mix(in srgb, var(--cc-kind) 38%, transparent);
-          color: var(--cc-kind);
-        }
-      }
-    }
-
-    /* One masked SVG sprite, using the same fill technique as navigation. */
-    & :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,
-          .LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,
-          .greenCardBackground,.spotlightCardBackground):has(> .installedCardText),
-    & :is(.homespotlightIconArea, .spotlightPopup > .spotlightIconArea) {
-      display: inline-flex;
-      flex-flow: row nowrap;
-      align-items: center;
-      gap: .45rem;
-      box-sizing: border-box;
-      height: var(--cc-chip-size);
-      max-width: var(--cc-limit, 100%);
-      min-width: 0;
-      padding: 0 .8rem 0 .35rem;
-      border-radius: var(--cc-chip-radius);
-      background: linear-gradient(var(--cc-chip-shine), transparent),
-        color-mix(in srgb, var(--cc-kind) var(--cc-chip-tint), var(--cc-chip-face));
-      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--cc-kind) 44%, var(--crimson-core-panel));
-      color: var(--cc-kind);
-      font: 650 var(--cc-chip-font)/1.1 var(--crimson-core-heading, var(--crimson-core-font));
-      letter-spacing: .035em;
-      text-transform: uppercase;
-      /* Center the visible capitals with the icon. Leave room for accents
-         and descenders inside CA's overflow-clipped label and date. */
-      & > :is(.installedCardText, .spotlightDate) {
-        text-box: trim-both cap alphabetic;
-        padding-block: .35em;
-        @supports not (text-box: trim-both cap alphabetic) {
-          padding-block: .16em 0;
-        }
-      }
-      &::before {
-        content: "";
-        flex: none;
-        width: calc(var(--cc-chip-size) - .6rem);
-        height: calc(var(--cc-chip-size) - .6rem);
-        background: currentColor;
-        mask: url("assets/badges.svg") center var(--cc-row) / 100% 1100% no-repeat;
-      }
-    }
-    & .sidebarFlagStack > div:has(> .installedCardText) {
-      height: auto;
-      min-height: var(--cc-chip-size);
-      & .installedCardText { white-space: normal; overflow-wrap: anywhere; }
-    }
-    & .spotlightPopup > .spotlightIconArea { width: max-content; }
-  }
+html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"]){&:not([data-crimson-core-linkca="false"]) .ca_categories,&:not([data-crimson-core-linkmodern="false"]) .asga-drawer-pill{background-color:var(--crimson-core-raised);border-radius:6px;font-style:normal}
 }
-@keyframes cc-ca-label {}
+html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkca="false"]){& .ca_NoAppsFound{background-color:var(--crimson-core-panel);border:1px dashed var(--crimson-core-border);border-radius:var(--cc-store-radius);text-wrap:balance}
+& :is(.popupDescription,.popupRepoDescription,.popupInfoSection,.caReadmeView){line-height:1.5;overflow-wrap:anywhere}
+& .screenshot > img.screen{border-radius:var(--crimson-core-radius);box-shadow:inset 0 0 0 1px var(--crimson-core-border)}
+& .screenshot:is(:hover,:focus-visible) > img.screen{outline:2px solid var(--crimson-core-soft)}
+& .caMenu .caMenuItem:focus-visible{outline-offset:-2px}
+& .ca_displayIcon{object-fit:contain}
+& #alternateView:has(> .alternateViewClose + .alternateViewContent){inset:0;width:auto;margin:0;opacity:1;padding:max(1rem,env(safe-area-inset-top)) 1rem max(1rem,env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;background:color-mix(in srgb,var(--crimson-core-bg) 83%,transparent);& > .alternateViewClose{position:sticky;top:0;left:auto;z-index:1;width:fit-content;margin:0 auto .75rem;padding:.5rem 1.5rem}
+& > .alternateViewContent{max-width:100rem;margin:auto;padding:clamp(1rem,3vw,3rem);overflow-x:auto;overflow-wrap:anywhere;background:var(--crimson-core-panel);border:1px solid var(--cc-store-border);border-radius:var(--cc-store-radius)}
+}
+& :is(.sidenav:has(#sidenavContent),.navigationSection,.multi_installDiv){overscroll-behavior:contain}
+& .navigationSection:has(> .navigationArea .pageNavigation){background:var(--crimson-core-bg);max-height:35dvh;overflow:auto;& span.pageNavigation{overflow-wrap:anywhere}
+}
+@media (min-width: 769px){--cc-ca-actions:calc(max(5rem,54px) + 24px);& .navigationSectionShift:has(> .navigationArea .pageNavigation){bottom:var(--cc-ca-actions);& div.pageNavigation{margin-bottom:.4rem}
+}
+& .multi_installDiv{white-space:nowrap;overflow:auto;max-width:100%;height:var(--cc-ca-actions);box-sizing:border-box;padding:2px .5rem 22px}
+&:has(.caSearchRowMain) .ca_display_area:has(.multi_installDiv:not(.ca_hide):not([style*="display: none"],[style*="display:none"])){bottom:var(--cc-ca-actions)}
+}
+& :is(.ca_holder,.dockerHubHolder) > :is(.cardDescription,.cardDescriptionRepo) > .cardDesc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden;overflow-wrap:anywhere;line-height:1.5rem;max-height:4.5rem;&::after{content:none}
+}
+& .navigationSection .navigationArea > div.pageNavigation{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px;& > .pageNumber{display:inline-grid;place-items:center;min-inline-size:max(32px,3ch);min-block-size:32px;margin:0;padding-inline:3px;font-variant-numeric:tabular-nums}
+& > .pageSelected{font-weight:700;color:var(--crimson-core-soft)}
+& > .pageNavNoClick:is(:hover,:focus){background:none;box-shadow:none}
+}
+}
+html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkca="false"]){& :is(.ca_holder,.dockerHubHolder) .ca_applicationName{font-size:1.65rem;line-height:1.2}
+& .cardDesc{font-size:1.15rem}
+& .ca_categories{font-style:normal}
+}
+html[data-crimson-core][data-crimson-core-apps]:not([data-crimson-core-linkmodern="false"]) body:where(.asga-active,:has(#asga-view)){& :is(.asga-drawer-backdrop,.asga-modal-ov){background-color:color-mix(in srgb,var(--crimson-core-bg) 68%,transparent)}
+& :is(.asga-drawer-body,.asga-modal){overscroll-behavior:contain}
+& #asga-pager{overflow-wrap:anywhere;max-width:100%}
+& :is(#asga-view,.asga-bar,.asga-drawer-panel,.asga-sortmenu,.asga-refmenu){--asga-ui-t:var(--crimson-core-soft);--asga-ui-e:var(--crimson-core-accent);--asga-accent:var(--crimson-core-soft);--asga-fg:var(--crimson-core-text);--asga-muted:var(--crimson-core-muted);--asga-line:var(--crimson-core-line);--asga-control:var(--crimson-core-raised)}
+& :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct){background:var(--cc-store-fill) !important;color:var(--crimson-core-text);border-color:var(--cc-store-border);border-radius:var(--cc-store-radius);box-shadow:var(--crimson-core-depth);backdrop-filter:none;&:is(:hover,:focus-within){border-color:var(--crimson-core-accent);box-shadow:inset 0 0 0 1px var(--crimson-core-accent),var(--crimson-core-glow)}
+}
+& :is(.asga-tile-name,.asga-drawer-title,.asga-count-title){color:var(--crimson-core-text);font-family:var(--crimson-core-heading);font-weight:650}
+& :is(.asga-tile-desc,.asga-tile-byline,.asga-count-sub,.asga-sortmenu-item){color:var(--crimson-core-muted);font-family:var(--crimson-core-font)}
+& :is(.asga-tile-facts,.asga-boot){color:var(--crimson-core-soft)}
+& .asga-tile:not(.asga-ct) > .asga-tile-desc{overflow-wrap:anywhere}
+& #asga-pager .asga-page{display:inline-grid;place-items:center;min-inline-size:32px;min-block-size:32px;box-sizing:border-box;font-variant-numeric:tabular-nums;&.asga-page-cur{background:var(--crimson-core-action);color:var(--crimson-core-bg);border-color:var(--crimson-core-accent)}
+&:focus-visible{outline-offset:1px}
+}
+& :is(.asga-refitem:hover,.asga-sortmenu-item:is(:hover,:focus-visible),.asga-sortmenu-cur){background:var(--crimson-core-hover);color:var(--crimson-core-soft)}
+& :is(.asga-sortbtn,.asga-settings-input,.asga-bar,.asga-drawer-body){background-color:var(--crimson-core-panel);border-color:var(--crimson-core-border);color:var(--crimson-core-text)}
+& :is(.asga-sortsel,.asga-settings-select){color-scheme:var(--cc-scheme,dark)}
+& :is(.asga-drawer-panel,.asga-sortmenu,.asga-refmenu){background:var(--cc-store-fill);border-color:var(--cc-store-border);color:var(--crimson-core-text);backdrop-filter:var(--cc-store-blur);box-shadow:0 12px 36px var(--cc-shadow-color,#0008)}
+& :is(.asga-btn,.asga-modal-btn):not(.asga-ct *){background:var(--crimson-core-raised) !important;color:var(--crimson-core-soft) !important;border-radius:var(--crimson-core-radius);box-shadow:inset 0 0 0 1px var(--crimson-core-border);font-family:var(--crimson-core-font);& :is(a,span:not([class*="fa-"])){color:inherit !important}
+&:is(:hover,:focus-visible):not(:disabled,.asga-btn-off,[aria-disabled=true]){box-shadow:inset 0 0 0 1px var(--crimson-core-soft),var(--crimson-core-glow)}
+&:is(.asga-btn-installed,.asga-pinned,.asga-edit,.asga-appupd){color:var(--crimson-core-success) !important;background:var(--crimson-core-panel) !important;border-color:currentColor}
+&:is(.asga-appupd,.asga-modal-upd){color:var(--crimson-core-warning) !important}
+&:is(:disabled,.asga-btn-off,[aria-disabled=true]){background:var(--crimson-core-panel) !important;color:var(--crimson-core-muted) !important;box-shadow:inset 0 0 0 1px var(--crimson-core-line)}
+&.asga-install:not(:disabled,.asga-btn-off,.asga-btn-installed,.asga-appupd,.asga-pinned,.asga-edit,[aria-disabled=true]){background:var(--crimson-core-action) !important;color:var(--crimson-core-bg) !important}
+}
+& :is(.asga-empty-spin,.asga-boot-spin){border-color:var(--crimson-core-border);border-top-color:var(--crimson-core-soft)}
+}
+html[data-crimson-core][data-crimson-core-apps="compact"]:not([data-crimson-core-linkmodern="false"]) #asga-view .asga-grid > .asga-tile:not(.asga-ct){& > .asga-tile-desc{height:3em;-webkit-line-clamp:2}
+& > .asga-tile-btns{padding-block:2px 8px}
+}
+}
+@media (forced-colors: none) and (prefers-reduced-motion: no-preference) and (hover: hover){html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"],[data-crimson-core-performance="light"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    :is(.ca_holder,.dockerHubHolder),html[data-crimson-core]:where(:not([data-crimson-core-linkmodern="false"],[data-crimson-core-performance="light"]))[data-crimson-core-effects="true"][data-crimson-core-reduce="false"]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="glass"])
+    #asga-view .asga-tile:not(.asga-ct){transition:translate .18s,box-shadow .18s,border-color .18s;&:hover{translate:0 -2px}
+& :is(.ca_displayIcon,.asga-tile-icon img){transition:scale .18s}
+&:hover :is(.ca_displayIcon,.asga-tile-icon img){scale:1.04}
+& :is(.caButton,.asga-btn):active:not(:disabled,[aria-disabled=true],.ca_disabled,.caFeedPending,.asga-btn-off){scale:.97}
+&:hover::before{animation:cc-store-sweep .47s ease-out}
+}
+}
+@media (forced-colors: none){html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps]:has(.caSearchRowMain){--chart-grid:var(--crimson-core-border);--tooltipster-content:var(--crimson-core-text);--ca-red-error-color:var(--crimson-core-danger);--ca-red-color:var(--crimson-core-danger);--ca-green-color:var(--crimson-core-success);--ca-yellow-color:var(--crimson-core-warning);--ca-light-grey-color:var(--crimson-core-soft);--ca-suggestion-mark-color:var(--crimson-core-text);--ca-bottomBanner-bg-from:var(--crimson-core-raised);--ca-bottomBanner-bg-to:var(--crimson-core-panel);--ca-bottomBanner-text:var(--crimson-core-text);--ca-scrim-background:color-mix(in srgb,var(--crimson-core-bg) 64%,transparent);--ca-search-modal-background:var(--crimson-core-panel);& #mobileMenu .caMenu > .caMenuLogo > .caLogoIcon{animation:cc-ca-eye-ready 1ms;&:has(> .cc-ca-eye){font-size:0;&::before{content:none}
+}
+& > .cc-ca-eye{display:block;width:64px;max-width:100%;height:auto;margin:auto;color:var(--crimson-core-accent);pointer-events:none;& g{transform-origin:64px 40px}
+}
+}
+& #mobileMenu .caMenuLogoReload:is(:hover,:focus-visible) .cc-ca-eye{color:var(--crimson-core-soft)}
+& .menuItems > .caMenu:has(> .caMenuLogo){width:auto;& > .caMenuLogo,& > .caMenuLogo + .ca_center{text-align:center}
+& > .caMenuLogo + .ca_center{margin:.25rem auto 1rem;line-height:1.3;font-size:1.3rem;text-wrap:balance}
+}
+@media (min-width: 1025px){& .menuItems:has(> .caMenu > .caMenuLogo){--ca-menu-top-offset:.6rem}
+& .searchAreaHolder:has(.caSearchRowMain){background:transparent;pointer-events:none;& > .searchArea{margin-left:var(--search-area-card-inset,18rem);pointer-events:auto}
+}
+}
+@media (min-width: 768px){& .searchAreaHolder > .searchArea:has(> .caSearchRowMain){--cc-search:clamp(21rem,var(--cc-search-viewport,100vw) * .23,40rem);--cc-inset:var(--search-area-card-inset,18rem);@media (max-width: 1024px){--cc-inset:0px}
+&::before{content:"";flex:0 1 calc(50% - (var(--cc-inset) + var(--cc-search) + var(--cc-gutter,0px)) / 2 - .5rem)}
+& > .caSearchRowMain{flex:1 1 auto;min-width:min-content}
+& > .caSearchRowMain > .ca_displayCount{max-inline-size:27ch;white-space:normal;line-height:1.2}
+& .caInlineStripWrap{width:10rem}
+& #searchFilter{flex:0 1 var(--cc-search);min-width:15rem}
+& :is(.caSearchModalTopRow,.caDesktopSearchInline){box-sizing:border-box;width:100%;min-width:0}
+& #searchFilter .caDesktopSearchInline > .awesomplete,& #searchFilter #caInlineSearchBox{flex:1;min-width:0;width:100%}
+}
+& #searchFilter .caDesktopSearchInline{position:relative;min-height:24px;padding-inline-end:28px;& > .caInlineSearchClear{position:absolute;inset:0 0 0 auto;width:28px;margin:0;padding:0;&:not(.ca_hide){display:grid;place-items:center}
+}
+}
+&.Theme--nav-top .searchAreaHolder{--cc-gutter:var(--search-area-left,0px)}
+}
+& #searchFilter .caDesktopSearchInline{background:var(--crimson-core-panel);border-radius:var(--crimson-core-radius);box-shadow:inset 0 0 0 1px var(--crimson-core-border)}
+& #searchFilter .caDesktopSearchInline:focus-within{box-shadow:inset 0 0 0 2px var(--crimson-core-soft),var(--crimson-core-glow)}
+& #searchFilter #caInlineSearchBox::placeholder{color:var(--crimson-core-muted);opacity:1}
+& :is(.caInlineSearchIcon,.caInlineSearchClear,.caInlineCaretLeft,.caInlineCaretRight,.caSearchModalIconControls){color:var(--crimson-core-soft)}
+& :is(.ca_displayCount,.ca_homeSectionSubtitle,.ca_homeSearchSubtitle,.ca_settingDescription,.caVersionTag){color:var(--crimson-core-muted)}
+& body.ca_searchModalOpen #searchFilter{background:var(--crimson-core-panel);box-shadow:inset 0 0 0 1px var(--crimson-core-border),0 12px 36px var(--cc-shadow-color,#0008)}
+& body.ca_searchModalOpen #searchFilter .awesomplete > ul{background:transparent;box-shadow:none;backdrop-filter:none}
+& :is(.caInlineStripWrap,#searchFilter .awesomplete) > ul > li.caButton mark{background:transparent !important;color:var(--crimson-core-text) !important;text-decoration:underline;text-underline-offset:.16em}
+& .caInlineStripWrap > ul > li.caButton:is(:hover,[aria-selected=true]),& body.ca_searchModalOpen.ca_suggestionMouseUsed #searchFilter .awesomplete > ul > li.caButton:hover,& body.ca_searchModalOpen:not(.ca_suggestionMouseUsed) #searchFilter .awesomplete > ul > li.caButton[aria-selected=true]{background:var(--crimson-core-soft) !important;color:var(--crimson-core-bg) !important;& mark{color:inherit !important}
+}
+& :is(.caSearchRowButtons,.caSearchRowMain) .caButton:is(:hover,:focus-visible):not(.ca_disabled,[aria-disabled=true]){box-shadow:inset 0 0 0 1px var(--crimson-core-soft)}
+& :is(.caMenuItem.selectedMenu,.chartMenu.chartTabActive,#sortIconOptions .enabledIcon){color:var(--crimson-core-soft);background-color:var(--crimson-core-raised)}
+& :is(.caMenu .caMenuDisabled,.caMenu .caMenuDisabled:hover){color:var(--crimson-core-muted);box-shadow:none}
+& :is(.ca_homeMoreTitle,.popupSectionTitle,.ca_settingsTitle,.ca_settingHeader,.caReadmeTitle,.caStatisticsTitle){color:var(--crimson-core-text);font-family:var(--crimson-core-heading)}
+& :is(.ca_homeMoreArrow,.caBranchChooser a,.caShowAllResults,.caMemoryWarningAction){color:var(--crimson-core-soft)}
+& :is(.popupActionsArea,.popupCloseArea,.caReadmeView,.caDiffLoadingBox,.ca_settingCard,.popupInfoSection,.popupRequirements,.popupChartBlock,.popupMediaSection,.caHomeOrderList > li){background-color:var(--crimson-core-panel);color:var(--crimson-core-text);border-color:var(--crimson-core-border)}
+& :is(.ca_settingCard,.caReadmeView,.popupInfoSection,.popupChartBlock,.popupRequirements){border-radius:var(--cc-store-radius)}
+& :is(.popupRequirements,.caMemoryWarning){border-color:var(--crimson-core-warning)}
+& :is(.ca_serverWarning,.featuredIncompatible,.popupDockerDisabled,.ca_red){color:var(--crimson-core-danger)}
+& :is(.caButton.fav,.pinPopup.pinned):not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]){background:var(--crimson-core-soft) !important;color:var(--crimson-core-bg) !important}
+& .actionsUpdate:not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true]){color:var(--crimson-core-warning) !important;box-shadow:inset 0 0 0 1px var(--crimson-core-warning)}
+& .sweet-alert.ca_sweetalert_open:not(.nchan) .sa-button-container button{color:var(--crimson-core-text);&:enabled.confirm:not(.danger,.warning,.red,[data-danger]){background:var(--crimson-core-action) !important;color:var(--crimson-core-bg) !important}
+&:enabled:is(.danger,.warning,.red,[data-danger]){background:var(--crimson-core-danger) !important;color:var(--crimson-core-bg) !important}
+&:focus-visible{outline:2px solid var(--crimson-core-soft);outline-offset:2px}
+}
+& .caLiveGaugeFace{fill:var(--crimson-core-bg);stroke:var(--crimson-core-border)}
+& :is(.caLiveGaugeFaceRim,.caLiveGaugeTrack){stroke:var(--crimson-core-line)}
+& .caLiveGaugeTickMinor{stroke:var(--crimson-core-muted)}
+& .caLiveGaugeTickMajor{stroke:var(--crimson-core-text)}
+& :is(.caLiveGaugeTitle,.caLiveGaugeAxisText,.caLiveGaugeSubtitle){fill:var(--crimson-core-text)}
+& .caLiveGaugeSubtitleHeader{fill:var(--crimson-core-muted)}
+& .caLiveGaugeHub{fill:var(--crimson-core-accent);stroke:var(--crimson-core-bg)}
+& .caLiveGaugeHubInner{fill:var(--crimson-core-soft)}
+& .caLiveGaugeNeedle{fill:var(--crimson-core-text);stroke:var(--crimson-core-bg)}
+& .ca_diffText{font-family:var(--crimson-core-code)}
+& .ca_diffDel{--cc-change:var(--crimson-core-danger)}
+& .ca_diffAdd{--cc-change:var(--crimson-core-success)}
+& .ca_diffText:is(.ca_diffDel,.ca_diffAdd){color:var(--crimson-core-text);background:color-mix(in srgb,var(--cc-change) 12%,var(--crimson-core-bg));box-shadow:inset 2px 0 var(--cc-change);& :is(.ca_diffCharAdd,.ca_diffCharDel){color:var(--crimson-core-bg);background:var(--cc-change)}
+}
+& .ca_entitySub{background:var(--crimson-core-warning);color:var(--crimson-core-bg)}
+}
+}
+@media (forced-colors: none){html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-crimson-core-apps]{--crimson-core-stopped:var(--cc-ink-orange,#ffab76);--cc-chip-radius:99px;--cc-chip-tint:10%;--cc-chip-face:var(--crimson-core-panel);--cc-chip-shine:transparent;--cc-chip-size:2.3rem;--cc-chip-font:1.1rem;&[data-crimson-core-light="on"]{--cc-ink-orange:#913400}
+&[data-crimson-core-apps="compact"]{--cc-chip-radius:4px;--cc-chip-size:1.9rem;--cc-chip-font:1rem;--cc-chip-tint:6%}
+&:is([data-crimson-core-apps="native"],[data-crimson-core-apps="minimal"],[data-crimson-core-apps="classic"]){--cc-chip-radius:var(--crimson-core-radius);--cc-chip-size:2rem;--cc-chip-tint:4%}
+&[data-crimson-core-apps="glass"]{--cc-chip-face:color-mix(in srgb,var(--crimson-core-panel) 78%,transparent);--cc-chip-shine:#ffffff18}
+& :is(.ca_templatesDisplay,.ca_homeTemplates) > div:has(> .ca_holder,> .dockerHubHolder),& :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea){position:relative}
+& :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,.LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,.greenCardBackground,.spotlightCardBackground):has(> .installedCardText){--cc-kind:var(--crimson-core-muted);--cc-row:100%;pointer-events:none;&.installedCardBackground:where(:not([data-cc-status="unknown"])),&.greenCardBackground{--cc-kind:var(--crimson-core-success);--cc-row:0%}
+&.installedCardBackground[data-cc-status="running"]{--cc-row:10%}
+&.stoppedCardBackground{--cc-kind:var(--crimson-core-stopped);--cc-row:20%}
+&.officialCardBackground{--cc-kind:var(--crimson-core-info);--cc-row:30%}
+&.LTOfficialCardBackground{--cc-kind:var(--cc-ink-orange,#ffab76);--cc-row:40%}
+&.betaCardBackground[data-cc-status="beta"]{--cc-kind:var(--cc-ink-purple,#c5a3ff);--cc-row:50%}
+&.warningCardBackground{--cc-kind:var(--crimson-core-danger);--cc-row:60%}
+&.betaCardBackground[data-cc-status="update"]{--cc-kind:var(--crimson-core-warning);--cc-row:80%}
+&.spotlightCardBackground{--cc-kind:var(--cc-ink-teal,#68dfd4);--cc-row:90%}
+& + :is(.ca_holder,.dockerHubHolder){--cc-spot-top:3.6rem}
+&:has(+ :is(.ca_holder,.dockerHubHolder)){position:absolute;z-index:2;inset:.9rem 1.9rem auto auto;--cc-limit:calc(100% - 13rem);clip-path:none;margin:0;width:max-content}
+& > .installedCardText{display:block;position:static;transform:none;margin:0;padding:0;min-width:0;width:auto;height:auto;color:inherit;font:inherit !important;letter-spacing:inherit;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+&:is(.installedCardBackground,.betaCardBackground){animation:cc-ca-label 1ms}
+}
+& :is(.cardFlagStack,.sidebarFlagStack){display:flex;flex-wrap:wrap;gap:.35rem;pointer-events:none}
+& .ca_holder:has(> .homespotlightIconArea){anchor-scope:--cc-flags}
+& .ca_holder > .cardFlagStack{&:has(~ .homespotlightIconArea){anchor-name:--cc-flags}
+position: absolute;inset:.9rem .9rem auto auto;max-width:calc(100% - 12rem);flex-direction:row-reverse;justify-content:flex-start;&:has(> :nth-child(3)){width:calc(100% - 12rem);--cc-chip-font:1rem;--cc-chip-size:2rem;& > *{--cc-limit:calc(50% - .18rem);padding-inline:.3rem .55rem;letter-spacing:.01em;gap:.3rem}
+}
+&:has(> :nth-child(5)){--cc-chip-size:1.8rem;gap:.2rem}
+&:has(> :nth-child(7)){--cc-chip-size:1.5rem}
+}
+& :is(.ca_holder,.dockerHubHolder) > .homespotlightIconArea{position:absolute;inset:var(--cc-spot-top,.9rem) .9rem auto auto;width:max-content;--cc-limit:calc(100% - 12rem)}
+& :is(.ca_holder,.dockerHubHolder):has(> .homespotlightIconArea) .ca_applicationName{width:auto;max-width:calc(100% - 1rem)}
+& .cardFlagStack ~ .homespotlightIconArea{top:3.6rem}
+& .cardFlagStack:has(> :nth-child(2)) ~ .homespotlightIconArea{top:6.2rem}
+& .cardFlagStack:has(> :nth-child(5)) ~ .homespotlightIconArea{top:7rem;--cc-chip-size:1.85rem}
+& .cardFlagStack:has(> :nth-child(7)) ~ .homespotlightIconArea{top:7.75rem;--cc-chip-size:1.6rem}
+@supports (anchor-scope: --cc-flags) and (top: anchor(--cc-flags bottom)){& .ca_holder > .cardFlagStack ~ .homespotlightIconArea{top:calc(anchor(--cc-flags bottom) + .35rem)}
+}
+& .spotlightPopup{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-start;& .spotlightInfoArea{flex:1 1 18rem;margin:0;padding:0;min-width:0}
+}
+& :is(.homespotlightIconArea,.spotlightPopup > .spotlightIconArea){--cc-kind:var(--cc-ink-gold,#ffd06a);--cc-row:70%;& > div:has(> .spotlightIcon){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+& .spotlightDate{margin:0 !important;min-width:0;font:inherit;color:var(--crimson-core-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;&::before{content:var(--cc-spotlight-label,"Spotlight");display:inline-block;text-box:trim-both cap alphabetic;padding-block:.13em;padding-right:.55rem;margin-right:.55rem;border-right:1px solid color-mix(in srgb,var(--cc-kind) 38%,transparent);color:var(--cc-kind)}
+}
+}
+& :is(.installedCardBackground,.stoppedCardBackground,.officialCardBackground,.LTOfficialCardBackground,.warningCardBackground,.betaCardBackground,.greenCardBackground,.spotlightCardBackground):has(> .installedCardText),& :is(.homespotlightIconArea,.spotlightPopup > .spotlightIconArea){display:inline-flex;flex-flow:row nowrap;align-items:center;gap:.45rem;box-sizing:border-box;height:var(--cc-chip-size);max-width:var(--cc-limit,100%);min-width:0;padding:0 .8rem 0 .35rem;border-radius:var(--cc-chip-radius);background:linear-gradient(var(--cc-chip-shine),transparent),color-mix(in srgb,var(--cc-kind) var(--cc-chip-tint),var(--cc-chip-face));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc-kind) 44%,var(--crimson-core-panel));color:var(--cc-kind);font:650 var(--cc-chip-font)/1.1 var(--crimson-core-heading,var(--crimson-core-font));letter-spacing:.035em;text-transform:uppercase;& > :is(.installedCardText,.spotlightDate){text-box:trim-both cap alphabetic;padding-block:.35em;@supports not (text-box: trim-both cap alphabetic){padding-block:.16em 0}
+}
+&::before{content:"";flex:none;width:calc(var(--cc-chip-size) - .6rem);height:calc(var(--cc-chip-size) - .6rem);background:currentColor;mask:url("assets/badges.svg?v=2") left var(--cc-row) / 200% 1100% no-repeat}
+}
+& .sidebarFlagStack > div:has(> .installedCardText){height:auto;min-height:var(--cc-chip-size);& .installedCardText{white-space:normal;overflow-wrap:anywhere}
+}
+& .spotlightPopup > .spotlightIconArea{width:max-content}
+}
+}
+@keyframes cc-ca-label{}
+@keyframes cc-ca-eye-ready{}
+@keyframes cc-store-sweep{from{background-position:130% 0}
+to{background-position:-30% 0}
+}
+@media (forced-colors: none){html[data-crimson-core]:is([data-crimson-core-apps="enhanced"],[data-crimson-core-apps="compact"],[data-crimson-core-apps="glass"],[data-crimson-core-apps="minimal"],[data-crimson-core-apps="terminal"]){--cc-frame:var(--crimson-core-raised);--cc-edge:var(--crimson-core-accent);--cc-icon:7.2rem;--cc-gap:1.5rem;--cc-fg:var(--crimson-core-text);--cc-button-radius:6px;--cc-card-font:var(--crimson-core-font);&[data-crimson-core-apps="compact"]{--cc-icon:5.4rem;--cc-gap:1.15rem;--cc-button-radius:4px}
+&[data-crimson-core-apps="glass"]{--cc-frame:color-mix(in srgb,var(--crimson-core-raised) 72%,transparent)}
+&[data-crimson-core-apps="minimal"]{--cc-frame:transparent;--cc-icon:6rem;& body{--cc-store-fill:var(--crimson-core-panel);--cc-store-radius:6px}
+}
+&[data-crimson-core-apps="terminal"]{--cc-button-radius:0px;--cc-chip-radius:0px;--cc-card-font:ui-monospace,monospace;& body{--cc-store-radius:0px}
+}
+&:not([data-crimson-core-linkca="false"]) .ca_homeApps[aria-busy=true] > .ca_homeSpacer::after{font:600 1.4rem var(--cc-card-font);color:var(--crimson-core-soft);opacity:1}
+&:not([data-crimson-core-linkca="false"]) :is(.ca_holder,.dockerHubHolder):has(> .cardDescription,> .cardDescriptionRepo){position:relative;--cc-reserve:0px;:has(> .installedCardText) + &,&:has(> .cardFlagStack,> .homespotlightIconArea){--cc-reserve:2.6rem}
+&:has(> .cardFlagStack > :nth-child(3),> .cardFlagStack ~ .homespotlightIconArea),:has(> .installedCardText) + &:has(> .homespotlightIconArea){--cc-reserve:5.2rem}
+& > .cardFlagStack{max-width:calc(100% - 10.5rem);flex-wrap:nowrap;&:has(> :nth-child(2)){--cc-chip-font:1rem;& > *{padding-inline:.3rem .55rem;letter-spacing:.01em}
+}
+& > *{min-width:0}
+&:has(> :nth-child(3)){flex-wrap:wrap;& > *{flex:0 1 calc(50% - .2rem);justify-content:center}
+}
+&:has(> :nth-child(5)){& > *{flex-basis:calc(33.33% - .2rem);--cc-limit:calc(33.33% - .2rem)}
+}
+}
+& > .cardFlagStack ~ .homespotlightIconArea{top:3.55rem}
+&:has(> .cardFlagStack > :nth-child(3)):has(> .homespotlightIconArea){--cc-icon:6.8rem;& > .homespotlightIconArea{inset:8.45rem auto auto .95rem;--cc-chip-size:1.9rem;--cc-chip-font:1rem;--cc-limit:8.2rem;& .spotlightDate::before{content:none}
+}
+& .ca_iconArea{top:0;translate:none}
+}
+& > :has(> .ca_iconArea){position:absolute;inset:1.1rem var(--cc-gap) 51%;display:flex;flex-direction:column;justify-content:center;align-items:stretch;box-sizing:border-box;padding:var(--cc-reserve) 0 0 calc(var(--cc-icon) + 1.5rem);height:auto;gap:.35rem}
+& .ca_iconArea{position:absolute;inset:50% auto auto 0;translate:0 -50%;width:var(--cc-icon);height:var(--cc-icon);margin:0;box-sizing:border-box;display:grid;place-items:center;background:var(--cc-frame);border:1px solid var(--cc-store-border);border-radius:var(--cc-store-radius);& .ca_displayIcon{display:block;width:calc(var(--cc-icon) - 1.2rem);height:calc(var(--cc-icon) - 1.2rem);object-fit:contain;filter:none;border-radius:var(--cc-button-radius)}
+& .displayIcon{font-size:calc(var(--cc-icon) * .65)}
+}
+& .ca_applicationName{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;overflow-wrap:anywhere;overflow:hidden;line-height:1.1;width:auto;max-width:100%;max-height:2.2em;margin:0;padding:0;font-size:1.85rem;font-weight:700;flex:none}
+& .ca_author,& .cardCategory{max-width:100%;margin:0;font:500 1.17rem/1.35 var(--cc-card-font);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+& .ca_author::before{--cc-symbol:60%;margin-right:.45rem;vertical-align:-.16em}
+& .cardCategory{font-size:1rem}
+& .cardCategory:empty{display:none}
+:has(> .installedCardText) + &:has(> .homespotlightIconArea) .ca_applicationName,&:has(> .cardFlagStack > :nth-child(3),> .cardFlagStack ~ .homespotlightIconArea) .ca_applicationName{-webkit-line-clamp:1;white-space:nowrap;text-overflow:ellipsis;display:block}
+& .ca_author,& .cardCategory{flex:none}
+& > :is(.cardDescription,.cardDescriptionRepo){position:absolute;inset:51% var(--cc-gap) 5.9rem;max-height:none;height:auto;overflow:hidden}
+& .cardDesc{font:400 1.29rem/1.72rem var(--cc-card-font);max-height:5.16rem;color:color-mix(in srgb,var(--cc-fg) 44%,var(--crimson-core-muted));margin:0}
+& > .ca_bottomLine{position:absolute;inset:auto var(--cc-gap) 1.05rem !important;height:auto;border-top:1px solid var(--cc-store-border);padding-top:.95rem;display:flex;align-items:center;gap:.65rem;justify-content:end;& > :is(.appDocker,.appPlugin,.appLanguage,.appDriver,.appRepository){order:-2;display:flex;align-items:center;min-width:1.65rem;margin:0 auto 0 0;font-size:1.7rem;color:var(--crimson-core-muted);opacity:1;&::after{margin-left:.55rem;font:600 1.1rem var(--cc-card-font);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+}
+& > .appDocker::after{content:"Docker"}
+& > .appPlugin::after{content:var(--cc-plugin,"Plugin")}
+& > .appDriver::after{content:var(--cc-driver,"Driver")}
+& > .appLanguage::after{content:var(--cc-language,"Language")}
+& > .appRepository::after{content:var(--cc-repository,"Repository")}
+& > .ca_multiselect{flex:none;accent-color:var(--crimson-core-accent);margin:0;width:1.8rem;height:1.8rem}
+& > :is(.favCardBackground,.pinnedCard){order:-3;color:var(--cc-ink-gold,#ffd06a);margin:0;font-size:1.45rem;padding:0}
+& > .pinnedCard{color:var(--crimson-core-soft)}
+& > .caButton{display:inline-flex;box-sizing:border-box;justify-content:center;align-items:center;min-width:0;margin:0;gap:.55rem;padding:.55rem 1rem;min-height:3.25rem;font:650 1.21rem/1.15 var(--cc-card-font);border-radius:var(--cc-button-radius);overflow-wrap:anywhere;white-space:normal;text-align:center;cursor:pointer;&.infoButton,&.infoButton_docker{--cc-symbol:0%}
+&.notInstalled,&.actionsButton{--cc-symbol:10%}
+&.isInstalled,&.actionsButtonContext{--cc-symbol:20%}
+&.actionsUpdate{--cc-symbol:30%}
+&.actionsUninstall,&.caButtonRed{--cc-symbol:50%}
+&.supportButton{--cc-symbol:70%}
+&.similarSearch{--cc-symbol:90%}
+&.ca_showInApps{--cc-symbol:100%}
+&:is(:disabled,[aria-disabled=true],.caFeedPending,.ca_disabled){cursor:not-allowed}
+&.caFeedPending{cursor:progress;--cc-symbol:80%}
+}
+&:has(> .caButton:nth-of-type(3),> .ca_multiselect){gap:.4rem;padding-top:.65rem;& > .caButton{font-size:1.13rem;padding:.35rem .55rem;gap:.35rem}
+& > span::after{content:none}
+}
+}
+& .ca_author::before,& .ca_bottomLine > .caButton::before{content:"";display:inline-block;flex:none;width:1.16em;height:1.16em;background:currentColor;mask:url("assets/badges.svg?v=2") right var(--cc-symbol,100%) / 200% 1100% no-repeat}
+& .ca_bottomLine:has(> .caButton:nth-of-type(3)):has(> .ca_multiselect,> .caButton:nth-of-type(4)) > .caButton::before{content:none}
+& .ca_bottomLine > .caButton:is(.isInstalled,.actionsButtonContext)::before{order:1}
+& .ca_bottomLine > .caButton.actionsUpdate:not(:disabled,.ca_disabled,.caFeedPending,[aria-disabled=true]){background:var(--crimson-core-warning) !important;color:var(--crimson-core-bg) !important}
+& .caButton:focus-visible{outline:2px solid var(--crimson-core-soft);outline-offset:2px}
+.installedCardBackground + &,&:has(> .cardFlagStack > .installedCardBackground){--cc-edge:var(--crimson-core-success)}
+.stoppedCardBackground + &,&:has(> .cardFlagStack > .stoppedCardBackground){--cc-edge:var(--crimson-core-stopped)}
+[data-cc-status=update] + &,&:has(> .cardFlagStack > [data-cc-status=update]){--cc-edge:var(--crimson-core-warning)}
+.warningCardBackground + &,&:has(> .cardFlagStack > .warningCardBackground){--cc-edge:var(--crimson-core-danger)}
+&:is(.ca_holderFav,:has(.favCardBackgroundShow)){box-shadow:inset 0 0 0 1px var(--cc-ink-gold,#ffd06a),inset 0 0 0 30rem color-mix(in srgb,var(--cc-ink-gold,#ffd06a) 5%,transparent);--cc-edge:var(--cc-ink-gold,#ffd06a)}
+&:has(.ca_multiselect:checked){box-shadow:inset 0 0 0 2px var(--crimson-core-accent);--cc-edge:var(--crimson-core-accent)}
+}
+&:not([data-crimson-core-linkmodern="false"]) :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct){position:relative;& .asga-tile-btns{border-top:1px solid var(--cc-store-border)}
+& .asga-btn{border-radius:var(--cc-button-radius)}
+& .asga-btn:is(.asga-edit,.asga-appupd,.asga-install):not(.asga-btn-installed,.asga-pinned,:has(svg)){--cc-symbol:10%;&.asga-edit{--cc-symbol:40%}
+&.asga-appupd{--cc-symbol:30%}
+&::before{content:"";width:clamp(0px,calc(var(--cw) - 450px),1.3em);height:1em;background:currentColor;mask:url("assets/badges.svg?v=2") right var(--cc-symbol) / 2em 1100% no-repeat}
+}
+& .asga-btn:focus-visible{outline:2px solid var(--crimson-core-soft)}
+&:has(.asga-pinned){--cc-edge:var(--cc-ink-gold,#ffd06a)}
+&:has(.asga-appupd){--cc-edge:var(--crimson-core-warning)}
+&.asga-tile-blocked{--cc-edge:var(--crimson-core-danger)}
+& .asga-tile-icon{border-radius:var(--cc-store-radius)}
+}
+&:not([data-crimson-core-linkca="false"]) :is(.ca_holder,.dockerHubHolder):has(> .cardDescription,> .cardDescriptionRepo),&:not([data-crimson-core-linkmodern="false"]) :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct){&::before{content:"";pointer-events:none;position:absolute;inset:0 0 auto;height:2px;background:linear-gradient(100deg,transparent 40%,var(--cc-edge),transparent 60%) 130% 0/220% 100% no-repeat,linear-gradient(90deg,var(--cc-edge),transparent)}
+}
+&[data-crimson-core-apps="compact"]:not([data-crimson-core-linkca="false"]) :is(.ca_holder,.dockerHubHolder):has(> .cardDescription,> .cardDescriptionRepo){& .ca_applicationName{font-size:1.65rem}
+& .cardDesc{font-size:1.16rem;line-height:1.53rem}
+}
+&[data-crimson-core-apps="terminal"]:not([data-crimson-core-linkca="false"]) :is(.ca_holder,.dockerHubHolder):has(> .cardDescription,> .cardDescriptionRepo) .ca_iconArea{border:0;background:linear-gradient(currentColor 0 0) top left/1.25rem 2px,linear-gradient(currentColor 0 0) top left/2px 1.25rem,linear-gradient(currentColor 0 0) bottom right/1.25rem 2px,linear-gradient(currentColor 0 0) bottom right/2px 1.25rem,var(--cc-frame);background-repeat:no-repeat;color:var(--crimson-core-soft)}
+&:is([data-crimson-core-apps="terminal"],[data-crimson-core-apps="minimal"]):not([data-crimson-core-linkmodern="false"]) .asga-tile:not(.asga-ct) .asga-tile-name,&:is([data-crimson-core-apps="terminal"],[data-crimson-core-apps="minimal"]):not([data-crimson-core-linkca="false"]) .ca_applicationName{font-family:var(--cc-card-font)}
+&:is([data-crimson-core-apps="minimal"],[data-crimson-core-contrast=true]):not([data-crimson-core-linkca=false]) :is(.ca_holder,.dockerHubHolder)::before,&:is([data-crimson-core-apps="minimal"],[data-crimson-core-contrast=true]):not([data-crimson-core-linkmodern=false]) :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct)::before{display:none}
+&[data-crimson-core-contrast=true]{--cc-chip-face:var(--crimson-core-panel);--cc-chip-shine:transparent;--cc-frame:var(--crimson-core-panel)}
+}
+}

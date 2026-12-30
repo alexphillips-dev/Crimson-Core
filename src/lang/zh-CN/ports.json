@@ -17,7 +17,7 @@
   "Valid format. Host ports aren’t checked on this network.": "格式正确。此网络不检查主机端口。",
   "{protocol} port {port} is in use.": "{protocol} 端口 {port} 已被占用。",
   "{protocol} port {port} is in use. Check whether this container owns it.": "{protocol} 端口 {port} 已被占用。请检查是否由此容器占用。",
-  "{protocol} port {port} is in use. Mapped by {name}.": "{protocol} 端口 {port} 已被占用。{name} 映射了此端口。",
+  "{protocol} port {port} is in use. {name} lists this number, but ownership is unknown.": "{protocol} 端口 {port} 已被占用。{name} 列出了此端口号，但无法确认由谁占用。",
   "{protocol} port {port} is repeated in this container.": "此容器重复使用了 {protocol} 端口 {port}。",
   "{protocol} · No conflict detected when the editor opened.": "{protocol} · 打开编辑器时未检测到冲突。",
   "{shown} of {total}": "显示 {shown} 项，共 {total} 项"

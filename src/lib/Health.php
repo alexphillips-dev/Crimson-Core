@@ -26,17 +26,10 @@ function readSnapshot(string $dir, string $kind, ?int &$timestamp = null): ?arra
 function artworkIssues(array $config, string $dir): array
 {
     $issues = [];
-    foreach (usedUploads($config) as $slot => $_) {
-        if (!function_exists(__NAMESPACE__ . '\\readImage') || !readImage($slot, $dir)) {
-            $issues[] = "uploaded $slot image";
-        }
-    }
-    $looks = [$config];
-    if ($config['schedule'] !== 'off') {
-        foreach (json_decode($config['profiles'], true) as $profile) {
-            if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
-                $looks[] = $profile['values'] + DEFAULTS;
-            }
+    $looks = mediaLooks($config);
+    foreach (usedUploads($config, $looks) as $slot => $_) {
+        if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) {
+            $issues[] = validFontId($slot) ? 'Uploaded font' : "uploaded $slot image";
         }
     }
     $headers = array_column($looks, 'art');
@@ -87,7 +80,7 @@ function recoveryPoint(string $dir, string $kind): array
         $exists = !is_link($dir) && (is_link("$dir/settings.$kind.json") || file_exists("$dir/settings.$kind.json"));
         return [null, $exists ? tr('Unreadable or incompatible copy. It cannot be restored.') : tr('No copy saved yet.')];
     }
-    $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . tr(CHOICES['palette'][$snapshot['palette']])
+    $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . ($snapshot['palette'] === 'named' ? $snapshot['paletteName'] : tr(CHOICES['palette'][$snapshot['palette']]))
         . ' · ' . tr(CHOICES['art'][$snapshot['art']]) . ' · '
         . ($snapshot['login'] ? tr('{art} login', ['art' => tr(CHOICES['loginArt'][$snapshot['loginArt']])]) : tr('Native login'));
     // Keep profile references with their current list, including unsaved edits.
@@ -105,7 +98,7 @@ function saveSnapshot(string $dir, string $kind, array $config): bool
     $path = "$dir/settings.$kind.json";
     if (is_link($path) || (file_exists($path) && !is_file($path))) return false;
     if (readSnapshot($dir, $kind) === $config) return true;
-    $data = json_encode($config, JSON_THROW_ON_ERROR);
+    $data = settingsDocument($config);
     if (strlen($data) > MAX_SETTINGS) return false;
     $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
     $handle = @fopen($tmp, 'xb');
@@ -129,7 +122,7 @@ function rememberApplied(string $dir, array $config): bool
     try {
         if (!flock($lock, LOCK_SH | LOCK_NB)) return false;
         clearstatcache(true);
-        return readConfig($dir) === [$config, false] && !artworkIssues($config, $dir)
+        return readConfig($dir) === [$config, false] && !inventoryIssues() && !artworkIssues($config, $dir)
             && saveSnapshot($dir, 'applied', $config);
     } finally {
         fclose($lock);
@@ -141,16 +134,6 @@ function loginHealthWarning(string $dir): bool
     return str_starts_with(loginStatus()['state'] ?? '', 'failed-');
 }
 
-function loginStatus(): array
-{
-    // Runtime swaps clear the RAM cache. A failed schedule can be detected
-    // from the next Settings visit, without depending on a query parameter.
-    $file = dirname(__DIR__) . '/.login-status';
-    if (!is_file($file) || is_link($file)) return [];
-    $value = json_decode((string)@file_get_contents($file, false, null, 0, 1024), true, 4);
-    return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
-}
-
 // Optional, bounded installer metadata. Never render changelog text as markup.
 function releaseInfo(): array
 {
@@ -159,21 +142,14 @@ function releaseInfo(): array
     $cache = [];
     $file = dirname(__DIR__) . '/release.json';
     if (is_link($file) || !is_file($file)) return [];
-    $raw = (string)@file_get_contents($file, false, null, 0, 65537);
-    if (strlen($raw) > 65536) return [];
+    $raw = (string)@file_get_contents($file, false, null, 0, 1025);
+    if (strlen($raw) > 1024) return [];
     $info = json_decode($raw, true, 5);
-    $changes = $info['changes'] ?? null;
-    if (!is_array($changes) || !$changes || count($changes) > 12 ||
-        array_key_first($changes) !== ($info['version'] ?? null) ||
-        !in_array($info['channel'] ?? null, ['dev', 'main'], true)) return [];
-    $previous = null;
-    foreach ($changes as $version => $lines) {
-        if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
-            || ($previous && $previous <= $version) || !is_array($lines) || !$lines) return [];
-        foreach ($lines as $line) if (!is_string($line)) return [];
-        $previous = $version;
-    }
-    return $cache = $info;
+    $version = $info['version'] ?? null;
+    $channel = $info['channel'] ?? null;
+    if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
+        || !in_array($channel, ['dev', 'main'], true)) return [];
+    return $cache = ['version'=>$version, 'channel'=>$channel];
 }
 
 function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): array
@@ -184,41 +160,68 @@ function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): arr
     return ['version' => $version[1] ?? 'unknown', 'channel' => $channel[1] ?? 'unknown'];
 }
 
-// Check only the known mounted Docker pages, on Settings visits. A leftover
-// config directory alone is not evidence of a provider. Never export paths.
+// Use the catalog's mount checks, in provider preference order. Never export paths.
 function folderProviders(string $plugins): array
 {
     $found = [];
-    foreach (['folderview.plus'=>'Plus', 'folder.view3'=>'3', 'folder.view2'=>'2', 'folder.view'=>'1'] as $slug=>$label) {
-        if (is_file("$plugins/$slug/$slug.Docker.page")) $found[] = $label;
+    $routes = COMPANION_LOCATIONS['linkfv'] + COMPANION_LOCATIONS['linkfvpro'];
+    foreach (FOLDER_EDITIONS as $slug=>$label) {
+        if (companionPage($plugins, $slug, $routes[$slug])) $found[] = $label;
     }
     return $found;
 }
 
-function healthReport(array $state, string $dir): array
+// Only installation, Settings and promotion of a changed recovery point
+// pay for hashing. Never trust file names from a damaged inventory.
+function inventoryIssues(): array
+{
+    static $issues;
+    if (isset($issues)) return $issues;
+    $file = 'lib/runtime-files.json';
+    $raw = !missingAssets([$file])
+        ? @file_get_contents(dirname(__DIR__) . '/' . $file, false, null, 0, 65536) : false;
+    $indexed = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH');
+    if ($indexed && is_string($raw) && hash_equals(RUNTIME_FILES_HASH, hash('sha256', $raw))) {
+        $files = json_decode($raw, true, 2, JSON_THROW_ON_ERROR);
+        $issues = [];
+        foreach ($files as $name => $hash) {
+            $path = dirname(__DIR__) . '/' . $name;
+            if (is_link($path) || missingAssets([$name]) ||
+                ($hash !== null && @hash_file('sha256', $path) !== $hash)) $issues[] = $name;
+        }
+        return $issues;
+    }
+    // Retain the independent page and script checks during repairs.
+    $assets = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
+    return $issues = [$indexed ? $file : 'lib/AssetVersions.php',
+        ...missingAssets([$file, 'CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$assets])];
+}
+
+function healthReport(array $state, string $dir, ?array &$timing = null): array
 {
     [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
     $config = effectiveTheme($config, $dir);
     [, , $essential, $optional] = runtimeAssets($config, false, true);
-    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config),
-        missingAssets(['CrimsonCore.page', 'CrimsonCoreHook.page', 'health.js']))));
-    if (is_readable(__DIR__ . '/Login.php')) require_once __DIR__ . '/Login.php';
-    $scheduled = function_exists(__NAMESPACE__ . '\\loginSchedulePresent') && loginSchedulePresent($dir);
+    $calendar = 'calendars/' . $config['region'] . '.json';
+    $extra = inventoryIssues();
+    if (empty(holidayCalendar($config['region'])['events'])) $extra[] = $calendar;
+    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
+    $scheduled = loadModule('LoginRecovery') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
-    $version = $state['version'] ?? '';
-    $unraid = is_string($version) && preg_match('/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?(?:-(?:rc|beta)\.?\d{1,3}(?:\.\d{1,3})?)?$/Di', $version)
-        ? $version : 'unknown';
+    $unraid = reportUnraidVersion($state);
     $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
         'apps', 'integration', 'login', 'loginArt',
         'loginLayout', 'loginStyle', 'loginMotion']));
+    // Content-derived font IDs and library labels are private to the server.
+    if (validFontId($settings['font'])) $settings['font'] = 'uploaded';
     foreach (INTEGRATION_DEFAULTS as $name => $_) {
         if (is_bool($config[$name])) $settings[$name] = $config[$name];
     }
-    $release = releaseInfo();
-    $build = $release ? ['version'=>$release['version'], 'channel'=>$release['channel']] : installedBuild();
+    $build = releaseInfo() ?: installedBuild();
+    $timing = timingContext($build, $unraid, $config);
     return $build + [
         'sessionPaused' => sessionPaused(),
         'unraid' => $unraid,
@@ -241,20 +244,20 @@ function healthPanel(array $state, string $dir): void
         echo '<p>', esc(tr('Health checks and recovery snapshots are available on the installed server.')), '</p>';
         return;
     }
-    $report = healthReport($state, $dir);
+    $report = healthReport($state, $dir, $timing);
     $settings = $report['settings'];
     $expected = $settings['enabled'] && $settings['login'];
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
     $loginFailed = str_starts_with($report['login'], 'failed-');
     $canRepair = ($expected || $loginFailed) && $report['preferences'] === 'valid'
-        && !array_intersect(['save.php', 'lib/Login.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
+        && !array_intersect(['save.php', 'lib/Login.php', 'lib/LoginRecovery.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
     $rows = [
         'Plugin' => $report['version'] . ' · ' . $report['channel'],
         'Browser session' => $report['sessionPaused'] ? tr('Paused until sign-out') : tr('Using server settings'),
         'Preferences' => tr(ucfirst($report['preferences'])),
         'WebGUI hook' => in_array('CrimsonCoreHook.page', $report['missingAssets'], true) ? tr('Missing') : tr('Installed'),
         'Theme conflicts' => $conflicts ? tr('{count} detected', ['count' => $conflicts]) : tr('None detected'),
-        'Runtime assets' => $report['missingAssets'] ? tr('Missing {files}', ['files' => implode(', ', $report['missingAssets'])]) : tr('Available'),
+        'Runtime assets' => $report['missingAssets'] ? tr('Missing or damaged {files}', ['files' => implode(', ', $report['missingAssets'])]) : tr('Available'),
         'Selected artwork' => $report['preferences'] !== 'valid' ? tr('Unchecked') :
             ($report['artworkIssues'] ? tr('Missing or damaged {files}',
                 ['files' => implode(', ', array_map(__NAMESPACE__ . '\\tr', $report['artworkIssues']))]) : tr('Available')),
@@ -262,14 +265,25 @@ function healthPanel(array $state, string $dir): void
         'Login schedule file' => $report['scheduleFile'] ? tr('Present') : ($expected ? tr('Missing') : tr('Not needed')),
         'Plugin integration' => $settings['integration'] ? tr('Enabled') : tr('Disabled'),
     ];
+    if (loadModule('Companions')) {
+        $catalog = integrationCatalog();
+        $installed = array_filter($catalog, static fn($item) => $item['installed']);
+        $enabled = $settings['integration'] ? count(array_filter(array_intersect_key($settings, $installed))) : 0;
+        $rows['Companion plugins'] = tr('{enabled} of {total} enabled · {attention} need review', [
+            'enabled' => $enabled, 'total' => count($installed),
+            'attention' => count(array_filter($catalog, static fn($item) => $item['attention'])),
+        ]);
+    }
     if ($report['folderView']) {
         $rows['FolderView'] = implode(', ', $report['folderView']);
-        $rows['Adapter priority'] = !$settings['integration'] || !$settings['linkfv'] ? tr('Disabled') :
+        $adapter = $report['folderView'][0] === 'Pro' ? 'linkfvpro' : 'linkfv';
+        $rows['Adapter priority'] = !$settings['integration'] || !$settings[$adapter] ? tr('Disabled') :
             tr('FolderView {edition} when loaded', ['edition' => $report['folderView'][0]]);
     }
     $json = static fn(array $data): string => esc(json_encode($data, JSON_THROW_ON_ERROR | JSON_HEX_TAG));
     ?>
-    <section id="crimson-core-health" data-report="<?= $json($report) ?>">
+    <section id="crimson-core-health" data-report="<?= $json($report) ?>"
+             data-context="<?= $json($timing) ?>">
       <h3><?= esc(tr('Theme health')) ?></h3>
       <dl>
         <?php foreach ($rows as $title => $value): ?>
@@ -292,7 +306,8 @@ function healthPanel(array $state, string $dir): void
         <?php if ($canRepair): ?>
           <button type="button" data-repair-login><?= esc(tr('Repair login styling')) ?></button>
         <?php endif; ?>
-        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused'] && !in_array('timing.js', $report['missingAssets'], true)): ?>
+        <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused']
+            && !array_intersect([...WEBGUI_STYLES, ...WEBGUI_SCRIPTS, 'CrimsonCoreHook.page', 'timing.js'], $report['missingAssets'])): ?>
           <h3><?= esc(tr('Page load timing')) ?></h3>
           <small><?= esc(tr('Keep the list visible until the result appears, then return in this tab for details. The second frame after row insertion estimates when the list appears. Wait times include the network. Cache hints, transfer sizes, long tasks and FolderView events depend on browser and plugin support. Diagnostics include this tab’s timings and counts without URLs or row names.')) ?></small>
           <p><a href="/Docker?crimson-core-timing=1"><?= esc(tr('Measure Docker')) ?></a> ·
@@ -314,6 +329,19 @@ function healthPanel(array $state, string $dir): void
         <button type="button" data-report-action="copy"><?= esc(tr('Copy diagnostics')) ?></button>
         <button type="button" data-report-action="download"><?= esc(tr('Download diagnostics')) ?></button>
         <small><?= esc(tr('Includes versions, browser family, viewport, theme options and check results. Excludes server names, addresses, account details, profiles and uploaded files.')) ?></small>
+        <details id="cc-issue">
+          <summary><?= esc(tr('Report an issue')) ?></summary>
+          <p><?= esc(tr('Preview diagnostics here. GitHub opens a blank form. Nothing is attached or submitted automatically.')) ?></p>
+          <button type="button" data-report-action="preview"><?= esc(tr('Preview diagnostics')) ?></button>
+          <pre hidden tabindex="0"></pre>
+          <div>
+            <?php foreach (['bug_report'=>'Bug', 'plugin_compatibility'=>'Plugin compatibility',
+                'performance_issue'=>'Performance issue', 'installation_update'=>'Installation or update',
+                'support_troubleshooting'=>'Troubleshooting', 'feature_request'=>'Feature request'] as $template=>$title): ?>
+              <a target="_blank" rel="noopener noreferrer" href="https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=<?= $template ?>.yml"><?= esc(tr($title)) ?> ↗</a>
+            <?php endforeach; ?>
+          </div>
+        </details>
         <h3><?= esc(tr('Recover appearance')) ?></h3>
         <p><?= esc(tr('Preview a saved appearance before selecting Save changes. The enable switch, saved profiles and day/night schedule stay as they are.')) ?></p>
         <?php foreach (['previous' => 'Previous appearance', 'applied' => 'Last good appearance'] as $kind => $title):
@@ -328,10 +356,13 @@ function healthPanel(array $state, string $dir): void
         <?php endforeach; ?>
         <button type="button" data-snapshot="<?= $json(['login' => false]) ?>"><?= esc(tr('Use native login')) ?></button>
         <button type="button" data-snapshot="<?= $json(LOGIN_DEFAULTS) ?>"><?= esc(tr('Reset login design')) ?></button>
-        <small><?= esc(tr('Times use the server’s time zone. Copies reference the current uploaded images. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.')) ?></small>
+        <small><?= esc(tr('Times use the server’s time zone. Copies reference the current uploaded images and fonts. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.')) ?></small>
         <p role="status" id="crimson-core-health-message"></p>
         </div>
       <?php endif; ?>
     </section>
     <?php
 }
+
+// Used by loadHealth() to detect incomplete optional installations.
+const HEALTH_READY = true;

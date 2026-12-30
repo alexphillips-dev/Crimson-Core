@@ -31,7 +31,7 @@ def inventory():
         }
         $overlap = new \DateTimeImmutable('2033-06-19',new \DateTimeZone('UTC'));
         foreach ([...new \DatePeriod($day,new \DateInterval('P1D'),364),$overlap] as $date) {
-            foreach (['us','ca','au'] as $region) {
+            foreach (array_keys(HOLIDAY_REGIONS) as $region) {
                 $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
                 $key = loginHoliday($date,$cfg);
                 if (!$key || isset($dates[$key])) continue;
@@ -43,11 +43,11 @@ def inventory():
             'headers'=>array_keys(array_diff_key(CHOICES['art'],['none'=>0,'upload'=>0]))]);
     """], cwd=ROOT))
     dates, styles, headers = result['dates'], result['styles'], result['headers']
-    assert len(headers) == 16 and len(dates) == 22, (headers, dates)
+    assert len(headers) == 16 and len(dates) == 41, (headers, dates)
     assert set(dates) == {f.stem for f in (ROOT/'src/assets/login-holidays').glob('*.svg')}
     assert set(styles) == set(headers) | {'holiday-' + key for key in dates}
     assert min(styles.values()) > 0 and max(styles.values()) <= 160 * 1024, styles
-    print('Login motion + reduced motion CSS bytes, maximum of 38', max(styles.items(), key=lambda v: v[1]))
+    print('Login motion + reduced motion CSS bytes, maximum of 57', max(styles.items(), key=lambda v: v[1]))
     return headers, dates
 
 
@@ -67,6 +67,21 @@ def check_seasons(page, origin, file, cfg, dates):
             page.locator('#header [data-scene="holiday-' + key + '"]').wait_for()
             sizes[key] = page.evaluate("""() => {
               const scene=document.querySelector('#header .crimson-core-live').shadowRoot;
+              const actions=scene.getAnimations().filter(a =>
+                !['drift','shimmer','fall','float'].includes(a.animationName) &&
+                !a.effect.target.querySelector('#stars, [fill="url(#stars)"]'));
+              // Seek several phases of each subject independently of timer throttling.
+              const dynamic = actions.some(animation => {
+                animation.pause();
+                const {duration,delay} = animation.effect.getTiming();
+                const frames = [0,.22,.46,.68,.87].map(f => {
+                  animation.currentTime = delay + duration * f;
+                  const style = getComputedStyle(animation.effect.target);
+                  return style.transform + '/' + style.opacity;
+                });
+                return new Set(frames).size > 1;
+              });
+              if (!dynamic) throw Error('No subject motion in ' + scene.host.dataset.scene);
               return [new Blob([document.querySelector('#crimson-core-season').scene]).size,
                 scene.querySelectorAll('*').length, scene.getAnimations().length];
             }""")

@@ -3,8 +3,8 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
-// Read only local LISTEN sockets and unconnected UDP binds. Limit work on busy
-// hosts and never turn an incomplete snapshot into an "available" result.
+// A connected UDP socket can also prevent a wildcard bind on its local port.
+// Limit work and never turn an incomplete snapshot into an "available" result.
 function boundPorts(string $protocol): ?array
 {
     $ports = [];
@@ -20,8 +20,9 @@ function boundPorts(string $protocol): ?array
                 if (--$remaining < 0 || !preg_match('/^\s*\d+:\s+[a-f0-9]+:([a-f0-9]{4})\s+\S+\s+([a-f0-9]{2})\s/i', $line, $match)) {
                     return null;
                 }
-                if (hexdec($match[2]) === ($protocol === 'tcp' ? 10 : 7)) {
-                    $ports[hexdec($match[1])] = true;
+                $port = hexdec($match[1]);
+                if ($port && ($protocol === 'udp' || hexdec($match[2]) === 10)) {
+                    $ports[$port] = true;
                 }
             }
             if (!feof($stream)) return null;

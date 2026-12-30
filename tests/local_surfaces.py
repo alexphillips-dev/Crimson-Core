@@ -58,7 +58,7 @@ def check(browser, origin, tmp, locale, folder, opening):
 
         strings = visit('/Docker/AddContainer', 'ports')
         page.locator('#ConfigNum1 input[name="confValue[]"]').fill('8201')
-        message = strings['{protocol} port {port} is in use. Mapped by {name}.']
+        message = strings['{protocol} port {port} is in use. {name} lists this number, but ownership is unknown.']
         expect(page.locator('#ConfigNum1 .cc-port-note')).to_have_text(message.format(protocol='TCP', port=8201, name='media'))
         page.locator('#allocations_toggle a').click()
         field = page.get_by_role('searchbox', name=strings['Filter Docker allocations'])

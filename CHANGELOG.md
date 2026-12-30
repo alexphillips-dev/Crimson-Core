@@ -1,5 +1,166 @@
 # Changelog
 
+## 2026.12.30.16
+
+- Feature — Upload a PNG, JPEG or WebP background for the signed-in WebGUI. Expand the preview to check it at screen size and adjust opacity independently of the header and login screen.
+- Feature — Name a three-color palette and set its border, accent and secondary accent. Save combinations in theme profiles or keep using the original single-accent Custom option.
+- Feature — Upload WOFF2, WOFF, TTF or OTF fonts in batches from one library with no fixed font count. Repeated files reuse existing entries. Preview fonts in the Body typeface gallery and choose separate faces for body text, headings, numbers and code.
+- Feature — Enter a font family installed on your devices. Each device uses its own copy or falls back to the system font. File Manager keeps a fixed-width editor so text columns line up.
+- Feature — Turn on the header appearance switch under Colors to choose Light, Dark or Follow system for one browser. Open themed tabs stay in sync. Resume saved appearance returns to the server schedule without changing other browsers or the login screen.
+- Feature — Choose from 31 country calendars or International, with local dates for 185 areas in nine countries. Browse by month and year, filter upcoming or skipped dates and adjust whole categories or individual occasions.
+- Feature — Choose actual dates, observed dates or both and set how long multi-day celebrations last. Preview a holiday on the header and login screen without changing your saved look. Your existing exclusions carry forward across regions.
+- Artwork — Explore 41 illustrated holidays, including 19 new themes. Each occasion has a redrawn panoramic banner and login scene with its own landmarks and motion. Previews play the real artwork and honor reduced motion, visibility, idle and frame-rate settings.
+- Integrations — Manage 50 switches in nine groups, including 28 additions for storage, backups, containers, monitoring, networking and utilities. Filter by installed plugins or items needing attention, see detected versions, open settings and change groups together.
+- Compatibility — Updated Compose Manager Plus, ZFS Master NG, User Scripts Enhanced, CA Next and native File Manager styling. Both FanCtrl Plus editions are supported. FolderView Plus takes priority and refreshes when named palette colors change.
+- Apps — Enhanced is the default card design. Preview Enhanced, Compact, Glass, Minimal, Terminal or Native in Settings. Cards align titles, descriptions and actions, with clearer badges, favorites, selection, keyboard focus and action feedback.
+- Apps — Desktop search is centered with the clear button at the right edge. Suggestions, menus, pagination and dialogs stay accessible with either sidebar width. The beta report link clears Home, and expanded menus keep a single highlight clear of the text.
+- Artwork — The Beta CA sidebar and offline Apps preview feature the Crimson Core eye. Watch for glances, double blinks, spinning rings and a rare black-and-red transformation. The eye rests when idle or offscreen and preserves the native reload action and report link.
+- Improvement — Unraid’s action bar adapts spacing and hides the horizontal scrollbar while keeping crowded actions reachable by scrolling or keyboard. Mobile task windows and focus indicators fit smaller screens.
+- Improvement — Dashboard meters, CPU grids, VM readings and device values fit narrow tiles. Modern, Glass and Terminal group Array Operation controls together. Apps controls remain reachable when plugin styling is off.
+- Improvement — Docker and VM tabs show feedback when a list takes time to load, reflect native status changes and indicate expanded VM rows. Empty lists and lists with only orphaned entries finish promptly.
+- Fix — Docker port hints flag connected UDP ports for review and distinguish an active listener from a container that merely lists the same number. Unraid retains control of Apply.
+- Diagnostics — Docker and VM comparisons wait for actual list results and separate measurements by build, workload, appearance, schedule, viewport and navigation. FolderView Pro and Docker Folders costs appear separately. Start a fresh comparison after updating.
+- Diagnostics — Theme health identifies missing artwork, port helpers and incomplete companion installations. Review the diagnostics locally before opening an issue. Clearing or changing measurements removes stale previews, and comparison buttons fit narrow phones.
+- Settings — Background and font uploads open expanded. Overview no longer tracks or displays release history. The region selector lines up with the other holiday controls. Save and Discard handle pending uploads and oversized drafts separately.
+- Fix — Keyboard focus now loads header and login artwork thumbnails even when the browser delays a scroll notification. Other offscreen cards stay unloaded until needed.
+- Reliability — Profile capture, updates, imports and exports validate choices consistently. Settings and recovery snapshots use the same UTF-8 storage rules. Invalid clocks, damaged fonts, missing media and changes in another tab receive earlier checks.
+- Reliability — A newly selected image replaced in another tab must be reviewed again before saving, including in scheduled looks. Discard preserves stored uploads and font choices. Restore asks before discarding unsaved edits and protects newer settings.
+- Fix — Login previews follow server appearance, show when login styling is disabled and pause offscreen. Named swatches survive appearance changes. Native comparison and recovery views hide the browser switch. Preview opacity, light colors and effects presets follow the active settings.
+- Reliability — The WebGUI and login screen share the offline calendar. Open pages refresh at midnight. Damaged calendars fall back to the regular theme, and interrupted holiday previews retry missing files when reopened.
+- Recovery — Native recovery remains available when editor or health files are incomplete. Login styling checks the Unraid layout first. Repair verifies scheduler registration, and failed removal restores the previous login styling when safe.
+- Updates — Installers check the runtime inventory, recognize earlier package layouts and roll back interrupted runtime or login-hook changes. Pending updates survive failed removal. Recognized damaged packages are kept outside the next-boot queue.
+- Performance — Page-specific styles, list helpers and integrations load where needed. The holiday editor, regional artwork and font previews load on demand. Invisible artwork stops moving, and inactive previews avoid unnecessary animation.
+- Testing — Expanded checks cover persisted Docker, VM and FolderView changes with the theme on and off, upload interruptions, multilingual narrow layouts and installer recovery. Release checksums use the same format on Windows and Linux, and local exports protect existing archives and checksum files.
+
+## 2026.12.30.15
+
+- Load header and login artwork thumbnails on keyboard focus even if the browser delays scroll notifications. Keep offscreen cards lazy and decode each preview once.
+
+## 2026.12.30.14
+
+- Check selected image revisions during saves, lock the gallery during uploads and validate profiles and UTF-8 settings capacity before saving.
+- Recognize earlier Dev packages during updates and protect login styling when removal cannot complete.
+- Keep native Apps controls clear of the sidebar when integrations are off and clarify Docker port ownership guidance.
+- Sync browser appearance across tabs, preserve named swatches and keep the appearance switch out of native and recovery views.
+- Match login previews to server settings, pause offscreen motion and retry interrupted holiday resources independently.
+- Keep timing comparisons tied to the measured layout and appearance and clear outdated diagnostics previews. Keep comparison controls readable on narrow screens.
+
+## 2026.12.30.13
+
+- Align the State, province or region dropdown with Holiday calendar and Holiday motion across desktop and mobile layouts.
+
+## 2026.12.30.12
+
+- Fit Dashboard meters, core grids, VM readings and device values to narrow tiles. Group Array Operation on Modern, Glass and Terminal surfaces.
+- Keep Apps menus, search, pagination and dialogs aligned with compact and expanded navigation. Improve keyboard focus and mobile task windows.
+- Show delayed Docker and VM loading feedback, native status changes and VM expansion indicators. Load list helpers only on those pages.
+- Add a browser-only appearance switch, device fonts, a fixed-width File Manager editor, clearer diagnostics and a private issue preview.
+- Compact page styles and compare persisted Docker, VM and FolderView changes with the theme enabled and disabled in isolated tests.
+
+## 2026.12.30.11
+
+- Keep a single straight highlight on Home and other Apps menu items when their submenus expand, without shifting labels.
+
+## 2026.12.30.10
+
+- Keep the Apps sidebar highlight clear of Home, category names and nested links on hover and selection in Community Applications stable and beta.
+
+## 2026.12.30.09
+
+- Redesign App Store cards with aligned headers, summaries and action bars. Choose Enhanced, Compact, Glass, Minimal, Terminal or Native, and preview each style in Settings.
+- Refine status badges, favorites, selection, keyboard focus and action feedback. Keep store controls and scrolling intact, with motion respecting reduced motion and Lightweight preferences.
+
+## 2026.12.30.08
+
+- Replace the Beta CA menu logo with Crimson Core's animated eye. Watch for glances, double blinks, spinning rings and a rare black-and-red transformation.
+- Keep CA's admin reload action and issue link. Pause the eye offscreen and when idle, honor reduced motion and include it in the offline Apps preview.
+
+## 2026.12.30.07
+
+- Pin the Beta CA clear button directly to the search bar's right edge, independent of autocomplete sizing. Reserve a separate click target for long queries.
+
+## 2026.12.30.06
+
+- Keep the Beta CA search clear button at the right edge and let the query use the full width of the centered search field.
+
+## 2026.12.30.05
+
+- Center desktop search in Community Applications and lift the Beta CA logo and report link clear of Home. Keep toolbar actions, suggestions and mobile search accessible.
+
+## 2026.12.30.04
+
+- Hide the horizontal action bar scrollbar and adapt icon spacing to screen width. Keep plugin actions reachable by scrolling or keyboard in native, sidebar and compact layouts.
+
+## 2026.12.30.03
+
+- Roll back interrupted runtime and login hook swaps and preserve queued updates if removal fails.
+- Verify runtime files before installation and before replacing the last good appearance. Keep native recovery available when the editor is incomplete.
+- Protect stored media and newer choices during uploads, Discard and recovery. Validate scheduled and inactive login artwork consistently.
+- Confirm the Unraid login layout before applying styling. Check calendar integrity on HTTP and HTTPS and retry interrupted holiday previews.
+- Match preview opacity and motion limits. Refresh FolderView Plus on named palette changes and share companion readiness checks with Theme health.
+- Flag connected UDP ports for review and keep Docker and VM comparisons tied to the effective browser and schedule settings.
+- Publish project archives and checksums together without overwriting existing files.
+
+## 2026.12.30.02
+
+- Keep native recovery available with damaged health helpers. Verify login job registration before reporting a repair.
+- Protect queued updates during removal and validate installer contents against the same inventory used by Theme health.
+- Treat ambiguous Docker port ownership as a warning. Detect empty and orphan-only lists promptly and qualify performance reports by workload and build.
+- Repair damaged fonts, preserve font choices on Discard and check upload availability before loading saved appearances.
+- Keep effects presets consistent across resets, imports and recovery. Restore holiday previews after interrupted loads and match light mode.
+- Fall back to the regular appearance on calendar damage. Match uploaded header motion in previews and stop panning invisible artwork.
+- Verify release checksum files consistently on Windows and Linux.
+
+## 2026.12.30.01
+
+- Restore native login styling even when theme dependencies are damaged. Recreate missing preferences on explicit recovery.
+- Safeguard pending updates and preserve recognized damaged installers outside the next-boot queue.
+- Keep profile clocks and upload history valid, confirm discarding unsaved changes on restore and update the named palette login preview.
+- Preserve holiday exclusions across regions, refresh the calendar at midnight and respect login preview frame-rate limits.
+- Report missing holiday and port assets, identify incomplete companion installs, and prune unused scheduled integration flags.
+- Wait for real Docker and VM results before measuring, and report FolderView Pro and Docker Folders costs separately.
+
+## 2026.12.29.07
+
+- Redraw all 41 holiday banners and login backgrounds with full-width landscapes, local landmarks and motion unique to the occasion.
+- Play the real artwork in holiday previews and match sign-in effects to the scene at lower frame rates. Respect reduced motion, idle and visibility controls.
+
+## 2026.12.29.06
+
+- Choose from 31 country calendars and International, with local dates for 185 areas in nine countries. Existing holiday skips carry forward.
+- Browse the calendar by month and year, filter upcoming and skipped dates, adjust categories and preview header and login artwork without changing your saved theme.
+- Adds 19 illustrated themes for a total of 41. Actual, observed and multi-day options use the same offline calendar for the WebGUI and login screen.
+- Loads the full holiday editor and regional illustrations on demand and respects reduced motion.
+
+## 2026.12.29.05
+
+- Add 28 companion integrations for storage, backups, Docker, monitoring, networking and utilities. Keep their styles off unrelated pages.
+- Organize 50 switches by category with local detection, version and attention indicators, settings shortcuts and bulk actions.
+- Refresh Compose Manager Plus, ZFS Master NG, User Scripts Enhanced, CA Next and native File Manager coverage. Support both FanCtrl Plus editions and preserve FolderView Plus priority.
+
+## 2026.12.29.04
+
+- Open Upload background image and Upload fonts by default in Settings. Both sections can still be collapsed.
+
+## 2026.12.29.03
+
+- Upload multiple fonts from one Typography section with no fixed font count. Duplicate files reuse their existing entry, and the original three font assignments carry over.
+- Preview uploaded fonts in the Body typeface gallery or choose them from any typography dropdown. Gallery previews load as you scroll.
+
+## 2026.12.29.02
+
+- Remove the release history panel from Settings Overview and keep release notes in the changelog and GitHub releases.
+
+## 2026.12.29.01
+
+- Upload a WebGUI background image, preview it at screen size and adjust its opacity independently of the header and login screen.
+- Store up to three WOFF2, WOFF, TTF or OTF fonts on the server and assign them to body text, headings, numbers and code.
+- Name a second custom palette and choose its border, accent and secondary accent. Save combinations with your looks while keeping the original single-accent option.
+
+## 2026.12.27.10
+
+- Resume development after 2026.12.27.09. This build has the same theme features and settings as the stable release and follows the Dev update channel.
+
 ## 2026.12.27.09
 
 - Feature — Choose Dark, Light, Follow system or Scheduled under Colors. Set light hours using the Unraid clock independently of profile schedules. Existing installations stay dark. The WebGUI and sign-in page adapt custom accents, holiday artwork and status colors.

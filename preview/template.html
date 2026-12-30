@@ -35,12 +35,15 @@
   <section id="docker" hidden aria-label="Docker"></section>
   <section id="vms" hidden aria-label="Virtual machines"></section>
   <section id="apps" hidden aria-label="Community Applications">
-    <div class="demo-store-top">
+    <div class="demo-store-top caSearchRowMain">
       <h2>Community Applications</h2>
+      <label>Card style <select id="demo-cards"></select></label>
       <label class="searchArea">Search <input type="search" id="searchBox" placeholder="Filter sample apps"></label>
     </div>
     <div class="demo-store">
-      <aside class="caMenu" aria-label="Sample categories"></aside>
+      <aside id="mobileMenu" aria-label="Sample categories">
+        <div class="caMenu"><div class="caMenuLogo" aria-hidden="true"><div class="caLogoIcon"></div></div></div>
+      </aside>
       <div class="ca_templatesDisplay"></div>
     </div>
     <dialog id="demo-detail" class="asga-drawer-panel"><div class="sidebarFlagStack"></div><h2 class="popupName"></h2><p class="popupDescription"></p>

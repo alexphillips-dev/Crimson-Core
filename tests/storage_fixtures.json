@@ -1,0 +1,62 @@
+{
+  "linkab": {
+    "source": "https://github.com/Commifreak/unraid-appdata.backup/blob/master/src/pages/content/container.php",
+    "html": "<form id=\"abSettingsForm\"><div class=\"ab-list-tools\"><input type=\"text\" class=\"ab-filter\"></div></form>",
+    "selector": ".ab-filter",
+    "property": "background-color"
+  },
+  "linkmover": {
+    "source": "https://github.com/masterwishx/ca.mover.tuning/blob/master/source/ca.mover.tuning/usr/local/emhttp/plugins/ca.mover.tuning/Mover.tuning.page",
+    "html": "<select name=\"moverDisabled\" id=\"moverDisabled\"><option>No</option></select>",
+    "selector": "#moverDisabled",
+    "property": "background-color"
+  },
+  "linkpreclear": {
+    "source": "https://github.com/unraid/unassigned.devices/blob/master/source/unassigned.devices.preclear/usr/local/emhttp/plugins/unassigned.devices.preclear/Preclear.page",
+    "html": "<table class=\"preclear\"><tbody id=\"preclear-table-body\"></tbody></table>",
+    "selector": "table.preclear",
+    "property": "background-color"
+  },
+  "linksmb": {
+    "source": "https://github.com/cslemieux/unraid-custom-smb-shares/blob/main/source/usr/local/emhttp/plugins/custom.smb.shares/SMBShares.page",
+    "html": "<table class=\"tablesorter shift custom-shares-table\"><thead><tr><th>Share</th></tr></thead></table>",
+    "selector": "table.custom-shares-table",
+    "property": "background-color"
+  },
+  "linkrecycle": {
+    "source": "https://github.com/unraid/recycle.bin/blob/master/source/RecycleBinShares.page",
+    "html": "<table class=\"recycle-bin shift\" id=\"tblRecycleShares\"></table>",
+    "selector": "#tblRecycleShares",
+    "property": "background-color"
+  },
+  "linkvmbackup": {
+    "source": "https://github.com/jtok/unraid.vmbackup/blob/master/source/Vmbackup1Settings.page",
+    "html": "<div id=\"vmbackup_settings_div\" class=\"wrapper_div\"></div>",
+    "selector": "#vmbackup_settings_div",
+    "property": "background-color"
+  },
+  "linkeasy": {
+    "source": "https://github.com/EideardVMR/unraid-easybackup/blob/main/src/easybackup0Dashboard.page",
+    "html": "<div id=\"Chart_VM_Backup\"></div>",
+    "selector": "#Chart_VM_Backup",
+    "property": "background-color"
+  },
+  "linkdiskactivity": {
+    "source": "https://github.com/DerekChan65535/unraid-disk-activity/blob/main/source/usr/local/emhttp/plugins/disk.activity/DiskActivityColumn.page",
+    "html": "<table><tbody><tr><td class=\"disk-activity-cell\"><div class=\"disk-activity-bar\"><span class=\"disk-activity-fill disk-activity-high\"></span><span class=\"disk-activity-text\">75%</span></div></td></tr></tbody></table>",
+    "selector": ".disk-activity-bar",
+    "property": "background-color"
+  },
+  "linkmoverdash": {
+    "source": "https://github.com/RapidMark/unraid-mover-dashboard/blob/main/src/usr/local/emhttp/plugins/mover.dashboard/MoverDashboard.page",
+    "html": "<div id=\"mm\" class=\"mm-dark\"><section class=\"mm-panel mm-route\"></section></div>",
+    "selector": ".mm-panel",
+    "property": "background-color"
+  },
+  "linkintegrity": {
+    "source": "https://github.com/unraid/dynamix/blob/master/source/file-integrity/FileIntegrityControl.page",
+    "html": "<form name=\"integrity_control\"><table class=\"share_status\"></table></form>",
+    "selector": "table.share_status",
+    "property": "background-color"
+  }
+}

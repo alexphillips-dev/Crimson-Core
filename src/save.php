@@ -7,11 +7,13 @@ require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
-function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false, ?string $imageRevision = null): never
+function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false,
+               ?string $imageRevision = null, ?string $fontId = null, ?string $fontName = null): never
 {
     http_response_code($code);
     echo json_encode(['ok' => $code === 200, 'message' => tr($message), 'conflicts' => $conflicts,
-                      'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision]));
+                      'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision])
+                     + ($fontId === null ? [] : ['fontId'=>$fontId, 'fontName'=>$fontName]));
     exit;
 }
 
@@ -43,25 +45,21 @@ if ($sessionAction) {
     exit;
 }
 if ($action === 'upload') {
-    if (!function_exists(__NAMESPACE__ . '\\handleUpload')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
+    if (!loadModule('Uploads')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();
 }
 if ($action === 'repair-login') {
     // Repair the persisted appearance without saving the browser's draft or
     // creating another settings revision. All requests use the checks above.
     try {
-        if (missingAssets(['lib/Login.php', 'login-sync.php', 'lib/Health.php'])) {
+        if (missingAssets(['lib/LoginRecovery.php', 'login-sync.php'])) {
             reply(503, 'Reinstall Crimson Core to repair login styling.');
         }
-        require_once __DIR__ . '/lib/Login.php';
-        require_once __DIR__ . '/lib/Health.php';
+        if (!loadModule('LoginRecovery')) reply(503, 'Reinstall Crimson Core to repair login styling.');
         if (readConfig()[1] || !is_file(DIRECTORY . '/settings.json')) {
             reply(409, 'Invalid preferences. Reload before saving.');
         }
-        syncLogin(DIRECTORY, $state, refreshSchedule: true);
-        if (!in_array(loginStatus()['state'] ?? '', ['active','native','paused'], true)) {
-            throw new \RuntimeException();
-        }
+        refreshLogin(DIRECTORY, $state, repair: true);
     } catch (\Throwable $e) {
         reply(503, 'Login repair failed. Check the login artwork and schedule in Theme health.');
     }
@@ -69,13 +67,17 @@ if ($action === 'repair-login') {
 }
 if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
-    $config = is_string($json) && strlen($json) <= MAX_SETTINGS ? validate(json_decode($json, true, 8)) : null;
+    if (is_string($json) && strlen($json) > MAX_SETTINGS) reply(422, CAPACITY_MESSAGE);
+    $config = is_string($json) ? validate(json_decode($json, true, 8)) : null;
     if ($config === null) {
         reply(422, 'Invalid preferences. Reload before saving.');
     }
     if ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight']) {
         reply(422, 'Choose different day and night start times.');
     }
+    if (!settingsFit($config)) reply(422, CAPACITY_MESSAGE);
+    $images = $_POST['images'] ?? [];
+    if (!is_array($images)) reply(409, 'The image changed or is unavailable. Reload before replacing it.');
     $conflicts = themeConflicts();
     if ($config['enabled'] && $conflicts) {
         reply(409, 'Uninstall conflicting themes before enabling Crimson Core.', $conflicts);
@@ -95,8 +97,12 @@ if ($action === 'save') {
     reply(400, 'Unknown action.');
 }
 try {
-    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision);
+    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision, images: $images);
+} catch (StaleImage) {
+    reply(409, 'A selected image changed in another tab. Reload and review it before saving.');
 } catch (MissingUpload $e) {
+    if (validFontId($e->getMessage())) reply(422, 'Upload the selected font first or choose an installed typeface.');
+    if ($e->getMessage() === 'background') reply(422, 'Upload a background image first or choose a built-in background.');
     reply(422, "Upload a valid {$e->getMessage()} image first or select a built-in scene.");
 } catch (StaleConfig $e) {
     reply(409, 'Preferences changed in another tab. Reload before saving.');
@@ -108,11 +114,10 @@ if (!$ok) {
 }
 $loginWarning = false;
 try {
-    if (missingAssets(['lib/Login.php'])) throw new \RuntimeException('Missing login helper');
-    require_once __DIR__ . '/lib/Login.php';
+    if (!loadModule('LoginRecovery')) throw new \RuntimeException('Incomplete login recovery');
     // The scheduler handles a changed, missing or failed job itself. A normal
     // appearance save must not reload the machine's unrelated cron entries.
-    syncLogin(DIRECTORY, $state);
+    refreshLogin(DIRECTORY, $state);
 } catch (\Throwable $e) {
     // The preferences were committed. Reload the saved state and its revision
     // even when the optional login refresh could not complete.

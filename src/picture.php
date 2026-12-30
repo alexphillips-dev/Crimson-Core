@@ -8,11 +8,11 @@ header('Cache-Control: private, no-cache');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; sandbox");
 $slot = $_GET['slot'] ?? null;
-$image = !empty($_SESSION['unraid_user']) && is_string($slot) && function_exists(__NAMESPACE__ . '\\readImage')
-    ? readImage($slot,DIRECTORY) : null;
-if (!$image) {
+$asset = !empty($_SESSION['unraid_user']) && is_string($slot) && function_exists(__NAMESPACE__ . '\\readUpload')
+    ? readUpload($slot,DIRECTORY) : null;
+if (!$asset) {
     http_response_code(404);
     exit;
 }
-header('Content-Type: '.$image[0]);
-echo $image[1];
+header('Content-Type: '.$asset[0]);
+echo $asset[1];

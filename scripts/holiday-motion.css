@@ -1,0 +1,68 @@
+/* Local axes let nested objects move independently of placement. */
+.glide { animation-name: glide; animation-timing-function: linear; }
+@keyframes glide {
+  0% { opacity: 0; transform: translate(var(--from,-270px),var(--up,0)); }
+  12%, 86% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--to,270px),var(--down,0)); }
+}
+.bank { animation-name: bank; animation-direction: alternate; }
+@keyframes bank {
+  from { transform: translate(-10px,3px) rotate(-4deg); }
+  to { transform: translate(10px,-5px) rotate(4deg); }
+}
+.bob { animation-name: bob; animation-direction: alternate; }
+@keyframes bob { to { transform: translateY(calc(-3px * var(--distance))) rotate(2deg); } }
+.sway { animation-name: sway; animation-direction: alternate; }
+@keyframes sway { from { transform: rotate(calc(-1 * var(--tilt))); } to { transform: rotate(var(--tilt)); } }
+.flap { animation-name: flap; }
+@keyframes flap { 50% { transform: scaleY(-.6); } }
+.flicker { animation-name: flame; }
+@keyframes flame {
+  0%, 100% { transform: scale(.94,.92) skewX(-3deg); opacity:.84; }
+  29% { transform: scale(.92,1.09) skewX(6deg); opacity:1; }
+  57% { transform: scale(1,.86) skewX(-5deg); opacity:.68; }
+  76% { transform: scale(1.1,1.04) skewX(4deg); opacity:.95; }
+}
+.beat { animation-name: beat; }
+@keyframes beat { 20%,49% { transform:scale(1.09); } 34% { transform:scale(.96); } }
+.toss { animation-name: toss; animation-timing-function:linear; }
+@keyframes toss {
+  from { opacity:0; transform:translate(-45px,-65px) rotate(-70deg); }
+  24%,75% { opacity:1; }
+  to { opacity:0; transform:translate(56px,71px) rotate(185deg); }
+}
+.bloom { animation-name: bloom; }
+@keyframes bloom {
+  0%, 100% { transform:scale(.76) rotate(-11deg); }
+  53% { transform:scale(1.02) rotate(6deg); }
+}
+.bunny { animation-name: bunny; }
+@keyframes bunny {
+  0%,35%,64%,100% { transform:scale(1); }
+  40%,57% { transform:scale(1.05,.88); }
+  48% { transform:translateY(-12px) scale(.93,1.08); }
+}
+.steam { animation-name: steam; }
+@keyframes steam {
+  0% { transform:scale(.25); opacity:0; }
+  35% { opacity:.8; }
+  100% { transform:translate(-45px,-32px) scale(1.6); opacity:0; }
+}
+.ignite { animation-name: ignite; animation-timing-function:linear; }
+@keyframes ignite {
+  0%,100% { opacity:0; }
+  4% { opacity:1; transform:translateY(42px); }
+  24%,28% { opacity:1; transform:translateY(0); }
+  30% { opacity:0; }
+}
+.wisp { animation-name:wisp; animation-direction:alternate; }
+@keyframes wisp {
+  from { transform:translateX(-35px) skewX(-12deg) scaleY(.83); opacity:.4; }
+  to { transform:translateX(36px) skewX(14deg) scaleY(1.15); opacity:.95; }
+}
+.twinkle { animation-name: twinkle; }
+@keyframes twinkle { 0%,100% {opacity:.54} 45% {opacity:1} 52% {opacity:.6} 57% {opacity:1} }
+.sweep { animation-name: sweep; animation-direction:alternate; }
+@keyframes sweep { from {transform:rotate(-39deg)} to {transform:rotate(42deg)} }
+.row { animation-name: row; animation-direction:alternate; }
+@keyframes row { from {transform:translateX(-58px)} to {transform:translateX(58px)} }

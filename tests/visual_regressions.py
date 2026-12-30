@@ -137,6 +137,36 @@ def check_visual_regressions(browser, origin, tmp):
         expect(layers).to_have_count(0)
         assert p.locator('#header').evaluate("el=>getComputedStyle(el,'::before').animationName") == 'none'
 
+        # Uploaded artwork uses CSS instead of the layered SVG controller.
+        # Match the header pan in the sample and retire both when transparent.
+        upload = file.with_name('header.image')
+        old_image = upload.read_bytes() if upload.is_file() else None
+        try:
+            upload.write_bytes((tmp/'plugins/crimson-core/crimson-core.png').read_bytes())
+            file.write_text(json.dumps(cfg | dict(art='upload',imageMove=True,motion=False)))
+            p.goto(origin + '/Settings/CrimsonCore')
+            open_section(p,'effects')
+            p.get_by_text('Artwork and effects',exact=True).click()
+            assert panels.evaluate_all("els=>els.map(el=>getComputedStyle(el,'::before').animationName)") == ['cc-header-pan']*2
+            hide_art()
+            assert p.evaluate("!document.getAnimations().some(a=>a.animationName==='cc-header-pan')")
+            # The preview owns its frame budget even when html has no theme.
+            file.write_text(json.dumps(cfg | dict(enabled=False, art='upload', imageMove=True, motion=False)))
+            p.goto(origin + '/Settings/CrimsonCore')
+            assert p.locator('html').get_attribute('data-crimson-core') is None
+            for rate, curve in [('15','steps(270)'), ('30','steps(540)'), ('full','ease-in-out')]:
+                p.evaluate("motionRate=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply({motionRate})",rate)
+                p.wait_for_function("""curve=>{
+                    const el=document.querySelector('#crimson-core-sample .crimson-core-brand');
+                    const style=getComputedStyle(el,'::before');
+                    return style.animationName==='cc-header-pan' && style.animationTimingFunction===curve;
+                }""", arg=curve)
+        finally:
+            if old_image is None:
+                upload.unlink(missing_ok=True)
+            else:
+                upload.write_bytes(old_image)
+
         preview = Path(__file__).resolve().parents[1] / 'Crimson-Core-Preview.html'
         p.clock.set_fixed_time('2026-12-25T12:00:00Z')
         p.goto(preview.as_uri() + '#settings')

@@ -70,6 +70,54 @@ def report(page):
     return json.loads(output.value.path().read_text())
 
 
+def check_placeholders(page, origin, tmp):
+    # Actual 7.2 / 7.4 empty response shapes. Do not depend on the locale.
+    for task, table, endpoint, cell, spans in (
+            ('Docker', 'docker_list', 'dynamix.docker.manager/include/DockerContainers.php', 'ct-name', (7, 10)),
+            ('VMs', 'kvm_list', 'dynamix.vm.manager/include/VMMachines.php', 'vm-name', (8,))):
+        path = tmp/'plugins'/endpoint
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(f'<tr><td class="{cell}">private-host</td></tr>')
+        (tmp/'workload.html').write_text(f"""<table><tbody id="{table}"></tbody></table>
+        <script>
+        window.addEventListener('crimson-core:list-ready', () => {{ window.listReady = true; }});
+        document.addEventListener('DOMContentLoaded', async () => {{
+          const body = document.getElementById('{table}');
+          const rows = await (await fetch('/plugins/{endpoint}')).text();
+          body.innerHTML = '<tr><td colspan="{spans[-1]}">Loading</td></tr>' +
+            '<tr><td colspan="8" style="padding:0">Details</td></tr>' +
+            '<tr class="folder"><td class="{cell} folder-name"></td></tr>' +
+            '<tr class="fv-runtime-loading-row"><td class="{cell}"></td></tr>';
+          window.finishList = () => {{ body.innerHTML = rows; }};
+        }});
+        </script>""")
+        def measure(count, orphans=0):
+            page.goto(origin + '/' + task + '?crimson-core-timing=1')
+            page.wait_for_function('!!window.finishList')
+            page.evaluate('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(done))))')
+            assert not page.locator('#cc-list-result').count()
+            assert not page.evaluate('!!window.listReady')
+            page.evaluate('finishList()')
+            # A real result should beat the 3-second fallback, even when empty.
+            page.wait_for_function('window.listReady', timeout=2000)
+            expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+            sample = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-%s'))" % task)
+            assert sample['rowCount'] == count and sample['folderCount'] == 0, sample
+            if task == 'Docker':
+                assert sample['orphanCount'] == orphans, sample
+        measure(1)
+        for span in spans:
+            path.write_text(f'<tr><td colspan="{span}" style="text-align:center;padding-top:12px">Sin elementos</td></tr>')
+            measure(0)
+        if task == 'Docker':
+            orphan = '<tr class="advanced"><td><span class="outer apps">Image</span></td><td colspan="8"></td></tr>'
+            path.write_text(orphan)
+            measure(0, 1)
+            path.write_text(orphan * 2 + '<tr class="advanced"><td class="ct-name">Member</td></tr>')
+            measure(1, 2)
+    page.evaluate("sessionStorage.clear()")
+
+
 def check_legacy(page, origin, tmp, sources=None):
     # Upstream 1–2 use a global lexical binding, 3 uses a window property.
     # Reproduce jQuery's row moves in the DOM. Parsing tr inside a div as
@@ -237,6 +285,7 @@ def run(browser, origin, tmp):
     page = browser.new_page(reduced_motion='reduce')
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
+    check_placeholders(page, origin, tmp)
     check_legacy(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
         check_assets(page, origin, tmp)
@@ -250,6 +299,10 @@ def run(browser, origin, tmp):
     page.goto(origin + SETTINGS)
     open_section(page, 'advanced')
     expect(page.locator('#cc-timings')).to_be_hidden()
+    for provider in ('folderview.pro', 'unraid-docker-folders-modern'):
+        source = tmp/'plugins'/provider/'private-provider.js'
+        source.parent.mkdir(exist_ok=True)
+        source.write_text('/* test */')
     for task, table, endpoint in (
             ('Docker','docker_list','dynamix.docker.manager/include/DockerContainers.php'),
             ('VMs','kvm_list','dynamix.vm.manager/include/VMMachines.php')):
@@ -259,6 +312,8 @@ def run(browser, origin, tmp):
         path.write_text(f'<?php usleep(80000); ?><tr class="sortable"><td class="{cell}">private-host</td></tr>'
                         '<tr><td>private-detail</td></tr>')
         (tmp/'workload.html').write_text("""<table><tbody id="%s"><tr><td></td></tr></tbody></table>
+        <script src="/plugins/folderview.pro/private-provider.js"></script>
+        <script src="/plugins/unraid-docker-folders-modern/private-provider.js"></script>
         <script>const folderEvents = new EventTarget();
         document.addEventListener('DOMContentLoaded', () => {
           const body = document.querySelector('tbody');
@@ -330,6 +385,8 @@ def run(browser, origin, tmp):
         assert abs(delta - sample['renderMs']) <= 4, sample
         assert sample['resources']['theme']['count'] and sample['resources']['unraid']['slowestMs'] >= 60
         assert 'folderView' not in sample['resources']
+        for provider in ('folderViewPro','dockerFolders'):
+            assert sample['resources'][provider]['types']['script']['count'] == 1
         if browser.browser_type.name == 'chromium':
             assert sample['longTaskCount'] and sample['longestTaskMs'] >= 60 and sample['blockingMs'] >= 10, sample
             assert sample['longTasks'] and all(task['phase'] in (0, 1, 2) for task in sample['longTasks'])
@@ -337,7 +394,8 @@ def run(browser, origin, tmp):
     assert set(report(page)['timings']) == {'Docker'}
     legacy = dict(pageWaitMs=794, listStartMs=2405, listWaitMs=268, downloadMs=150, processingMs=883, frameMs=111)
     page.evaluate("data=>sessionStorage.setItem('cc-timing-Docker',JSON.stringify(data))", legacy)
-    assert report(page)['timings'] == {'Docker': legacy}
+    assert 'timings' not in report(page)
+    expect(page.get_by_text('Historical timings',exact=False)).to_be_visible()
     page.get_by_text('Clear timings', exact=True).click()
     expect(page.locator('#cc-timings')).to_be_hidden()
     assert 'timings' not in report(page)

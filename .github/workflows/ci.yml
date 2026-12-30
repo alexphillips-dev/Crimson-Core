@@ -102,7 +102,11 @@ jobs:
         run: |
           python3 scripts/release.py check-tag --require-ci
           latest=$(gh release list --exclude-drafts --exclude-pre-releases --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
-          if [[ -n "$latest" && ! "$GITHUB_REF_NAME" > "$latest" ]]; then
+          if [[ "$GITHUB_REF_NAME" == "$latest" ]]; then
+            echo "Release $latest is already published. Verify the existing release in the next step."
+            exit 0
+          fi
+          if [[ "$GITHUB_REF_NAME" < "$latest" ]]; then
             echo "Release tag must be newer than $latest" >&2
             exit 1
           fi

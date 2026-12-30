@@ -1,4 +1,3 @@
-/* The compiler scopes .cc-screen to the native sign-in page. */
 @keyframes cc-login-drift {
   from { transform: translate3d(0, 9px, 0); opacity: .25; }
   to { transform: translate3d(14px, -12px, 0); opacity: .85; }
@@ -19,6 +18,22 @@
   from { transform: translate3d(12px, 48px, 0); opacity: .85; }
   to { transform: translate3d(-12px, -16px, 0); opacity: .12; }
 }
+@keyframes cc-login-bloom {
+  from { transform: scale(.24); opacity: 1 }
+  to { transform: scale(1.12); opacity: .02 }
+}
+@keyframes cc-login-dance {
+  from { transform: translate(-4%,6%) rotate(-12deg); opacity: .27 }
+  to { transform: translate(5%,-8%) rotate(8deg); opacity: 1 }
+}
+@keyframes cc-login-haunt {
+  from { transform: translate(-9%,18%); opacity: .08 }
+  to { transform: translate(12%,-7%); opacity: .86 }
+}
+@keyframes cc-login-leaves {
+  from { transform: translate(-5%,-23%) rotate(-17deg); opacity: .2 }
+  to { transform: translate(6%,15%) rotate(14deg); opacity: .94 }
+}
 @media (forced-colors: none) {
 .cc-screen {
   /*login-vars*/
@@ -28,27 +43,26 @@
   --cc-fps-auto: 30;
   --cc-fps-30: 30;
   --cc-fps-15: 15;
-  /* The display-rate option keeps the original SVG timelines and sky. */
+  /* Display rate keeps SVG motion. */
   --cc-fps-full: initial;
   --cc-stars:
-    radial-gradient(circle at 32% 21%, #fff9 0 1px, transparent 1.5px) 0 0 / 223px 149px,
-    radial-gradient(circle at 83% 76%, var(--cc-bright) 0 1px, transparent 1.5px) 0 0 / 167px 237px,
-    radial-gradient(circle at 74% 13%, #fff9, transparent 2px) 0 0 / 117px 117px;
-  /* A single composited layer per scene. The reflection follows the lake
-     horizon in the 1920 x 1080 illustration even on ultrawide displays. */
+    radial-gradient(circle at 32% 21%, #fff9 0 1px, #0000 1.5px) 0 0 / 223px 149px,
+    radial-gradient(circle at 83% 76%, var(--cc-bright) 0 1px, #0000 1.5px) 0 0 / 167px 237px,
+    radial-gradient(circle at 74% 13%, #fff9, #0000 2px) 0 0 / 117px 117px;
+  /* Align the reflection to the lake horizon even on ultrawides. */
   --cc-top-tower: min(84%, calc(48% + max(14.5%, 8.16vw)));
   --cc-sky-tower:
-    radial-gradient(ellipse 12% 1.2% at 51% 20%, var(--cc-bright), transparent),
-    radial-gradient(ellipse 7% 1% at 41% 31%, #fffb, transparent),
-    radial-gradient(ellipse 13% 1.2% at 54% 43%, var(--cc-bright), transparent),
-    radial-gradient(ellipse 19% 1% at 49% 59%, #fff9, transparent),
-    radial-gradient(ellipse 22% 1.2% at 48% 76%, var(--cc-accent), transparent),
-    radial-gradient(ellipse 29% 1% at 58% 88%, var(--cc-bright), transparent);
+    radial-gradient(ellipse 12% 1.2% at 51% 20%, var(--cc-bright), #0000),
+    radial-gradient(ellipse 7% 1% at 41% 31%, #fffb, #0000),
+    radial-gradient(ellipse 13% 1.2% at 54% 43%, var(--cc-bright), #0000),
+    radial-gradient(ellipse 19% 1% at 49% 59%, #fff9, #0000),
+    radial-gradient(ellipse 22% 1.2% at 48% 76%, var(--cc-accent), #0000),
+    radial-gradient(ellipse 29% 1% at 58% 88%, var(--cc-bright), #0000);
   --cc-path-tower: cc-login-reflection;
   --cc-path-horizon: cc-login-reflection;
   --cc-top-horizon: 56%;
   --cc-sky-horizon: var(--cc-sky-tower);
-  --cc-sky-pulse: radial-gradient(circle closest-side, transparent 49%, var(--cc-bright) 50%, transparent 51% 72%, var(--cc-accent) 73%, transparent 74%);
+  --cc-sky-pulse: radial-gradient(circle closest-side, #0000 49%, var(--cc-bright) 50%, #0000 51% 72%, var(--cc-accent) 73%, #0000 74%);
   --cc-top-relay: 25%;
   --cc-sky-relay: var(--cc-sky-pulse);
   --cc-path-relay: cc-login-pulse;
@@ -58,12 +72,12 @@
   --cc-top-singularity: 35%;
   --cc-sky-singularity: var(--cc-sky-pulse);
   --cc-path-singularity: cc-login-pulse;
-  --cc-sky-orbit: radial-gradient(ellipse 14% 1px at 57% 40%, var(--cc-bright), transparent), var(--cc-stars);
-  --cc-sky-dial: radial-gradient(ellipse 28% 9% at 50% 53%, var(--cc-accent), transparent);
+  --cc-sky-orbit: radial-gradient(ellipse 14% 1px at 57% 40%, var(--cc-bright), #0000), var(--cc-stars);
+  --cc-sky-dial: radial-gradient(ellipse 28% 9% at 50% 53%, var(--cc-accent), #0000);
   --cc-top-dial: 28%;
   --cc-path-dial: cc-login-pulse;
-  --cc-sky-traces: radial-gradient(ellipse 1px 16px at 38% 55%, var(--cc-bright), transparent) 0 0 / 71px 95px,
-                   radial-gradient(ellipse 1px 8px at 56% 25%, var(--cc-accent), transparent) 0 0 / 59px 64px;
+  --cc-sky-traces: radial-gradient(ellipse 1px 16px at 38% 55%, var(--cc-bright), #0000) 0 0 / 71px 95px,
+                   radial-gradient(ellipse 1px 8px at 56% 25%, var(--cc-accent), #0000) 0 0 / 59px 64px;
   --cc-sky-stream: var(--cc-sky-traces);
   --cc-path-stream: cc-login-fall;
   --cc-sky-grid: var(--cc-sky-traces);
@@ -73,19 +87,55 @@
   --cc-path-iron: cc-login-embers;
   --cc-path-forest: cc-login-embers;
   --cc-path-neon: cc-login-embers;
-  --cc-sky-snow: radial-gradient(circle at 35% 45%, #fffd 1px, transparent 3px) 0 0 / 88px 91px, var(--cc-stars);
-  --cc-sky-christmas: var(--cc-sky-snow);
-  --cc-sky-eve: var(--cc-sky-snow);
-  --cc-path-christmas: cc-login-fall;
-  --cc-path-eve: cc-login-fall;
-  --cc-path-october: cc-login-fall;
-  --cc-path-thanksgiving: cc-login-fall;
-  --cc-path-halloween: cc-login-embers;
-  --cc-path-fourth: cc-login-pulse;
-  --cc-path-countdown: cc-login-pulse;
-  --cc-path-newyear: cc-login-pulse;
-  --cc-path-valentine: cc-login-embers;
-  --cc-path-easter: cc-login-embers;
+  --cc-snow: radial-gradient(circle at 35% 45%,#fffd 1px,#0000 3px) 0 0/88px 91px,var(--cc-stars);
+  --cc-fireworks: radial-gradient(circle,#fff,#0000 18%),repeating-conic-gradient(var(--cc-bright) 0 1deg,#0000 2deg 16deg),var(--cc-stars);
+  --cc-lantern: radial-gradient(ellipse 8px 11px,#fff7af,#fb5 60%,var(--cc-accent) 90%,#0000) 0 0/141px 109px,radial-gradient(circle,#f926,#0000 35px) 0 0/141px 109px,var(--cc-stars);
+  --cc-ghost: radial-gradient(ellipse 2px 4px at 46% 47%,#130925 70%,#0000) 0 0/155px 128px,radial-gradient(ellipse 2px 4px at 54% 47%,#130925 70%,#0000) 0 0/155px 128px,radial-gradient(ellipse 16px 22px,#fffd,#cfbcff99 85%,#0000) 0 0/155px 128px;
+  --cc-leaf: radial-gradient(ellipse 7px 3px,#fc7,#e95122 80%,#0000) 0 0/97px 123px,radial-gradient(ellipse 3px 6px,#ff9e46,#0000) 0 0/131px 89px;
+  --cc-flies: radial-gradient(circle,#fff 1px,var(--cc-accent) 2px,#0000 9px) 0 0/97px 76px,var(--cc-stars);
+  --cc-candles: radial-gradient(ellipse 3px 7px,#fff6af,#fc5 50%,#0000) 0 0/119px 83px,var(--cc-stars);
+  --cc-spark: radial-gradient(ellipse 2px 6px,#fff,#ff9627 50%,#0000) 0 0/73px 64px,var(--cc-stars);
+  --cc-sky-christmas:var(--cc-snow); --cc-path-christmas:cc-login-fall;
+  --cc-sky-eve:var(--cc-snow); --cc-path-eve:cc-login-fall;
+  --cc-sky-winter:var(--cc-snow); --cc-path-winter:cc-login-fall;
+  --cc-sky-newyear:var(--cc-fireworks); --cc-path-newyear:cc-login-bloom;
+  --cc-sky-countdown:var(--cc-fireworks); --cc-path-countdown:cc-login-bloom;
+  --cc-sky-fourth:var(--cc-fireworks); --cc-path-fourth:cc-login-bloom;
+  --cc-sky-bastille:var(--cc-fireworks); --cc-path-bastille:cc-login-bloom;
+  --cc-sky-kingsday:var(--cc-fireworks); --cc-path-kingsday:cc-login-bloom;
+  --cc-sky-australia:var(--cc-fireworks); --cc-path-australia:cc-login-bloom;
+  --cc-sky-carnival:var(--cc-fireworks); --cc-path-carnival:cc-login-bloom;
+  --cc-sky-festive:var(--cc-fireworks); --cc-path-festive:cc-login-bloom;
+  --cc-sky-diwali:var(--cc-lantern); --cc-path-diwali:cc-login-embers;
+  --cc-sky-lanterns:var(--cc-lantern); --cc-path-lanterns:cc-login-embers;
+  --cc-sky-lunar:var(--cc-lantern); --cc-path-lunar:cc-login-embers;
+  --cc-sky-midautumn:var(--cc-lantern); --cc-path-midautumn:cc-login-embers;
+  --cc-sky-lights:var(--cc-lantern); --cc-path-lights:cc-login-embers;
+  --cc-sky-muertos:var(--cc-lantern); --cc-path-muertos:cc-login-embers;
+  --cc-sky-halloween:var(--cc-ghost); --cc-path-halloween:cc-login-haunt;
+  --cc-sky-thanksgiving:var(--cc-leaf); --cc-path-thanksgiving:cc-login-leaves;
+  --cc-sky-october:var(--cc-leaf); --cc-path-october:cc-login-leaves;
+  --cc-sky-harvest:var(--cc-leaf); --cc-path-harvest:cc-login-leaves;
+  --cc-sky-canada:var(--cc-leaf); --cc-path-canada:cc-login-leaves;
+  --cc-sky-fathers:var(--cc-flies); --cc-path-fathers:cc-login-dance;
+  --cc-sky-patrick:var(--cc-flies); --cc-path-patrick:cc-login-dance;
+  --cc-sky-midsummer:var(--cc-flies); --cc-path-midsummer:cc-login-dance;
+  --cc-sky-spring:var(--cc-flies); --cc-path-spring:cc-login-dance;
+  --cc-sky-easter:var(--cc-flies); --cc-path-easter:cc-login-dance;
+  --cc-sky-mothers:var(--cc-flies); --cc-path-mothers:cc-login-dance;
+  --cc-sky-valentine:var(--cc-flies); --cc-path-valentine:cc-login-dance;
+  --cc-sky-anzac:var(--cc-candles); --cc-path-anzac:cc-login-embers;
+  --cc-sky-memorial:var(--cc-candles); --cc-path-memorial:cc-login-embers;
+  --cc-sky-veterans:var(--cc-candles); --cc-path-veterans:cc-login-embers;
+  --cc-sky-remember:var(--cc-candles); --cc-path-remember:cc-login-embers;
+  --cc-sky-king:var(--cc-candles); --cc-path-king:cc-login-embers;
+  --cc-sky-heritage:var(--cc-candles); --cc-path-heritage:cc-login-embers;
+  --cc-sky-presidents:var(--cc-candles); --cc-path-presidents:cc-login-embers;
+  --cc-sky-matariki:var(--cc-stars); --cc-path-matariki:cc-login-dance;
+  --cc-sky-juneteenth:var(--cc-spark); --cc-path-juneteenth:cc-login-embers;
+  --cc-sky-labor:var(--cc-spark); --cc-path-labor:cc-login-embers;
+  --cc-sky-joint:var(--cc-spark); --cc-path-joint:cc-login-embers;
+  --cc-sky-bonfire:var(--cc-spark); --cc-path-bonfire:cc-login-embers;
   box-sizing: border-box;
   isolation: isolate;
   position: relative;
@@ -111,8 +161,7 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  /* Mirror the zoom anchor with the illustration. Otherwise the off-centre
-     mobile focal point displaces the whole layer when the form is on the right. */
+  /* Mirror the zoom anchor with the art. */
   --cc-anchor: calc(50% + (var(--cc-upload-x, 50%) - 50%) * var(--cc-flip));
   transform: translateX(calc(var(--cc-upload-x, 50%) - var(--cc-anchor))) scaleX(var(--cc-flip));
   background:
@@ -131,8 +180,7 @@
   }
 }
 @keyframes cc-upload-pan { from {scale:var(--cc-upload-size,100%)} to {scale:calc(var(--cc-upload-size,100%) + 5%)} }
-/* One step per target frame across the 22s pan and the 4s accent.
-   The full-rate option leaves both on their native easing curves. */
+/* One step per frame for the 22s pan and 4s sky. */
 @media (prefers-reduced-motion: no-preference) {
   .cc-screen {
     --cc-pan-pace: steps(calc(22 * var(--cc-fps)));
@@ -166,7 +214,7 @@
       --cc-top-singularity: 14svh;
     }
     .cc-screen::after {
-      /* Portrait uses a 39svh image positioned at 92% instead of cover. */
+      /* Match the portrait image. */
       position: absolute;
       left: calc(20% + clamp(-7%, 42% - 16.12svh, 12%) * var(--cc-flip));
       width: 60%;
@@ -327,8 +375,7 @@
   text-align: center;
 }
 .cc-screen #login a:hover { text-decoration: underline; }
-/* The sample selects this block with data-light. The native compiler
-   substitutes the server's selection or the browser's scheme query. */
+/* Compiler replaces the preview scheme query. */
 @media all /*login-light*/ {
   .cc-screen[data-light] {
     color-scheme: light;

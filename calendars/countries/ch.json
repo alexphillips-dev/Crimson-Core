@@ -1,0 +1,13 @@
+{
+  "name": "Switzerland",
+  "events": [
+    {
+      "id": "swiss",
+      "name": "Swiss National Day",
+      "date": 801,
+      "art": "heritage",
+      "category": "national"
+    }
+  ],
+  "observed": {}
+}

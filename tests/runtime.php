@@ -81,9 +81,26 @@ function validateSchema(): void
         expect(validate($missing + ['extra' => $default]) === null, "Substitution for $key");
         foreach ([null, 0, 1, 'true', 'false', [], ['value' => $default], '<invalid>'] as $invalid) {
             if (is_int($default) && is_int($invalid)) continue;
+            if (in_array($key, ['paletteName','deviceFont'], true) && in_array($invalid, ['true','false'], true)) continue;
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Invalid type or value for $key");
         }
     }
+    foreach (['url(https://a)', 'bad, family', 'a; color:red', 'a"b', str_repeat('x',65)] as $invalid) {
+        expect(validate(['deviceFont'=>$invalid] + DEFAULTS) === null, 'Reject unsupported device family');
+    }
+    $older = array_diff_key(DEFAULTS, ['deviceFont'=>true]);
+    expect(\CrimsonCore\decodeSettings(json_encode($older)) === DEFAULTS, 'Preserve older saved settings');
+    $named = ['palette'=>'named','paletteName'=>'Midnight 云','paletteBorder'=>'#012345','paletteAccent'=>'#67cdef','paletteSoft'=>'#ffafac'] + DEFAULTS;
+    expect(validate($named) !== null, 'A named palette accepts independent colors and localized names');
+    foreach (['', ' ', 'bad/label', '<b>Name</b>', str_repeat('a',33)] as $invalid) {
+        expect(validate(['paletteName'=>$invalid] + $named) === null, 'Reject malformed palette name');
+    }
+    foreach (['paletteAccent','paletteSoft','paletteBorder'] as $key) {
+        expect(validate([$key=>'#bad'] + $named) === null, 'Reject incomplete named color');
+    }
+    $legacy = array_diff_key(DEFAULTS, \CrimsonCore\NAMED_PALETTE);
+    expect(\CrimsonCore\decodeSettings(json_encode($legacy)) === DEFAULTS, 'Migrate existing palettes');
+    expect(\CrimsonCore\decodeSettings(json_encode(['palette'=>'named'] + $legacy)) === null, 'Require named palette fields');
     foreach (RANGES as $key => [$min, $max]) {
         foreach ([$min - 1, $max + 1, '99', 1.5, true] as $invalid) {
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Reject invalid $key");
@@ -284,6 +301,12 @@ function testBadConfig(string $dir, array $active): void
     }
 
     $boundary = $active;
+    // A compact UTF-8 document that fits on flash must also fit in snapshots.
+    $international = ['deviceFont' => str_repeat('文', 60)] + $active;
+    $international['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(\CrimsonCore\settingsDocument($international)) - 2) . '{}';
+    expect(strlen(json_encode($international)) > \CrimsonCore\MAX_SETTINGS && \CrimsonCore\settingsFit($international)
+        && storeConfig($international, $dir) && readConfig($dir)[0] === \CrimsonCore\validate($international), 'Consistent UTF-8 settings size');
+    expect(storeConfig($active, $dir), 'Restore appearance after capacity test');
     $boundary['colors'] = str_repeat(' ', \CrimsonCore\MAX_SETTINGS - strlen(json_encode($active)) - 1) . '{}';
     expect(storeConfig($boundary, $dir) && strlen(file_get_contents($file)) === \CrimsonCore\MAX_SETTINGS,
         'Accept a complete document at the size limit');
@@ -334,7 +357,7 @@ function testHead(string $dir, array $active): void
                  'crimsonCoreScan' => 'on', 'crimsonCoreMotion' => 'on', 'crimsonCoreAnimated' => 'on',
                  'crimsonCoreParticles' => 'on', 'crimsonCoreIntensity' => 'subtle', 'crimsonCoreSpeed' => 'normal'];
     foreach (DESIGN_DEFAULTS + \CrimsonCore\INTEGRATION_DEFAULTS + \CrimsonCore\EXTRA_DEFAULTS as $name => $value) {
-        if ($name === 'profiles') continue;
+        if ($name === 'profiles' || $name === 'paletteName' || isset(\CrimsonCore\NEW_INTEGRATIONS[$name])) continue;
         $expected['crimsonCore' . ucfirst($name)] = $value;
     }
     expect(json_decode(htmlspecialchars_decode($m[1], ENT_QUOTES), true, 8, JSON_THROW_ON_ERROR) == $expected, 'Only selected flags are exported');
