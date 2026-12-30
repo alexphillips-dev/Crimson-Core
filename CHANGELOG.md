@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.04
+
+- Hide the horizontal action bar scrollbar and adapt icon spacing to screen width. Keep plugin actions reachable by scrolling or keyboard in native, sidebar and compact layouts.
+
 ## 2026.12.30.03
 
 - Roll back interrupted runtime and login hook swaps and preserve queued updates if removal fails.

@@ -50,7 +50,7 @@ html[data-crimson-core][data-cc-nav] {
           align-items: center;
           justify-content: center;
           min-height: 40px;
-          padding: 0 10px;
+          padding-block: 0;
           background-image: none;
           /* Sidebar themes also generate icon-font content for the same utilities. */
           &:has(> b, > img)::before { content: none; }
@@ -225,7 +225,7 @@ html[data-crimson-core][data-cc-nav] {
           background: linear-gradient(currentColor,currentColor) center/100% 2px no-repeat;
         }
       }
-      & .nav-tile.right .nav-item a { min-width: 44px; min-height: 44px; }
+      & .nav-tile.right .nav-item a { min-height: 44px; }
       & #cc-nav-drawer {
         display: none;
         position: absolute;

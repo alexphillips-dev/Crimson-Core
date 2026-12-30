@@ -6,6 +6,8 @@ The selector baseline is the public [Unraid WebGUI 7.2.0 source](https://github.
 
 ## Navigation icons
 
+The horizontal action bar (`#menu .nav-tile.right`) keeps native horizontal scrolling with its scrollbar hidden. Swipe, use a trackpad or press Tab to reach extra actions. The native top layout leaves at least half the desktop menu for task tabs. Crimson Core sidebar layouts use the space beside the drawer toggle. The native vertical sidebar retains its own scrolling behavior.
+
 ![All eleven Unraid tabs with Apps active](../screenshots/navigation.png)
 
 The strip above uses the Unraid 7.4.1 navigation template rendered locally with all eleven tasks enabled. [Aurora's navigation](https://github.com/Tunefish92/Aurora-Theme/blob/main/unraid-tapeory.css#L6316-L6367) inspired the placement beside each label.
