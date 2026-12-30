@@ -166,6 +166,27 @@ def check_art_galleries(browser, origin, tmp):
         expect(scenes.last.locator('canvas')).to_be_visible()
         page.keyboard.press('Escape')
         expect(grid.locator('button')).to_have_count(0)
+    # Withhold the last intersection notification. Focus must still load the card.
+    page.evaluate("""() => {
+      const Observer = window.IntersectionObserver;
+      window.IntersectionObserver = class extends Observer {
+        constructor(callback, options) {
+          super((entries, observer) => callback(entries.filter(entry =>
+            !entry.target.closest('[data-choice="stream"]')), observer), options);
+        }
+      };
+    }""")
+    page.locator('[name=loginArt]').select_option('tower')
+    browse.click()
+    last = grid.locator('[data-choice=stream]')
+    expect(last.locator('canvas')).to_have_count(0)
+    last.focus()
+    expect(last).to_be_focused()
+    expect(last.locator('canvas')).to_be_visible()
+    scenes.first.focus()
+    last.focus()
+    expect(last.locator('canvas')).to_have_count(1)
+    page.keyboard.press('Escape')
     page.close()
     print('PASS  Mobile artwork gallery decoding, keyboard selection and reopen')
 

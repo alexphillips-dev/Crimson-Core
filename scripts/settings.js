@@ -1012,8 +1012,11 @@
       preview.setAttribute('aria-hidden', 'true');
       if (artwork) {
         if (['none','upload'].includes(option.value)) preview.textContent = '▧';
-        else if (posters) posters.observe(preview);
-        else poster(preview, option.value, select.name === 'loginArt');
+        else if (posters) {
+          posters.observe(preview);
+          // Keyboard focus can reach a card before the scroll observer reports it.
+          button.onfocus = () => poster(preview, option.value, select.name === 'loginArt');
+        } else poster(preview, option.value, select.name === 'loginArt');
       } else if (select.name === 'font') {
         // A font library can be much larger than the built-in collection.
         if (uploaded && posters) posters.observe(preview);
@@ -1047,7 +1050,10 @@
     // Keep the beginning of a long library visible on first open.
     (firstUpload && !current?.querySelector('.cc-font-tag') ? firstUpload : current)?.focus();
   }
+  const requested = new WeakSet();
   async function poster(preview, key, isLogin) {
+    if (requested.has(preview)) return;
+    requested.add(preview);
     // Decode only when the gallery is opened. Drawing a single frame keeps
     // every thumbnail still even for SVG login files with embedded animation.
     const image = new Image();

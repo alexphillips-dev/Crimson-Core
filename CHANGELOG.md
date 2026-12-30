@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.15
+
+- Load header and login artwork thumbnails on keyboard focus even if the browser delays scroll notifications. Keep offscreen cards lazy and decode each preview once.
+
 ## 2026.12.30.14
 
 - Check selected image revisions during saves, lock the gallery during uploads and validate profiles and UTF-8 settings capacity before saving.
