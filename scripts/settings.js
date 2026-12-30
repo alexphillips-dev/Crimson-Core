@@ -104,6 +104,30 @@
   const editPalette = one('#cc-edit-palette');
   const paletteLabel = one('#cc-palette-label');
   const paletteName = form.elements.paletteName;
+  const deviceFont = form.elements.deviceFont;
+  let checkedFamily, fontTimer;
+  const hint = one('#cc-device-note');
+  function checkFamily(family) {
+    if (checkedFamily === family) return;
+    checkedFamily = family;
+    clearTimeout(fontTimer);
+    hint.textContent = '';
+    if (!family) return;
+    if (!deviceFont.validity.valid) {
+      hint.textContent = t('Enter one font family without quotes or commas.');
+      return;
+    }
+    // Only probe the name entered here. Never enumerate installed fonts or register a test face.
+    fontTimer = setTimeout(async () => {
+      let found = false;
+      try {
+        await new FontFace('CC Device Preview', 'local("' + family + '")').load();
+        found = true;
+      } catch {}
+      if (checkedFamily === family) hint.textContent = found ? t('Font available on this device.') :
+        t('Could not verify this font. The system font is the fallback.');
+    }, 300);
+  }
   let validName = paletteName.value;
   paletteName.addEventListener('blur', () => {
     if (!paletteName.validity.valid) {
@@ -225,7 +249,7 @@
   }
   form.addEventListener('input', ({target}) => {
     if (target.type === 'range' || target.type === 'time') return queuePreview();
-    if (target === paletteName) return update();
+    if (target === paletteName || target === deviceFont) return update();
     const picker = pickers.get(target) || target;
     if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
     const hex = picker.nextElementSibling;
@@ -892,6 +916,7 @@
   const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = form.elements;
   const clocks = [[scheme, lightStart, darkStart], [schedule, clockDay, clockNight]];
   function updateEditor(cfg) {
+    checkFamily(cfg.deviceFont);
     updatePalette(cfg);
     for (const sync of dependencies) sync(cfg);
     const timed = cfg.scheme === 'time';

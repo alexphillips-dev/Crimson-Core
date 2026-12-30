@@ -331,7 +331,12 @@
     const comparisonOnly = pages.includes(list) && samples.comparisons[list];
     const text = JSON.stringify(comparisonOnly ? {version:report.version, channel:report.channel,
       unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly}} : report, null, 2);
-    if (button.dataset.reportAction === 'copy') {
+    if (button.dataset.reportAction === 'preview') {
+      const preview = panel.querySelector('#cc-issue pre');
+      preview.textContent = text;
+      preview.hidden = false;
+      preview.focus();
+    } else if (button.dataset.reportAction === 'copy') {
       try {
         await navigator.clipboard.writeText(text);
         message.textContent = t('Diagnostics copied.');

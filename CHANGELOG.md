@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.30.12
+
+- Fit Dashboard meters, core grids, VM readings and device values to narrow tiles. Group Array Operation on Modern, Glass and Terminal surfaces.
+- Keep Apps menus, search, pagination and dialogs aligned with compact and expanded navigation. Improve keyboard focus and mobile task windows.
+- Show delayed Docker and VM loading feedback, native status changes and VM expansion indicators. Load list helpers only on those pages.
+- Add a browser-only appearance switch, device fonts, a fixed-width File Manager editor, clearer diagnostics and a private issue preview.
+- Compact page styles and compare persisted Docker, VM and FolderView changes with the theme enabled and disabled in isolated tests.
+
 ## 2026.12.30.11
 
 - Keep a single straight highlight on Home and other Apps menu items when their submenus expand, without shifting labels.

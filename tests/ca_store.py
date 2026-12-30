@@ -741,6 +741,135 @@ def check_search_layout(page, origin):
         expect(clear).to_be_hidden()
 
 
+def check_rail_and_overlays(browser, origin):
+    """Use the actual Crimson navigation and current CA shell boundaries."""
+    page = browser.new_page(viewport=dict(width=1440, height=840), reduced_motion='reduce')
+    page.set_default_timeout(3500)
+    page.context.add_cookies([dict(name='cc_nav', value='sidebar', url=origin)])
+    stable = """
+      <div class="searchAreaHolder"><div class="searchArea"><div id="searchFilter">
+        <input id="searchBox" type="text"><span class="searchSubmit">Go</span>
+      </div></div></div>
+      <div class="ca_display_area"><div class="mainArea">
+        <div class="navigationSection navigationSectionShift"><div class="navigationArea">
+          <span class="pageNavigation">Displaying 1–25</span><div class="pageNavigation">
+            <a class="pageNumber" href="#next">2</a></div></div></div>
+        <div class="multi_installDiv" style="display:block"><button>Install selected</button></div>
+      </div></div>
+      <ul class="caMenu"><li class="caMenuItem showCredits">Credits</li></ul>
+      <div id="alternateView" style="display:none">
+        <div class="caButton alternateViewClose">Close</div>
+        <div class="alternateViewContent"><pre style="width:1200px;height:1600px">Long log</pre></div>
+      </div>
+      <script>
+        document.getElementById('menu').after(document.querySelector('.searchAreaHolder'));
+        const panel=document.getElementById('alternateView');
+        document.querySelector('.showCredits').onclick=()=>panel.style.display='block';
+        document.querySelector('.alternateViewClose').onclick=()=>panel.style.display='none';
+        document.body.addEventListener('keydown',event=>{
+          if(event.key==='Escape' && !event.defaultPrevented) panel.style.display='none';
+        });
+      </script>"""
+    beta = SEARCH.replace('<div class="caInlineStripWrap">', """
+        <div class="ca_displayCount"><span>1 - 25 of 1350</span> —
+          <span class="caShowAllResults" role="button" tabindex="0">ALL RESULTS</span></div>
+        <div class="caInlineStripWrap">""")
+    beta += CATALOG + """
+      <button class="caCreditsInfo">Details</button>
+      <div class="sidebar" role="dialog">
+        <div class="popupCloseArea"><span class="popUpClose caButton">Close</span></div>
+        <div class="sidenav sidenavHide" tabindex="-1"><div id="sidenavContent"></div></div>
+      </div>
+      <script>
+        const drawer=document.querySelector('.sidenav');
+        document.querySelector('.caCreditsInfo').onclick=()=>{
+          drawer.className='sidenav sidenavShow';drawer.focus({preventScroll:true});
+        };
+        document.querySelector('.popUpClose').onclick=()=>drawer.className='sidenav sidenavHide';
+      </script>"""
+
+    def fixture(route):
+        response = route.fetch()
+        route.fulfill(response=response, body=response.text().replace('</body>', markup + '</body>'))
+
+    page.route('**/Apps?base=*', fixture)
+    try:
+        for channel, markup in [('stable', stable), ('beta', beta)]:
+            page.set_viewport_size(dict(width=1440, height=840))
+            page.goto(origin + '/Apps?base=black')
+            load_css(page, channel, 'black')
+            if not os.getenv('CRIMSON_CORE_CA_CSS'):
+                page.add_style_tag(content="""
+                  .navigationSection,.multi_installDiv {position:fixed;bottom:0;width:100%;left:0}
+                  .navigationSectionShift {bottom:5rem}
+                  #alternateView {position:fixed;z-index:4000}
+                  .searchAreaHolder {position:fixed;inset:150px 0 auto;--search-area-left:1rem}
+                  #menu + .searchAreaHolder {position:sticky}
+                  .searchArea,.caSearchRowMain,.caDesktopSearchInline {display:flex;gap:.5rem}
+                  .caSearchModalTopRow > .awesomplete {display:none}
+                  .menuItems {position:fixed;top:200px;width:140px}
+                  .mainArea {position:absolute;left:185px;right:0}
+                """)
+            rail = page.locator('#cc-nav-drawer')
+            for width in (1440, 1100):
+                page.set_viewport_size(dict(width=width, height=840))
+                for _ in range(2):
+                    edge = rail.bounding_box()['width']
+                    if channel == 'stable':
+                        pager = page.locator('.navigationSection').bounding_box()
+                        multi = page.locator('.multi_installDiv').bounding_box()
+                        assert pager['y'] + pager['height'] <= multi['y'] + 1
+                        for item in [pager, multi, page.locator('.searchAreaHolder').bounding_box()]:
+                            assert item['x'] >= edge - 1 and item['x']+item['width'] <= width+1, item
+                    else:
+                        menu = page.locator('.menuItems').bounding_box()
+                        grid = page.locator('.mainArea').bounding_box()
+                        box = page.locator('.caDesktopSearchInline').bounding_box()
+                        assert menu['x'] >= edge - 1 and grid['x'] >= menu['x'] + menu['width'] - 1
+                        assert abs(box['x'] + box['width']/2 - (width + edge)/2) <= 2, (box, width, edge)
+                        expect(page.locator('.caShowAllResults')).to_be_in_viewport()
+                    page.locator('#cc-nav-toggle').click()
+            if channel == 'stable':
+                page.set_viewport_size(dict(width=375, height=530))
+                trigger = page.locator('.showCredits')
+                panel = page.locator('#alternateView')
+                close = panel.locator('.alternateViewClose')
+                for key in ('Escape', 'Space', 'backdrop'):
+                    trigger.press('Enter')
+                    expect(close).to_be_focused()
+                    panel.evaluate('el=>el.scrollTop=800')
+                    expect(close).to_be_in_viewport()
+                    assert panel.evaluate('el=>el.scrollWidth<=el.clientWidth+1')
+                    if key == 'backdrop':
+                        panel.click(position=dict(x=3,y=100))
+                    else:
+                        page.keyboard.press(key)
+                    expect(panel).to_be_hidden()
+                    expect(trigger).to_be_focused()
+            else:
+                opener = page.locator('.caCreditsInfo')
+                opener.press('Enter')
+                expect(page.locator('.sidenav')).to_be_focused()
+                page.keyboard.press('Escape')
+                # If CA declines to dismiss a drawer (e.g. settings), we must respect that.
+                expect(page.locator('.sidenav')).to_be_focused()
+                page.locator('.popUpClose').press('Enter')
+                expect(opener).to_be_focused()
+                page.evaluate("document.documentElement.classList.replace('Theme--nav-top','Theme--sidebar')")
+                for width in (920, 390):
+                    page.set_viewport_size(dict(width=width, height=700))
+                    expect(page.locator('#cc-nav-toggle')).to_be_visible()
+                    if width == 920:
+                        assert page.locator('.ca_display_area').bounding_box()['x'] >= rail.bounding_box()['width'] - 1
+                page.evaluate("""() => {
+                  document.documentElement.dataset.crimsonCoreLinkca='false';
+                  document.dispatchEvent(new Event('crimson-core:appearance'));
+                }""")
+                assert page.locator('.popUpClose').get_attribute('tabindex') is None
+    finally:
+        page.close()
+
+
 def check_store_eye(browser, origin):
     page = browser.new_page(viewport=dict(width=1460, height=840), reduced_motion='no-preference')
     page.set_default_timeout(3500)
@@ -838,6 +967,7 @@ def check_ca_store(browser, origin, tmp):
         check_store_eye(browser, origin)
         file.write_text(json.dumps(config))
         check_search_layout(p, origin)
+        check_rail_and_overlays(browser, origin)
         store_css = 'link[href*="/apps.css"]'
         for path in ['/Dashboard?name=Apps', '/Settings/CrimsonCore', '/Plugins']:
             p.goto(origin + path)

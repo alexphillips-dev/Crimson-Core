@@ -15,6 +15,7 @@ const SCHEME_DEFAULTS = ['scheme'=>'dark','lightStart'=>'07:00','darkStart'=>'19
 const NAMED_PALETTE = ['paletteName'=>'My palette','paletteBorder'=>'#28526b','paletteAccent'=>'#38bdf8','paletteSoft'=>'#92dcff'];
 const EXTRA_DEFAULTS = [
     ...NAMED_PALETTE,
+    'deviceFont'=>'',
     ...SCHEME_DEFAULTS,
     'performance'=>'balanced', 'motionRate'=>PRESET_RATES['balanced'], 'idleMotion'=>'60',
     'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
@@ -76,6 +77,7 @@ function validHolidayPreferences(string $raw): bool
 function validExtra(string $key, mixed $raw): bool
 {
     if (!is_string($raw)) return false;
+    if ($key === 'deviceFont') return $raw === '' || (bool)preg_match('/^[\pL\pN][\pL\pM\pN .()_-]{0,63}$/uD', $raw);
     if ($key === 'paletteName') return (bool)preg_match('/^[\pL\pN][\pL\pM\pN .()_-]{0,31}$/uD', $raw);
     if (isset(NAMED_PALETTE[$key])) return (bool)preg_match('/^#[\da-f]{6}$/iD', $raw);
     if ($key === 'holidaySkip') return validHolidayPreferences($raw);

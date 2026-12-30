@@ -78,7 +78,7 @@
 }
 #crimson-core-settings .crimson-core-option + .crimson-core-option { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .crimson-core-option small { margin-top: 3px; }
-#crimson-core-settings .crimson-core-option :is(select,input:where([type=time])) {
+#crimson-core-settings .crimson-core-option :is(select,input:where([type=time],[name=deviceFont])) {
   appearance: auto;
   width: 196px;
   max-width: 55%;
@@ -607,7 +607,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-row { display: flex; align-items: center; gap: 7px; padding-inline: 1px; }
 #crimson-core-settings .cc-row + .cc-row { border-top: 1px solid var(--crimson-core-line); }
 #crimson-core-settings .cc-row .crimson-core-option { flex: 1; gap: 8px; min-width: 0; }
-#crimson-core-settings .cc-row :is(select,input[type=time]) { width: 185px; min-width: 0; }
+#crimson-core-settings .cc-row :is(select,input[type=time],input[name=deviceFont]) { width: 185px; min-width: 0; }
 #crimson-core-settings .cc-row :is(.cc-gallery-button,.cc-reset) {
   display: grid;
   flex: none;
@@ -847,7 +847,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
     grid-template-columns: clamp(220px, 10cqw, 280px) minmax(0,.95fr) minmax(0,1.18fr);
   }
   #crimson-core-settings :is(.cc-editor,.cc-monitor) { padding-inline: 1.5cqw; }
-  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: clamp(220px, 11cqw, 340px); }
+  #crimson-core-settings .cc-row :is(select,input[type=time],input[name=deviceFont]) { width: clamp(220px, 11cqw, 340px); }
   #crimson-core-settings .crimson-core-slider { width: min(52%, 410px); }
   #crimson-core-settings .crimson-core-brand { height: clamp(86px, 4cqw, 130px); }
   #crimson-core-settings .crimson-core-option small { max-width: 75ch; }
@@ -879,10 +879,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 @container crimson-core-panel (max-width: 450px) {
   #crimson-core-settings .cc-navigation { flex-wrap: wrap; gap: 6px; }
   #crimson-core-settings .cc-monitor, #crimson-core-settings .cc-editor { padding-inline: 10px; }
-  #crimson-core-settings .cc-row .crimson-core-option:has(select,input[type=time]) { flex-direction: column; align-items: stretch; }
-  #crimson-core-settings .cc-row:has(select,input[type=time]) { align-items: flex-end; }
-  #crimson-core-settings .cc-row:has(select,input[type=time]) button { margin-bottom: 12px; }
-  #crimson-core-settings .cc-row :is(select,input[type=time]) { width: 100%; max-width: 100%; }
+  #crimson-core-settings .cc-row .crimson-core-option:has(select,input[type=time],input[name=deviceFont]) { flex-direction: column; align-items: stretch; }
+  #crimson-core-settings .cc-row:has(select,input[type=time],input[name=deviceFont]) { align-items: flex-end; }
+  #crimson-core-settings .cc-row:has(select,input[type=time],input[name=deviceFont]) button { margin-bottom: 12px; }
+  #crimson-core-settings .cc-row :is(select,input[type=time],input[name=deviceFont]) { width: 100%; max-width: 100%; }
   #crimson-core-settings .crimson-core-choice label { padding-inline: 4px; }
   #crimson-core-settings .cc-preview-buttons button { padding-inline: 8px; }
   #crimson-core-settings .cc-row { gap: 4px; }
@@ -904,4 +904,10 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   #crimson-core-settings:has(#cc-gallery[open]) :is(.crimson-core-brand, .cc-background-canvas) {
     --crimson-core-play: paused;
   }
+}
+
+#crimson-core-settings #cc-issue {
+  margin-block: 12px;
+  & pre { max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--crimson-core-mono); }
+  & div { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
 }

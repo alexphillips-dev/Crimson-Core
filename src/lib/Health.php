@@ -329,6 +329,19 @@ function healthPanel(array $state, string $dir): void
         <button type="button" data-report-action="copy"><?= esc(tr('Copy diagnostics')) ?></button>
         <button type="button" data-report-action="download"><?= esc(tr('Download diagnostics')) ?></button>
         <small><?= esc(tr('Includes versions, browser family, viewport, theme options and check results. Excludes server names, addresses, account details, profiles and uploaded files.')) ?></small>
+        <details id="cc-issue">
+          <summary><?= esc(tr('Report an issue')) ?></summary>
+          <p><?= esc(tr('Preview diagnostics here. GitHub opens a blank form. Nothing is attached or submitted automatically.')) ?></p>
+          <button type="button" data-report-action="preview"><?= esc(tr('Preview diagnostics')) ?></button>
+          <pre hidden tabindex="0"></pre>
+          <div>
+            <?php foreach (['bug_report'=>'Bug', 'plugin_compatibility'=>'Plugin compatibility',
+                'performance_issue'=>'Performance issue', 'installation_update'=>'Installation or update',
+                'support_troubleshooting'=>'Troubleshooting', 'feature_request'=>'Feature request'] as $template=>$title): ?>
+              <a target="_blank" rel="noopener noreferrer" href="https://github.com/alexphillips-dev/Crimson-Core/issues/new?template=<?= $template ?>.yml"><?= esc(tr($title)) ?> ↗</a>
+            <?php endforeach; ?>
+          </div>
+        </details>
         <h3><?= esc(tr('Recover appearance')) ?></h3>
         <p><?= esc(tr('Preview a saved appearance before selecting Save changes. The enable switch, saved profiles and day/night schedule stay as they are.')) ?></p>
         <?php foreach (['previous' => 'Previous appearance', 'applied' => 'Last good appearance'] as $kind => $title):

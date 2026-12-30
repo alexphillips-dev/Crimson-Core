@@ -334,7 +334,7 @@ def check_choices(p, installed=False):
     sample = p.locator('#crimson-core-sample')
     art = p.locator('select[name=art]')
     font = p.locator('select[name=font]')
-    fonts = MORE_FONTS + FONTS
+    fonts = MORE_FONTS + FONTS + ('device',)
     for control, expected in [(art, ART[:-1] + MORE_ART + ('none','upload')), (font, fonts)]:
         assert control.evaluate('el=>Array.from(el.options, o=>o.value)') == list(expected)
     for role in ('heading', 'numbers', 'code'):

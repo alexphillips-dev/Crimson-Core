@@ -1,0 +1,67 @@
+@media (forced-colors: none) {
+  /* Syslog, Processes and Vars size their output to the available height.
+     Keep native visibility, copyable indentation and long-line scrolling. */
+  html[data-crimson-core] pre.js-fill-available-height.up {
+    overflow: auto;
+    white-space: pre;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.45;
+    background-color: var(--crimson-core-bg);
+    color: var(--crimson-core-text);
+    border-color: var(--crimson-core-border);
+  }
+  html[data-crimson-core] :is(.js-syslog-controls, .js-syslog-controls + pre.up) {
+    & span.error { --cc-log: var(--crimson-core-danger); }
+    & span.warn { --cc-log: var(--crimson-core-warning); }
+    & span.system { --cc-log: var(--crimson-core-info); }
+    & span.array { --cc-log: var(--crimson-core-success); }
+    & span.login { --cc-log: var(--crimson-core-soft); }
+    & span:is(.error,.warn,.system,.array,.login) {
+      color: var(--cc-log);
+      background-color: color-mix(in srgb, var(--cc-log) 8%, var(--crimson-core-bg));
+    }
+    & span.label:is(.error,.warn,.system,.array,.login) { box-shadow: inset 3px 0 currentColor; }
+  }
+  html[data-crimson-core] :is(.js-syslog-actions, .js-syslog-controls > div > div) { flex-wrap: wrap; }
+  html[data-crimson-core] pre.pre:has(~ div #anonymize) {
+    border-inline-start: 3px solid var(--crimson-core-info);
+    padding-inline: 1em;
+    background-color: var(--crimson-core-panel);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    & em { color: var(--crimson-core-soft); }
+  }
+}
+
+@media (forced-colors: none) {
+  html[data-crimson-core] #displaybox .content {
+    & :is(p.notice, p.warning, div.warning, p.alert, .inline_help) {
+      border-inline-start: 3px solid var(--cc-note, var(--crimson-core-info));
+      padding: .75em 1em;
+      background-color: color-mix(in srgb, var(--cc-note, var(--crimson-core-info)) 7%, var(--crimson-core-panel));
+      overflow-wrap: anywhere;
+    }
+    & :is(p.warning,div.warning) { --cc-note: var(--crimson-core-warning); }
+    & p.alert { --cc-note: var(--crimson-core-danger); }
+    & pre.js-fill-available-height.up { font-family: var(--crimson-core-code); tab-size: 4; }
+  }
+  html[data-crimson-core] pre.pre:has(~ div #anonymize) {
+    & ul {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      list-style: none;
+      gap: .75em;
+      padding: 0;
+      white-space: normal;
+    }
+    & li {
+      padding: .8em 1em;
+      border: 1px solid var(--crimson-core-line);
+      border-radius: var(--crimson-core-radius);
+      background-color: var(--crimson-core-raised);
+      line-height: 1.5;
+      min-width: 0;
+    }
+    & li > em:first-child { font-family: var(--crimson-core-heading); font-weight: 650; font-style: normal; }
+  }
+}

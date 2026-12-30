@@ -2,6 +2,7 @@
 """Run the PHP, JS, asset, offline preview and browser checks on a development machine."""
 from pathlib import Path
 import re
+import os
 import subprocess
 import sys
 from xml.etree import ElementTree
@@ -87,6 +88,10 @@ def main():
     run(sys.executable, 'tests/custom_assets.py')
     run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
+    run(sys.executable, 'tests/list_feedback.py')
+    run(sys.executable, 'tests/appearance_controls.py')
+    if host := os.getenv('CRIMSON_CORE_WEBGUI_PLUGINS'):
+        run(sys.executable, 'tests/host_persistence.py', '--plugins', host)
 
 
 if __name__ == '__main__':

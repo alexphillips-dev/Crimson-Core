@@ -388,6 +388,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         dropdown($config, 'scheme', 'Appearance');
                         $timed = $config['scheme'] === 'time';
                         ?>
+                        <?php if ($active && !in_array('light.js', $optional, true)): ?>
+                          <label class="crimson-core-option">
+                            <span><strong><?= esc(tr('Header appearance switch')) ?></strong>
+                              <small><?= esc(tr('Applies immediately in this browser. Resume saved appearance to follow the server schedule.')) ?></small>
+                              <small id="cc-quick-note" role="status" hidden><?= esc(tr('Cookies are disabled. This choice lasts for this page only.')) ?></small>
+                            </span>
+                            <input id="cc-quick" type="checkbox" role="switch" <?= quickScheme() ? 'checked' : '' ?>>
+                          </label>
+                        <?php endif; ?>
                         <div id="cc-scheme-hours"<?= $timed ? '' : ' hidden' ?>>
                           <small id="cc-scheme-hint"><?= esc(tr('Hours use the Unraid server clock and can cross midnight.')) ?></small>
                           <?php foreach (['lightStart'=>'Light starts', 'darkStart'=>'Dark starts'] as $field => $title): ?>
@@ -422,6 +431,15 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         $fonts = function_exists(__NAMESPACE__ . '\\fontLibrary') ? fontLibrary($dir) : [];
                         dropdown($config, 'font', 'Body typeface', $fonts);
                         ?>
+                        <label class="crimson-core-option">
+                          <span><strong><?= esc(tr('Device font family')) ?></strong>
+                            <small><?= esc(tr('Enter a family name, then choose Device font. Only the name is saved. Other devices use their system font if unavailable.')) ?></small>
+                            <small id="cc-device-note" role="status"></small>
+                          </span>
+                          <input type="text" name="deviceFont" maxlength="64" spellcheck="false" autocomplete="off"
+                                 pattern="[\p{L}\p{N}][\p{L}\p{M}\p{N} .\(\)_\-]{0,63}" placeholder="Arial"
+                                 value="<?= esc($config['deviceFont']) ?>" aria-describedby="cc-device-note">
+                        </label>
                         <details>
                           <summary><?= esc(tr('Advanced typography')) ?></summary>
                           <?php

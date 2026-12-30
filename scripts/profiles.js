@@ -178,6 +178,7 @@
     if (!Object.hasOwn(defaults,k) || typeof defaults[k]!==typeof v) return false;
     if (k==='apps' && v==='classic') return true;
     const el=fields[k];
+    if (k==='deviceFont') return !v || /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,63}$/u.test(v);
     if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
     if (fontRoles.includes(k) && fontId(v)) return true;
     if (k==='custom' || ['paletteAccent','paletteBorder','paletteSoft'].includes(k)) return hex(v);

@@ -26,7 +26,8 @@ for(const key of['dayProfile','nightProfile'])byId(key).onchange=e=>editor.apply
 });byId('export').onclick=()=>{const a=create('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({format:'crimson-core',version:1,values:values()},null,2)],{type:'application/json'}));
 a.download='Crimson-Core-theme.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);};const hex=v=>typeof v==='string' && /^#[a-f0-9]{6}$/i.test(v);
 const surfaceKey=k=>['bg','panel','raised'].includes(k);const channels=value=>value.slice(1).match(/../g).map(c=>parseInt(c,16));
-function valid(k,v){if(!Object.hasOwn(defaults,k)||typeof defaults[k]!==typeof v)return false;if(k==='apps'&&v==='classic')return true;const el=fields[k];if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
+function valid(k,v){if(!Object.hasOwn(defaults,k)||typeof defaults[k]!==typeof v)return false;if(k==='apps'&&v==='classic')return true;const el=fields[k];if (k==='deviceFont') return !v || /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,63}$/u.test(v);
+if (k==='paletteName') return /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,31}$/u.test(v);
 if(fontRoles.includes(k)&&fontId(v))return true;if(k==='custom'||['paletteAccent','paletteBorder','paletteSoft'].includes(k))return hex(v);if(k==='colors'){const map=JSON.parse(v);return!!map&&typeof map==='object'&&!Array.isArray(map)&&
 Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key)&&hex(color)&&
 (!surfaceKey(key)||Math.max(...channels(color))<=112));}

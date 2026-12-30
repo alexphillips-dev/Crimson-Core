@@ -17,10 +17,16 @@ td { padding:3px 10px; height:2.4rem; white-space:nowrap }
 .tile-header-left { flex-wrap:wrap }
 .tile-header-right { flex-shrink:0; flex-wrap:wrap-reverse }
 .tile-header-main { font-size:1.6rem }
-.w26,.w36,.w72 { float:left; overflow:hidden; text-overflow:ellipsis }
+.w18,.w26,.w36,.w44,.w72 { float:left; overflow:hidden; text-overflow:ellipsis }
+.w18 { min-width:18%; max-width:18% }
 .w26 { min-width:26%; max-width:26% }
 .w36 { min-width:36%; max-width:36% }
+.w44 { min-width:44%; max-width:44% }
 .w72 { min-width:72%; max-width:72% }
+.tile-system-memory-charts { display:grid; gap:1rem; grid-template-columns:repeat(4,1fr) }
+.tile-system-memory-charts .pie { height:92px; width:92px }
+.outer { float:left }
+.inner { width:143px }
 .usage-disk.sys { position:relative; height:12px; margin:-1.4rem 20px 0 44px }
 .load { width:38px; text-align:right; display:inline-block }
 .fan { display:inline-block; width:36% }
@@ -40,6 +46,28 @@ canvas { width:100% }
 <button onclick="window.clicked=true">⚙</button><button>±</button></span></span></span>
 </td></tr><tr><td><canvas id="cpuchart"></canvas></td></tr></tbody>
 <tbody id="cores" style="display:none"></tbody>
+<tbody id="array_list"><tr><td>Array</td></tr>
+<tr class="header"><td><span class="w26">Device</span><span class="w18">Status</span>
+ <span class="w18">Temp</span><span class="w18">SMART</span><span class="w18">Utilization</span></td></tr>
+<tr class="updated"><td><span class="w26">Disk 1</span><span class="w18"><i class="orb grey-orb"></i>Standby</span>
+ <span class="w18">35 °C</span><span class="w18"><span id="smart-disk1" title="Open menu"
+ onclick="window.smart=true">✓</span><span id="text-disk1">healthy</span></span>
+ <span class="w18"><span class="load">100%</span><div class="usage-disk sys">
+ <span class="redbar" style="width:100%"></span><span></span></div></span></td></tr></tbody>
+<tbody><tr><td>Shares</td></tr>
+<tr class="share"><td><span class="w26"><a href="#share">VeryLongShareNameWithoutBreaks</a></span>
+ <span class="w44">A_long_description_without_spaces</span><span class="w18">Private</span><span>2</span></td></tr>
+<tr class="user"><td><span class="w26"><a href="#user">LongUserNameWithoutBreaks</a></span>
+ <span class="w44">A test user</span><span class="w18">12</span><span>5</span></td></tr></tbody>
+<tbody id="vm_view_usage"><tr><td>VM Usage</td></tr>
+<tr class="useupdated"><td><span class="outer solid vmsuse started">
+ <span id="vmusage-1" class="hand" onclick="window.vmMenu=true">VM</span><span class="inner">Test<br>Running</span>
+ <br><br><span id="vmmetrics-gcpu-1">Guest 12%</span><br><span id="vmmetrics-hcpu-1">Host 9%</span>
+ <br><span id="vmmetrics-mem-1">Loading...</span><br><span id="vmmetrics-disk-1">Rd 1MB/s</span>
+ <br><span id="vmmetrics-net-1">Tx 1234MB/s</span></span></td></tr></tbody>
+<tbody><tr><td>Memory</td></tr><tr><td><div class="tile-system-memory-body"><div>
+ Usable memory</div><div class="tile-system-memory-charts"><div class="pie"></div><div class="pie"></div>
+ <div class="pie"></div><div class="pie"></div></div></div></td></tr></tbody>
 <tbody><tr><td><i class="view4 red-text">RX</i><i class="view4 orange-text">TX</i></td></tr>
 <tr class="view4"><td><canvas id="netchart"></canvas></td></tr>
 <tr><td><span class="fan">FAN 1</span><span class="fan">FAN 2</span><span>FAN 3</span><br>
@@ -59,6 +87,7 @@ def check_dashboard_widgets(browser):
     page.on('pageerror', lambda error: errors.append(str(error)))
     try:
         page.set_content(FIXTURE)
+        before = page.locator('table.dashboard > tbody > tr:first-child').count()
         for name in ('tokens', 'views-dashboard', 'integration-dashboard'):
             page.add_style_tag(path=SRC / (name + '.css'))
         page.evaluate("""() => {
@@ -75,6 +104,22 @@ def check_dashboard_widgets(browser):
           window.stroke = (p,i=0) => p.seriesSet[i].options.strokeStyle;
         }""")
         page.add_script_tag(path=SRC / 'dashboard.js')
+        assert page.locator('table.dashboard > tbody > tr:first-child').count() == before
+        assert not page.locator('body > :not(table,script,style)').count()
+        page.evaluate("""() => {
+          const list = document.getElementById('array_list');
+          const pool = list.cloneNode(true);
+          pool.id='pool_list0';
+          pool.querySelector('.updated').innerHTML=pool.querySelector('.updated').innerHTML
+            .replaceAll('disk1', 'cache').replace('grey-orb','red-orb').replace('Standby','Faulted');
+          list.after(pool);
+          document.getElementById('vmmetrics-mem-1').innerHTML='<span>Mem 3.7 GB / 8 GB</span>';
+        }""")
+        page.locator('#smart-disk1').click()
+        page.locator('#vmusage-1').click()
+        assert page.evaluate("""window.smart && window.vmMenu
+          && getComputedStyle(document.querySelector('#pool_list0 .orb').parentNode).boxShadow !== 'none'
+          && document.querySelectorAll('#vm_view_usage [id^=vmmetrics-]').length===5""")
         assert page.evaluate("""stroke(cpuchart)==='#ff343e' && stroke(netchart)!==stroke(netchart,1)
             && cpuchart.options.labels.fillStyle==='#cfaeaa' && cpuchart.options.interpolation==='linear'
             && color('.red-text')==='rgb(255, 52, 62)' && color('.orange-text')==='rgb(137, 207, 255)'""")
@@ -121,8 +166,22 @@ def check_dashboard_widgets(browser):
           document.querySelector('.grid-container').insertAdjacentHTML('beforeend',bay(8));
         }""")
         assert page.evaluate("color('#bg4-1 b')==='rgb(255, 255, 255)' && document.querySelectorAll('[data-cc-bay]').length===9")
-        for width in (220, 375, 768, 900):
+        for width in (220, 360, 390, 430, 768, 900):
             page.set_viewport_size({'width': width, 'height': 800})
+            assert page.evaluate("""() => {
+              const rect = e => e.getBoundingClientRect();
+              const boxes = [...document.querySelectorAll('tr.updated .usage-disk')];
+              const guest=rect(document.getElementById('vmmetrics-gcpu-1'));
+              const host=rect(document.getElementById('vmmetrics-hcpu-1'));
+              const mem=rect(document.getElementById('vmmetrics-mem-1'));
+              const fields = 'tr.updated td > span,tr.header td > span,tr.share td > span,'
+                + 'tr.user td > span, .vmsuse > span, .tile-system-memory-charts';
+              return boxes.length===2 && boxes.every(bar=>rect(bar).width>=16 &&
+                rect(bar).top>=rect(bar.previousElementSibling).bottom &&
+                rect(bar).right<=rect(bar.parentNode).right+.5) &&
+                [...document.querySelectorAll(fields)].every(e=>e.scrollWidth<=e.clientWidth+1) &&
+                guest.right<=host.left && guest.top===host.top && mem.top>=host.bottom;
+            }"""), width
             assert page.evaluate("""() => {
               const grid = document.querySelector('.dl-group-wrap');
               const rect = e => e.getBoundingClientRect();

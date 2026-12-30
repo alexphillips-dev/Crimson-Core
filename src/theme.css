@@ -572,3 +572,28 @@ html[data-crimson-core] {
   html[data-crimson-core] #menu .nav-item.active a { text-decoration: underline; }
   html[data-crimson-core] :focus-visible { outline-color: Highlight; }
 }
+
+/* Native select retains keyboard, touch and platform menu behavior. */
+html[data-crimson-core] #menu .nav-tile.right #cc-quick-mode {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  align-self: center;
+  color: var(--crimson-core-soft);
+  cursor: pointer;
+  &::before { content: "◐"; font: 20px/1 system-ui; }
+  &:hover, &:focus-within { background: var(--crimson-core-hover); outline: 1px solid currentColor; }
+  & > select { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; opacity: 0; cursor: pointer; }
+}
+html[data-crimson-core-light] #cc-quick-mode::before { transform: rotate(180deg); }
+
+/* Ace measures one column for the entire line. Isolate only the native
+   File Manager's Bitstream selection from inherited text styles. */
+html[data-crimson-core] #dfm_editor.ace_editor[style*="bitstream" i] {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace !important;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+}

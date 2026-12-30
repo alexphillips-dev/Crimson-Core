@@ -3,21 +3,104 @@
   'use strict';
   const root = document.documentElement;
   const logo = '#mobileMenu .caMenu > .caMenuLogo > .caLogoIcon';
-  let stopBadges, eye;
+  let stopBadges, stopDialogs, eye;
   function sync() {
     if (root.hasAttribute('data-crimson-core') && root.dataset.crimsonCoreLinkca !== 'false') {
       try { stopBadges ??= classifyBadges(); }
       catch { root.dataset.ccStoreError = 'unavailable'; }
+      stopDialogs ??= storeDialogs();
       if (eye?.svg.isConnected) eye.refresh();
       else mountEye(document.querySelector(logo));
     } else {
       eye?.remove();
       stopBadges?.();
       stopBadges = null;
+      stopDialogs?.();
+      stopDialogs = null;
     }
   }
   document.addEventListener('crimson-core:appearance', sync);
   sync();
+
+  // The stable overlay and Next drawer have different close paths. Keep
+  // CA's native Escape, back-stack and settings Save/Cancel handling intact.
+  // Only observe the open state of the fixed shell, never catalog mutations.
+  function storeDialogs() {
+    const alternate = document.querySelector('#alternateView:has(> .alternateViewClose + .alternateViewContent)');
+    const drawer = document.querySelector('.sidebar[role="dialog"] > .sidenav:has(> #sidenavContent)');
+    if (!alternate && !drawer) return;
+    const clean = [];
+    const button = item => {
+      if (!item || item.matches('button,a[href],[role],[tabindex]')) return;
+      const activate = event => {
+        if (event.target !== item || event.defaultPrevented || event.repeat ||
+            !['Enter',' '].includes(event.key)) return;
+        event.preventDefault();
+        item.click();
+      };
+      item.setAttribute('role','button');
+      item.tabIndex = 0;
+      item.addEventListener('keydown', activate);
+      clean.push(() => {
+        item.removeEventListener('keydown', activate);
+        item.removeAttribute('role');
+        item.removeAttribute('tabindex');
+      });
+    };
+    function restore(opener, overlay) {
+      if (opener?.isConnected && (overlay.contains(document.activeElement) || document.activeElement === document.body)
+          && !document.querySelector('.showSweetAlert,.mfp-wrap,.asga-modal-ov')) {
+        opener.focus({preventScroll:true});
+      }
+    }
+    if (alternate) {
+      const close = alternate.querySelector('.alternateViewClose');
+      button(close);
+      let opener;
+      for (const item of document.querySelectorAll('.caMenu li:is(.showStatistics,.showCredits,.caChangeLog)')) {
+        button(item);
+        const remember = () => { opener = item; };
+        item.addEventListener('click', remember);
+        clean.push(() => item.removeEventListener('click', remember));
+      }
+      const outside = event => { if (event.target === alternate) close.click(); };
+      alternate.addEventListener('click', outside);
+      const visibility = new MutationObserver(() => {
+        if (alternate.style.display === 'none') {
+          restore(opener, alternate);
+          opener = null;
+        } else if (opener) close.focus({preventScroll:true});
+      });
+      visibility.observe(alternate, {attributeFilter:['style']});
+      clean.push(() => {
+        visibility.disconnect();
+        alternate.removeEventListener('click', outside);
+      });
+    }
+    if (drawer) {
+      const overlay = drawer.closest('.sidebar');
+      button(overlay.querySelector('.popupCloseArea .popUpClose'));
+      let opener;
+      const remember = event => {
+        if (event.target === drawer && event.relatedTarget && !overlay.contains(event.relatedTarget)) {
+          opener = event.relatedTarget;
+        }
+      };
+      drawer.addEventListener('focus', remember);
+      const visibility = new MutationObserver(() => {
+        if (drawer.classList.contains('sidenavHide')) {
+          restore(opener, overlay);
+          opener = null;
+        }
+      });
+      visibility.observe(drawer, {attributeFilter:['class']});
+      clean.push(() => {
+        visibility.disconnect();
+        drawer.removeEventListener('focus', remember);
+      });
+    }
+    return () => clean.forEach(remove => remove());
+  }
 
   // Adapt the eye and sight marks from assets/icon.svg. Keep CA's host,
   // accessible name, reload handlers and the separate issue link intact.

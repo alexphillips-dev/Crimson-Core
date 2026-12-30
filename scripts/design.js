@@ -128,6 +128,10 @@ function setupDesign(scheme) {
       for (const [name, value] of Object.entries(vars)) set(shared, name, value);
       lastVars = vars;
     }
+    // A single family name is allowed. Never pass URLs, a CSS list or declarations through.
+    const family = d.crimsonCoreDeviceFont;
+    set(shared, 'face-device', family && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,63}$/u.test(family)
+      ? '"' + family + '", system-ui, sans-serif' : 'system-ui, sans-serif');
     for (const role of ['Heading','Numbers','Code']) {
       const font = d['crimsonCore' + role];
       set(shared, role.toLowerCase(), font && font !== 'inherit' ? 'var(--crimson-core-face-' + font + ')' : 'var(--crimson-core-font)');

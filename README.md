@@ -92,6 +92,8 @@ All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimso
 | Surface style | Classic keeps familiar edges. Modern adds rounded panels and shadows. Glass uses translucent surfaces and limits live blur to overlays, menus and dialogs. Terminal uses sharp corners and outlined panels. |
 | Background | Plain by default. Choose radial lighting, a grid, film grain, floating particles, scanlines, a vignette, OLED black, Blueprint, Circuit board, Topography, Hexagons, Carbon fiber, Starfield, Gradient mesh or Data rain. You can also upload a PNG, JPEG or WebP for the signed-in WebGUI and adjust opacity. The Background tab previews changes immediately. Use **Expand preview** to see the pattern across the window before saving. |
 | App Store cards | With plugin integration on, choose Enhanced (default), Compact, Glass, Minimal, Terminal or Native. Community Applications (stable and Next beta) and Modern App Store automatically use the same palette and fonts. |
+| Browser appearance | Under **Colors**, turn on **Header appearance switch** for a ◐ control beside Unraid’s quick actions. Choose Light, Dark or Follow system for this browser. Resume saved appearance restores the server’s selection and schedule. The switch leaves the holiday palette, profile, login screen and other browsers alone. |
+| Device fonts | Enter a family name under **Typography → Device font family** and select **Device font** for body, headings, numbers or code. The name is saved with the theme. Each device uses its local copy or falls back to the system font. |
 | Advanced typography | Upload one or more WOFF2, WOFF, TTF or OTF fonts with no fixed count limit. Preview them in the Body typeface gallery or choose them from the dropdown for body text, headings, numbers and code. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
 | Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. Unraid controls meter movement even with Interactive effects on. |
 | Header artwork | Choose from 16 panoramic scenes, rotate favorites, upload an image or select **Use Custom banner**. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. The theme also respects your header text, secondary text and background colors. |
@@ -126,6 +128,13 @@ Pressing Enter in the custom hex field saves your changes. Controls lock briefly
 
 [![Appearance controls in the offline preview](screenshots/settings.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 
+### Native pages
+
+- Dashboard keeps the original tiles and headings. Storage meters, CPU cores, VM readings and share rows adjust to the space in each tile.
+- On Main, Modern, Glass and Terminal group Array Operation controls visually. Classic keeps the original layout. Unraid still owns button actions, progress and warnings.
+- On Docker and VMs, a status message appears if the list takes more than half a second. It updates at three and ten seconds, then clears when results arrive or after 30 seconds. This message never retries a request. VM disclosure arrows follow the native detail rows.
+- The Apps category pane and search field adapt to compact and expanded navigation. The native File Manager keeps a fixed-width editor regardless of the selected body font.
+
 ### Docker port hints
 
 Expand **Show docker allocations** to search by container, network, IP address or port. A search for `8081` also finds the range `8080-8085`. Sort the matches and check highlighted overlaps against the running container and protocol before changing a mapping.
@@ -159,10 +168,13 @@ The calendar contains selected illustrated occasions. Some future dates have lim
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow).
 - Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 
+Under **Advanced → Theme health → Report an issue**, preview the diagnostics and choose the matching GitHub form. Opening a form does not attach diagnostics or submit a report. Review any information you choose to share.
+
 ## Project guide
 
 | Path | Contents |
 | --- | --- |
+| [Host simulation guide](docs/HOST-SIMULATION.md) | Compare saved Docker, VM and FolderView state in isolated test runs |
 | [src](src) | Installable WebGUI pages, PHP, CSS, JavaScript and local artwork |
 | [scripts](scripts) | Reproducible plugin build, preview generator and validation runner |
 | [preview](preview) | Offline demo source and sample content |

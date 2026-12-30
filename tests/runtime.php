@@ -81,10 +81,15 @@ function validateSchema(): void
         expect(validate($missing + ['extra' => $default]) === null, "Substitution for $key");
         foreach ([null, 0, 1, 'true', 'false', [], ['value' => $default], '<invalid>'] as $invalid) {
             if (is_int($default) && is_int($invalid)) continue;
-            if ($key === 'paletteName' && in_array($invalid, ['true','false'], true)) continue;
+            if (in_array($key, ['paletteName','deviceFont'], true) && in_array($invalid, ['true','false'], true)) continue;
             expect(validate([$key => $invalid] + DEFAULTS) === null, "Invalid type or value for $key");
         }
     }
+    foreach (['url(https://a)', 'bad, family', 'a; color:red', 'a"b', str_repeat('x',65)] as $invalid) {
+        expect(validate(['deviceFont'=>$invalid] + DEFAULTS) === null, 'Reject unsupported device family');
+    }
+    $older = array_diff_key(DEFAULTS, ['deviceFont'=>true]);
+    expect(\CrimsonCore\decodeSettings(json_encode($older)) === DEFAULTS, 'Preserve older saved settings');
     $named = ['palette'=>'named','paletteName'=>'Midnight 云','paletteBorder'=>'#012345','paletteAccent'=>'#67cdef','paletteSoft'=>'#ffafac'] + DEFAULTS;
     expect(validate($named) !== null, 'A named palette accepts independent colors and localized names');
     foreach (['', ' ', 'bad/label', '<b>Name</b>', str_repeat('a',33)] as $invalid) {

@@ -30,7 +30,7 @@ REQUIRED = ("lib/runtime-files.json", "lib/Locale.php", "locale.js", "light.js",
             *(f"assets/fonts/{face}-{suffix}.woff2" for face in ("jetbrains-mono", "inter") for suffix in ("italic", "ext-italic")),
             "festivals.js", "holiday-preview.js", "holiday-preview.css", "holiday-manager.js", "holiday-manager.css", "calendar-license.txt", "lib/CalendarIndex.php", *(f"calendars/{key}.json" for key in
                  "us international ca au gb ie de fr nl be ch at es pt it pl se no dk fi mx nz jp kr cn tw sg in ph br ar za".split()), "lib/Calendar.php", "lib/Profiles.php", "lib/Integrations.php", "lib/Health.php", "lib/Uploads.php",
-            "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "timing.js", "compare.js", "apps.js", "apps-preview.css", "appearance-base.js", "lib/AssetVersions.php",
+            "lib/Ports.php", "ports.js", "ports.css", "panels.js", "panels.css", "disclosures.js", "list.js", "timing.js", "compare.js", "apps.js", "apps-preview.css", "appearance-base.js", "lib/AssetVersions.php",
             "stripes.css", "views-editors.css", "views-tools.css", "dashboard.js", "views-dashboard.css", "views-lists.css", "views-devices.css", "views-plugins.css",
             "integration-dashboard.css", "integration-tables.css", "integration-compose.css",
             "integration-utilities.css", "integration-updates.css",

@@ -53,7 +53,8 @@ if(panel&&panel.ccAppearance?.vars!==vars){panel.ccAppearance={vars,light:!!day,
 const seed=d.crimsonCoreCustom||'#29b3fa';if(panel&&seed!==lastSeed){swatch??=ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');lastSeed=seed;for(const[name,value]of Object.entries(customColors(seed)))set(swatch,name,value);}
 
 if(vars!==lastVars){for(const[name,value]of Object.entries(vars))set(shared,name,value);lastVars=vars;}
-for(const role of['Heading','Numbers','Code']){const font=d['crimsonCore' + role];set(shared,role.toLowerCase(),font&&font!=='inherit'?'var(--crimson-core-face-' + font + ')':'var(--crimson-core-font)');}
+const family=d.crimsonCoreDeviceFont;set(shared, 'face-device', family && /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .()_-]{0,63}$/u.test(family)
+?'"' + family + '", system-ui, sans-serif':'system-ui, sans-serif');for(const role of['Heading','Numbers','Code']){const font=d['crimsonCore' + role];set(shared,role.toLowerCase(),font&&font!=='inherit'?'var(--crimson-core-face-' + font + ')':'var(--crimson-core-font)');}
 set(shared,'scale',{small:.9,large:1.1,larger:1.2}[d.crimsonCoreSize]||1);set(shared,'weight',{medium:500,bold:700}[d.crimsonCoreWeight]||400);set(shared, 'strength', Number(d.crimsonCoreStrength ?? 100) / 100);
 const light = Number(d.crimsonCoreBrightness ?? 100) / 100;
 const color = Number(d.crimsonCoreSaturation ?? 100) / 100;
@@ -245,20 +246,6 @@ const tab=document.querySelector('.Theme--nav-top[data-crimson-core] #menu>.nav-
 row.scrollLeft = tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2;
 });if(retry)refresh();update();if(timing)timing.appearanceUs=Math.round((performance.now()- began)* 1000);}
 
-function listResult(r,d){if(r.nodeName!=='TR'||r.matches('.folder,.fv-runtime-loading-row'))return;if(r.querySelector(d?':scope>td.ct-name':':scope>td.vm-name'))return 1;if(d&&r.matches('.advanced')&&r.querySelector(':scope>td>.outer.apps'))return 2;const c=r.firstElementChild;if(r.childElementCount===1&&c.nodeName==='TD'&&!c.childElementCount&&
-(d?[7,10].includes(c.colSpan):c.colSpan===8)&&
-c.style.textAlign==='center'&&c.style.paddingTop==='12px'&&c.textContent.trim())return 3;}
-
-function afterList(start){const{listTarget,scenes}=start?.dataset||{};if(!listTarget)return;document.addEventListener('DOMContentLoaded',()=>{let observer,timer,folderTimer,events,done=false;const list=document.getElementById(listTarget);const docker=listTarget==='docker_list';const created=(docker?'docker':'vm')+ '-post-folders-creation';function mount(){window.dispatchEvent(new Event('crimson-core:list-ready'));if(!scenes||!document.getElementById('header'))return;const motion=matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');function load(){if(!motion.matches||document.hidden)return;motion.removeEventListener('change',load);document.removeEventListener('visibilitychange',load);if(!document.documentElement.hasAttribute('data-crimson-core'))return;const script=document.createElement('script');script.fetchPriority='low';script.src=scenes;document.head.append(script);}
-if(motion.matches&&!document.hidden)load();else{motion.addEventListener('change',load);document.addEventListener('visibilitychange',load);}
-}
-function ready(){if(done)return;done=true;observer?.disconnect();clearTimeout(timer);clearTimeout(folderTimer);events?.removeEventListener(created,ready);requestAnimationFrame(()=>requestAnimationFrame(mount));}
-if(!list)return ready();const seen=nodes=>[].some.call(nodes,r=>listResult(r,docker));try{if(typeof folderEvents!=='undefined'&&folderEvents instanceof EventTarget)events=folderEvents;}
-catch{}
-function rowsReady(){observer?.disconnect();if(!events)return ready();folderTimer=setTimeout(ready,1200);}
-events?.addEventListener(created,ready,{once:true});timer=setTimeout(ready,3000);if(seen(list.children))return rowsReady();observer=new MutationObserver(batch=>{if(batch.some(r=>seen(r.addedNodes)))rowsReady();});observer.observe(list,{childList:true});},{once:true});}
-
 const start = document.getElementById('crimson-core-start');
 setupAppearance(start, calendarController);
-afterList(start);
 })();

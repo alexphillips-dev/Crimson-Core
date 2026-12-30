@@ -93,7 +93,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         animated=True, intensity='subtle', speed='normal', particles=True, holidays=False,
                         custom='#29b3fa', surface='classic', apps='enhanced',
                         paletteName='My palette', paletteBorder='#28526b', paletteAccent='#38bdf8', paletteSoft='#92dcff',
-                        heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
+                        deviceFont='', heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
                         ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
                         vignette=False, halo=False, effects=True, reduce=False, login=True,
                         loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10,

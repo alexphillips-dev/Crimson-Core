@@ -19,7 +19,12 @@
       overflow-wrap: anywhere;
       vertical-align: baseline;
       &:empty::after { content: "—"; color: var(--crimson-core-muted); }
-      & + .usage-disk.sys, & + .gpu-powerunit + .usage-disk.sys { margin: .2em .5em .25em 0; }
+      & + .usage-disk.sys, & + .gpu-powerunit + .usage-disk.sys {
+        margin: .2em .5em .25em 0;
+        height: var(--cc-dashboard-meter-size, .7rem);
+        border-radius: var(--crimson-core-radius);
+        & > span:first-child { height: 100%; border-radius: inherit; }
+      }
     }
   }
 

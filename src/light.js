@@ -11,6 +11,52 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
   const media = matchMedia('(prefers-color-scheme: light)');
   const root = document.documentElement;
   let mode, begin, end, light, timer, formatter, swatches;
+  // Resolve the cookie before paint. A missing or blocked cookie leaves the server policy alone.
+  let quick = start?.dataset.quick || '';
+  const demo = document.getElementById('crimson-core-settings')?.getAttribute('action') === '#settings';
+  const labels = start?.dataset.schemes || (demo && JSON.stringify([
+    'Appearance in this browser','Resume saved appearance','Light','Dark','Follow system'
+  ]));
+  if (labels) {
+    const mount = () => {
+      const tile = document.querySelector('#menu .nav-tile.right');
+      const enable = document.getElementById('cc-quick');
+      if (!tile) { if (enable) enable.disabled = true; return; }
+      const [name, ...options] = JSON.parse(labels);
+      const wrap = document.createElement('label');
+      wrap.id = 'cc-quick-mode';
+      const select = document.createElement('select');
+      select.setAttribute('aria-label', name);
+      const modes = ['saved','light','dark','system'];
+      modes.forEach((value,i) => select.add(new Option(options[i], value)));
+      wrap.append(select);
+      function display() {
+        if (enable) enable.checked = enable.defaultChecked = !!quick;
+        if (quick) {
+          select.value = quick;
+          wrap.title = name + ' · ' + options[modes.indexOf(quick)];
+          if (!wrap.isConnected) tile.prepend(wrap);
+        } else wrap.remove();
+      }
+      function choose(value) {
+        quick = value;
+        let persisted = demo;
+        if (!demo) try {
+          document.cookie = 'cc_scheme=' + quick + '; Path=/; SameSite=Lax; Max-Age=' + (quick ? 31536000 : 0);
+          persisted = (document.cookie.match(/(?:^|;\s*)cc_scheme=(saved|light|dark|system)(?:;|$)/)?.[1] || '') === quick;
+        } catch {}
+        const note = document.getElementById('cc-quick-note');
+        if (note) note.hidden = persisted;
+        display();
+        document.dispatchEvent(new Event('crimson-core:appearance'));
+      }
+      select.addEventListener('change', () => choose(select.value));
+      enable?.addEventListener('change', () => choose(enable.checked ? 'saved' : ''));
+      display();
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded',mount,{once:true});
+    else mount();
+  }
   function resolve() {
     clearTimeout(timer);
     if (mode === 'system') return media.matches;
@@ -80,7 +126,7 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
     if (!on && target.dataset.crimsonCoreLight) delete target.dataset.crimsonCoreLight;
   }
   return function scheme(d, panel) {
-    mode = d.crimsonCoreScheme;
+    mode = quick && quick !== 'saved' ? quick : d.crimsonCoreScheme;
     begin = d.crimsonCoreLightStart;
     end = d.crimsonCoreDarkStart;
     light = resolve();

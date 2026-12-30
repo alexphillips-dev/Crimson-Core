@@ -91,7 +91,7 @@ const FONTS = [
     'exo-2' => 'Exo 2',
     'mono' => 'Monospace', 'native' => 'Unraid default', 'oxanium' => 'Oxanium',
     'space-grotesk' => 'Space Grotesk', 'jetbrains-mono' => 'JetBrains Mono',
-    'system' => 'System UI', 'serif' => 'Serif',
+    'system' => 'System UI', 'serif' => 'Serif', 'device' => 'Device font',
 ];
 const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
@@ -223,7 +223,7 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
         $saved += NAMED_PALETTE;
     }
     // Fill only preferences added since the last schema. Preserve explicit values for strict validation.
-    if (is_array($saved)) $saved += ['idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
+    if (is_array($saved)) $saved += ['deviceFont' => DEFAULTS['deviceFont'], 'idleMotion' => DEFAULTS['idleMotion'], 'motionRate'=>legacyMotionRate($saved),
         'linkdisklocation' => DEFAULTS['linkdisklocation'], 'panelSearch' => DEFAULTS['panelSearch']];
     if (is_array($saved) && ($saved['schedule'] ?? '') === 'time'
         && ($saved['clockDay'] ?? '') === ($saved['clockNight'] ?? '')) return null;
@@ -461,6 +461,10 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
         if ($plan) $config .= " data-calendar='" . json_encode($plan, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_THROW_ON_ERROR) . "'";
     }
     if ($listTarget !== '') {
+        $waits = $listTarget === 'docker_list'
+            ? [tr('Loading containers…'), tr('Still loading containers…'), tr('Waiting for Unraid to finish loading the container list.')]
+            : [tr('Loading virtual machines…'), tr('Still loading virtual machines…'), tr('Waiting for Unraid to finish loading the VM list.')];
+        $config .= ' data-waits="' . htmlspecialchars(json_encode($waits, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"';
         $config .= ' data-list-target="' . htmlspecialchars($listTarget, ENT_QUOTES, 'UTF-8') . '"';
         if ($scenes) $config .= ' data-scenes="' . asset('scenes.js') . '"';
     }
@@ -473,8 +477,13 @@ function appearanceScript(?array $attributes = null, bool $base = false, string 
     if ($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? '') === 'time') {
         $config .= ' data-utc-offset="' . ($now->getOffset() * 1000) . '"';
     }
+    $switch = quickScheme();
+    if ($switch || isset($attributes['crimsonCoreEditor'])) {
+        $labels = [tr('Appearance in this browser'), tr('Resume saved appearance'), tr('Light'), tr('Dark'), tr('Follow system')];
+        $config .= ' data-quick="' . $switch . '" data-schemes="' . htmlspecialchars(json_encode($labels, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8') . '"';
+    }
     // The editor can switch modes in place. Fixed dark pages skip this request.
-    if (($attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? 'dark') !== 'dark')
+    if (($switch || $attributes === null || isset($attributes['crimsonCoreEditor']) || ($attributes['crimsonCoreScheme'] ?? 'dark') !== 'dark')
         && !missingAssets(['light.js'])) {
         echo '<script fetchpriority="high" src="', asset('light.js'), '"></script>', "\n";
     }
@@ -514,6 +523,13 @@ const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
 
 // A browser preference only. Keep the native path free of sidebar assets.
+// This is a browser preference only. Never change Display Settings or the login theme.
+function quickScheme(): string
+{
+    $mode = $_COOKIE['cc_scheme'] ?? '';
+    return in_array($mode, ['saved','light','dark','system'], true) ? $mode : '';
+}
+
 function navigationMode(): string
 {
     $mode = $_COOKIE['cc_nav'] ?? '';
@@ -548,20 +564,21 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $panelPage = array_intersect($pages, PANEL_PAGES);
     $panels = $panelPage && ($config['panelSearch'] || array_intersect($panelPage, ['Users','UserList']));
     if ($settingsPage || $panels) array_push($optional, 'panels.css', 'panels.js');
+    if ($settingsPage || array_intersect($pages, ['Docker', 'VMs'])) $optional[] = 'list.js';
     if ($settingsPage || array_intersect($pages, VM_PAGES)) $optional[] = 'disclosures.js';
     if ($settingsPage || in_array('views-dashboard.css', $views, true)) $optional[] = 'dashboard.js';
     $dynamic = $settingsPage || $config['schedule'] !== 'off';
     // Avoid sibling counting while the native list is assembled. A scheduled
     // profile or the editor may enable striping without another page load.
     if ($dynamic || $config['stripes']) $optional[] = 'stripes.css';
-    if ($settingsPage || $config['scheme'] !== 'dark') $optional[] = 'light.js';
-    if ($dynamic || $config['scheme'] !== 'dark' || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
+    if ($settingsPage || quickScheme() || $config['scheme'] !== 'dark') $optional[] = 'light.js';
+    if ($dynamic || quickScheme() || $config['scheme'] !== 'dark' || $config['rotation'] !== 'off' || isset(NEW_ART[$config['art']]) ||
         $config['ambient'] !== 'off' || $config['presentation'] !== 'panorama' || $config['holidays']) {
         $optional[] = 'artwork.css';
     }
     $faces = array_intersect_key($config, array_flip(FONT_ROLES));
     if ($dynamic || $config['art'] === 'upload' || $config['colors'] !== '{}' ||
-        array_diff($faces,['mono','native','system','inherit','oxanium','space-grotesk','jetbrains-mono','serif'])) {
+        array_diff($faces,['mono','native','system','device','inherit','oxanium','space-grotesk','jetbrains-mono','serif'])) {
         $optional[] = 'extras.css';
     }
     $companions = [];
@@ -794,7 +811,9 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     $simple = !$settingsPage && $config['schedule'] === 'off'
         && !missingAssets(['appearance-base.js']);
     if ($timed) $clock[] = hrtime(true);
-    appearanceScript($attributes, $simple, ($scenes || in_array('integration.css', $css, true)) ? $target : '', $scenes);
+    if (in_array('list.js', $unavailable, true)) $target = '';
+    appearanceScript($attributes, $simple, $target, $scenes);
+    if ($target !== '') echo '<script defer src="', asset('list.js'), '"></script>', "\n";
     if ($timed) $clock[] = hrtime(true);
     if (in_array('integration.css', $css, true)) {
         echo '<script defer src="', asset('integration.js'), '"></script>', "\n";
