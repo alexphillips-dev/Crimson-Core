@@ -686,6 +686,7 @@ def check_demo(browser, shots):
         if name in ['dashboard', 'main', 'apps']:
             compare_screenshot(p, name, p.screenshot(full_page=True), shots)
     p.locator('a[href="#apps"]').click()
+    expect(p.locator('#apps .cc-ca-eye')).to_be_visible()
     assert p.locator('#apps .cardFlagStack > div, #apps .homespotlightIconArea').evaluate_all(
         """els=>els.length===10 && els.every(el=>getComputedStyle(el,'::before').maskImage.includes('data:image/svg+xml'))""")
     p.locator('#searchBox').fill('Harbor')

@@ -350,6 +350,28 @@
     --ca-scrim-background: color-mix(in srgb, var(--crimson-core-bg) 64%, transparent);
     --ca-search-modal-background: var(--crimson-core-panel);
 
+    /* Only the beta menu logo. Other CA logos and the reload button's
+       focus outline, hit area and native events belong to the store. */
+    & #mobileMenu .caMenu > .caMenuLogo > .caLogoIcon {
+      animation: cc-ca-eye-ready 1ms;
+      &:has(> .cc-ca-eye) {
+        font-size: 0;
+        &::before { content: none; }
+      }
+      & > .cc-ca-eye {
+        display: block;
+        width: 64px;
+        max-width: 100%;
+        height: auto;
+        margin: auto;
+        color: var(--crimson-core-accent);
+        pointer-events: none;
+        & g { transform-origin: 64px 40px; }
+      }
+    }
+    & #mobileMenu .caMenuLogoReload:is(:hover,:focus-visible) .cc-ca-eye {
+      color: var(--crimson-core-soft);
+    }
     & .menuItems > .caMenu:has(> .caMenuLogo) {
       width: auto;
       & > .caMenuLogo, & > .caMenuLogo + .ca_center { text-align: center; }
@@ -763,3 +785,4 @@
   }
 }
 @keyframes cc-ca-label {}
+@keyframes cc-ca-eye-ready {}

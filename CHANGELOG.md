@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.30.08
+
+- Replace the Beta CA menu logo with Crimson Core's animated eye. Watch for glances, double blinks, spinning rings and a rare black-and-red transformation.
+- Keep CA's admin reload action and issue link. Pause the eye offscreen and when idle, honor reduced motion and include it in the offline Apps preview.
+
 ## 2026.12.30.07
 
 - Pin the Beta CA clear button directly to the search bar's right edge, independent of autocomplete sizing. Reserve a separate click target for long queries.

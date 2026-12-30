@@ -2,18 +2,128 @@
 (() => {
   'use strict';
   const root = document.documentElement;
-  let stopBadges;
+  const logo = '#mobileMenu .caMenu > .caMenuLogo > .caLogoIcon';
+  let stopBadges, eye;
   function sync() {
     if (root.hasAttribute('data-crimson-core') && root.dataset.crimsonCoreLinkca !== 'false') {
       try { stopBadges ??= classifyBadges(); }
       catch { root.dataset.ccStoreError = 'unavailable'; }
-    } else if (stopBadges) {
-      stopBadges();
+      if (eye?.svg.isConnected) eye.refresh();
+      else mountEye(document.querySelector(logo));
+    } else {
+      eye?.remove();
+      stopBadges?.();
       stopBadges = null;
     }
   }
   document.addEventListener('crimson-core:appearance', sync);
   sync();
+
+  // Adapt the eye and sight marks from assets/icon.svg. Keep CA's host,
+  // accessible name, reload handlers and the separate issue link intact.
+  function mountEye(host) {
+    if (!host || (host === eye?.host && eye.svg.isConnected) || !host.matches(logo)) return;
+    eye?.remove();
+    const template = document.createElement('template');
+    template.innerHTML = `<svg class="cc-ca-eye" viewBox="0 0 128 80" display="none" aria-hidden="true" focusable="false">
+      <g stroke="currentColor" fill="none" stroke-width="3">
+        <path d="M9 28V14h17m76 0h17v14M9 52v14h17m76 0h17V52"/>
+        <g class="cc-orbit">
+          <circle cx="64" cy="40" r="36" stroke-dasharray="2 5" opacity=".65"/>
+          <path d="M90 18a34 34 0 0 0-52 0m0 44a34 34 0 0 0 52 0"/>
+          <path d="M64 9 94 56H34Zm0 62L34 24h60Z" opacity=".8"/>
+        </g>
+      </g>
+      <g class="cc-lids">
+        <path d="M19 40Q64 -3 109 40Q64 83 19 40Z" fill="#090609" stroke="var(--crimson-core-soft)" stroke-width="4"/>
+        <g class="cc-gaze">
+          <circle cx="64" cy="40" r="15" fill="currentColor"/>
+          <path d="M64 26Q53 40 64 54Q75 40 64 26" fill="#050304"/>
+          <circle cx="58" cy="34" r="3" fill="white"/>
+        </g>
+      </g>
+      <g class="cc-demon" opacity="0">
+        <path d="M12 23Q64 40 116 23Q64 102 12 23Z" fill="#020102" stroke="#ff1525" stroke-width="4"/>
+        <path d="M28 33Q64 43 100 33Q64 78 28 33Z" fill="#ed0016"/>
+        <path d="M64 31Q48 40 64 60Q80 40 64 31" fill="#060104"/>
+        <path d="M64 35 66 43 64 53 62 43Z" fill="#ff3340"/>
+        <path d="M12 23 31 28 22 7 46 34M116 23 97 28 106 7 82 34" fill="#060104" stroke="#ff2734" stroke-width="3"/>
+      </g>
+    </svg>`;
+    const svg = template.content.firstElementChild;
+    host.append(svg);
+    if (!window.IntersectionObserver || !svg.animate || !svg.getAnimations) {
+      eye = {host, svg, refresh() {}, remove() { svg.remove(); eye = null; }};
+      return;
+    }
+    const still = matchMedia('(prefers-reduced-motion: reduce), (forced-colors: active)');
+    let visible = false, timer, turn = 0, demonAt = 3 + Math.floor(Math.random() * 3);
+    const observer = new IntersectionObserver(([entry]) => {
+      if (eye?.svg !== svg) return;
+      visible = entry.isIntersecting;
+      refresh();
+    });
+    function stop() {
+      clearTimeout(timer);
+      timer = null;
+      svg.getAnimations({subtree:true}).forEach(animation => animation.cancel());
+    }
+    function remove() {
+      stop();
+      observer.disconnect();
+      still.removeEventListener('change', refresh);
+      document.removeEventListener('visibilitychange', refresh);
+      document.removeEventListener('crimson-core:motion', refresh);
+      svg.remove();
+      eye = null;
+    }
+    function active() {
+      const d = root.dataset;
+      return visible && !document.hidden && !still.matches && d.crimsonCoreEffects === 'true' &&
+        d.crimsonCoreReduce !== 'true' && d.crimsonCorePerformance !== 'light' &&
+        root.style.getPropertyValue('--crimson-core-play') !== 'paused';
+    }
+    function refresh() {
+      if (!svg.isConnected) return remove();
+      if (!active()) return stop();
+      if (!timer) timer = setTimeout(move, 900 + Math.random() * 1600);
+    }
+    function move() {
+      timer = null;
+      if (!svg.isConnected || !active()) return refresh();
+      // Short, finite animations. No frame loop, animation or compositing
+      // hint stays active between gestures.
+      const rate = root.dataset.crimsonCoreMotionRate;
+      const play = (target, frames, duration) => {
+        const steps = Math.max(2, Math.round(duration * (rate === '30' ? 30 : 15) / 1000));
+        svg.querySelector(target).animate(frames, {duration, easing:rate === 'full' ? 'linear' : 'steps(' + steps + ')'});
+      };
+      const roll = Math.random();
+      const open = 'scaleY(1)', shut = 'scaleY(.04)';
+      turn++;
+      if (turn === demonAt) {
+        demonAt += 4 + Math.floor(Math.random() * 4);
+        play('.cc-lids', {transform:[open,shut,shut,open],offset:[0,.12,.88,1]}, 1800);
+        play('.cc-demon', {opacity:[0,1,1,0],transform:[shut,open,open,shut],offset:[.08,.2,.8,.92]}, 1800);
+        play('.cc-orbit', {transform:['rotate(0deg)','rotate(180deg)'],stroke:['#ff1525','#ff3947']}, 1800);
+      } else if (turn === 1 || roll < .6) {
+        const x = (Math.random() < .5 ? -1 : 1) * (8 + Math.random() * 6);
+        const glance = 'translate(' + x + 'px,' + (Math.random() * 6 - 3) + 'px)';
+        play('.cc-gaze', {transform:['none',glance,glance,'none'],offset:[0,.16,.8,1]}, 1150);
+      } else if (roll < .85) {
+        play('.cc-lids', {transform:[open,shut,open,open,shut,open]}, 650);
+      } else {
+        play('.cc-orbit', {transform:['rotate(0deg)','rotate(180deg)']}, 1100);
+        play('.cc-gaze', {transform:['scale(1)','scale(.67)','scale(1)']}, 1100);
+      }
+      timer = setTimeout(move, 4200 + Math.random() * 5300);
+    }
+    eye = {host, svg, refresh, remove};
+    still.addEventListener('change', refresh);
+    document.addEventListener('visibilitychange', refresh);
+    document.addEventListener('crimson-core:motion', refresh);
+    observer.observe(svg);
+  }
 
   // CA uses identical markup for Running/Installed and Beta/Update.
   // Only the ambiguous badges signal insertion, including virtualized results.
@@ -76,6 +186,7 @@
       mark(item);
     }
     const inserted = event => {
+      if (event.animationName === 'cc-ca-eye-ready') mountEye(event.target);
       if (event.animationName === 'cc-ca-label' && event.target.matches(ambiguous)) watch(event.target);
     };
     document.addEventListener('animationstart', inserted);

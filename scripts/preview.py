@@ -66,6 +66,7 @@ def render():
     adapter = (SRC / 'login-preview.js').read_text('utf8')
     adapter = adapter.replace('null /*OFFLINE_LOGIN*/', json.dumps(embedded).replace('<', r'\u003c'))
     scripts += '\n' + adapter + '\n' + (SRC / 'sidebar.js').read_text('utf8')
+    scripts += '\n' + (SRC / 'apps.js').read_text('utf8')
     scripts += '\n' + (SRC / 'holiday-preview.js').read_text('utf8') + '\n' + (SRC / 'holiday-manager.js').read_text('utf8')
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)

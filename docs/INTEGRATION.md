@@ -2,9 +2,11 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility)
 
-Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. Only **Apps** loads the store stylesheet and the `apps.js` badge classifier. Settings checks that both are installed. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
+Crimson Core works without companion plugins. With the theme enabled, turn on plugin integration in **Settings → User Utilities → Crimson Core (Theme)** and reload open tabs. This loads `integration.css` and `integration.js`. Only **Apps** loads the store stylesheet and the `apps.js` badge and menu effects. Settings checks that both are installed. The files do not change another plugin's settings or stored data. Turning the option off removes the extra rules and declaration on reload. Plugins using native WebGUI colors can still inherit the theme.
 
 On the **Integrations** tab, **Companion plugins** lets you isolate a problem by turning off just one plugin's styling. Save and reload that plugin's page. Community Applications stable and beta share a switch. Modern App Store has its own switch. See [additional companions and WebGUI version checks](COMPANIONS.md) for the grouped catalog, local detection and all 50 switches.
+
+In the Community Applications beta sidebar, the Crimson Core eye follows your palette. It glances around, blinks, rotates its outer ring and occasionally turns black and red. The logo still reloads the page for administrators. Turn off **Interactive effects** under **Effects** for a still eye. Reduced motion and the Lightweight preset also keep it still. Motion pauses when the eye scrolls out of view, the tab is hidden or the idle timer expires.
 
 | Plugin | What changes | What to verify |
 | --- | --- | --- |

@@ -562,6 +562,80 @@ def check_search_layout(page, origin):
         expect(clear).to_be_hidden()
 
 
+def check_store_eye(browser, origin):
+    page = browser.new_page(viewport=dict(width=1460, height=840), reduced_motion='no-preference')
+    page.set_default_timeout(3500)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.clock.install()
+    try:
+        page.goto(origin + '/Apps')
+        load_css(page, 'beta', 'black')
+        if not os.getenv('CRIMSON_CORE_CA_CSS'):
+            page.add_style_tag(content='.menuItems {position:fixed; top:160px; width:14rem; z-index:2}')
+        page.evaluate("""html => {
+          Math.random = () => .1;
+          document.body.insertAdjacentHTML('beforeend', html);
+          const menu = document.querySelector('#mobileMenu .caMenu');
+          menu.insertAdjacentHTML('afterbegin', '<li class="caMenuLogo caMenuLogoReload" role="button" tabindex="0" aria-label="Reload page"><div class="caLogoIcon"></div></li>');
+          window.reloads = 0;
+          menu.firstElementChild.onclick = () => window.reloads++;
+        }""", CATALOG + SEARCH + '<div class="caLogoIcon" id="other-logo"></div>')
+        eye = page.locator('.cc-ca-eye')
+        expect(eye).to_be_visible()
+        expect(eye).to_have_count(1)
+        expect(eye).to_have_attribute('aria-hidden', 'true')
+        expect(page.locator('#other-logo svg')).to_have_count(0)
+        page.get_by_role('button', name='Reload page').click()
+        assert page.evaluate('reloads') == 1
+        # Observe actual Web Animations, including the short-lived black/red overlay.
+        def gestures():
+            return eye.evaluate("""e => e.getAnimations({subtree:true})
+              .map(a => a.effect.target.getAttribute('class')).sort()""")
+
+        for roll, expected in [(.1, ['cc-gaze']), (.7, ['cc-lids']),
+                               (.1, ['cc-demon','cc-lids','cc-orbit']), (.9, ['cc-gaze','cc-orbit'])]:
+            page.evaluate('r => Math.random = () => r', roll)
+            page.clock.fast_forward(10000)
+            assert gestures() == expected, (roll, gestures())
+            eye.evaluate('e=>e.getAnimations({subtree:true}).forEach(a=>a.finish())')
+        page.evaluate("""() => {
+          document.documentElement.style.setProperty('--crimson-core-play','paused');
+          document.dispatchEvent(new Event('crimson-core:motion'));
+        }""")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        page.evaluate("""() => {
+          document.documentElement.style.setProperty('--crimson-core-play','running');
+          document.dispatchEvent(new Event('crimson-core:motion'));
+        }""")
+        page.clock.fast_forward(3000)
+        assert gestures()
+        page.locator('.menuItems').evaluate("e=>e.style.transform='translateY(-200vh)'")
+        page.wait_for_function("!document.querySelector('.cc-ca-eye').getAnimations({subtree:true}).length")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        page.locator('.menuItems').evaluate("e=>e.style.transform=''")
+        expect(eye).to_be_in_viewport()
+        page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())))')
+        page.clock.fast_forward(3000)
+        assert gestures()
+        page.emulate_media(reduced_motion='reduce')
+        expect(eye).to_be_visible()
+        page.wait_for_function("!document.querySelector('.cc-ca-eye').getAnimations({subtree:true}).length")
+        page.clock.fast_forward(15000)
+        assert not gestures()
+        for state in ('false', 'true', 'true'):
+            page.evaluate("""value => {
+              document.documentElement.dataset.crimsonCoreLinkca = value;
+              document.dispatchEvent(new Event('crimson-core:appearance'));
+            }""", state)
+            expect(eye).to_have_count(int(state == 'true'))
+        assert not errors, errors
+    finally:
+        page.context.close()
+
+
 def check_ca_store(browser, origin, tmp):
     file = tmp / 'config' / 'settings.json'
     saved = file.read_bytes()
@@ -581,6 +655,8 @@ def check_ca_store(browser, origin, tmp):
         }""", name)
 
     try:
+        file.write_text(json.dumps(config | dict(effects=True, idleMotion='off', reduce=False)))
+        check_store_eye(browser, origin)
         file.write_text(json.dumps(config))
         check_search_layout(p, origin)
         store_css = 'link[href*="/apps.css"]'
