@@ -3290,6 +3290,8 @@ html[data-crimson-core]:where(:not([data-crimson-core-linkca="false"]))[data-cri
 & :is(.ca_author,.cardDesc,.popupTableLeft,.ca_NoAppsFound){color:var(--crimson-core-muted);font-family:var(--crimson-core-font)}
 & :is(.ca_categories,.ca_categoryText,.ca_readmore,.popup_readmore){color:var(--crimson-core-soft)}
 & :is(.caMenu .caMenuItem,.caMenu .ca_selectedMenu,.pageNavigation .pageNumber){color:var(--crimson-core-muted);border-radius:var(--crimson-core-radius)}
+& .menuItems li.caMenuItem:not(:has(> hr)){box-sizing:border-box;max-width:100%;padding-inline:8px 2px;overflow-wrap:anywhere}
+& .menuItems li.caMenuItem > a.caMenuItem{box-shadow:none}
 & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.pageSelected,.pageNumber:hover){color:var(--crimson-core-soft);background:var(--crimson-core-raised);box-shadow:inset 3px 0 var(--crimson-core-accent)}
 & .caMenu ul{border-inline-start:1px solid var(--crimson-core-border)}
 & :is(.searchAreaHolder,.searchArea,.menuItems,.pageNavigation){color:var(--crimson-core-text);background-color:var(--crimson-core-bg)}

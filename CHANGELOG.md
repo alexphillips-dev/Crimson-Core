@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.10
+
+- Keep the Apps sidebar highlight clear of Home, category names and nested links on hover and selection in Community Applications stable and beta.
+
 ## 2026.12.30.09
 
 - Redesign App Store cards with aligned headers, summaries and action bars. Choose Enhanced, Compact, Glass, Minimal, Terminal or Native, and preview each style in Settings.

@@ -67,6 +67,16 @@
       color: var(--crimson-core-muted);
       border-radius: var(--crimson-core-radius);
     }
+    /* Reserve the inset stripe before hover or selection. Stable CA's
+       nested ul.caMenuItem already has its own indentation. */
+    & .menuItems li.caMenuItem:not(:has(> hr)) {
+      box-sizing: border-box;
+      max-width: 100%;
+      padding-inline: 8px 2px;
+      overflow-wrap: anywhere;
+    }
+    /* Stable wraps its Support link in a second .caMenuItem. */
+    & .menuItems li.caMenuItem > a.caMenuItem { box-shadow: none; }
     & :is(.caMenuItem:not(.caMenuDisabled):hover,.caMenuItem:focus-visible,.caMenuItem.selectedMenu,.ca_selectedMenu,.pageSelected,.pageNumber:hover) {
       color: var(--crimson-core-soft);
       background: var(--crimson-core-raised);

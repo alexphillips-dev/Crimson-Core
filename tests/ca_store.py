@@ -2,6 +2,7 @@
 from base64 import b64encode
 import json
 import os
+import re
 from pathlib import Path
 
 from playwright.sync_api import expect
@@ -73,6 +74,41 @@ def load_css(page, channel, base):
           .popupActionsArea { position: fixed; bottom: 0; right: 0; z-index: 1001; }
           .caFeedPending { opacity: .75 }
         """)
+
+
+def check_menu_highlight(page, channel):
+    """Measure the glyph area, including categories inserted after the menu."""
+    menu = page.locator('.menuItems')
+    original = menu.inner_html()
+    if not os.getenv('CRIMSON_CORE_CA_CSS'):
+        page.add_style_tag(content='li.caMenuItem{padding:0 0 5px;width:fit-content}.subCategory ul{padding-left:15px}')
+    child = ('<ul class="caMenuItem">Docker</ul>' if channel == 'stable' else
+             '<ul><li class="caMenuItem caHomeSectionItem">Recent</li></ul>')
+    menu.evaluate("""(el,child)=>{
+        el.closest('.mobileMenu').classList.add('menuShowing');
+        el.classList.add('menuShowing');
+        el.innerHTML='<ul class="caMenu"><li class="caMenuItem startupButton">Home</li>'+
+          '<li class="subCategory">'+child+'</li></ul>'+
+          '<span id="category_list"><ul class="caMenu"><li class="categoryMenu caMenuItem">AI</li></ul></span>';
+    }""", child)
+    for item in menu.locator('.caMenuItem').all():
+        rect = """el=>{
+          const range=document.createRange();
+          range.selectNodeContents(el);
+          const box=el.getBoundingClientRect(), text=range.getBoundingClientRect();
+          return [text.left, text.left-box.left, box.right-text.right];
+        }"""
+        before = item.evaluate(rect)
+        item.evaluate("el=>el.classList.add('selectedMenu')")
+        expect(item).to_have_css('box-shadow', re.compile(r'3px.*inset|inset.*3px'))
+        active = item.evaluate(rect)
+        assert active[0] == before[0] and active[1] >= 8 and active[2] >= -1, (channel, before, active)
+        item.evaluate("el=>el.classList.remove('selectedMenu')")
+    menu.evaluate("""(el,html)=>{
+        el.closest('.mobileMenu').classList.remove('menuShowing');
+        el.classList.remove('menuShowing');
+        el.innerHTML=html;
+    }""", original)
 
 
 def check_pane_focus(page):
@@ -802,6 +838,7 @@ def check_ca_store(browser, origin, tmp):
             check_dismiss(p)
             p.evaluate("html=>document.body.insertAdjacentHTML('beforeend',html)",
                        CATALOG + (SEARCH if channel == 'beta' else ''))
+            check_menu_highlight(p, channel)
             # The catalog arrives after the shell. No theme-specific render hook.
             grid = p.locator('.ca_templatesDisplay')
             if channel == 'stable':
