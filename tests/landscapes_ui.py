@@ -34,6 +34,24 @@ def check_landscapes(browser, origin, tmp):
             assert live.evaluate("""el => el.shadowRoot.getAnimations().length >= 2 &&
                 el.shadowRoot.querySelector('svg.wide').getBoundingClientRect().width >= innerWidth * .94"""), name
             assert name + '-wide.svg' in holder.evaluate("el=>getComputedStyle(el,'::before').backgroundImage"), name
+            if name in ('forest', 'divide', 'storm', 'ghost', 'neon'):
+                expect(live.locator('.ripples')).to_have_css('animation-name', 'shimmer')
+            if name == 'storm':
+                # The rain strip must loop by a whole pattern tile. Its parent
+                # supplies the crosswind without adding a lateral seam.
+                assert live.evaluate("""el => {
+                    const scene = el.shadowRoot, rain = scene.querySelector('.shower');
+                    const tile = scene.getElementById('rain');
+                    const last = rain.getAnimations()[0].effect.getKeyframes().at(-1);
+                    const step = new DOMMatrix(last.transform);
+                    const wind = rain.parentNode.transform.baseVal.getItem(0).matrix;
+                    return step.e === 0 && step.f === tile.height.baseVal.value &&
+                      Math.abs(step.f * wind.c + 8) < .01;
+                }""")
+                delays = live.locator('.blink').evaluate_all('els=>els.map(e=>getComputedStyle(e).animationDelay)')
+                assert len(set(delays)) == 3, delays
+            if name == 'ghost':
+                expect(live.locator('.track')).to_have_css('animation-name','aim')
         page.evaluate("document.documentElement.dataset.crimsonCoreArt='storm'")
         expect(live).to_have_attribute('data-scene','storm')
         assert sum('storm-wide.svg' in url for url in requests) == 1, requests

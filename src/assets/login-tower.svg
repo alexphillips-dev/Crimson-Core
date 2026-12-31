@@ -532,6 +532,22 @@
 </g>
 <path fill="none" opacity="0.42" stroke="#ff4050" d="M803 910h25M756 903h36M682 851h29M706 907h40M812 915h16M631 889h48M848 854h19M865 877h34M667 896h55M846 885h29M787 921h47M918 871h19M698 852h40M914 890h36M735 904h35M895 903h50M578 882h43M925 887h53M700 911h42M863 884h55M823 844h50M798 920h17"/>
 <path fill="none" opacity="0.66" stroke="#85182e" d="M1660 794h36M1675 774h20M1851 796h25M1525 800h34M1758 784h11M1693 771h37M1732 804h32M1657 833h30M1658 831h26M1646 833h32M1673 785h16M1699 800h17M1700 839h18M1704 840h32M1677 800h16M1600 819h37"/>
+<!-- A lakeside watch house and a short timber jetty. -->
+<g transform="translate(904 833)">
+ <path fill="#040614" d="M-72 3V-37L-21-41 5-82 49-8V23H-25Z"/>
+ <path d="M-83-36L-44-80 5-84 54-8H35L5-59-24-10H-48Z" fill="#121329"/>
+ <path d="M-44-80L5-84 54-8M-24-10L5-63 39-9" stroke="#85182e" stroke-width="3" fill="none"/>
+ <path d="M-59-29h15v10h-15zM-16-10L5-48 27-10Z" fill="#ff4050"/>
+ <g class="pulse">
+  <ellipse cx="5" cy="-19" rx="50" ry="34" fill="url(#light)" opacity=".62"/>
+  <path fill="#ffadb0" d="M-11-12L5-41 22-12Z"/>
+ </g>
+ <path stroke="#040614" stroke-width="3" d="M5-46V-9M-15-23H26M-52-30V-18"/>
+ <path fill="#040614" d="M27 7H179V14H27Z"/>
+ <path stroke="#ff4050" stroke-width="1.6" d="M28 7H179"/>
+ <path stroke="#040614" stroke-width="6" d="M100-5V37M142-5V32M175-5V31"/>
+ <path fill="none" d="M101 44h11m-9 4h20m24-8h9m-6 13h22m-64 5h43m-36 6h19" class="glint" stroke="#ff4050" opacity=".4" stroke-width="2"/>
+</g>
 <rect x="0" y="0" width="1920" height="1080" fill="url(#shade)"/>
 <rect x="0" y="0" width="1920" height="1080" fill="url(#scrim)"/>
 <rect x="0" y="905" width="1920" height="175" fill="url(#fade)"/>

@@ -150,7 +150,7 @@ class LoginLifecycle:
         self.assertEqual(tick('2026-01-02 10:00'), self.native)
         self.assertFalse(self.job.exists())
 
-        uploaded = dict(base, loginArt='upload', imageX=24, imageY=80, mobileX=40,
+        uploaded = dict(base, loginArt='upload', loginLayout='right', imageX=24, imageY=80, mobileX=40,
                         zoom=120, imageMove=True, imageTint=True, holidays=True)
         self.settings.write_text(json.dumps(uploaded))
         image = self.config / 'login.image'
@@ -158,6 +158,8 @@ class LoginLifecycle:
         css = tick('2026-01-02 08:00')
         self.assertIn(b'data:image/png;base64,', css)
         self.assertIn(b'--cc-upload-x:24%', css)
+        self.assertIn(b'--cc-flip:1;', css)
+        self.assertIn(b'--cc-shade-angle:270deg;', css)
         self.assertIn(b'--cc-mobile-x:40%', css)
         self.assertIn(b'--cc-upload-size:120%', css)
         self.assertIn(b'--cc-upload-move:cc-upload-pan', css)

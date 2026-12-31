@@ -231,6 +231,24 @@
 <ellipse cx="1052" cy="157" rx="176" ry="2.5" fill="url(#light)"/>
 <use href="#star" transform="translate(1052 157) scale(1.3)"/>
 </g>
+<!-- The dark limb catches a faint reflection from the array. -->
+<g transform="translate(-44 -19)">
+<g clip-path="url(#orb)" fill="none" stroke="#85182e">
+ <path opacity=".45" stroke-width="2" d="M866 379a30 24-22 1 1 57-20 30 24-22 1 1-57 20M935 221a18 13 20 1 1 32 8 18 13 20 1 1-32-8M812 298a9 17 8 1 1 18 3 9 17 8 1 1-18-3"/>
+ <path d="M976 314a52 42 17 0 1 96 30M998 317a35 27 21 0 1 58 20M870 364a28 21-22 0 1 46-10M963 399a17 11-7 0 1 32-6" stroke-width="4" opacity=".45"/>
+</g>
+<g transform="translate(943 300) rotate(-23)">
+ <path fill="none" d="M-229 0A229 229 0 0 1 229 0" stroke="#ffadb0" stroke-width="1" stroke-dasharray="6 8" opacity=".48"/>
+ <g transform="rotate(45)">
+  <animateTransform attributeName="transform" type="rotate" values="-56;86;-56" dur="86s" repeatCount="indefinite"/>
+  <g transform="translate(0 -229)" fill="#070816" stroke="#ffadb0" stroke-width="1.3">
+   <path d="M-40-6H-12V6H-40ZM12-6H40V6H12ZM-6-10H6V9H-6Z"/>
+   <path d="M-32-6V6M-23-6V6M32-6V6M23-6V6M-12 0H12M0 9V18"/>
+   <use href="#star" transform="translate(0 18) scale(.56)" class="beacon" stroke="none"/>
+  </g>
+ </g>
+</g>
+</g>
 <path fill="none" opacity="0.7" stroke="#ffadb0" stroke-width="2" d="M203 511Q994 442 1822 -127"/>
 <path fill="none" opacity="0.6" stroke="#ff4050" stroke-width="0.9" d="M271 511Q994 452 1822 -98"/>
 <path fill="none" opacity="0.5" stroke="#ff4050" stroke-width="0.9" d="M339 511Q994 462 1822 -69"/>

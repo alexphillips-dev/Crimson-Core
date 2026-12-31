@@ -140,6 +140,12 @@ text{font-family:monospace;font-weight:bold;letter-spacing:3px;text-anchor:middl
 <circle r="48" fill="none" stroke="#010109" stroke-width="1.2" opacity="0.58"/>
 <circle r="44" fill="none" stroke="#aab7c4" stroke-width="1.2" opacity="0.08"/>
 <circle r="42" fill="url(#steel)" stroke="#0a0b11" stroke-width="2" /><circle r="38" fill="url(#metal)" stroke="#131620" stroke-width="2" />
+<!-- Illuminated iris in the receiver hub. -->
+<g fill="none">
+ <path d="M-31 0Q0-37 31 0Q0 37-31 0Z" stroke="#ff4050" stroke-width="3"/>
+ <g class="lamp"><circle r="11" stroke="#ffadb0" stroke-width="3"/><circle cx="3" cy="-3" r="3" fill="#ffadb0"/></g>
+ <path d="M-19-19Q0-34 19-19M-19 19Q0 34 19 19" stroke="#85182e" stroke-width="2"/>
+</g>
 <g class="tune"><path d="M0-180V-119" stroke="#030611" stroke-width="13" stroke-linecap="round"/><path d="M0-178V-119" stroke="#ff4050" stroke-width="7" stroke-linecap="round"/><path d="M0-177V-120" stroke="#ffadb0" stroke-width="2"/><ellipse cy="-144" rx="22" ry="60" fill="url(#glare)" opacity=".58"/></g>
 <g transform="translate(-96 216) scale(.85)"><ellipse cx="114" cy="38" rx="155" ry="64" fill="url(#haze)" opacity=".46"/><use href="#digit1" x="-3" y="0" /><use href="#digit0" x="47" y="0" /><use href="#digit3" x="97" y="0" /><circle r="5" cx="150" cy="64" fill="#ff4050"/><use href="#digit1" x="153" y="0" class="last"/><use href="#digit0" x="153" y="0" class="zero"/><use href="#digit3" x="153" y="0" class="three"/></g>
 <text x="-125" y="247" font-size="17" style="fill:#ffadb0">FM</text><text x="111" y="247" font-size="16" style="fill:#ffadb0">MHz</text>

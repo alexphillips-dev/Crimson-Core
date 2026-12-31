@@ -137,6 +137,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
         }
         $uploadVars = "--cc-upload-size:{$config['zoom']}%;--cc-upload-x:{$config['imageX']}%;--cc-upload-y:{$config['imageY']}%;"
             . "--cc-mobile-x:{$config['mobileX']}%;--cc-mobile-y:{$config['mobileY']}%;"
+            . '--cc-shade-angle:' . ($side === 'right' ? '270deg' : '90deg') . ';'
             . '--cc-upload-tint:' . ($config['imageTint'] ? '20%' : '0%') . ';'
             . '--cc-upload-move:' . ($moving && $config['imageMove'] ? 'cc-upload-pan' : 'none') . ';';
     }
@@ -149,7 +150,13 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     // Embedded SVG animations run on their own clock. At limited rates the
     // scene stays sharp and a small independent layer carries its motion.
     if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($timeline ? $svg : $still);
-    $css = strtr(loginFile('login.css'), [
+    $sheet = loginFile('login.css');
+    // The full SVG timeline only needs the shared stars. Still logins do
+    // not mount the sky at all. Keep the editor's complete library local.
+    if ($rate === 'full' || !$moving || $upload) {
+        $sheet = preg_replace('~/\*limited-start\*/.*?/\*limited-end\*/~s', '', $sheet);
+    }
+    $css = strtr($sheet, [
         LOGIN_LIGHT_QUERY => match (loginScheme($config, $date)) {
             'light' => '@media all',
             'system' => '@media (prefers-color-scheme: light)',
@@ -162,7 +169,8 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
             . "--cc-fps:var(--cc-fps-$rate);--cc-sky:var(--cc-sky-$scene,var(--cc-stars));"
             . "--cc-sky-path:var(--cc-path-$scene,cc-login-drift);--cc-sky-top:var(--cc-top-$scene,10%);"
             . '--cc-align:' . ['left'=>'flex-start', 'right'=>'flex-end', 'center'=>'center'][$side] . ';'
-            . '--cc-flip:' . ($side === 'right' ? '-1' : '1') . ';'
+            . '--cc-flip:' . (!$upload && $side === 'right' ? '-1' : '1') . ';'
+            . '--cc-edge:' . ['glass'=>'1px', 'solid'=>'3px', 'terminal'=>'5px'][$style] . ';'
             . '--cc-radius:' . ($style === 'terminal' ? '0px' : '18px') . ';'
             . '--cc-opacity:' . ($style === 'glass' ? '86%' : '100%') . ';'
             . '--cc-font:' . ($style === 'terminal' ? 'ui-monospace,monospace' : 'clear-sans,system-ui,sans-serif') . ';'

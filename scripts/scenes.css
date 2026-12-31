@@ -42,24 +42,27 @@ svg.subject { height: var(--crimson-core-subject-height); margin: auto; }
   animation-iteration-count: infinite;
   animation-play-state: var(--crimson-core-play, running);
 }
-.pulse { animation-name: pulse; }
+.pulse, .corona { animation-name: pulse; }
 @keyframes pulse {
   0%, 100% { opacity: calc(1 - var(--strength) * .68); }
   50% { opacity: 1; }
 }
-.blink { animation-name: beacon; --time: 4.7s; }
+.blink, .lamp { animation-name: beacon; --time: 4.7s; }
 @keyframes beacon {
   0%, 28%, 100% { opacity: .12; }
   11%, 16% { opacity: var(--strength); }
 }
-.drift { animation-name: drift; --time: 27s; animation-direction: alternate; }
+.drift, .mist { animation-name: drift; --time: 27s; animation-direction: alternate; }
 @keyframes drift {
   from { transform: translateX(calc(-1 * var(--travel, 45px) * var(--distance))); }
   to { transform: translateX(calc(var(--travel, 45px) * var(--distance))); }
 }
 .particles { opacity: var(--strength); }
-.float { animation-name: float; --time: 13s; animation-timing-function: linear; }
-.fall { animation-name: fall; --time: 14s; animation-timing-function: linear; }
+.float, .fall, .meteor, .charge, .ring, .spin, .moon, .grid, .shower, .tide {
+  animation-timing-function: linear;
+}
+.float { animation-name: float; --time: 13s; }
+.fall { animation-name: fall; --time: 14s; }
 @keyframes fall {
   0% { transform: translateY(0); }
   50% { transform: translate(calc(12px * var(--distance)),50px); }
@@ -74,9 +77,11 @@ svg.subject { height: var(--crimson-core-subject-height); margin: auto; }
 @keyframes float {
   0% { opacity: 0; transform: translate(0, 12px); }
   22%, 71% { opacity: var(--strength); }
+  43% { transform: translate(calc(12px * var(--distance)), -10px); }
+  66% { transform: translate(calc(23px * var(--distance)), -6px); }
   100% { opacity: 0; transform: translate(calc(34px * var(--distance)), -24px); }
 }
-.meteor { animation-name: meteor; --time: 31s; animation-timing-function: linear; }
+.meteor { animation-name: meteor; --time: 31s; }
 @keyframes meteor {
   0%, 87% { opacity: 0; transform: translate(0,0); }
   89% { opacity: var(--strength); }
@@ -84,28 +89,27 @@ svg.subject { height: var(--crimson-core-subject-height); margin: auto; }
 }
 /* Fixed masks trace the cables and circuits. Sliding a repeated strip by
    one period avoids recomputing the SVG stroke geometry on every frame. */
-svg .charge { animation-name: flow; animation-timing-function: linear; opacity: var(--strength); }
+svg .charge { animation-name: flow; opacity: var(--strength); }
 @keyframes flow { to { transform: translateX(var(--travel)); } }
-svg .ring { animation-name: spin; animation-timing-function: linear; opacity: var(--strength); }
+svg .ring { animation-name: spin; opacity: var(--strength); }
 .spin {
   transform-box: fill-box;
   transform-origin: center;
   animation-name: spin;
   animation-duration: calc(var(--time, 45s) * var(--pace) * var(--turn));
-  animation-timing-function: linear;
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Signal tower. Keep the banks and mast anchored. */
-.corona { animation-name: pulse; --time: 9.7s; }
-.lamp { animation-name: beacon; --time: 3.6s; }
+.corona { --time: 9.7s; }
+.lamp { --time: 3.6s; }
 .ripples { animation-name: shimmer; --time: 5.6s; }
 @keyframes shimmer {
   0%, 100% { transform: translateX(0); opacity: .95; }
-  47% { transform: translateX(calc(5px * var(--distance))); opacity: calc(1 - var(--strength) * .74); }
-  78% { transform: translateX(calc(-3px * var(--distance))); opacity: .8; }
+  47% { transform: translate(calc(5px * var(--distance)), 1px); opacity: calc(1 - var(--strength) * .74); }
+  78% { transform: translate(calc(-3px * var(--distance)), -.6px); opacity: .8; }
 }
-.mist { animation-name: drift; animation-direction: alternate; --time: 22s; --travel: 188px; }
+.mist { --time: 22s; --travel: 188px; }
 
 /* Relay antennas swivel around their mechanical pivots. */
 .still-wave { display: none; }
@@ -126,7 +130,6 @@ svg .ring { animation-name: spin; animation-timing-function: linear; opacity: va
 .moon {
   animation-name: orbit;
   animation-duration: calc(var(--time, 72s) * var(--pace) * var(--turn));
-  animation-timing-function: linear;
 }
 @keyframes orbit {
   from { transform: scaleY(.39) rotate(0deg) translateX(var(--radius)) rotate(0deg) scaleY(2.5641); }
@@ -141,19 +144,19 @@ svg .ring { animation-name: spin; animation-timing-function: linear; opacity: va
 
 /* The perspective grid expands from the horizon at a constant ratio. */
 :host([data-scene="horizon"]) .still-grid { display: none; }
-.grid { animation-name: approach; animation-timing-function: linear; --time: 2.8s; transform-origin: 800px 64px; }
+.grid { animation-name: approach; --time: 2.8s; transform-origin: 800px 64px; }
 @keyframes approach { to { transform: scaleY(1.5); } }
 
 /* Weather, industrial smoke and the advancing grid. */
 .thunder { animation-name: flash; }
 @keyframes flash { 0%, 24%, 40%, 100% { opacity: 0; } 28% { opacity: var(--strength); } }
-.shower { animation-name: rain; animation-timing-function: linear; }
-@keyframes rain { to { transform: translate(-8px,24px); } }
+.shower { animation-name: rain; }
+@keyframes rain { to { transform: translateY(24px); } }
 .rise { animation-name: smoke; }
 @keyframes smoke {
   0%, 100% { opacity: 0; }
   38%, 64% { opacity: var(--strength); }
   to { transform: translate(13px,-31px); }
 }
-.tide { animation-name: rows; animation-timing-function: linear; }
+.tide { animation-name: rows; }
 @keyframes rows { to { transform: translateY(16px); } }

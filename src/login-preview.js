@@ -41,7 +41,7 @@
     }
     const shadow = view.attachShadow({mode: 'open'});
     // Deliberately inert sample. Never render a second login form.
-    shadow.innerHTML = `<style></style><div class="cc-screen">
+    shadow.innerHTML = `<style></style><div class="cc-device"><div class="cc-screen">
       <section id="login">
         <div class="logo"><div class="wordmark">UNRAID</div></div>
         <div class="content">
@@ -52,21 +52,82 @@
             <div class="button">Login</div></div>
           <span class="cc-link">Password recovery</span>
         </div>
-      </section></div>`;
+      </section></div></div>`;
     // Keep translated copy out of the static login sample markup.
     for (const node of shadow.querySelectorAll('h2,.cc-field,.button,.cc-link')) node.textContent = t(node.textContent);
     const screen = shadow.querySelector('.cc-screen');
     const sheet = shadow.querySelector('style');
+    // Scale a real viewport, so mobile rules, crop controls and ultrawide
+    // anchors respond to the selected device independently of the editor.
+    const device = screen.parentElement;
+    const slot = view.parentElement;
+    const toolbar = document.createElement('div');
+    toolbar.className = 'cc-preview-buttons';
+    toolbar.setAttribute('role', 'group');
+    toolbar.setAttribute('aria-label', t('Login preview size'));
+    toolbar.style.flexWrap = 'wrap';
+    slot.before(toolbar);
+    function control(label) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = label;
+      button.style.flex = '1 0 auto';
+      toolbar.append(button);
+      return button;
+    }
+    function press(button, active) {
+      button.setAttribute('aria-pressed', String(active));
+      button.style.borderColor = active ? 'var(--crimson-core-accent)' : '';
+      button.style.boxShadow = active ? 'inset 0 -2px var(--crimson-core-accent)' : '';
+    }
+    const sizes = [[t('Desktop'),1440,810], [t('Ultrawide'),2560,1080], [t('Phone'),390,844]];
+    const buttons = sizes.map(([label,w,h],i) => {
+      const button = control(label);
+      button.title = label + ' · ' + w + ' × ' + h;
+      button.onclick = () => resize(i);
+      return button;
+    });
+    let selected, available = 0;
+    function scale() {
+      device.style.transform = 'scale(' + available / sizes[selected][1] + ')';
+    }
+    function resize(i) {
+      const [,w,h] = sizes[i];
+      selected = i;
+      buttons.forEach((button,index) => press(button,i === index));
+      device.style.width = w + 'px';
+      device.style.height = h + 'px';
+      view.style.aspectRatio = w + '/' + h;
+      view.style.marginInline = 'auto';
+      view.style.width = w < h ? (dialog.open ? '100%' : 'min(100%, 27vh, 390px)') : '';
+      dialog.style.width = w < h ? 'min(96vw, 39vh, 412px)' : '';
+      scale();
+    }
+    resize(0);
     new ResizeObserver(([entry]) => {
-      screen.style.transform = 'scale(' + entry.contentRect.width / 1440 + ')';
+      available = entry.contentRect.width;
+      scale();
     }).observe(view);
+    const artwork = control(t('Artwork only'));
+    const panel = screen.querySelector('#login');
+    press(artwork, false);
+    artwork.onclick = () => {
+      const hide = panel.style.visibility !== 'hidden';
+      panel.style.visibility = hide ? 'hidden' : '';
+      press(artwork, hide);
+    };
     const expand = document.getElementById('crimson-core-login-expand');
     expand.addEventListener('click', () => {
+      if (dialog.open) return;
       dialog.prepend(view);
       dialog.showModal();
+      resize(selected);
     });
     dialog.querySelector('button').addEventListener('click', () => dialog.close());
-    dialog.addEventListener('close', () => document.getElementById('crimson-core-login-slot').append(view));
+    dialog.addEventListener('close', () => {
+      slot.append(view);
+      resize(selected);
+    });
 
     const mix = (a, b, weight) => '#' + [1, 3, 5].map(i => {
       const first = parseInt(a.slice(i, i + 2), 16);
@@ -76,6 +137,8 @@
     let serial = 0, last, lastRender, visible = true;
     function clearScene() {
       last = lastRender = null;
+      expand.disabled = true;
+      delete view.dataset.scene;
       for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
     }
     async function render() {
@@ -114,7 +177,9 @@
       screen.toggleAttribute('data-light', light);
       const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
-      set('flip', side === 'right' ? '-1' : '1');
+      set('flip', !uploaded && side === 'right' ? '-1' : '1');
+      set('shade-angle', uploaded && side === 'right' ? '270deg' : '90deg');
+      set('edge', {glass:'1px',solid:'3px',terminal:'5px'}[style]);
       set('accent', accent);
       set('sparks', motion ? '""' : 'none');
       set('fps', 'var(--cc-fps-' + rate + ')');
@@ -135,8 +200,8 @@
         holiday ? t('Holiday artwork is active today. Your usual selection is saved.') : t('Sample login screen');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
-      const key = uploaded ? custom : [file, accent, timeline, side === 'right'].join('/');
-      if (key === last) return;
+      const key = uploaded ? (custom || null) : [file, accent, timeline, side === 'right'].join('/');
+      if (key && key === last) return;
       last = key;
       const ticket = ++serial;
       expand.disabled = true;
@@ -144,9 +209,14 @@
         let [css, svg] = await Promise.all([asset('login.css'), uploaded ? custom : asset(file)]);
         if (ticket !== serial) return;
         if (!css || !svg) throw new Error('Empty login asset');
-        if (!sheet.textContent) sheet.textContent = css.replaceAll('(max-width: 780px)', '(max-width: 0px)') +
-          // The preview frame is always 16:9, independent of browser width.
-          '.cc-screen{width:1440px;height:810px;min-height:0;transform-origin:0 0;padding:40px 130px;--cc-top-tower:62.5%}';
+        if (!sheet.textContent) sheet.textContent =
+          '.cc-device{position:absolute;inset:0 auto auto 0;container-type:size;transform-origin:0 0;overflow:hidden}' +
+          css.replaceAll('@media (max-width:', '@container (max-width:')
+            .replaceAll('@media (max-height:', '@container (max-height:')
+            .replace('@media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx)',
+              '@container (min-width: 2560px) or (min-height: 1440px)')
+            .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
+          '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
         if (uploaded) {
           const image=new Image();
           image.src=custom;
@@ -172,7 +242,6 @@
       } catch {
         if (ticket !== serial) return;
         clearScene();
-        delete view.dataset.scene;
         caption.textContent = t('Preview unavailable. Reload and check the installed artwork.');
       }
     }

@@ -336,6 +336,12 @@ def check_login(browser, origin, tmp, submit, shots=False):
         email = p.locator('input[type=email]')
         expect(email).to_have_css('box-sizing', 'border-box')
         assert email.bounding_box()['height'] >= 50
+        email.focus()
+        expect(email).to_have_css('outline-style','solid')
+        assert p.locator('.logo').evaluate('''e=>{
+            const s=getComputedStyle(e,'::after');
+            return s.transformOrigin === '12px 12px' && s.position === 'static';
+        }''')
         p.locator('#error').evaluate("e=>e.replaceChildren()")
         expect(p.locator('#error')).to_be_hidden()
         p.locator('#error').evaluate("e=>e.textContent='Invalid'.repeat(40)")
@@ -347,7 +353,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
         render(SAMPLE.replace('action="/login"', 'action="/setup"'))
         assert p.locator('body').evaluate("b=>getComputedStyle(b,'::before').content") == 'none'
         render()
-        for width, height in [(1440,810),(768,1024),(375,667),(320,480)]:
+        for width, height in [(1440,810),(768,1024),(844,390),(667,375),(375,667),(320,480)]:
             p.set_viewport_size(dict(width=width, height=height))
             assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
             for selector in ['[name=username]', '[name=password]', '.button', '#countdown',

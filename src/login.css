@@ -49,6 +49,7 @@
     radial-gradient(circle at 32% 21%, #fff9 0 1px, #0000 1.5px) 0 0 / 223px 149px,
     radial-gradient(circle at 83% 76%, var(--cc-bright) 0 1px, #0000 1.5px) 0 0 / 167px 237px,
     radial-gradient(circle at 74% 13%, #fff9, #0000 2px) 0 0 / 117px 117px;
+  /*limited-start*/
   /* Align the reflection to the lake horizon even on ultrawides. */
   --cc-top-tower: min(84%, calc(48% + max(14.5%, 8.16vw)));
   --cc-sky-tower:
@@ -136,6 +137,7 @@
   --cc-sky-labor:var(--cc-spark); --cc-path-labor:cc-login-embers;
   --cc-sky-joint:var(--cc-spark); --cc-path-joint:cc-login-embers;
   --cc-sky-bonfire:var(--cc-spark); --cc-path-bonfire:cc-login-embers;
+  /*limited-end*/
   box-sizing: border-box;
   isolation: isolate;
   position: relative;
@@ -161,12 +163,12 @@
   position: fixed;
   inset: 0;
   z-index: -1;
-  /* Mirror the zoom anchor with the art. */
+  /* Mirror only the bundled panorama. Keep uploaded lettering readable. */
   --cc-anchor: calc(50% + (var(--cc-upload-x, 50%) - 50%) * var(--cc-flip));
   transform: translateX(calc(var(--cc-upload-x, 50%) - var(--cc-anchor))) scaleX(var(--cc-flip));
   background:
     linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
-    linear-gradient(90deg, var(--cc-shade, #040510bb), var(--cc-haze, #04051040) 37%, transparent 65%),
+    linear-gradient(var(--cc-shade-angle,90deg), var(--cc-shade, #040510bb), var(--cc-haze, #04051040) 37%, transparent 65%),
     radial-gradient(ellipse at 65% 48%, transparent 32%, #02030c88 110%),
     linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
     var(--cc-image) var(--cc-upload-x,68%) var(--cc-upload-y,50%) / cover no-repeat;
@@ -232,10 +234,19 @@
   position: relative;
   border: 1px solid var(--cc-line);
   border-radius: var(--cc-radius);
-  background: linear-gradient(145deg, color-mix(in srgb, var(--cc-accent) 9%, transparent), transparent 45%),
-              color-mix(in srgb, var(--cc-base) var(--cc-opacity), transparent);
+  --cc-mark: color-mix(in srgb, var(--cc-accent) 78%, white);
+  background: color-mix(in srgb, var(--cc-base) var(--cc-opacity), transparent);
   box-shadow: inset 0 1px #ffffff14, 0 25px 75px #0009, 0 0 44px color-mix(in srgb, var(--cc-accent) 8%, transparent);
   overflow-wrap: anywhere;
+}
+/* The small edge and eye are painted locally, with no login asset requests. */
+.cc-screen #login::before {
+  content: "";
+  position: absolute;
+  inset: 0 34px auto;
+  height: var(--cc-edge,1px);
+  background: var(--cc-mark);
+  pointer-events: none;
 }
 .cc-screen #login .logo {
   height: auto;
@@ -251,13 +262,20 @@
   content: "";
   position: static;
   flex: none;
-  width: 33px;
-  height: 13px;
-  transform: skewX(-25deg);
-  background: repeating-linear-gradient(90deg,var(--cc-accent) 0 4px,transparent 4px 8px);
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  margin-right: 5px;
+  transform: rotate(45deg);
+  transform-origin: center;
+  transition: none;
+  color: var(--cc-mark);
+  border: 2px solid;
+  border-radius: 75% 4%;
+  background: radial-gradient(circle,currentColor 2px,transparent 2.5px 5px,currentColor 5.5px 7px,transparent 7.5px);
 }
 .cc-screen #login .wordmark {
-  padding: 30px 0;
+  padding: 27px 0;
   letter-spacing: .2em;
   line-height: 1;
   font-weight: 700;
@@ -290,8 +308,8 @@
   grid-column: 2;
   grid-row: 1 / 3;
   width: auto;
-  color: var(--cc-bright);
-  font-size: 50px;
+  color: var(--cc-mark);
+  font-size: 46px;
   line-height: 1;
   text-align: right;
 }
@@ -310,7 +328,7 @@
   min-height: 50px;
   margin: 0 0 14px;
   padding: 13px 16px;
-  border: 1px solid #ffffff38;
+  border: 1px solid #ffffff55;
   border-radius: min(9px, var(--cc-radius));
   font: 16px/1.4 var(--cc-font);
   color: white;
@@ -318,10 +336,14 @@
   caret-color: var(--cc-bright);
 }
 .cc-screen #login input::placeholder, .cc-screen #login .cc-field { color: #b6b6c7; opacity: 1; }
+.cc-screen #login input:is([type=text],[type=email],[type=password]):hover {
+  border-color: var(--cc-bright);
+}
 .cc-screen #login input:focus {
   outline: 2px solid var(--cc-bright);
   outline-offset: 2px;
   border-color: transparent;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--cc-mark) 12%, transparent);
 }
 .cc-screen #login .button {
   display: block;
@@ -374,7 +396,12 @@
   letter-spacing: .1em;
   text-align: center;
 }
-.cc-screen #login a:hover { text-decoration: underline; }
+.cc-screen #login a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cc-screen #login unraid-sso-button[ssoenabled=true] { display: block; max-width: 100%; }
+.cc-screen #login .form .error:not(:empty) { border-radius: min(6px,var(--cc-radius)); }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-screen #login :is(input,.button) { transition: border-color .14s, filter .14s; }
+}
 /* Compiler replaces the preview scheme query. */
 @media all /*login-light*/ {
   .cc-screen[data-light] {
@@ -387,14 +414,11 @@
   .cc-screen[data-light] #login {
     --cc-line: color-mix(in srgb, var(--cc-accent) 23%, #b1b8ca);
     --cc-bright: color-mix(in srgb, var(--cc-accent) 26%, #101326);
-    background: linear-gradient(145deg, color-mix(in srgb, var(--cc-accent) 8%, transparent), transparent 45%),
-                color-mix(in srgb, var(--cc-base) max(94%, var(--cc-opacity)), transparent);
+    --cc-mark: color-mix(in srgb, var(--cc-accent) 52%, #161325);
+    background: color-mix(in srgb, var(--cc-base) max(94%, var(--cc-opacity)), transparent);
     box-shadow: inset 0 1px white, 0 22px 60px #11132b47;
   }
   .cc-screen[data-light] #login .wordmark svg path { fill: currentColor; }
-  .cc-screen[data-light] #login .logo::after {
-    background: repeating-linear-gradient(90deg,var(--cc-bright) 0 4px,transparent 4px 8px);
-  }
   .cc-screen[data-light] #login h2 { color: #41465b; }
   .cc-screen[data-light] #login :is(input[type=text],input[type=email],input[type=password],.cc-field) {
     color: #17192b;
@@ -417,19 +441,30 @@
     background: #ffebee;
   }
 }
+@media (prefers-contrast: more) {
+  .cc-screen #login { background: var(--cc-base); border-color: currentColor; }
+  .cc-screen #login .form :is(input,.cc-field) { border-color: currentColor; }
+}
 @media (max-width: 780px) {
   .cc-screen { padding: 24px 16px; justify-content: center; }
+  .cc-screen #login::before { inset-inline: 22px; }
   .cc-screen #login .logo { margin: 0 22px; }
   .cc-screen #login .wordmark { padding: 22px 0; }
   .cc-screen #login .content { padding: 21px 22px 24px; }
   .cc-screen #login h1 { font-size: 22px; }
   .cc-screen #login .case { font-size: 36px; }
-  .cc-screen #login .case img { max-width: 40px; max-height: 40px; }
+  .cc-screen #login .case :is(img,svg) { max-width: 40px; max-height: 40px; }
+}
+@media (max-height: 620px) {
+  .cc-screen { padding-block: 14px; }
+  .cc-screen #login .wordmark { padding: 16px 0; }
+  .cc-screen #login .content { padding-block: 16px; }
+  .cc-screen #login :is(.form,.button,.content > a,.cc-link) { margin-top: 12px; }
 }
 @media (max-width: 780px) and (orientation: portrait) {
   .cc-screen {
     overflow-x: clip;
-    padding-top: clamp(90px, 23svh, 260px);
+    padding-top: clamp(64px, min(23svh, 100svh - 480px), 260px);
     align-items: center;
   }
   .cc-screen::before {
@@ -438,7 +473,9 @@
       linear-gradient(to bottom, transparent 0%, var(--cc-base) 100%) 0 0 / 100% 46svh no-repeat,
       linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
       linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
-      var(--cc-image) var(--cc-mobile-x,92%) var(--cc-mobile-y,0%) / auto 39svh no-repeat;
+      var(--cc-image) var(--cc-mobile-x,92%) var(--cc-mobile-y,0%) / cover no-repeat;
+    height: max(39svh, 56.25vw);
+    mask-image: linear-gradient(black 66%, transparent);
   }
 }
 }

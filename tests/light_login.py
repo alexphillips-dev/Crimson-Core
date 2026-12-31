@@ -118,6 +118,41 @@ def check_login_schemes(browser, origin, tmp):
         page.emulate_media(color_scheme=mode)
         expect(sample).to_have_css('color-scheme', mode)
         assert sample.evaluate("e => e.style.getPropertyValue('--cc-accent')") == native_accent
+    # Use the same login sheet for each simulated viewport. Device and art
+    # controls must leave the real settings, scene and form state untouched.
+    frame = page.locator('#crimson-core-login-preview')
+    device = frame.locator('.cc-device')
+    buttons = page.get_by_role('group', name='Login preview size')
+    image = sample.evaluate("e=>e.style.getPropertyValue('--cc-image')")
+    for size, width, height in [('Phone',390,844),('Ultrawide',2560,1080),('Desktop',1440,810)]:
+        choose = buttons.get_by_role('button', name=size, exact=True)
+        choose.click()
+        expect(choose).to_have_attribute('aria-pressed','true')
+        expect(device).to_have_css('width',str(width)+'px')
+        expect(sample).to_have_css('min-height',str(height)+'px')
+        # Inspect physical alignment. Engines serialize flex-start differently.
+        offset = sample.evaluate('''e=>{
+            const panel=e.querySelector('#login');
+            return e.clientWidth - panel.offsetWidth - 2*panel.offsetLeft;
+        }''')
+        assert abs(offset) <= 1 if size == 'Phone' else offset > 0, (size,offset)
+        assert sample.evaluate("e=>e.style.getPropertyValue('--cc-image')") == image
+        assert sample.evaluate("e=>e.scrollWidth<=e.clientWidth && e.offsetHeight<=e.parentElement.offsetHeight")
+        if size == 'Phone':
+            art = buttons.get_by_role('button', name='Artwork only')
+            art.press('Enter')
+            expect(sample.locator('#login')).to_be_hidden()
+            page.locator('#crimson-core-login-expand').click()
+            dialog = page.locator('#crimson-core-login-dialog')
+            expect(dialog).to_be_visible()
+            expect(dialog.locator('.cc-device')).to_have_css('width','390px')
+            expect(dialog.locator('#login')).to_be_hidden()
+            page.keyboard.press('Escape')
+            expect(dialog).to_be_hidden()
+            art.click()
+            expect(sample.locator('#login')).to_be_visible()
+    expect(frame.locator('input,form')).to_have_count(0)
+    expect(page.locator('[value=save]')).to_be_disabled()
     # A settings save should repair a missing job even without holiday artwork.
     job.unlink()
     open_section(page, 'colors')

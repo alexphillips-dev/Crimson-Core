@@ -42,7 +42,7 @@ Run `python3 tests/locales.py`, `python3 tests/local_surfaces.py` and `python3 t
 
 In Settings, try the four Dashboard graph styles, move a resource threshold past its sample value, then switch to Main and edit the capacity display. Compare the preview against the storage controls and verify that the selected meters and units agree. Check Docker and VM rows at phone width. Open **Compare saved settings**, edit a control, undo it and verify the comparison updates without saving or revealing private profile names.
 
-On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings and Tools have no extra search field, that Users still filters locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Switch back to English and check saved values and profile names.
+On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings and Tools have no extra search field, that Users still filters locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Check Desktop, Ultrawide and Phone with a built-in scene and an uploaded image containing text. Verify that the right panel keeps the upload readable, that Phone follows the mobile crop controls, and that Artwork only and expanding the preview leave Save disabled. Check long error messages, keyboard focus, recovery and Unraid.net sign-in on a narrow screen. Switch back to English and check saved values and profile names.
 
 ## Audit regressions
 

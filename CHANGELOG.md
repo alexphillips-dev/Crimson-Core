@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.31.01
+
+- Refine Smoked glass, Solid and Terminal sign-in panels with palette-aware details, clearer focus and compact layouts.
+- Preview Desktop, Ultrawide and Phone framing or inspect the artwork alone. Keep uploaded images readable with the panel on the right.
+- Add detail and motion to all 16 login scenes, refine panoramic lighting, water, rain and transit, and trim unused login effects.
+
 ## 2026.12.30.24
 
 - Refine the task bar, sidebar, SVG icons and keyboard focus. Remove the Tools search bar and keep optional search on Users.

@@ -237,6 +237,12 @@
 
 </g>
 
+<!-- Tracer lights run along the outer magnetic conduits. -->
+<g fill="none" stroke="#ffadb0" stroke-width="3" stroke-linecap="round" stroke-dasharray="45 13 6 742">
+ <path class="coil" d="M-30 115C301 433 521 294 781 481S1002 441 1180 486"/>
+ <path class="coil" style="animation-delay:-2s" d="M-30 845C211 633 534 855 771 622Q900 509 1120 571"/>
+ <path class="coil" style="animation-delay:-5s" d="M1950 97Q1652 204 1342 495M1950 937Q1603 740 1371 425"/>
+</g>
 <g transform="translate(1318 524)">
  <circle r="881" fill="url(#red)" opacity=".58"/>
  <circle fill="none" r="568" stroke="#ff4050" stroke-width="1" stroke-dasharray="92 18" opacity="0.35"/>
