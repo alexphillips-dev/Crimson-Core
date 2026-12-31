@@ -117,12 +117,13 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
   window.addEventListener('pageshow', e => { if (e.persisted) refresh(); });
 
   // Determine contrast against the darkest interactive surface, including hover.
-  function palette(raw, map, high) {
+  function palette(raw, map, high, finish) {
     const tint = (amount, key) => mix(white, map[key] || raw, amount);
     const c = high ? {bg:white,panel:white,raised:'#f8f8f8',hover:'#ededed'} : {
       bg:tint(.045,'bg'), panel:map.panel ? tint(.045,'panel') : white,
       raised:tint(.08,'raised'), hover:tint(.12)
     };
+    if (!high) finish?.(c);
     const floor = Math.min(...Object.values(c).map(luminance));
     function ink(color, ratio = high ? 7.05 : 4.65) {
       const max = (floor + .05) / ratio - .05;
@@ -145,10 +146,10 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
     c.tab = ink(map.tab || c.accent);
     c.selection = ink(map.selection || c.accent);
     c.scroll = ink(map.scroll || c.border, high ? 4.65 : 3.05);
-    c.success = ink('#006636');
-    c.warning = ink('#8a4700');
-    c.danger = ink('#b5182e');
-    c.info = ink('#1054ac');
+    c.success = ink(map.success || '#006636');
+    c.warning = ink(map.warning || '#8a4700');
+    c.danger = ink(map.danger || '#b5182e');
+    c.info = ink(map.info || '#1054ac');
     return c;
   }
   function mark(target, on) {
@@ -187,9 +188,14 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
       }
     }
     if (!light) return null;
-    return (vars, map, key = d.crimsonCore) => {
+    return (vars, map, key = d.crimsonCore, saturate, tint, chroma, base) => {
       const raw = key === 'named' ? d.crimsonCorePaletteAccent : key === 'custom' ? seed : accents[key] || vars.accent;
-      Object.assign(vars, palette(raw, map, high));
+      Object.assign(vars, palette(chroma === 1 ? raw : saturate(raw,chroma), map, high, c => {
+        for (const k of Object.keys(c)) {
+          if (base && !map[k]) c[k] = mix(c[k],base,.04);
+          if (tint !== 1) c[k] = saturate(c[k],tint);
+        }
+      }));
     };
   };
 };

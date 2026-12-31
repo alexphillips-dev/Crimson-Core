@@ -40,14 +40,25 @@ const LOGIN_DEFAULTS = [
     'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
     'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
 ];
+const FINISH_DEFAULTS = [
+    'edge' => 100, 'tint' => 100, 'chroma' => 100, 'shadow' => 'auto', 'density' => 'standard',
+];
+const WIDGET_DEFAULTS = [
+    'graph' => 'gradient', 'widgetLine' => 'left', 'widgetAlerts' => true,
+    'cpuWarm' => 70, 'cpuHot' => 90, 'ramWarm' => 75, 'ramHot' => 90,
+];
+const WORKLOAD_DEFAULTS = ['workloadIcons' => true, 'networkLabels' => true];
 const DESIGN_DEFAULTS = [
+    ...FINISH_DEFAULTS, ...WIDGET_DEFAULTS, ...WORKLOAD_DEFAULTS,
     'custom' => '#29b3fa', 'surface' => 'classic', 'apps' => 'enhanced',
     'heading' => 'inherit', 'numbers' => 'inherit', 'code' => 'mono',
     'size' => 'regular', 'weight' => 'regular', 'ambient' => 'off',
     'brightness' => 100, 'saturation' => 100, 'opacity' => 100, 'strength' => 100,
     'vignette' => false, 'halo' => false, 'effects' => true, 'reduce' => false,
 ];
-const RANGES = [...EXTRA_RANGES, ...CAPACITY_RANGES, 'brightness' => [50, 150], 'saturation' => [0, 200],
+const RANGES = [...EXTRA_RANGES, ...CAPACITY_RANGES, ...WIDGET_RANGES,
+    'edge' => [0, 150], 'tint' => [0, 150], 'chroma' => [0, 150],
+    'brightness' => [50, 150], 'saturation' => [0, 200],
     'opacity' => [0, 100], 'strength' => [0, 200], 'loginDim' => [0, 75]];
 const DEFAULTS = [
     'enabled' => true,
@@ -109,7 +120,13 @@ const CHOICES = [
         'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318', ...NEW_ART, 'upload'=>'Uploaded login background'],
     'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
     'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
-    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal'],
+    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal',
+        'carbon' => 'Carbon', 'midnight' => 'Midnight', 'minimal' => 'Minimal',
+        'industrial' => 'Industrial', 'oled' => 'OLED', 'frosted' => 'Frosted'],
+    'graph' => ['classic' => 'Classic', 'minimal' => 'Minimal', 'gradient' => 'Gradient', 'mono' => 'Monochrome'],
+    'widgetLine' => ['left' => 'Left', 'top' => 'Top', 'bottom' => 'Bottom', 'none' => 'None'],
+    'shadow' => ['auto' => 'Match surface', 'none' => 'None', 'subtle' => 'Subtle', 'standard' => 'Standard', 'strong' => 'Strong'],
+    'density' => ['standard' => 'Standard', 'comfortable' => 'Comfortable', 'dense' => 'Dense'],
     'apps' => ['enhanced'=>'Enhanced', 'compact'=>'Compact', 'glass'=>'Glass',
         'minimal'=>'Minimal', 'terminal'=>'Terminal', 'native'=>'Native'],
     'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
@@ -161,6 +178,7 @@ function validate(mixed $candidate): ?array
         $out[$key] = $value;
     }
     if ($out['capWarn'] >= $out['capCrit']) return null;
+    if ($out['cpuWarm'] >= $out['cpuHot'] || $out['ramWarm'] >= $out['ramHot']) return null;
     foreach (TEMP_SENSORS as $sensor => $_) {
         if ($out[$sensor.'Warn'] >= $out[$sensor.'Crit']) return null;
     }
@@ -234,6 +252,9 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
     if (is_array($saved) && !array_intersect_key($saved, NEW_INTEGRATIONS)) $saved += NEW_INTEGRATIONS;
     if (is_array($saved) && !array_intersect_key($saved, TEMP_DEFAULTS)) $saved += TEMP_DEFAULTS;
     if (is_array($saved) && !array_intersect_key($saved, CAPACITY_DEFAULTS)) $saved += CAPACITY_DEFAULTS;
+    if (is_array($saved) && !array_intersect_key($saved, FINISH_DEFAULTS)) $saved += FINISH_DEFAULTS;
+    if (is_array($saved) && !array_intersect_key($saved, WIDGET_DEFAULTS)) $saved += WIDGET_DEFAULTS;
+    if (is_array($saved) && !array_intersect_key($saved, WORKLOAD_DEFAULTS)) $saved += WORKLOAD_DEFAULTS;
     if (is_array($saved) && !array_intersect_key($saved, SCHEME_DEFAULTS)) $saved += SCHEME_DEFAULTS;
     if (is_array($saved) && ($saved['palette'] ?? '') !== 'named' && !array_intersect_key($saved, NAMED_PALETTE)) {
         $saved += NAMED_PALETTE;
@@ -669,7 +690,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php', 'lib/Companions.php');
-        array_push($optional, 'apps-preview.css', 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
+        array_push($optional, 'apps-preview.css', 'gallery.js', 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
             'appearance-base.js', 'lib/AssetVersions.php');
     }
     $missing = missingAssets(array_merge($css, $required));

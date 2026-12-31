@@ -44,7 +44,8 @@ canvas { width:100% }
 <span class="tile-header-right"><span class="tile-ctrl"><span>⏻</span><span>☾</span><span>↻</span><span>⏼</span></span>
 <span class="tile-header-right-controls">
 <button onclick="window.clicked=true">⚙</button><button>±</button></span></span></span>
-</td></tr><tr><td><canvas id="cpuchart"></canvas></td></tr></tbody>
+</td></tr><tr><td><span class="head_bar"><span class="cpu_ load">75%</span><div class="usage-disk sys"><span id="cpu_" style="width:75%"></span><span></span></div></span>
+<span class="head_bar"><span class="sys0_ load">75%</span><div class="usage-disk sys"><span id="sys0_"></span><span></span></div></span></td></tr><tr><td><canvas id="cpuchart"></canvas></td></tr></tbody>
 <tbody id="cores" style="display:none"></tbody>
 <tbody id="array_list"><tr><td>Array</td></tr>
 <tr class="header"><td><span class="w26">Device</span><span class="w18">Status</span>
@@ -123,6 +124,28 @@ def check_dashboard_widgets(browser):
         assert page.evaluate("""stroke(cpuchart)==='#ff343e' && stroke(netchart)!==stroke(netchart,1)
             && cpuchart.options.labels.fillStyle==='#cfaeaa' && cpuchart.options.interpolation==='linear'
             && color('.red-text')==='rgb(255, 52, 62)' && color('.orange-text')==='rgb(137, 207, 255)'""")
+        page.evaluate("""() => {
+          Object.assign(root.dataset, {crimsonCoreGraph:'gradient',crimsonCoreCpuWarm:'76',crimsonCoreRamHot:'75'});
+          window.reading = q => document.querySelector(q).dataset.ccMeter;
+        }""")
+        assert page.evaluate("""stroke(netchart)==='#53dcff' && stroke(netchart,1)==='#65eca1'
+          && cpuchart.seriesSet[0].options.fillStyle instanceof CanvasGradient
+          && reading('.cpu_')==='cpu' && reading('.sys0_')==='hot' && !reading('#array_list .load')
+          && getComputedStyle(document.querySelector('#cpu_')).backgroundColor===color('.cpu_')""")
+        page.evaluate("""() => {
+          document.querySelector('.cpu_').textContent='76%';
+          document.querySelector('.sys0_').textContent='N/A';
+        }""")
+        assert page.evaluate("reading('.cpu_')==='warm' && !reading('.sys0_')")
+        page.evaluate("root.dataset.crimsonCoreWidgetAlerts='false'")
+        assert page.evaluate("!reading('.cpu_')")
+        page.evaluate("root.dataset.crimsonCoreWidgetAlerts='true'")
+        assert page.evaluate("reading('.cpu_')==='warm'")
+        page.evaluate("root.dataset.crimsonCoreGraph='minimal'")
+        assert page.evaluate("!cpuchart.seriesSet[0].options.fillStyle && cpuchart.options.grid.strokeStyle==='transparent'")
+        page.evaluate("root.dataset.crimsonCoreGraph='mono'")
+        assert page.evaluate("stroke(netchart)===stroke(cpuchart) && stroke(netchart,1)!==stroke(netchart)")
+        page.evaluate("root.dataset.crimsonCoreGraph='classic'")
         page.evaluate("root.dataset.crimsonCore='cobalt'")
         assert page.evaluate("stroke(cpuchart)==='#549aff' && stroke(netchart,1)==='#ffcd69'")
         page.evaluate("""() => {

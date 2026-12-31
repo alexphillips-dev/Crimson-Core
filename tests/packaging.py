@@ -91,6 +91,10 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         expected = dict(enabled=True, palette='crimson', art='tower', wordmark=False, font='mono',
                         compact=False, glow=True, scan=True, motion=True, integration=True,
                         animated=True, intensity='subtle', speed='normal', particles=True, holidays=False,
+                        edge=100, tint=100, chroma=100, shadow='auto', density='standard',
+                        graph='gradient', widgetLine='left', widgetAlerts=True,
+                        workloadIcons=True, networkLabels=True,
+                        cpuWarm=70, cpuHot=90, ramWarm=75, ramHot=90,
                         custom='#29b3fa', surface='classic', apps='enhanced',
                         paletteName='My palette', paletteBorder='#28526b', paletteAccent='#38bdf8', paletteSoft='#92dcff',
                         deviceFont='', heading='inherit', numbers='inherit', code='mono', size='regular', weight='regular',
@@ -502,6 +506,7 @@ exec /bin/mv "$@"
                     "3c70772e6e76b4c6c0852c0e2d22187c813c5ed3", "14fef06d5dff2777db58a22463706823067fa876",
                     "9cbe765503b09cb0d95befbf56788003cf0e3785",
                     "2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
+                    "0ac0784355e7a78572b4f18dbdbc60352197b443",  # Last build before the separate gallery.
                     "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09", "v2026.12.30.16"):
             with self.subTest(ref=ref):
                 previous = subprocess.run(["git", "show", ref + ":crimson-core.plg"], cwd=ROOT, capture_output=True)
@@ -518,7 +523,7 @@ exec /bin/mv "$@"
         self.pending.parent.mkdir()
         version = ET.fromstring(self.dev).get("version").encode()
         for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2",
-                        "apps-preview.css", "list.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
+                        "apps-preview.css", "list.js", "gallery.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
             with self.subTest(problem=problem):
                 # Preserve a valid XZ stream, checksum and both page entries.
                 # These cases exercise the runtime inventory itself.

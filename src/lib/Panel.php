@@ -167,18 +167,29 @@ function capacityControls(array $config): void
     <?php
 }
 
+function widgetControls(array $config): void
+{
+    ?><div id="cc-widgets"><h3><?= esc(tr('Dashboard widgets')) ?></h3><?php
+    toggle($config, 'widgeticons', 'Widget icons', 'Show decorative Dashboard icons. Status indicators and controls stay visible.');
+    dropdown($config, 'widgetgap', 'Widget spacing');
+    dropdown($config, 'widgetLine', 'Widget accent line');
+    dropdown($config, 'graph', 'Graph style');
+    toggle($config, 'widgetAlerts', 'Usage highlights', 'Highlight CPU and memory usage at these percentages. Server alerts stay unchanged.');
+    foreach (['cpuWarm'=>'CPU warning', 'cpuHot'=>'CPU critical', 'ramWarm'=>'Memory warning', 'ramHot'=>'Memory critical'] as $name=>$title):
+        [$min, $max] = WIDGET_RANGES[$name];
+        ?><label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?> (%)</strong><input
+            type="number" name="<?= $name ?>" min="<?= $min ?>" max="<?= $max ?>" step="1" required
+            value="<?= $config[$name] ?>"></label><?php
+    endforeach;
+    ?></div><?php
+}
+
 function slider(array $config, string $name, string $title): void
 {
     [$min, $max] = RANGES[$name];
-    ?>
-    <label class="crimson-core-option"<?= searchLabel($title) ?>>
-      <strong><?= esc(tr($title)) ?></strong>
-      <span class="crimson-core-slider">
-        <input type="range" name="<?= esc($name) ?>" min="<?= $min ?>" max="<?= $max ?>" value="<?= $config[$name] ?>">
-        <output><?= $config[$name] ?>%</output>
-      </span>
-    </label>
-    <?php
+    ?><label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong><span
+        class="crimson-core-slider"><input type="range" name="<?= esc($name) ?>" min="<?= $min ?>" max="<?= $max ?>"
+        value="<?= $config[$name] ?>"><output><?= $config[$name] ?>%</output></span></label><?php
 }
 
 function panel(array $state, array $query, string $dir = DIRECTORY, array $display = []): void
@@ -325,19 +336,18 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m16 16 6 6"/></svg>
               <input type="search" aria-label="<?= esc(tr('Search settings')) ?>" placeholder="<?= esc(tr('Search')) ?>">
             </label>
-            <nav role="tablist" aria-label="<?= esc(tr('Appearance settings')) ?>" aria-orientation="vertical">
-              <?php foreach ($sections as $id => [$title, , $icon]): ?>
-                <button type="button" role="tab" data-cc-go="<?= $id ?>" aria-controls="cc-section-<?= $id ?>"
-                        aria-selected="<?= $id === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $id === 'overview' ? '0' : '-1' ?>">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg><?= esc(tr($title)) ?>
-                </button>
-              <?php endforeach; ?>
-            </nav>
-            <select id="cc-jump" aria-label="<?= esc(tr('Settings category')) ?>">
-              <?php foreach ($sections as $id => [$title]): ?>
-                <option value="<?= $id ?>"><?= esc(tr($title)) ?></option>
-              <?php endforeach; ?>
-            </select>
+            <nav role="tablist" aria-label="<?= esc(tr('Appearance settings')) ?>" aria-orientation="vertical"><?php
+              foreach ($sections as $id => [$title, , $icon]):
+                ?><button type="button" role="tab" data-cc-go="<?= $id ?>" aria-controls="cc-section-<?= $id ?>"
+                        aria-selected="<?= $id === 'overview' ? 'true' : 'false' ?>" tabindex="<?= $id === 'overview' ? '0' : '-1' ?>"><svg
+                        viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $icon ?>"/></svg><?= esc(tr($title)) ?></button><?php
+              endforeach;
+            ?></nav>
+            <select id="cc-jump" aria-label="<?= esc(tr('Settings category')) ?>"><?php
+              foreach ($sections as $id => [$title]):
+                ?><option value="<?= $id ?>"><?= esc(tr($title)) ?></option><?php
+              endforeach;
+            ?></select>
           </div>
           <div class="cc-monitor" role="region" aria-label="<?= esc(tr('Live preview and palette')) ?>">
             <div class="cc-monitor-title">
@@ -465,14 +475,13 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           <strong id="cc-links-title"><?= esc(tr('Quick links')) ?></strong>
                           <small id="cc-deviations"></small>
                         </div>
-                        <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title">
-                          <?php foreach ($shortcuts as $target => [$action, $hint]): ?>
-                            <button type="button" data-cc-link="<?= $target ?>" aria-controls="cc-section-<?= $target ?>">
-                              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sections[$target][2] ?>"/></svg>
-                              <span><?= esc(tr($action)) ?><small><?= esc(tr($hint)) ?></small></span>
-                            </button>
-                          <?php endforeach; ?>
-                        </div>
+                        <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title"><?php
+                          foreach ($shortcuts as $target => [$action, $hint]):
+                            ?><button type="button" data-cc-link="<?= $target ?>" aria-controls="cc-section-<?= $target ?>"><svg
+                              viewBox="0 0 24 24" aria-hidden="true"><path d="<?= $sections[$target][2] ?>"/></svg><span><?=
+                              esc(tr($action)) ?><small><?= esc(tr($hint)) ?></small></span></button><?php
+                          endforeach;
+                        ?></div>
                         <?php
                         break;
                     case 'colors':
@@ -498,11 +507,16 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           <?php endforeach; ?>
                         </div>
                         <small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
+                        slider($config, 'chroma', 'Accent saturation');
+                        slider($config, 'tint', 'Surface tint');
+                        slider($config, 'edge', 'Border intensity');
                         temperatureControls($config, $display, $optional);
                         capacityControls($config);
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');
+                        dropdown($config, 'shadow', 'Shadow intensity');
+                        dropdown($config, 'density', 'Base spacing');
                         if (!array_intersect(['sidebar.js','sidebar.css'], $optional)): ?>
                           <label class="crimson-core-option"<?= searchLabel('Navigation') ?>>
                             <span><strong><?= esc(tr('Navigation')) ?></strong>
@@ -517,8 +531,12 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                             </select>
                           </label>
                         <?php endif;
-                        toggle($config, 'compact', 'Compact spacing', 'Reduce spacing in widgets, titles and disk rows.');
+                        toggle($config, 'compact', 'Compact spacing', 'Override base spacing in widgets, titles and disk rows.');
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
+                        widgetControls($config);
+                        ?><h3><?= esc(tr('Docker and virtual machines')) ?></h3><?php
+                        toggle($config, 'workloadIcons', 'Icon backgrounds', 'Give container and VM icons a consistent background.');
+                        toggle($config, 'networkLabels', 'Compact network labels', 'Display network names as compact labels.');
                         break;
                     case 'typography':
                         $fonts = function_exists(__NAMESPACE__ . '\\fontLibrary') ? fontLibrary($dir) : [];
@@ -642,7 +660,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
             <?php endforeach; ?>
           </div>
         </div>
-        <dialog id="cc-gallery" aria-labelledby="cc-gallery-title">
+        <dialog id="cc-gallery" data-gallery-src="<?= asset('gallery.js') ?>" aria-labelledby="cc-gallery-title">
           <div class="cc-heading"><strong id="cc-gallery-title"></strong><button type="button" id="cc-gallery-close"><?= esc(tr('Close')) ?></button></div>
           <div class="cc-gallery-grid"></div>
         </dialog>

@@ -1,9 +1,17 @@
 @media (forced-colors: none) {
   /* A dashboard tile is a tbody. Keep the sortable groups and stopgap rows intact. */
-  html[data-crimson-core] table.dashboard > tbody {
-    border: 1px solid var(--crimson-core-border);
-    background-color: var(--crimson-core-panel);
-    font-variant-numeric: tabular-nums;
+  html[data-crimson-core] {
+    &[data-crimson-core-widget-line=top] { --cc-widget-edge: 0 3px; }
+    &[data-crimson-core-widget-line=bottom] { --cc-widget-edge: 0 -3px; }
+    &[data-crimson-core-widget-line=none] { --cc-widget-edge: 0 0; }
+    /* Red text also labels stopped VMs and inbound traffic. Only follow
+       explicit device indicators and DashboardApps.php start warnings. */
+    &:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody {
+      &:has(> tr.updated > td > .w18 > .yellow-orb, > tr > td > .vms > .inner > .fa-warning) {
+        --cc-widget-alert: var(--crimson-core-warning);
+      }
+      &:has(> tr.updated > td > .w18 > .red-orb) { --cc-widget-alert: var(--crimson-core-danger); }
+    }
   }
 
   html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard { --crimson-core-pad: 5px; }
@@ -13,45 +21,66 @@
       .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]) {
     display: none;
   }
-  html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity) {
-    font-family: var(--crimson-core-numbers);
-    font-variant-numeric: tabular-nums;
-  }
-  html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible {
-    border-radius: 3px;
-    outline-offset: 3px;
-  }
-
-  html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap) {
-    padding-block: var(--crimson-core-pad);
-    background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel));
-    box-shadow: inset 3px 0 var(--crimson-core-accent), inset 0 -1px var(--crimson-core-border);
-  }
-
-  html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap) {
-    padding-top: var(--crimson-core-pad);
-  }
-
-  html[data-crimson-core] table.dashboard .tile-header-main {
-    font-family: var(--crimson-core-heading, var(--crimson-core-font));
-    overflow-wrap: anywhere;
-    letter-spacing: .065em;
-    line-height: 1.2;
-    text-transform: uppercase;
-    color: var(--crimson-core-text);
-  }
-
   /* Let the title give way to native action buttons. Keep controls together
      and leave the plugin-owned quick rail at its measured width. */
   html[data-crimson-core] table.dashboard {
     --cc-dashboard-meter-size: .7rem;
+    & > tbody {
+      border: 1px solid var(--crimson-core-line);
+      background-color: var(--crimson-core-panel);
+      font-variant-numeric: tabular-nums;
+      & > tr:first-child > td:not(.stopgap) {
+        padding-block: var(--crimson-core-pad);
+        background: linear-gradient(100deg, color-mix(in srgb, var(--cc-widget-alert,var(--crimson-core-raised)) 12%, var(--crimson-core-raised)), var(--crimson-core-panel));
+        box-shadow: inset var(--cc-widget-edge,3px 0) var(--cc-widget-alert,var(--crimson-core-accent)), inset 0 -1px var(--crimson-core-line);
+      }
+      & > tr:nth-child(2) > td:not(.stopgap) { padding-top: var(--crimson-core-pad); }
+    }
+    &.ui-sortable > .sortable:hover .tile-header-main { cursor: grab; color: var(--crimson-core-soft); }
+    & > .dashboard-sortable { outline: 2px dashed var(--crimson-core-soft); outline-offset: -3px; }
+    & .tile-header-right-controls {
+      & a:focus-visible { border-radius: 3px; outline-offset: 3px; }
+      & a:focus-visible .control, & .control:is(:hover,:focus-visible) {
+        background: var(--crimson-core-soft);
+        color: var(--crimson-core-bg);
+        opacity: 1;
+      }
+    }
+    & .tile-header-main {
+      font-family: var(--crimson-core-heading, var(--crimson-core-font));
+      overflow-wrap: anywhere;
+      letter-spacing: .05em;
+      line-height: 1.25;
+      text-transform: uppercase;
+      color: var(--crimson-core-text);
+    }
+    /* DashStats writes most values and units as a single text node. Keep
+       them together and let the native percentages retain their colors. */
+    & :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity,.pie > span,[id^=cpu-temp],[id^=cpu-power],
+      #ups_loadpct,#ups_bcharge,#ups_timeleft,#ups_nompower,#ups_outputv) {
+      font-family: var(--crimson-core-numbers);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    & :is(#inbound,#outbound,[id^=cpu-temp]) { color: var(--crimson-core-text); }
+    & .head_info, & .tile-system-memory-labels, & .w36:has(> .ups), & tr.header > td {
+      color: var(--crimson-core-muted);
+      line-height: 1.4;
+    }
+    & tr.header > td { font-weight: 600; padding-block: calc(var(--crimson-core-pad) * .65); }
+    & .tile-header-left h3.tile-header-main { margin-block: 0 .25em; }
     & .tile-header-left, & .tile-header-left > .section, & .head_info {
       min-width: 0;
       max-width: 100%;
       white-space: normal;
       overflow-wrap: anywhere;
     }
-    & .tile-header-left > .section { flex: 1 1 9em; }
+    & .tile-header-left > .section {
+      flex: 1 1 9em;
+      color: var(--crimson-core-muted);
+      line-height: 1.4;
+      font-weight: 400;
+    }
     & .tile-header-right { max-width: 50%; }
     & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) { flex-wrap: wrap; max-width: 100%; }
     & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) > * { flex-shrink: 0; }

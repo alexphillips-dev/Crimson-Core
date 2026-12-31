@@ -152,9 +152,11 @@
   // Native updates replace rows or text. Batch affected rows only, never scan the
   // entire document on each update. Ignore our own synchronous text wrapping.
   /*CAPACITY*/
+  const devices = null /*DEVICES*/;
   const storage = storageDisplay();
   const pending = new Set();
   function queueRow(row) {
+    devices?.queue(row);
     if (active) pending.add(row);
     if (storage.enabled) storage.pending.add(row);
   }
@@ -168,17 +170,22 @@
       } else if (owner?.parentElement?.matches(drives)) {
         if (owner === target) queueRow(owner);
         else {
-          // Ignore SMART menus and frequent I/O counter updates.
+          // Counter updates are independent of temperature and capacity.
+          if (record.type !== 'attributes') devices?.queue(owner,target);
           if (active && cell(owner)?.contains(target)) pending.add(owner);
           if (storage.enabled && (target.closest('.usage-disk') ||
             target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load'))) storage.pending.add(owner);
         }
-      } else for (const node of record.addedNodes) if (node.nodeType === 1) discover(node);
+      } else {
+        devices?.changed(target);
+        for (const node of record.addedNodes) if (node.nodeType === 1) discover(node);
+      }
     }
     flush();
   });
   const observe = {childList:true,subtree:true,characterData:true};
   function discover(node) {
+    if (devices && node.matches('form,table,div,tr,td')) devices.init(readings,observe,node);
     const found = node.querySelectorAll(anchors + ',tr');
     if (node.matches(anchors)) attach(node);
     else if (node.matches('tr') && node.parentElement?.matches(drives)) queueRow(node);
@@ -203,6 +210,7 @@
       renderSensor(item);
     }
     pending.clear();
+    devices?.flush();
     storage.flush();
     readings.takeRecords();
   }
@@ -211,6 +219,7 @@
     flush();
   });
   function start() {
+    devices?.init(readings,observe);
     for (const el of document.querySelectorAll(anchors)) {
       attach(el);
       if (el.matches(drives)) for (const row of el.rows) queueRow(row);
@@ -257,6 +266,7 @@
       el.replaceWith(el.textContent);
       host.normalize();
     }
+    devices?.reset();
     storage.reset();
     if ((active || storage.enabled) && root.hasAttribute('data-crimson-core')) start();
   }

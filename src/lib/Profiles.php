@@ -40,8 +40,10 @@ const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom
     'imageX'=>[0,100], 'imageY'=>[0,100], 'mobileX'=>[0,100], 'mobileY'=>[0,100]];
 const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Panel','raised'=>'Elevated surface',
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
-    'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
-// Sensor and storage thresholds belong to the server, independent of visual profiles.
+    'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar',
+    'success'=>'Success','warning'=>'Warning','danger'=>'Critical','info'=>'Information'];
+// Usage, sensor and storage thresholds belong to the server, independent of visual profiles.
+const WIDGET_RANGES = ['cpuWarm'=>[1,99], 'cpuHot'=>[2,100], 'ramWarm'=>[1,99], 'ramHot'=>[2,100]];
 const CAPACITY_DEFAULTS = [
     'capEnabled'=>true, 'capStyle'=>'slim', 'capColor'=>'spectrum', 'capLimits'=>'auto',
     'capWarn'=>80, 'capCrit'=>90, 'capAbsolute'=>false, 'capGB'=>100,
@@ -56,7 +58,8 @@ const TEMP_DEFAULTS = [
     'cpuWarn'=>75, 'cpuCrit'=>90, 'boardWarn'=>55, 'boardCrit'=>70, 'gpuWarn'=>75, 'gpuCrit'=>90,
 ];
 const TEMP_SENSORS = ['hdd'=>'Hard drives','ssd'=>'SSD / NVMe','cpu'=>'CPU','board'=>'Motherboard','gpu'=>'GPU'];
-const PROFILE_EXCLUDE = ['tempEnabled','tempStyle','tempLimits','tempBlend','tempGlow','tempBold','tempMute',
+const PROFILE_EXCLUDE = ['cpuWarm','cpuHot','ramWarm','ramHot',
+    'tempEnabled','tempStyle','tempLimits','tempBlend','tempGlow','tempBold','tempMute',
     'hddWarn','hddCrit','ssdWarn','ssdCrit','cpuWarn','cpuCrit','boardWarn','boardCrit','gpuWarn','gpuCrit',
     'capEnabled','capStyle','capColor','capLimits','capWarn','capCrit','capAbsolute','capGB',
     'capBlend','capUsed','capFree','capTint','capMute','capBold','capGlow','capTips','capPercent',

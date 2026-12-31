@@ -164,86 +164,7 @@
   }
 }
 
-/* Keep the component variables local to Unraid's UI. In particular do not
-   replace third-party .dark themes or their primary/destructive colors. */
 @media (forced-colors: none) {
-  html[data-crimson-core] .unapi, html[data-crimson-core] .unapi.dark, html[data-crimson-core] .unapi [data-theme] {
-    --background: var(--crimson-core-hsl-bg);
-    --foreground: var(--crimson-core-hsl-text);
-    --card: var(--crimson-core-hsl-panel);
-    --card-foreground: var(--crimson-core-hsl-text);
-    --popover: var(--crimson-core-hsl-raised);
-    --popover-foreground: var(--crimson-core-hsl-text);
-    --muted: var(--crimson-core-hsl-raised);
-    --muted-foreground: var(--crimson-core-hsl-muted);
-    --primary: var(--crimson-core-hsl-accent);
-    --primary-foreground: var(--crimson-core-hsl-bg);
-    --secondary: var(--crimson-core-hsl-raised);
-    --secondary-foreground: var(--crimson-core-hsl-text);
-    --accent: var(--crimson-core-hsl-hover);
-    --accent-foreground: var(--crimson-core-hsl-soft);
-    --border: var(--crimson-core-hsl-border);
-    --input: var(--crimson-core-hsl-muted);
-    --ring: var(--crimson-core-hsl-soft);
-    --destructive: var(--crimson-core-hsl-danger);
-    --destructive-foreground: var(--crimson-core-hsl-bg);
-    --ui-bg: var(--crimson-core-bg);
-    --ui-bg-muted: var(--crimson-core-panel);
-    --ui-bg-elevated: var(--crimson-core-raised);
-    --ui-bg-accented: var(--crimson-core-hover);
-    --ui-bg-inverted: var(--crimson-core-text);
-    --ui-text: var(--crimson-core-text);
-    --ui-text-highlighted: var(--crimson-core-text);
-    --ui-text-toned: var(--crimson-core-text);
-    --ui-text-muted: var(--crimson-core-muted);
-    --ui-text-dimmed: var(--crimson-core-muted);
-    --ui-text-inverted: var(--crimson-core-bg);
-    --ui-border: var(--crimson-core-border);
-    --ui-border-muted: var(--crimson-core-line);
-    --ui-border-accented: var(--crimson-core-muted);
-    --ui-primary: var(--crimson-core-soft);
-    /* Unraid's Tailwind and Nuxt components read different shade families.
-       Keep computed colors inside .unapi so schedule and holiday changes flow through. */
-    --color-primary-50: color-mix(in srgb, var(--crimson-core-accent) 6%, white);
-    --color-primary-100: color-mix(in srgb, var(--crimson-core-accent) 15%, white);
-    --color-primary-200: color-mix(in srgb, var(--crimson-core-accent) 30%, white);
-    --color-primary-300: color-mix(in srgb, var(--crimson-core-accent) 50%, white);
-    --color-primary-400: color-mix(in srgb, var(--crimson-core-accent) 75%, white);
-    --color-primary-500: var(--crimson-core-accent);
-    --color-primary-600: color-mix(in srgb, var(--crimson-core-accent) 85%, black);
-    --color-primary-700: color-mix(in srgb, var(--crimson-core-accent) 70%, black);
-    --color-primary-800: color-mix(in srgb, var(--crimson-core-accent) 55%, black);
-    --color-primary-900: color-mix(in srgb, var(--crimson-core-accent) 40%, black);
-    --color-primary-950: color-mix(in srgb, var(--crimson-core-accent) 22%, black);
-    --ui-color-primary-50: var(--color-primary-50);
-    --ui-color-primary-100: var(--color-primary-100);
-    --ui-color-primary-200: var(--color-primary-200);
-    --ui-color-primary-300: var(--color-primary-300);
-    --ui-color-primary-400: var(--color-primary-400);
-    --ui-color-primary-500: var(--color-primary-500);
-    --ui-color-primary-600: var(--color-primary-600);
-    --ui-color-primary-700: var(--color-primary-700);
-    --ui-color-primary-800: var(--color-primary-800);
-    --ui-color-primary-900: var(--color-primary-900);
-    --ui-color-primary-950: var(--color-primary-950);
-    --ui-primary-hover: var(--color-primary-600);
-    --ui-primary-active: var(--color-primary-700);
-    --ui-color-neutral-50: color-mix(in srgb, var(--crimson-core-text), var(--cc-ink-limit, white));
-    --ui-color-neutral-100: var(--crimson-core-text);
-    --ui-color-neutral-200: color-mix(in srgb, var(--crimson-core-text), var(--crimson-core-muted));
-    --ui-color-neutral-300: var(--crimson-core-muted);
-    --ui-color-neutral-400: color-mix(in srgb, var(--crimson-core-muted) 80%, var(--crimson-core-bg));
-    --ui-color-neutral-500: color-mix(in srgb, var(--crimson-core-muted) 65%, var(--crimson-core-bg));
-    --ui-color-neutral-600: color-mix(in srgb, var(--crimson-core-muted) 48%, var(--crimson-core-bg));
-    --ui-color-neutral-700: color-mix(in srgb, var(--crimson-core-muted) 28%, var(--crimson-core-bg));
-    --ui-color-neutral-800: var(--crimson-core-raised);
-    --ui-color-neutral-900: var(--crimson-core-panel);
-    --ui-color-neutral-950: var(--crimson-core-bg);
-    --ui-error: var(--crimson-core-danger);
-    --radius: var(--crimson-core-radius);
-    --ui-radius: var(--crimson-core-radius);
-  }
-
   /* Give the browser a concrete class or tag for each selector. Rightmost
      mixed :is() groups otherwise get tested against every widget node. */
   html[data-crimson-core] {
@@ -274,7 +195,7 @@
   }
   /* Keep a concrete class or tag at the end of each selector. A mixed
      rightmost :is() is tested on every node in a moving folder subtree. */
-  html[data-crimson-core]:not([data-crimson-core-surface="classic"]) {
+  html[data-crimson-core]:is(:not([data-crimson-core-surface="classic"]),[data-crimson-core-shadow]:where(:not([data-crimson-core-shadow=auto]))) {
     & .Panels > .Panel, & .Panels > .user-list, & table.dashboard > tbody,
     & .sweet-alert, & .swal2-popup, & .ui-dialog, & .dropdown-menu, & .dropdown-context, & .ui-menu, & .upgrade_notice {
       background: var(--crimson-core-surface);

@@ -1,0 +1,17 @@
+@media (forced-colors: none) {
+  html[data-crimson-core] table.dashboard {
+    --cc-cpu: #53dcff;
+    --cc-ram: #c7a7ff;
+    --cc-dashboard-meter-size: 5px;
+    & [data-cc-meter], & [data-cc-meter] + .usage-disk {
+      --cc-fill: var(--cc-cpu);
+      color: var(--cc-fill) !important;
+    }
+    & [data-cc-meter=ram], & [data-cc-meter=ram] + .usage-disk { --cc-fill: var(--cc-ram); }
+    & [data-cc-meter=warm], & [data-cc-meter=warm] + .usage-disk { --cc-fill: var(--crimson-core-warning); }
+    & [data-cc-meter=hot], & [data-cc-meter=hot] + .usage-disk { --cc-fill: var(--crimson-core-danger); }
+    & [data-cc-meter] + .usage-disk.sys > span:first-child { background: var(--cc-fill) !important; }
+  }
+  html[data-crimson-core-light] table.dashboard { --cc-cpu:#006781; --cc-ram:#6437a8; }
+  html[data-crimson-core-graph=mono] table.dashboard { --cc-cpu:var(--crimson-core-soft); --cc-ram:var(--crimson-core-soft); }
+}

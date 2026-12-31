@@ -1,0 +1,432 @@
+/* Match the bundled WOFF2 cmaps. Reserve overlapping glyphs for Latin
+   so Spanish, Western punctuation and spaces never load a second subset. */
+@font-face {
+  font-family: "Crimson Core Oxanium";
+  src: url("assets/fonts/oxanium.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2212,U+2215;
+}
+@font-face {
+  font-family: "Crimson Core Oxanium";
+  src: url("assets/fonts/oxanium-ext.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+  unicode-range: U+100-107,U+10C-113,U+116-11B,U+11E-11F,U+122-123,U+12A-12B,U+12E-130,U+136-137,U+139-13E,U+141-148,U+14C-14D,U+150-151,U+154-15B,U+15E-165,U+16A-16B,U+16E-173,U+178-17E,U+192,U+218-21B,U+237,U+2C7,U+2C9,U+2DD,U+1E9E,U+2020,U+20BA,U+20BD,U+2113;
+}
+@font-face {
+  font-family: "Crimson Core Space Grotesk";
+  src: url("assets/fonts/space-grotesk.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+20-7E,U+A0-FF,U+131,U+152-153,U+2BB-2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2009,U+200B,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215;
+}
+@font-face {
+  font-family: "Crimson Core Space Grotesk";
+  src: url("assets/fonts/space-grotesk-ext.woff2") format("woff2");
+  font-weight: 300 700;
+  font-display: swap;
+  unicode-range: U+100-130,U+132-151,U+154-180,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1C4-1DC,U+1E6-1E7,U+1EA-1EB,U+1FA-21B,U+22A-22D,U+230-233,U+237,U+243,U+251,U+259,U+2B9-2BA,U+2BE-2BF,U+2C7-2CC,U+2DD,U+1E08-1E09,U+1E0C-1E0F,U+1E14-1E17,U+1E1C-1E1D,U+1E20-1E21,U+1E24-1E25,U+1E2A-1E2B,U+1E2E-1E2F,U+1E36-1E3B,U+1E42-1E49,U+1E4C-1E53,U+1E5A-1E69,U+1E6C-1E6F,U+1E78-1E7B,U+1E80-1E85,U+1E8E-1E8F,U+1E92-1E93,U+1E97,U+1E9E,U+1EF2-1EF9,U+2020,U+20A1,U+20A3-20A4,U+20A6-20A7,U+20A9,U+20AB,U+20AD,U+20B1-20B2,U+20B5,U+20B9-20BA,U+20BC-20BD,U+20BF,U+2113;
+}
+@font-face {
+  font-family: "Crimson Core JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+20-7E,U+A0-FF,U+102,U+131,U+152-153,U+2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF;
+}
+@font-face {
+  font-family: "Crimson Core JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono-ext.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+100-101,U+103-130,U+134-151,U+154-17F,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1CD-1CE,U+1E6-1E7,U+1EA-1EB,U+1F4-1F5,U+1FC-1FF,U+218-21B,U+232-233,U+237,U+259,U+2B9-2BA,U+2C7,U+2C9,U+2DD,U+2F3,U+2F7,U+1E80-1E85,U+1E9E,U+1EF2-1EF9,U+2020,U+20AB,U+20AE,U+20BD,U+20BF,U+2113;
+}
+@font-face {
+  font-family: "Crimson Core JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+20-7E,U+A0-FF,U+102,U+131,U+152-153,U+2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308-309,U+323,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2032-2033,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF;
+}
+@font-face {
+  font-family: "Crimson Core JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono-ext-italic.woff2") format("woff2");
+  font-style: italic;
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range: U+100-101,U+103-130,U+134-151,U+154-17F,U+18F,U+192,U+1A0-1A1,U+1AF-1B0,U+1CD-1CE,U+1E6-1E7,U+1EA-1EB,U+1F4-1F5,U+1FC-1FF,U+218-21B,U+232-233,U+237,U+259,U+2B9-2BA,U+2C7,U+2C9,U+2DD,U+2F3,U+2F7,U+1E80-1E85,U+1E9E,U+1EF2-1EF9,U+2020,U+20AB,U+20AE,U+20BD,U+20BF,U+2113;
+}
+/* Scope theme tokens to the active page or the self-contained settings preview. */
+html[data-crimson-core], #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label {
+  --crimson-core-bg: #050304;
+  --crimson-core-panel: #1c0307;
+  --crimson-core-raised: #2b080d;
+  --crimson-core-border: #64101d;
+  --crimson-core-line: #431017;
+  --crimson-core-hover: #3b0a11;
+  --crimson-core-accent: #ff343e;
+  --crimson-core-soft: #ff777c;
+  --crimson-core-text: #f6e5df;
+  --crimson-core-muted: #cfaeaa;
+  --crimson-core-success: #6be3a4;
+  --crimson-core-warning: #ffcd69;
+  --crimson-core-danger: #ff635e;
+  --crimson-core-info: #89cfff;
+  --crimson-core-cjk: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "WenQuanYi Zen Hei";
+  --crimson-core-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', var(--crimson-core-cjk), monospace;
+  --crimson-core-face-mono: var(--crimson-core-mono);
+  --crimson-core-face-native: clear-sans, system-ui, var(--crimson-core-cjk), sans-serif;
+  --crimson-core-face-oxanium: "Crimson Core Oxanium", system-ui, var(--crimson-core-cjk), sans-serif;
+  --crimson-core-face-space-grotesk: "Crimson Core Space Grotesk", system-ui, var(--crimson-core-cjk), sans-serif;
+  --crimson-core-face-jetbrains-mono: "Crimson Core JetBrains Mono", var(--crimson-core-mono);
+  --crimson-core-face-system: system-ui, var(--crimson-core-cjk), sans-serif;
+  --crimson-core-face-serif: Georgia, Cambria, "Liberation Serif", "Songti SC", "SimSun", "Noto Serif CJK SC", serif;
+  --crimson-core-font: var(--crimson-core-mono);
+  --crimson-core-radius: 4px;
+  --crimson-core-depth: none;
+  --crimson-core-blur: none;
+  --crimson-core-surface: var(--crimson-core-panel);
+  --crimson-core-opacity: 1;
+  --crimson-core-strength: 1;
+  --crimson-core-pad: 10px;
+  --crimson-core-glow: 0 0 transparent;
+  --crimson-core-scan: none;
+  /* The tower, valley and lake share a single horizon at every aspect ratio. */
+  --crimson-core-art: none;
+  --crimson-core-panorama: url("assets/signal-tower.svg");
+  --crimson-core-tint: none;
+  --crimson-core-title: none;
+  --crimson-core-shade: none;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="obsidian"] {
+  --crimson-core-bg: #050506;
+  --crimson-core-panel: #111012;
+  --crimson-core-raised: #1d191c;
+  --crimson-core-border: #493238;
+  --crimson-core-line: #32262c;
+  --crimson-core-hover: #2a2025;
+  --crimson-core-accent: #ff4952;
+  --crimson-core-soft: #ff9497;
+  --crimson-core-text: #f7eeec;
+  --crimson-core-muted: #c2b6b8;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="amber"] {
+  --crimson-core-bg: #090604;
+  --crimson-core-panel: #1b1108;
+  --crimson-core-raised: #2c1c0e;
+  --crimson-core-border: #6b3c15;
+  --crimson-core-line: #47280f;
+  --crimson-core-hover: #3b250f;
+  --crimson-core-accent: #ff9a35;
+  --crimson-core-soft: #ffc17a;
+  --crimson-core-text: #fff0dd;
+  --crimson-core-muted: #d9b998;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="emerald"] {
+  --crimson-core-bg: #030b07;
+  --crimson-core-panel: #081c13;
+  --crimson-core-raised: #0e2b1d;
+  --crimson-core-border: #196443;
+  --crimson-core-line: #113e2c;
+  --crimson-core-hover: #123a27;
+  --crimson-core-accent: #36df86;
+  --crimson-core-soft: #86f4b6;
+  --crimson-core-text: #e4f8eb;
+  --crimson-core-muted: #a5cdb8;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="teal"] {
+  --crimson-core-bg: #020b0e;
+  --crimson-core-panel: #061b20;
+  --crimson-core-raised: #0a2930;
+  --crimson-core-border: #11606a;
+  --crimson-core-line: #0e3e47;
+  --crimson-core-hover: #103740;
+  --crimson-core-accent: #24dbcf;
+  --crimson-core-soft: #82f4ea;
+  --crimson-core-text: #e0f9f8;
+  --crimson-core-muted: #a1c9ce;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="cobalt"] {
+  --crimson-core-bg: #040914;
+  --crimson-core-panel: #0a1630;
+  --crimson-core-raised: #10254a;
+  --crimson-core-border: #224f94;
+  --crimson-core-line: #172f5c;
+  --crimson-core-hover: #173464;
+  --crimson-core-accent: #549aff;
+  --crimson-core-soft: #96c8ff;
+  --crimson-core-text: #e6f0ff;
+  --crimson-core-muted: #a7beda;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="violet"] {
+  --crimson-core-bg: #0b0713;
+  --crimson-core-panel: #190f2a;
+  --crimson-core-raised: #291b43;
+  --crimson-core-border: #583792;
+  --crimson-core-line: #38245d;
+  --crimson-core-hover: #39265c;
+  --crimson-core-accent: #ae7aff;
+  --crimson-core-soft: #d3b3ff;
+  --crimson-core-text: #f3eaff;
+  --crimson-core-muted: #c2b1dc;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="rose"] {
+  --crimson-core-bg: #0e050b;
+  --crimson-core-panel: #230d1b;
+  --crimson-core-raised: #38152e;
+  --crimson-core-border: #832651;
+  --crimson-core-line: #531e3c;
+  --crimson-core-hover: #4b1c38;
+  --crimson-core-accent: #ff609e;
+  --crimson-core-soft: #ffabcc;
+  --crimson-core-text: #ffeaf3;
+  --crimson-core-muted: #dcb0c4;
+}
+:is(html, #crimson-core-settings, #crimson-core-sample, .crimson-core-choice label)[data-crimson-core="frost"] {
+  --crimson-core-bg: #080c10;
+  --crimson-core-panel: #121a22;
+  --crimson-core-raised: #1d2833;
+  --crimson-core-border: #465f76;
+  --crimson-core-line: #2d3c4b;
+  --crimson-core-hover: #273745;
+  --crimson-core-accent: #b3d6f5;
+  --crimson-core-soft: #d8eeff;
+  --crimson-core-text: #f0f7fc;
+  --crimson-core-muted: #b2c6d5;
+}
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="native"] { --crimson-core-font: var(--crimson-core-face-native); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="oxanium"] { --crimson-core-font: var(--crimson-core-face-oxanium); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="space-grotesk"] { --crimson-core-font: var(--crimson-core-face-space-grotesk); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="jetbrains-mono"] { --crimson-core-font: var(--crimson-core-face-jetbrains-mono); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="system"] { --crimson-core-font: var(--crimson-core-face-system); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="device"] { --crimson-core-font: var(--crimson-core-face-device); }
+:is(html[data-crimson-core], #crimson-core-sample, #crimson-core-settings)[data-crimson-core-font="serif"] { --crimson-core-font: var(--crimson-core-face-serif); }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-compact] { --crimson-core-pad: 6px; }
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="dial"] {
+  --crimson-core-art: url("assets/dial.svg");
+  --crimson-core-panorama: url("assets/dial-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="relay"] {
+  --crimson-core-art: url("assets/relay.svg");
+  --crimson-core-panorama: url("assets/relay-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="reactor"] {
+  --crimson-core-art: url("assets/reactor.svg");
+  --crimson-core-panorama: url("assets/reactor-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="orbit"] {
+  --crimson-core-art: url("assets/orbit.svg");
+  --crimson-core-panorama: url("assets/orbit-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-art="horizon"] {
+  --crimson-core-art: url("assets/horizon.svg");
+  --crimson-core-panorama: url("assets/horizon-wide.svg");
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-wordmark]:not([data-crimson-core-art="none"]) {
+  /* Shared by this stylesheet and the inline animated scene stylesheet. */
+  --crimson-core-title: url("/plugins/crimson-core/assets/wordmark.svg");
+  --crimson-core-shade: radial-gradient(ellipse closest-side, #050304f2 40%, #050304c9 65%, transparent);
+}
+/* Tint only the composed artwork. Native logos, controls and status indicators
+   stay outside this isolated background. Crimson keeps the original SVG colors. */
+:is(html, #crimson-core-sample)[data-crimson-core]:not([data-crimson-core="crimson"], [data-crimson-core^="holiday-"]) {
+  --crimson-core-tint: linear-gradient(var(--crimson-core-accent) 0 100%);
+}
+/* Only the landscape scales horizontally. Keep the focal illustration and type proportional. */
+html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
+#crimson-core-sample:not([data-crimson-core-art="none"]) .crimson-core-brand::before {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    var(--crimson-core-tint),
+    var(--crimson-core-scan),
+    var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,
+    var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat,
+    var(--crimson-core-art) center / auto var(--crimson-core-subject-height) no-repeat,
+    var(--crimson-core-bg) var(--crimson-core-panorama) center / 100% 100% no-repeat;
+  background-blend-mode: color, normal, normal, normal, normal, normal;
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-glow] {
+  --crimson-core-glow: 0 0 14px color-mix(in srgb, var(--crimson-core-accent) calc(23% * var(--crimson-core-strength)), transparent);
+}
+:is(html[data-crimson-core], #crimson-core-sample)[data-crimson-core-scan] {
+  --crimson-core-scan: repeating-linear-gradient(0deg, #0004 0 1px, transparent 1px 4px);
+}
+/* Large ambient layers and gentle upload movement need fewer samples than
+   foreground artwork. One step covers a complete frame of the original loop. */
+:is(html[data-crimson-core], #crimson-core-sample, #cc-background-renderer)[data-crimson-core-motion-rate] {
+  --cc-dust-easing: linear;
+  --cc-rain-easing: linear;
+  --cc-pan-easing: ease-in-out;
+  &:not([data-crimson-core-motion-rate="full"]) {
+    --cc-fps: 15;
+    --cc-dust-easing: steps(calc(70 * var(--cc-fps)));
+    --cc-rain-easing: steps(calc(12 * var(--cc-fps)));
+    --cc-pan-easing: steps(calc(18 * var(--cc-fps)));
+    &[data-crimson-core-motion-rate="30"] { --cc-fps: 30; }
+  }
+}
+/* No animation unless both the user and the operating system allow it. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header > .crimson-core-live,
+  #crimson-core-sample[data-crimson-core-motion] .crimson-core-brand > .crimson-core-live,
+  html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header::before,
+  #crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand::before {
+    animation: crimson-core-carrier 10s linear infinite;
+    animation-play-state: var(--crimson-core-play, running);
+  }
+  /* Keep flicker opacity-only. Filtering the entire moving layer stalls WebKit. */
+  @keyframes crimson-core-carrier {
+    0%, 93%, 95%, 100% { opacity: var(--crimson-core-opacity); }
+    93.6% { opacity: calc(.78 * var(--crimson-core-opacity)); }
+    94% { opacity: calc(.98 * var(--crimson-core-opacity)); }
+    94.5% { opacity: calc(.87 * var(--crimson-core-opacity)); }
+  }
+}
+
+/* The static illustration stays available if motion is off or scripting is unavailable. */
+#header[data-crimson-core-live]::before,
+#crimson-core-sample .crimson-core-brand[data-crimson-core-live]::before { display: none; }
+#header > .crimson-core-live, #crimson-core-sample .crimson-core-brand > .crimson-core-live {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--crimson-core-bg);
+}
+
+/* Shared finishes. Reduced transparency and high contrast take precedence below. */
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+  &:not([data-crimson-core-compact]) {
+    &[data-crimson-core-density=comfortable] { --crimson-core-pad: 14px; }
+    &[data-crimson-core-density=dense] { --crimson-core-pad: 4px; }
+  }
+  &[data-crimson-core-surface=minimal] { --crimson-core-radius: 2px; --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%); }
+  &[data-crimson-core-surface=industrial] {
+    --crimson-core-radius: 0px;
+    --crimson-core-surface: linear-gradient(var(--crimson-core-raised),var(--crimson-core-panel) 30%);
+    --crimson-core-depth: inset 0 1px #ffffff24;
+  }
+  &[data-crimson-core-surface=frosted] {
+    --crimson-core-radius: 14px;
+    --crimson-core-surface: linear-gradient(125deg,#ffffff0d,transparent),color-mix(in srgb,var(--crimson-core-panel) 95%,transparent);
+  }
+  &[data-crimson-core-corners=fine] { --crimson-core-radius: 3px; }
+  &[data-crimson-core-corners=medium] { --crimson-core-radius: 10px; }
+  &[data-crimson-core-corners=large] { --crimson-core-radius: 20px; }
+}
+/* Design choices belong to both the active WebGUI and the isolated preview. */
+html[data-crimson-core], #crimson-core-settings, #crimson-core-sample {
+  --crimson-core-action: linear-gradient(115deg, var(--crimson-core-accent), var(--crimson-core-soft));
+  --crimson-core-light: color-mix(in srgb, var(--crimson-core-accent) 12%, transparent);
+  --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 88%, transparent);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="modern"] {
+  --crimson-core-radius: 12px;
+  --crimson-core-depth: 0 5px 15px #0005;
+  --crimson-core-surface: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 70%);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="glass"] {
+  --crimson-core-radius: 14px;
+  --crimson-core-blur: blur(14px) saturate(115%);
+  --crimson-core-depth: inset 0 1px #ffffff18, 0 8px 28px #0006;
+  --crimson-core-surface: linear-gradient(135deg, var(--crimson-core-light), transparent 65%), var(--crimson-core-glass);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-surface="terminal"] {
+  --crimson-core-radius: 0px;
+  --crimson-core-depth: inset 0 0 0 1px var(--crimson-core-border);
+  --crimson-core-surface: var(--crimson-core-bg);
+  --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%);
+}
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="square"] { --crimson-core-radius: 0px; }
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="soft"] { --crimson-core-radius: 6px; }
+:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-corners="round"] { --crimson-core-radius: 16px; }
+
+/* Public companion aliases, available without JS or the optional integrations.
+   A surface token can include a gradient. Use surface-color for a solid fill. */
+html[data-crimson-core] {
+  --crimson-core-api-version: 1;
+  --crimson-core-surface-color: var(--crimson-core-panel);
+  --crimson-core-foreground: var(--crimson-core-text);
+  --crimson-core-focus: var(--crimson-core-soft);
+}
+
+/* Override the generated palette on the page and preview, never on individual
+   swatches. Retain the chosen accent and the meaning of each status color. */
+@media (forced-colors: none) {
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-light] {
+    --crimson-core-depth: 0 5px 16px #1c2a4017;
+    --crimson-core-glass: color-mix(in srgb, var(--crimson-core-panel) 96%, transparent);
+    &[data-crimson-core-contrast="true"] {
+      --crimson-core-surface: var(--crimson-core-panel);
+      --crimson-core-glass: var(--crimson-core-panel);
+      --crimson-core-blur: none;
+      --crimson-core-glow: 0 0 transparent !important;
+      --crimson-core-depth: none;
+    }
+  }
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
+    &[data-crimson-core-shadow=none] { --crimson-core-depth: none; }
+    &[data-crimson-core-shadow=subtle] { --crimson-core-depth: 0 2px 5px #0002; }
+    &[data-crimson-core-shadow=standard] { --crimson-core-depth: 0 4px 12px #0004; }
+    &[data-crimson-core-shadow=strong] { --crimson-core-depth: 0 8px 22px #0007; }
+  }
+  :is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample)[data-crimson-core-contrast="true"]:not([data-crimson-core-light]) {
+    --crimson-core-bg: #000 !important;
+    --crimson-core-panel: #080808 !important;
+    --crimson-core-raised: #131313 !important;
+    --crimson-core-hover: #1f1f1f !important;
+    --crimson-core-text: #fff !important;
+    --crimson-core-muted: #e0e0e0 !important;
+    --crimson-core-border: #b3b3b3 !important;
+    --crimson-core-line: #747474 !important;
+    --crimson-core-soft: color-mix(in srgb, var(--crimson-core-accent) 32%, white) !important;
+    --crimson-core-link: var(--crimson-core-soft) !important;
+    --crimson-core-selection: var(--crimson-core-soft) !important;
+    --crimson-core-scroll: var(--crimson-core-border) !important;
+    --crimson-core-tab: var(--crimson-core-soft) !important;
+    --crimson-core-surface: var(--crimson-core-panel);
+    --crimson-core-glass: var(--crimson-core-panel);
+    --crimson-core-action: linear-gradient(var(--crimson-core-soft) 0 100%);
+    --crimson-core-blur: none;
+    /* Keep compound focus rings valid when there is no glow. */
+    --crimson-core-glow: 0 0 transparent !important;
+    --crimson-core-depth: none;
+    --crimson-core-hsl-bg: 0 0% 0% !important;
+    --crimson-core-hsl-panel: 0 0% 3% !important;
+    --crimson-core-hsl-raised: 0 0% 7% !important;
+    --crimson-core-hsl-hover: 0 0% 12% !important;
+    --crimson-core-hsl-text: 0 0% 100% !important;
+    --crimson-core-hsl-muted: 0 0% 88% !important;
+    --crimson-core-hsl-border: 0 0% 70% !important;
+    --crimson-core-hsl-soft: 0 0% 100% !important;
+  }
+}
+html[data-crimson-core] #header > .crimson-core-live,
+html[data-crimson-core] #header::before,
+#crimson-core-sample .crimson-core-brand > .crimson-core-live,
+#crimson-core-sample .crimson-core-brand::before {
+  opacity: var(--crimson-core-opacity);
+  filter: var(--crimson-core-art-filter, none);
+}
+html[data-crimson-core] #header, #crimson-core-sample .crimson-core-brand {
+  box-shadow: var(--crimson-core-halo, 0 0 transparent), inset 0 -1px var(--crimson-core-border);
+}
+/* Resolve the halo on the same elements that receive the artwork opacity. */
+html[data-crimson-core][data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) #header,
+#crimson-core-sample[data-crimson-core-halo="true"]:not([data-crimson-core-art="none"], [data-crimson-core-opacity="0"]) .crimson-core-brand {
+  --crimson-core-halo: 0 8px 34px color-mix(in srgb, var(--crimson-core-accent) calc(20% * var(--crimson-core-opacity)), transparent);
+}
+html[data-crimson-core][data-crimson-core-vignette="true"]:not([data-crimson-core-art="none"]) #header::before,
+html[data-crimson-core][data-crimson-core-vignette="true"] #header > .crimson-core-live,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-brand::before,
+#crimson-core-sample[data-crimson-core-vignette="true"] .crimson-core-live {
+  mask-image: radial-gradient(ellipse 60% 76%, black 38%, #0002 95%, transparent);
+}
+html[data-crimson-core][data-crimson-core-reduce="true"] #header::before,
+#crimson-core-sample[data-crimson-core-reduce="true"] .crimson-core-brand::before { animation: none !important; }

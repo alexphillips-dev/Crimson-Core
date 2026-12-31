@@ -279,7 +279,7 @@
     if (colorPanel.hidden) return;
     if (!colorState && !byId('colors').childElementCount) buildColors();
     const key=[fields.colors.value,sample.dataset.crimsonCore,sample.dataset.crimsonCoreLight,
-      fields.custom.value,fields.paletteAccent.value,fields.paletteBorder.value,fields.paletteSoft.value,fields.ambient.value,fields.contrast.checked].join('/');
+      fields.custom.value,fields.paletteAccent.value,fields.paletteBorder.value,fields.paletteSoft.value,fields.ambient.value,fields.contrast.checked,fields.surface.value,fields.tint.value,fields.edge.value,fields.chroma.value].join('/');
     if (colorState===key) return;
     colorState=key;
     const overrides=JSON.parse(fields.colors.value);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.30.20
+
+- Add six surface styles, semantic color controls, adjustable borders, spacing, corners and shadows. Refine native controls and load galleries on demand.
+- Style Dashboard widgets, native charts and meters. Choose accent placement, graph treatment and independent CPU and memory display thresholds.
+- Clarify Main device identities, filesystem labels, live read and write counters, errors and parity progress. Keep native status and disk actions.
+- Refine Docker and VM states, mappings, meters and FolderView groups. Add independent icon background and network label controls under Layout.
+
 ## 2026.12.30.19
 
 - Give Main slim Used and Free meters, readable values, independent totals and hover details. Preserve native percentages and text-only displays.

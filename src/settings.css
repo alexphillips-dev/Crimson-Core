@@ -369,3 +369,12 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 & .cc-sensor-row::after{content:"";flex-basis:42px}
 }
 }
+#crimson-core-settings [data-gallery=surface]{& [data-choice=carbon] .cc-card-image{background:#18191d;color:white}
+& [data-choice=midnight] .cc-card-image{background:#08122a;color:white}
+& [data-choice=oled] .cc-card-image{background:black;color:white}
+& [data-choice=minimal] .cc-card-image{border-radius:2px;box-shadow:none}
+& [data-choice=industrial] .cc-card-image{background:linear-gradient(#30343b,#131518);color:white;border-radius:0}
+& [data-choice=frosted] .cc-card-image{background:linear-gradient(130deg,#ffffff1a,transparent),var(--crimson-core-panel);border-radius:14px}
+}
+#crimson-core-settings #cc-widgets input[type=number]{box-sizing:border-box;width:7em;max-width:100%;padding:.55em .7em;border:1px solid var(--crimson-core-muted);border-radius:4px;text-align:end;font-family:var(--crimson-core-numbers,var(--crimson-core-mono));&:disabled{opacity:.6}
+}

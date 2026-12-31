@@ -29,11 +29,28 @@
         !Array.isArray(series) || series.length !== (network ? 2 : 1) ||
         series.some(entry => !entry?.options)) return;
     const {grid, labels} = plot.options;
-    const primary = tokens('accent');
+    const mode = root.dataset.crimsonCoreGraph || 'classic';
+    const mono = mode === 'mono', classic = mode === 'classic';
+    const light = root.hasAttribute('data-crimson-core-light');
+    const primary = network && !classic && !mono ? (light ? '#006781' : '#53dcff') : tokens('accent');
     // Choose a distinct second stroke even for custom blue or amber accents.
-    const secondary = parseInt(primary.slice(1, 3), 16) > parseInt(primary.slice(5), 16)
+    const secondary = mono ? tokens('muted') : !classic ? (light ? '#007046' : '#65eca1') :
+      parseInt(primary.slice(1, 3), 16) > parseInt(primary.slice(5), 16)
       ? tokens('info') : tokens('warning');
-    paint(grid, 'strokeStyle', tokens('border'));
+    paint(grid, 'strokeStyle', mode === 'minimal' ? 'transparent' : tokens(classic ? 'border' : 'line'));
+    if (mode === 'gradient' && root.dataset.crimsonCoreContrast !== 'true') {
+      // Smoothie uses CSS-pixel coordinates. Reuse its context, without
+      // sampling or resizing the graph, or starting a second render loop.
+      const context = canvas.getContext('2d');
+      const height = parseFloat(canvas.style.height) || canvas.height;
+      if (context && height > 0) series.forEach(({options}, i) => {
+        const fill = context.createLinearGradient(0,0,0,height);
+        const color = i ? secondary : primary;
+        fill.addColorStop(0, color + (network ? '32' : '52'));
+        fill.addColorStop(1, color + '00');
+        paint(options, 'fillStyle', fill);
+      });
+    }
     paint(labels, 'fillStyle', tokens('muted'));
     paint(labels, 'fontFamily', tokens('numbers') || tokens('font'));
     paint(series[0].options, 'strokeStyle', primary);
@@ -122,6 +139,39 @@
     }
   }
 
+  // DashStats updates these percentage labels with jQuery.text(). Watch only
+  // the load labels, never the continuously animated width attributes.
+  let meters;
+  function usage(active) {
+    if (meters) {
+      meters.disconnect();
+      meters = null;
+    }
+    const selector = 'table.dashboard .load:is(.cpu,.cpu_,.sys0,.sys0_,.resize)';
+    const d = root.dataset;
+    const classify = el => {
+      const ram = el.matches('.sys0,.sys0_');
+      const pct = /^(\d+(?:\.\d+)?)%$/.exec(el.textContent.trim());
+      let tone = '';
+      if (active && pct && +pct[1] <= 100) {
+        const warn = ram ? d.crimsonCoreRamWarm || 75 : d.crimsonCoreCpuWarm || 70;
+        const hot = ram ? d.crimsonCoreRamHot || 90 : d.crimsonCoreCpuHot || 90;
+        tone = +pct[1] >= +hot ? 'hot' : +pct[1] >= +warn ? 'warm' : ram ? 'ram' : 'cpu';
+      }
+      if (tone === (el.dataset.ccMeter || '')) return;
+      if (tone) el.dataset.ccMeter = tone;
+      else delete el.dataset.ccMeter;
+    };
+    if (active) meters = new MutationObserver(records => {
+      for (const record of records) classify(record.target);
+    });
+    for (const el of document.querySelectorAll(selector)) {
+      if (![...el.classList].some(c => /^(?:cpu\d*|sys0)_?$/.test(c))) continue;
+      classify(el);
+      meters?.observe(el, {childList:true});
+    }
+  }
+
   function sync() {
     const active = !forced.matches && root.hasAttribute('data-crimson-core');
     // One incompatible widget must not disable its neighbors. Report only
@@ -130,9 +180,13 @@
     try { fanReadings(active); } catch { root.dataset.ccFanError = 'unavailable'; }
     const style = active && getComputedStyle(root);
     const token = name => style.getPropertyValue('--crimson-core-' + name).trim();
-    const key = active && ['accent','info','warning','border','muted','numbers','font'].map(token).join('|');
+    const d = root.dataset;
+    const key = active && ['accent','info','warning','border','line','muted','numbers','font'].map(token)
+      .concat(d.crimsonCoreGraph,d.crimsonCoreLight,d.crimsonCoreContrast,d.crimsonCoreWidgetAlerts,
+        d.crimsonCoreRamWarm,d.crimsonCoreRamHot,d.crimsonCoreCpuWarm,d.crimsonCoreCpuHot).join('|');
     if (key === last) return;
     last = key;
+    usage(active && d.crimsonCoreWidgetAlerts !== 'false');
     restore();
     if (active && token('accent')) {
       for (const id of ['cpuchart', 'netchart']) {
@@ -150,6 +204,8 @@
   document.addEventListener('crimson-core:appearance', sync);
   new MutationObserver(sync).observe(root, {attributeFilter: [
     'data-crimson-core', 'data-crimson-core-light', 'data-crimson-core-contrast', 'data-crimson-core-linkdisklocation',
+    'data-crimson-core-widget-alerts','data-crimson-core-graph','data-crimson-core-cpu-warm','data-crimson-core-cpu-hot',
+    'data-crimson-core-ram-warm','data-crimson-core-ram-hot',
     'data-crimson-core-custom', 'data-crimson-core-colors', 'data-crimson-core-numbers', 'data-crimson-core-font'
   ]});
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', sync, {once: true});

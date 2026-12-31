@@ -346,5 +346,9 @@
   "{label} percent": "{label}（百分比）",
   "{name} previewed. Save to apply or undo to go back.": "正在预览“{name}”。保存以应用，或撤销以返回。",
   "{pattern} · {opacity}% opacity": "{pattern} · 不透明度 {opacity}%",
-  "{pattern} · {opacity}% opacity · {scale}% scale": "{pattern} · 不透明度 {opacity}% · 缩放 {scale}%"
+  "{pattern} · {opacity}% opacity · {scale}% scale": "{pattern} · 不透明度 {opacity}% · 缩放 {scale}%",
+  "Success": "成功",
+  "Warning": "警告",
+  "Critical": "严重",
+  "Information": "信息"
 }

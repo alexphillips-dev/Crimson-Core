@@ -346,5 +346,9 @@
   "{label} percent": "{label} en porcentaje",
   "{name} previewed. Save to apply or undo to go back.": "Vista previa de {name}. Guarda para aplicar o deshaz el cambio para volver.",
   "{pattern} · {opacity}% opacity": "{pattern} · {opacity}% de opacidad",
-  "{pattern} · {opacity}% opacity · {scale}% scale": "{pattern} · Opacidad {opacity} % · Escala {scale} %"
+  "{pattern} · {opacity}% opacity · {scale}% scale": "{pattern} · Opacidad {opacity} % · Escala {scale} %",
+  "Success": "Éxito",
+  "Warning": "Advertencia",
+  "Critical": "Crítica",
+  "Information": "Información"
 }

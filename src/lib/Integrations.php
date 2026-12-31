@@ -191,16 +191,15 @@ const INTEGRATION_DEFAULTS = [
 ];
 const INTEGRATION_CHOICES = [
     'widgetgap' => ['auto' => 'Match spacing', 'tight' => 'Compact', 'relaxed' => 'Roomy'],
-    'corners' => ['auto' => 'Match surface', 'square' => 'Square', 'soft' => 'Soft', 'round' => 'Rounded'],
+    'corners' => ['auto' => 'Match surface', 'square' => 'Square', 'fine' => '3 px',
+        'soft' => 'Soft', 'medium' => '10 px', 'round' => 'Rounded', 'large' => '20 px'],
 ];
 
 function viewControls(array $config): void
 {
     toggle($config, 'contrast', 'High contrast', 'Use solid panels, brighter text and stronger borders and focus outlines.');
     toggle($config, 'stripes', 'Alternating rows', 'Make every other device, container, VM and plugin row stand out more.');
-    toggle($config, 'widgeticons', 'Widget icons', 'Show decorative Dashboard icons. Status indicators and controls stay visible.');
     toggle($config, 'panelSearch', 'Search native panels', 'Filter Tools and Users locally. Press / to search and Escape to clear.');
-    dropdown($config, 'widgetgap', 'Widget spacing');
     dropdown($config, 'corners', 'Panel corners');
 }
 
@@ -238,25 +237,23 @@ function integrationControls(array $config): void
     <small data-cc-empty="attention" hidden><?= esc(tr('No compatibility warnings.')) ?></small>
     <?php foreach ($groups as $name => $entries):
         $open = reset($entries)['installed'] || (!$installed && $name === array_key_first($groups));
-        ?>
-      <details data-cc-group="<?= esc($name) ?>"<?= $open ? ' open' : '' ?>>
-        <summary<?= searchLabel($name) ?>><?= esc(tr($name)) ?> <span><?= count($entries) ?></span></summary>
-        <?php foreach ($entries as $key => $plugin): ?>
-          <div data-cc-plugin="<?= esc($key) ?>"<?= $plugin['installed'] ? ' data-cc-installed' : '' ?><?= $plugin['attention'] ? ' data-cc-attention' : '' ?>>
-            <svg aria-hidden="true" viewBox="0 0 24 24"><path d="<?= integrationIcon($plugin['icon']) ?>"/></svg>
-            <?php toggle($config, $key, $plugin['title'], $plugin['description']); ?>
-            <div class="cc-plugin-meta">
-              <span><?= esc(tr($plugin['status'])) ?></span>
-              <?php if ($plugin['version'] !== ''): ?><bdi><?= esc($plugin['version']) ?></bdi><?php endif; ?>
-              <?php if ($plugin['installed'] && preg_match('~^/[A-Za-z0-9_-][A-Za-z0-9_./-]*$~D', $plugin['url']) && !str_contains($plugin['url'], '..')): ?>
-                <a target="_blank" rel="noopener noreferrer" href="<?= esc($plugin['url']) ?>"
-                   aria-label="<?= esc(tr('Open {plugin} in a new tab', ['plugin' => $plugin['title']])) ?>"><?= esc(tr('Open')) ?> ↗</a>
-              <?php endif; ?>
-            </div>
-          </div>
-        <?php endforeach; ?>
-      </details>
-    <?php endforeach;
+        ?><details data-cc-group="<?= esc($name) ?>"<?= $open ? ' open' : '' ?>><summary<?= searchLabel($name) ?>><?=
+            esc(tr($name)) ?> <span><?= count($entries) ?></span></summary><?php
+        foreach ($entries as $key => $plugin):
+            ?><div data-cc-plugin="<?= esc($key) ?>"<?= $plugin['installed'] ? ' data-cc-installed' : '' ?><?=
+                $plugin['attention'] ? ' data-cc-attention' : '' ?>><svg aria-hidden="true" viewBox="0 0 24 24"><path
+                d="<?= integrationIcon($plugin['icon']) ?>"/></svg><?php
+            toggle($config, $key, $plugin['title'], $plugin['description']);
+            ?><div class="cc-plugin-meta"><span><?= esc(tr($plugin['status'])) ?></span><?php
+            if ($plugin['version'] !== ''): ?><bdi><?= esc($plugin['version']) ?></bdi><?php endif;
+            if ($plugin['installed'] && preg_match('~^/[A-Za-z0-9_-][A-Za-z0-9_./-]*$~D', $plugin['url']) && !str_contains($plugin['url'], '..')):
+                ?><a target="_blank" rel="noopener noreferrer" href="<?= esc($plugin['url']) ?>"
+                     aria-label="<?= esc(tr('Open {plugin} in a new tab', ['plugin' => $plugin['title']])) ?>"><?= esc(tr('Open')) ?> ↗</a><?php
+            endif;
+            ?></div></div><?php
+        endforeach;
+        ?></details><?php
+    endforeach;
 }
 
 // Local line icons follow the current palette and never fetch vendor assets.

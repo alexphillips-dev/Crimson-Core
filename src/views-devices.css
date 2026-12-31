@@ -22,7 +22,7 @@ html[data-crimson-core] table.disk_status:has(> tbody:is(#array_devices,[id^="po
 &:has(> tbody[id^="pool_device"]){--cc-device-section: var(--crimson-core-info);}
 &:has(> tbody#boot_device){--cc-device-section: var(--crimson-core-muted);}
 }
-html[data-crimson-core]:is([data-crimson-core-surface="modern"],[data-crimson-core-surface="glass"],[data-crimson-core-surface="terminal"]){& form:is([name="arrayOps"],[name="mover_schedule"],[name="shutdownOps"]) table.ArrayOperation-Table,& table.ArrayOperation-Table:has(#spinup-button){--cc-operation: var(--crimson-core-accent);border-collapse: separate;border-spacing: 0;margin-bottom: var(--crimson-core-pad);padding: var(--crimson-core-pad);background-color: var(--crimson-core-panel);border-radius: var(--crimson-core-radius);border: 1px solid var(--crimson-core-border);border-inline-start: 3px solid var(--cc-operation);& td:not(.line){overflow-wrap: anywhere;}
+html[data-crimson-core][data-crimson-core-surface]:not([data-crimson-core-surface="classic"]){& form:is([name="arrayOps"],[name="mover_schedule"],[name="shutdownOps"]) table.ArrayOperation-Table,& table.ArrayOperation-Table:has(#spinup-button){--cc-operation: var(--crimson-core-accent);border-collapse: separate;border-spacing: 0;margin-bottom: var(--crimson-core-pad);padding: var(--crimson-core-pad);background-color: var(--crimson-core-panel);border-radius: var(--crimson-core-radius);border: 1px solid var(--crimson-core-border);border-inline-start: 3px solid var(--cc-operation);& td:not(.line){overflow-wrap: anywhere;}
 & .buttons-spaced{flex-wrap: wrap;gap: .5em;}
 & td.line{border: 0;height: 0;padding: 0;}
 & tr:has(> td > input[onclick*="parityHistory"]) > td{background-color: var(--crimson-core-raised);border-block: 1px solid var(--crimson-core-line);}
@@ -48,4 +48,24 @@ html[data-crimson-core] table.unraid.share_status > :is(#shareslist,#disk_list){
 & > tr:not(.warn,.warning,.alert):is(:focus-within,:hover) > td:first-child{box-shadow: inset 2px 0 var(--crimson-core-soft);}
 & > tr.warning > td:first-child{box-shadow: inset 2px 0 var(--crimson-core-warning);}
 }
+}
+@media (forced-colors: none){html[data-crimson-core] table.disk_status > tbody:is(#array_devices,[id^="pool_device"],#boot_device){& > tr > td:first-child > a[href*="?name="]{font-weight: 650;letter-spacing: .015em;}
+& > tr:not(.pool_header) > td.desc:has(> span[style*="bitstream"]){color: var(--crimson-core-muted);font-variant-numeric: tabular-nums;& > span[style*="bitstream"]{color: var(--crimson-core-text);}
+}
+& > tr.pool_header > td.desc{color: var(--crimson-core-soft);letter-spacing: .04em;}
+& > tr.pool_header ~ tr:not(.pool_header,.tr_last) > td:first-child{border-inline-start: 2px solid var(--crimson-core-line);}
+& > tr > td:first-child .orb:is(.yellow-orb,.red-orb){outline: 1px solid currentColor;outline-offset: 1px;border-radius: 50%;}
+& > tr > td:first-child .grey-orb{opacity: .8;}
+& > tr > td:first-child .orb[onclick]:hover{outline: 1px solid currentColor;outline-offset: 2px;}
+& span[data-cc-fs]{--cc-fs: var(--crimson-core-soft);&[data-cc-fs=zfs]{--cc-fs: var(--crimson-core-info);}
+&[data-cc-fs=btrfs]{--cc-fs: var(--crimson-core-success);}
+&[data-cc-fs=ext4]{--cc-fs: var(--crimson-core-text);}
+padding: .08em .22em;border-radius: min(4px,var(--crimson-core-radius));background: color-mix(in srgb,var(--cc-fs) 9%,var(--crimson-core-panel));color: var(--cc-fs);font: 650 .83em var(--crimson-core-numbers,var(--crimson-core-mono));text-transform: uppercase;white-space: nowrap;}
+& [data-cc-io]{font-variant-numeric: tabular-nums;}
+& [data-cc-io=zero]{color: var(--crimson-core-muted);}
+& td:nth-child(4) > [data-cc-io=busy]{color: var(--crimson-core-info);}
+& td:nth-child(5) > [data-cc-io=busy]{color: var(--crimson-core-success);}
+& td[data-cc-io=error]{color: var(--crimson-core-danger);font-weight: 700;}
+}
+html[data-crimson-core] form[name=arrayOps] table.array_status td#line2:not(:empty){background-image: linear-gradient(var(--crimson-core-soft),var(--crimson-core-soft));background-position: left bottom;background-size: var(--cc-parity,0%) 3px;background-repeat: no-repeat;padding-block-end: .36em;}
 }
