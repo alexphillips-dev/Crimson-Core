@@ -8,7 +8,8 @@ SRC = Path(__file__).resolve().parents[1] / 'src'
 
 HOST = """<!doctype html><html class="Theme--black Theme--nav-top" data-crimson-core="crimson">
 <style>html{font-size:10px}.tile-header{display:flex;justify-content:space-between}
-.tile-header-right-controls{display:flex;gap:8px}table{width:100%}</style>
+.tile-header-left{display:flex;flex-wrap:wrap;gap:10px}.tile-header-right{flex-shrink:0}
+.tile-header-right-controls{display:flex;gap:8px}table{width:100%;table-layout:fixed}</style>
 <table class="dashboard"><tbody class="sortable" id="array_list">
 <tr><td><span class="tile-header">
 <span class="tile-header-left"><div class="section"><h3 class="tile-header-main">Array</h3>Usage</div></span>
@@ -24,6 +25,50 @@ HOST = """<!doctype html><html class="Theme--black Theme--nav-top" data-crimson-
 <tbody><tr><td>Interface</td></tr><tr><td><span class="head_info">Inbound: <span id="inbound">36 MB/s</span></span>
 <i class="view4 red-text">Inbound</i></td></tr></tbody>
 <tbody class="dashboard-sortable"><tr><td class="stopgap"></td></tr></tbody></table></html>"""
+
+
+# DashStats wraps the section and icon as a flex pair. IPMI supplies a plain
+# title, two trailing breaks, and an optional sensor value inside the chart row.
+def short_headers(page):
+    page.evaluate("""() => {
+      const table = document.querySelector('table.dashboard');
+      const example = document.querySelector('#array_list tr');
+      for (const [id,icon,html] of [
+        ['devs_list','disc','<h3 class="tile-header-main">Unassigned</h3><span></span><br>'],
+        ['tblIPMIDash','notifications','IPMI<br><span><i class="ups fa fa-line-chart">↗</i><span id="ipmi-temp"></span></span><br><br>']
+      ]) {
+        const section = table.createTBody();
+        section.id = id;
+        const row = example.cloneNode(true);
+        row.querySelector('.tile-header-left').innerHTML =
+          '<i class="icon-'+icon+' f32" style="width:32px;height:32px">◎</i><div class="section">'+html+'</div>';
+        section.append(row);
+        if (id === 'devs_list') section.append(document.querySelector('#array_list .updated').cloneNode(true));
+      }
+    }""")
+    for width in (620, 270):
+        page.set_viewport_size(dict(width=width, height=620))
+        for tile in ('devs_list', 'tblIPMIDash'):
+            metrics = page.locator('#'+tile+' td').first.evaluate("""el => {
+              const rect = q => el.querySelector(q).getBoundingClientRect();
+              const icon=rect('.f32'), label=rect('.section'), controls=rect('.tile-header-right');
+              return [Math.abs((icon.top+icon.bottom-label.top-label.bottom)/2),
+                      label.left-icon.right, controls.left-label.right, label.height,el.offsetHeight];
+            }""")
+            assert metrics[0] <= 1 and min(metrics[1:3]) >= 0 and metrics[3] <= 32 and metrics[4] <= 60, (tile,width,metrics)
+    page.set_viewport_size(dict(width=380,height=620))
+    assert page.evaluate("css('#devs_list .w18','backgroundColor')==='rgba(0, 0, 0, 0)'")
+    reading = page.locator('#ipmi-temp')
+    assert not page.locator('#tblIPMIDash .fa-line-chart').is_visible()
+    reading.evaluate("el=>el.textContent='38 °C'")
+    assert reading.is_visible() and page.locator('#tblIPMIDash .fa-line-chart').is_visible()
+    assert page.locator('#tblIPMIDash .section').inner_text().startswith('IPMI')
+    page.evaluate("cfg.crimsonCoreWidgeticons='false'")
+    assert not page.locator('#devs_list .f32').is_visible()
+    assert not page.locator('#tblIPMIDash .f32').is_visible()
+    assert reading.is_visible()
+    assert page.locator('#devs_list .control').first.is_visible()
+    page.evaluate("delete cfg.crimsonCoreWidgeticons; document.querySelectorAll('#devs_list,#tblIPMIDash').forEach(el=>el.remove())")
 
 
 def run(browser):
@@ -47,21 +92,23 @@ def run(browser):
           window.orb = document.querySelector('.orb');
         }""")
         assert page.evaluate("accent().includes('3px 0px') && css('.stopgap','boxShadow')==='none'")
+        short_headers(page)
         for side, xy in [('top', '0px 3px'), ('bottom', '0px -3px'), ('none', '0px 0px'), ('left', '3px 0px')]:
             page.evaluate("s=>cfg.crimsonCoreWidgetLine=s", side)
             assert page.evaluate("xy=>accent().includes(xy+' 0px 0px inset')", xy), side
         assert page.evaluate("""() => {
-          const base = css('#array_list td','backgroundImage');
+          const base = css('#array_list td','backgroundColor');
+          if (css('#array_list td','backgroundImage')!=='none') return false;
           if (Array.from(document.querySelectorAll('tbody')).some(t=>getComputedStyle(t).getPropertyValue('--cc-widget-alert'))) return false;
           orb.className='orb yellow-orb';
           const warm = tone('#array_list');
-          if (!warm || base===css('#array_list td','backgroundImage')) return false;
+          if (!warm || base===css('#array_list td','backgroundColor') || css('#array_list td','backgroundImage')!=='none') return false;
           orb.insertAdjacentHTML('afterend','<i class="orb red-orb"></i>');
           if (!tone('#array_list') || warm===tone('#array_list')) return false;
           document.querySelector('#vm_view .inner').insertAdjacentHTML('beforeend','<i class="fa fa-warning orange-text"></i>');
           if (tone('#vm_view')!==warm) return false;
           cfg.crimsonCoreWidgetAlerts=false;
-          if (tone('#vm_view') || tone('#array_list') || base!==css('#array_list td','backgroundImage')) return false;
+          if (tone('#vm_view') || tone('#array_list') || base!==css('#array_list td','backgroundColor')) return false;
           cfg.crimsonCoreWidgetAlerts=true;
           document.querySelector('.updated').replaceChildren();
           return !tone('#array_list') && tone('#vm_view')===warm;

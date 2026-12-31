@@ -18,7 +18,7 @@
   html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard { --crimson-core-pad: 16px; }
   html[data-crimson-core][data-crimson-core-widgeticons="false"] table.dashboard .tile-header-left
     > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,
-      .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]) {
+      .icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc,.icon-notifications):not([onclick],[role],[tabindex],[class*="-text"]) {
     display: none;
   }
   /* Let the title give way to native action buttons. Keep controls together
@@ -31,7 +31,7 @@
       font-variant-numeric: tabular-nums;
       & > tr:first-child > td:not(.stopgap) {
         padding-block: var(--crimson-core-pad);
-        background: linear-gradient(100deg, color-mix(in srgb, var(--cc-widget-alert,var(--crimson-core-raised)) 12%, var(--crimson-core-raised)), var(--crimson-core-panel));
+        background: color-mix(in srgb, var(--cc-widget-alert,var(--crimson-core-raised)) 12%, var(--crimson-core-raised));
         box-shadow: inset var(--cc-widget-edge,3px 0) var(--cc-widget-alert,var(--crimson-core-accent)), inset 0 -1px var(--crimson-core-line);
       }
       & > tr:nth-child(2) > td:not(.stopgap) { padding-top: var(--crimson-core-pad); }
@@ -76,10 +76,32 @@
       overflow-wrap: anywhere;
     }
     & .tile-header-left > .section {
-      flex: 1 1 9em;
+      /* A fixed basis can push short titles below the icon even on wide tiles. */
+      flex: 1 1 auto;
       color: var(--crimson-core-muted);
       line-height: 1.4;
       font-weight: 400;
+    }
+    /* These tiles reserve lines for optional data. Keep the native icon,
+       title and controls together and let long translations wrap in place. */
+    & > :is(#devs_list,#tblIPMIDash) > tr:first-child {
+      & .tile-header, & .tile-header-left { align-items: center; }
+      & .tile-header-left { flex-wrap: nowrap; }
+      & .tile-header-left > i.f32 { flex: none; }
+      & .tile-header-main { margin: 0; }
+    }
+    & > #devs_list .section > span:empty + br { display: none; }
+    & > #tblIPMIDash > tr:first-child .section:has(#ipmi-temp) {
+      font: 700 1.6rem/1.25 var(--crimson-core-heading,var(--crimson-core-font));
+      color: var(--crimson-core-text);
+      letter-spacing: .05em;
+      & > br, & > span:has(> #ipmi-temp:empty) { display: none; }
+      & > span {
+        display: inline-block;
+        margin-inline-start: .6em;
+        font: 400 1.2rem/1.4 var(--crimson-core-numbers,var(--crimson-core-font));
+        color: var(--crimson-core-muted);
+      }
     }
     & .tile-header-right { max-width: 50%; }
     & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) { flex-wrap: wrap; max-width: 100%; }
@@ -167,11 +189,12 @@
       grid-template-columns: 1.3fr 1.65fr 1fr .85fr;
       & > span:last-child { text-align: end; }
     }
+    & > #devs_list { --cc-status-bg: transparent; }
     & > :is(#array_list,[id^="pool_list"],#devs_list) > tr.updated > td {
       & > .w18:has(> .orb) {
         padding-block: .2em;
         border-radius: var(--crimson-core-radius);
-        background-color: var(--crimson-core-raised);
+        background-color: var(--cc-status-bg,var(--crimson-core-raised));
         &:has(.grey-orb) { color: var(--crimson-core-muted); }
         &:has(.yellow-orb,.red-orb) { font-weight: 700; }
         &:has(.yellow-orb) { box-shadow: inset 0 -2px var(--crimson-core-warning); }

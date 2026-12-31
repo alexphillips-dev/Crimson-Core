@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.30.21
+
+- Use solid Dashboard widget headers. Align the Unassigned and IPMI icons, titles and controls, remove empty lines and show the IPMI chart icon only with a reading.
+- Remove the shaded status block in Unassigned while keeping disk indicators and warnings visible.
+
 ## 2026.12.30.20
 
 - Add six surface styles, semantic color controls, adjustable borders, spacing, corners and shadows. Refine native controls and load galleries on demand.
