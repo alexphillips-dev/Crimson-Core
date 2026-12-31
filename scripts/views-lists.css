@@ -51,7 +51,6 @@ html[data-crimson-core] #cc-list-wait {
     word-break: normal;
     overflow-wrap: anywhere;
     font-family: var(--crimson-core-numbers);
-    font-variant-numeric: tabular-nums;
   }
 
   html[data-crimson-core] #kvm_list table.domdisk {
@@ -131,8 +130,9 @@ html[data-crimson-core] #cc-list-wait {
         overflow-wrap: anywhere;
       }
     }
-    & > .advanced > [class^="cpu-"], & > .advanced > [class^="mem-"],
-    & > td .vmgraphics {
+    /* The advanced Docker cell owns two numeric spans. Match their tag
+       instead of testing every class in a newly inserted list twice. */
+    & > td.advanced > span:where([class^=cpu-],[class^=mem-]), & > td .vmgraphics {
       font-family: var(--crimson-core-numbers);
       font-variant-numeric: tabular-nums;
     }
@@ -170,8 +170,8 @@ html[data-crimson-core] #cc-list-wait {
     & > td > .docker_readmore > i.fa-arrows-h { color: var(--crimson-core-soft); }
     & > td > .docker_readmore > i.fa-long-arrow-left { color: var(--crimson-core-info); }
     & > td.advanced {
-      & > [class^=cpu-] { font-weight: 600; }
-      & > [class^=mem-] { color: var(--crimson-core-muted); }
+      & > span:where([class^=cpu-]) { font-weight: 600; }
+      & > span:where([class^=mem-]) { color: var(--crimson-core-muted); }
       & > .usage-disk.mm:not(.none) {
         height: 4px;
         box-shadow: none;
@@ -181,11 +181,11 @@ html[data-crimson-core] #cc-list-wait {
   }
   html[data-crimson-core] #kvm_list {
     & > tr.sortable[parent-id]:not(.folder,.folder-element) {
-      & > td:nth-child(3) > a[class^=vcpu-], & > td:nth-child(4), & > td:nth-child(5) > .state {
+      & > td:nth-child(3) > a:where([class^=vcpu-]), & > td:nth-child(4), & > td:nth-child(5) > .state {
         font-family: var(--crimson-core-numbers);
         font-variant-numeric: tabular-nums;
       }
-      & > td:nth-child(3) > a[class^=vcpu-] { font-weight: 600; text-decoration: underline dotted; text-underline-offset: .2em; }
+      & > td:nth-child(3) > a:where([class^=vcpu-]) { font-weight: 600; text-decoration: underline dotted; text-underline-offset: .2em; }
       & > td:nth-child(5) > .state { color: var(--crimson-core-muted); }
     }
     & table.domdisk td { font-variant-numeric: tabular-nums; }
@@ -204,8 +204,8 @@ html[data-crimson-core] #cc-list-wait {
      labels. Inherited tabular-nums invalidates it and can force an extra
      VM width correction. Keep tabular digits on metrics and native cells. */
   html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
-    :is(#docker_list, #kvm_list) tr.folder :is(.folder-appname, .folder-state) {
-    font-variant-numeric: normal;
+    :is(#docker_list, #kvm_list) tr.folder {
+    & .folder-appname, & .folder-state { font-variant-numeric: normal; }
   }
 
   /* Plus can leave collapsed members directly in the list. Follow its
@@ -217,7 +217,7 @@ html[data-crimson-core] #cc-list-wait {
   {
     & #docker_list, & #kvm_list {
       & > tr.folder-element:not(.folder,[child-id],[hidden],.fv-nested-hidden,.fv-folder-focus-hidden,[data-fv-unassigned-collapsed]) {
-        & > :is(td.ct-name,td.vm-name):not(.folder-name) {
+        & > td.ct-name:not(.folder-name), & > td.vm-name:not(.folder-name) {
           box-shadow: inset 3px 0 var(--crimson-core-border);
         }
         &:where(.folder + tr) > td:not(.folder-name,.ct-name,.vm-name) {

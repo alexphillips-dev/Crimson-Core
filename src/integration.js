@@ -5,8 +5,9 @@ catch{if(root.getAttribute(label)===name)root.removeAttribute(label);folderView=
 function sync(){attach();if(!waiting)announce();}
 document.addEventListener('crimson-core:calendar',sync);document.addEventListener('crimson-core:appearance',sync);function declare(){if(folderView!=='plus'){const active=folderView==='pro'?root.getAttribute('data-crimson-core-linkfvpro')==='true':linked();if(!active||!themed())root.removeAttribute(edition);else if(root.getAttribute(edition)!==folderView)root.setAttribute(edition,folderView);return;}
 if(!linked()||!themed()||root.hasAttribute(label)||
-document.body?.hasAttribute(label))return;observer?.disconnect();root.setAttribute(label,name);observer??=new MutationObserver(()=>{if(root.getAttribute(label)!==name)return observer.disconnect();if(!themed()||!linked()){observer.disconnect();root.removeAttribute(label);repaint=false;}else if(waiting){repaint=true;return;}
-notify();});observer.observe(root,{attributes:true,attributeFilter:[
+document.body?.hasAttribute(label))return;observer?.disconnect();root.setAttribute(label,name);observer??=new MutationObserver(records=>{if(root.getAttribute(label)!==name)return observer.disconnect();if(!themed()||!linked()){observer.disconnect();root.removeAttribute(label);repaint=false;}else{const seen=new Set();const changed=records.some(({attributeName:key,oldValue})=>{if(seen.has(key))return false;seen.add(key);return root.getAttribute(key)!==oldValue;});if(!changed)return;if(waiting){repaint=true;return;}
+}
+notify();});observer.observe(root,{attributes:true,attributeOldValue:true,attributeFilter:[
 label,theme,...['light','linkfv','custom','palette-accent','palette-border','palette-soft','colors','contrast','ambient','surface','corners','font'].map(key=>theme + '-' + key)
 ]});notify();}
 function detectFolderView(){try{if(window.FolderViewPlusThemeResolver||window.FolderViewPlusDockerHostCompatibilityDecision||

@@ -298,6 +298,24 @@ def sample(browser, origin, tmp, edition, surface, css, themed, seconds):
         assert not control.is_visible() and control.is_checked()
         assert page.evaluate("localStorage.open === 'false' && localStorage.autostart === 'true'")
         assert requests['/fixture-list', 'fetch'] == 2 and max(requests.values()) == 2
+        if signals:
+            # Real MutationObserver batching, including a change and reversal
+            # in the same task. A distinct edit must still notify Plus once.
+            assert root.evaluate("""async root => {
+              const initial = metrics.signals;
+              const key = 'data-crimson-core';
+              const palette = root.getAttribute(key);
+              root.setAttribute(key, palette);
+              await Promise.resolve();
+              root.setAttribute(key, 'amber');
+              root.setAttribute(key, palette);
+              await Promise.resolve();
+              if (metrics.signals !== initial) return false;
+              root.setAttribute(key, palette);
+              root.setAttribute(key, palette === 'teal' ? 'amber' : 'teal');
+              await Promise.resolve();
+              return metrics.signals === initial + 1;
+            }""")
         assert not errors, errors
         return stats
     finally:

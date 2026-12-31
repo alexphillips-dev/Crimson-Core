@@ -171,7 +171,7 @@
   "integration-updates.css": "24ec6c51eedaf5201b3cefb24f4790abc643a36fe799fe25c9dca6738a383e82",
   "integration-utilities.css": "743f060593da2664de5e0d6d990d91c58fc618be3d50f86a7e4d60ebd52f268f",
   "integration.css": "e6de403989a01f7c87185edc1d4c37acfb338b503035557ca1655f502abf472c",
-  "integration.js": "d14849964c30dfc8e0260a16b7f5abdfb35adad3d2b966a06c4ce9c8027fd541",
+  "integration.js": "aa465713a6f27f011fd87234ccae8b94447b1c6aaa898b9dca6676dff906f2a2",
   "lang/es/apps.json": "d22f29aaa324b4ba5c04b56daa6652cca15f7d5e0bb44a6444c0384bdf7ee941",
   "lang/es/editor.json": "5fd31d59132c81dc1b834c0166263e85ac8ccb3cf1c7e792dba002c4c318b8a0",
   "lang/es/panel.json": "38c58774a5c4ac17427847b3d4c538ee02314744f5935e0b595ea12c716e446f",
@@ -228,12 +228,12 @@
   "temperatures.js": "672eabe6a3850b3e0669ffda115a1a978caff694f789f305d824d930c6ef266b",
   "theme.css": "22ccdafa1ee1afec2b19467d7afea3e1deb622ae78f4a2f56e2c10bb5fa737b9",
   "timing.js": "e72170306630d66acd814c18edca430a519632e103bad8434255f34b09c1e191",
-  "tokens.css": "d222540bfaf8e0a79d40afa1c804bef0dfa65aa0368084174c0a8e954fe8cc84",
+  "tokens.css": "d5e13c1c353f266a8917dabde78a306031e6efb5ab890eddc7056992409674c0",
   "views-dashboard.css": "5e5897ab0a4a8abf26e9ee148f63153a904db2f2b77c4cbf4235ab21bba04085",
   "views-devices.css": "885786061c69578949fb04d593907f788b808df73835c795e325f0afbb518377",
   "views-editors.css": "309fd56f99c8f4b5671f8900aa307a1d056b8b6b8b49bb245771f24a03c73934",
-  "views-lists.css": "1ab7954747d4277445060a606f8bcece7c8b0592a88e3c6e9a2d44e276f0f6a2",
+  "views-lists.css": "5329676628ec6e4cf0ae0937a8359109dc7ca4d76cfe75d9987789c8679849d1",
   "views-plugins.css": "6509fa4650be29adba93da272f92ea646639c2488491bc1e6de8d53d2f2cbe78",
   "views-tools.css": "a62e3fc95753f11d40aa6ee7ee7d4bf027143bc90a6db9b479d1f09d963187a9",
-  "views.css": "e35f6f414c39ecd0b12d8a29cc75deb4cbb919913f0c503a0250a0f2bed114a2"
+  "views.css": "7fcc8b7c1d333d7faa22734ed2c5c5ad84cfbdd88d86f07a1378cea88a067a48"
 }

@@ -1029,7 +1029,7 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,#cri
     var(--crimson-core-tint),var(--crimson-core-scan),var(--crimson-core-title) var(--crimson-core-title-x) center / var(--crimson-core-title-width) auto no-repeat,var(--crimson-core-shade) var(--crimson-core-title-x) center / calc(1.65 * var(--crimson-core-title-width)) 100% no-repeat,var(--crimson-core-art) center / auto var(--crimson-core-subject-height) no-repeat,var(--crimson-core-bg) var(--crimson-core-panorama) center / 100% 100% no-repeat;background-blend-mode: color,normal,normal,normal,normal,normal;}
 :is(html[data-crimson-core],#crimson-core-sample)[data-crimson-core-glow]{--crimson-core-glow: 0 0 14px color-mix(in srgb,var(--crimson-core-accent) calc(23% * var(--crimson-core-strength)),transparent);}
 :is(html[data-crimson-core],#crimson-core-sample)[data-crimson-core-scan]{--crimson-core-scan: repeating-linear-gradient(0deg,#0004 0 1px,transparent 1px 4px);}
-:is(html[data-crimson-core],#crimson-core-sample,#cc-background-renderer)[data-crimson-core-motion-rate]{--cc-dust-easing: linear;--cc-rain-easing: linear;--cc-pan-easing: ease-in-out;&:not([data-crimson-core-motion-rate="full"]){--cc-fps: 15;--cc-dust-easing: steps(calc(70 * var(--cc-fps)));--cc-rain-easing: steps(calc(12 * var(--cc-fps)));--cc-pan-easing: steps(calc(18 * var(--cc-fps)));&[data-crimson-core-motion-rate="30"]{--cc-fps: 30;}
+:is(html[data-crimson-core],#crimson-core-sample,#cc-background-renderer)[data-crimson-core-motion-rate]{--cc-dust-easing: linear;--cc-rain-easing: linear;--cc-pan-easing: ease-in-out;&[data-crimson-core-motion-rate]:not([data-crimson-core-motion-rate="full"]){--cc-fps: 15;--cc-dust-easing: steps(calc(70 * var(--cc-fps)));--cc-rain-easing: steps(calc(12 * var(--cc-fps)));--cc-pan-easing: steps(calc(18 * var(--cc-fps)));&[data-crimson-core-motion-rate="30"]{--cc-fps: 30;}
 }
 }
 @media (prefers-reduced-motion: no-preference){html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"]) #header > .crimson-core-live,#crimson-core-sample[data-crimson-core-motion] .crimson-core-brand > .crimson-core-live,html[data-crimson-core][data-crimson-core-motion]:not([data-crimson-core-art="none"],[data-crimson-core-opacity="0"]) #header::before,#crimson-core-sample[data-crimson-core-motion]:not([data-crimson-core-art="none"],[data-crimson-core-opacity="0"]) .crimson-core-brand::before{animation: crimson-core-carrier 10s linear infinite;animation-play-state: var(--crimson-core-play,running);}
@@ -1060,7 +1060,7 @@ html[data-crimson-core],#crimson-core-settings,#crimson-core-sample{--crimson-co
 html[data-crimson-core]{--crimson-core-api-version: 1;--crimson-core-surface-color: var(--crimson-core-panel);--crimson-core-foreground: var(--crimson-core-text);--crimson-core-focus: var(--crimson-core-soft);}
 @media (forced-colors: none){:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample)[data-crimson-core-light]{--crimson-core-depth: 0 5px 16px #1c2a4017;--crimson-core-glass: color-mix(in srgb,var(--crimson-core-panel) 96%,transparent);&[data-crimson-core-contrast="true"]{--crimson-core-surface: var(--crimson-core-panel);--crimson-core-glass: var(--crimson-core-panel);--crimson-core-blur: none;--crimson-core-glow: 0 0 transparent !important;--crimson-core-depth: none;}
 }
-:is(html[data-crimson-core],#crimson-core-settings,#crimson-core-sample){&[data-crimson-core-shadow=none]{--crimson-core-depth: none;}
+html[data-crimson-core],#crimson-core-settings,#crimson-core-sample{&[data-crimson-core-shadow=none]{--crimson-core-depth: none;}
 &[data-crimson-core-shadow=subtle]{--crimson-core-depth: 0 2px 5px #0002;}
 &[data-crimson-core-shadow=standard]{--crimson-core-depth: 0 4px 12px #0004;}
 &[data-crimson-core-shadow=strong]{--crimson-core-depth: 0 8px 22px #0007;}
@@ -1307,7 +1307,8 @@ html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-
 & button.confirm{--white: var(--crimson-core-bg);--orange-800: var(--crimson-core-accent);}
 }
 html[data-crimson-core] .swal2-popup{color: var(--crimson-core-text);background-color: var(--crimson-core-panel);}
-html[data-crimson-core] .swal2-popup :is(.swal2-title,.swal2-html-container){color: var(--crimson-core-text);}
+html[data-crimson-core] .swal2-popup{& .swal2-title,& .swal2-html-container{color: var(--crimson-core-text);}
+}
 html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]){& .sweet-overlay,& .swal2-backdrop-show{backdrop-filter: blur(5px);}
 }
 html[data-crimson-core]{& .Panels > .Panel:is(:hover,:focus-within),& .Panels > .user-list:is(:hover,:focus-within),& table.dashboard > tbody:is(:hover,:focus-within){box-shadow: var(--crimson-core-glow);border-color: var(--crimson-core-accent);}
@@ -1493,7 +1494,7 @@ html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder) >
 html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.warn,.alert,.folder):is(:hover,:focus-within){background-color: var(--crimson-core-hover);}
 html[data-crimson-core] #docker_list > tr.sortable:is(:hover,:focus-within) > .ct-name:not(.folder-name),html[data-crimson-core] #kvm_list > tr.sortable:is(:hover,:focus-within) > .vm-name:not(.folder-name){box-shadow: inset 2px 0 var(--crimson-core-soft);}
 html[data-crimson-core] #docker_list > tr.sortable:not(.folder) > .ct-name:not(.folder-name) .appname,html[data-crimson-core] #kvm_list > tr.sortable:not(.folder) > .vm-name:not(.folder-name) .inner > a{font-weight: 600;}
-html[data-crimson-core] #docker_list > tr.sortable:not(.folder) > td > .docker_readmore{word-break: normal;overflow-wrap: anywhere;font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
+html[data-crimson-core] #docker_list > tr.sortable:not(.folder) > td > .docker_readmore{word-break: normal;overflow-wrap: anywhere;font-family: var(--crimson-core-numbers);}
 html[data-crimson-core] #kvm_list table.domdisk{background-color: var(--crimson-core-panel);border-left: 2px solid var(--crimson-core-border);}
 html[data-crimson-core] #kvm_list table.domdisk > thead.child th{color: var(--crimson-core-soft);font-family: var(--crimson-core-heading);background-color: var(--crimson-core-raised);}
 html[data-crimson-core] #kvm_list > tr.sortable:not(.folder,.folder-element) > td.vm-name:not(.folder-name)
@@ -1515,7 +1516,7 @@ html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder){&
 & > i:is(.restarting,.fa-refresh.fa-spin) + .state:not(.folder-state,[class*="-text"]){color: var(--crimson-core-info);}
 & > i:is(.started,.stopped,.paused,.restarting,.fa-refresh.fa-spin) + .state:not(.folder-state,[class*="-text"]){background-color: color-mix(in srgb,currentColor 11%,transparent);font-weight: 600;padding: .08em .45em;border-radius: min(.65em,var(--crimson-core-radius));box-decoration-break: clone;overflow-wrap: anywhere;}
 }
-& > .advanced > [class^="cpu-"],& > .advanced > [class^="mem-"],& > td .vmgraphics{font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
+& > td.advanced > span:where([class^=cpu-],[class^=mem-]),& > td .vmgraphics{font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
 & > td.updatecolumn .orange-text,& > td.updatecolumn .green-text{font-weight: 600;}
 & > td.updatecolumn > a.exec[onclick*="updateContainer"] > span{color: var(--crimson-core-warning);background: color-mix(in srgb,currentColor 10%,transparent);border-radius: var(--crimson-core-radius);box-shadow: 0 0 0 .2em color-mix(in srgb,currentColor 10%,transparent);font-weight: 600;text-decoration: underline;text-underline-offset: .2em;}
 & > td.updatecolumn a.exec:is(:hover,:focus-visible){text-underline-offset: .2em;text-decoration: underline;}
@@ -1527,14 +1528,14 @@ html[data-crimson-core] #docker_list > tr.sortable:not(.folder,.folder-element){
 & > td:nth-child(6) > .docker_readmore{color: var(--crimson-core-info);}
 & > td > .docker_readmore > i.fa-arrows-h{color: var(--crimson-core-soft);}
 & > td > .docker_readmore > i.fa-long-arrow-left{color: var(--crimson-core-info);}
-& > td.advanced{& > [class^=cpu-]{font-weight: 600;}
-& > [class^=mem-]{color: var(--crimson-core-muted);}
+& > td.advanced{& > span:where([class^=cpu-]){font-weight: 600;}
+& > span:where([class^=mem-]){color: var(--crimson-core-muted);}
 & > .usage-disk.mm:not(.none){height: 4px;box-shadow: none;& > span:first-child{height: 100%;}
 }
 }
 }
-html[data-crimson-core] #kvm_list{& > tr.sortable[parent-id]:not(.folder,.folder-element){& > td:nth-child(3) > a[class^=vcpu-],& > td:nth-child(4),& > td:nth-child(5) > .state{font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
-& > td:nth-child(3) > a[class^=vcpu-]{font-weight: 600;text-decoration: underline dotted;text-underline-offset: .2em;}
+html[data-crimson-core] #kvm_list{& > tr.sortable[parent-id]:not(.folder,.folder-element){& > td:nth-child(3) > a:where([class^=vcpu-]),& > td:nth-child(4),& > td:nth-child(5) > .state{font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
+& > td:nth-child(3) > a:where([class^=vcpu-]){font-weight: 600;text-decoration: underline dotted;text-underline-offset: .2em;}
 & > td:nth-child(5) > .state{color: var(--crimson-core-muted);}
 }
 & table.domdisk td{font-variant-numeric: tabular-nums;}
@@ -1542,9 +1543,10 @@ html[data-crimson-core] #kvm_list{& > tr.sortable[parent-id]:not(.folder,.folder
 html[data-crimson-core][data-cc-folderview]:not([data-cc-folderview="pro"],[data-crimson-core-linkfv="false"]){& #docker_list > tr.folder-element:not(.folder,[hidden],[child-id]) > td.ct-name .appname,& #kvm_list > tr.folder-element:not(.folder,[hidden],[child-id]) > td.vm-name .inner > a{font-weight: 600;}
 }
 html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
-    :is(#docker_list,#kvm_list) tr.folder :is(.folder-appname,.folder-state){font-variant-numeric: normal;}
+    :is(#docker_list,#kvm_list) tr.folder{& .folder-appname,& .folder-state{font-variant-numeric: normal;}
+}
 html[data-crimson-core]:is(
-    [data-cc-folderview="pro"][data-crimson-core-linkfvpro=true],:is([data-cc-folderview]:not([data-cc-folderview="pro"]),[data-fvplus-theme-name="Crimson Core"]):not([data-crimson-core-linkfv=false])){& #docker_list,& #kvm_list{& > tr.folder-element:not(.folder,[child-id],[hidden],.fv-nested-hidden,.fv-folder-focus-hidden,[data-fv-unassigned-collapsed]){& > :is(td.ct-name,td.vm-name):not(.folder-name){box-shadow: inset 3px 0 var(--crimson-core-border);}
+    [data-cc-folderview="pro"][data-crimson-core-linkfvpro=true],:is([data-cc-folderview]:not([data-cc-folderview="pro"]),[data-fvplus-theme-name="Crimson Core"]):not([data-crimson-core-linkfv=false])){& #docker_list,& #kvm_list{& > tr.folder-element:not(.folder,[child-id],[hidden],.fv-nested-hidden,.fv-folder-focus-hidden,[data-fv-unassigned-collapsed]){& > td.ct-name:not(.folder-name),& > td.vm-name:not(.folder-name){box-shadow: inset 3px 0 var(--crimson-core-border);}
 &:where(.folder + tr) > td:not(.folder-name,.ct-name,.vm-name){box-shadow: inset 0 1px var(--crimson-core-border);}
 }
 & > tr.folder.fv-parent-expanded > td:not(.folder-name){border-bottom-color: var(--crimson-core-soft);}

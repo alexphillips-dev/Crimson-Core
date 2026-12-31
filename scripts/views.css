@@ -233,7 +233,9 @@
     }
   }
   html[data-crimson-core] .swal2-popup { color: var(--crimson-core-text); background-color: var(--crimson-core-panel); }
-  html[data-crimson-core] .swal2-popup :is(.swal2-title, .swal2-html-container) { color: var(--crimson-core-text); }
+  html[data-crimson-core] .swal2-popup {
+    & .swal2-title, & .swal2-html-container { color: var(--crimson-core-text); }
+  }
   html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]) {
     & .sweet-overlay, & .swal2-backdrop-show { backdrop-filter: blur(5px); }
   }

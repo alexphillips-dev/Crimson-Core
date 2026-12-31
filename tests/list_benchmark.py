@@ -2,6 +2,7 @@
 
 The 53 rows, 24 folders and seven nested folders reproduce the *shape* of the
 reported workload. Only synthetic data, host widgets and folder moves are used.
+Use --matrix for nine paired samples per layout and view, including Advanced Docker.
 Use tests/folderview_perf.mjs for the separate production FolderView Plus run.
 """
 import argparse
@@ -29,10 +30,14 @@ def vm_rows(i):
         <tr child-id="{i}" style="display:none"><td colspan="8">Details</td></tr>"""
 
 
-def setup(tmp, surface):
+LAYOUTS = ('collapsed', 'mixed', 'expanded')
+
+
+def setup(tmp, surface, layout='collapsed', advanced=False):
     """Mount the same nested fixture for paired timings and idle checks."""
     table, listing, cell, kind = SURFACES[surface]
     docker = surface == 'Docker'
+    assert layout in LAYOUTS and (docker or not advanced)
     route = ENDPOINT if docker else VM_ENDPOINT
     endpoint = tmp / route.lstrip('/')
     endpoint.parent.mkdir(parents=True, exist_ok=True)
@@ -53,6 +58,10 @@ document.addEventListener('DOMContentLoaded', async () => {{
     if (!response.ok) throw Error('List failed');
     list.innerHTML = await response.text();
     {OFFLINE_SWITCHES}
+    if ({json.dumps(advanced)}) {{
+        for (const cell of document.querySelectorAll('.advanced')) cell.style.display = 'table-cell';
+        if (list.querySelectorAll('td.advanced').length !== {MEMBERS}) throw Error('Missing load metrics');
+    }}
     // Give the timing observer the real insertion boundary before storage.
     queueMicrotask(() => {{
         const emit = edge => folderEvents.dispatchEvent(new Event('{kind}-'+edge+'-folders-creation'));
@@ -66,15 +75,27 @@ document.addEventListener('DOMContentLoaded', async () => {{
             return folder;
         }});
         const store = (i, ...rows) => folders[i].querySelector('.folder-storage').append(...rows);
+        const layout = '{layout}';
+        const open = i => layout === 'expanded' || (layout === 'mixed' && i < {FOLDERS//2});
+        const groups = folders.map(()=>[]);
         members.forEach((el,i)=>{{
+            el.classList.remove('sortable');
             el.classList.add('folder-element');
             const detail = el.nextElementSibling;
-            store(i % folders.length, el, ...(detail?.hasAttribute('child-id') ? [detail] : []));
+            groups[i % folders.length].push(el, ...(detail?.hasAttribute('child-id') ? [detail] : []));
+        }});
+        folders.forEach((folder,i)=>{{
+            if (open(i)) {{
+                folder.classList.add('fv-parent-expanded');
+                folder.after(...groups[i]);
+            }} else store(i,...groups[i]);
         }});
         for (let i = 0; i < {NESTED}; ++i) {{
-            const child = folders[folders.length-1-i];
+            const j = folders.length-1-i;
+            const child = folders[j];
             child.classList.add('fv-folder-is-child');
-            store(i,child);
+            if (open(i)) groups[i].at(-1).after(child,...(open(j) ? groups[j] : []));
+            else store(i,child);
         }}
         emit('post');
         window.listReady = true;
@@ -116,8 +137,11 @@ def verify_budgets():
         assert all(v['withinBudget'] == expected for v in result.values()), result
 
 
-def compare(page, tmp, origin, surface, runs):
-    setup(tmp, surface)
+def compare(page, tmp, origin, surface, runs, layout='collapsed', advanced=False):
+    setup(tmp, surface, layout, advanced)
+    visible = {'collapsed': 0, 'mixed': sum(i % FOLDERS < FOLDERS//2 for i in range(MEMBERS)),
+               'expanded': MEMBERS}[layout]
+    label = ' '.join([surface, 'advanced' if advanced else 'basic', layout])
     samples = {'native': [], 'theme': []}
     for _ in range(runs):
         page.goto(origin + SETTINGS)
@@ -131,7 +155,7 @@ def compare(page, tmp, origin, surface, runs):
             for s in data[mode]:
                 assert s['context'] == data['native'][0]['context']
                 assert (s['rowCount'], s['collapsedRowCount'], s['visibleRowCount'],
-                        s['folderCount'], s['nestedFolderCount']) == (MEMBERS, MEMBERS, 0, FOLDERS, NESTED)
+                        s['folderCount'], s['nestedFolderCount']) == (MEMBERS, MEMBERS-visible, visible, FOLDERS, NESTED)
                 assert s['folderReadyMs'] >= s['folderStartMs'] and 'folderFrameMs' in s
                 assert abs(s['responseToFrameMs'] - s['processingMs'] - s['frameMs']) <= 1
                 assert 0 <= s['blockingMs'] <= s['observationEndMs']
@@ -140,15 +164,19 @@ def compare(page, tmp, origin, surface, runs):
                 assert ('appearanceUs' in s) == (mode == 'theme')
             samples[mode].extend(data[mode])
     results = evaluate(samples)
-    print(surface, '53 collapsed members, 24 folders, 7 nested, ms', json.dumps(results), flush=True)
-    return [surface + ' ' + key for key, row in results.items() if not row['withinBudget']]
+    elapsed = {k: median(s['renderMs'] for s in rows) for k, rows in samples.items()}
+    print(label, json.dumps(dict(pairs=runs*3, visible=visible, renderMs=elapsed, budgets=results)), flush=True)
+    return [label + ' ' + key for key, row in results.items() if not row['withinBudget']]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--runs', type=int, default=1, help='Six-visit runs per surface')
+    parser.add_argument('--matrix', action='store_true', help='Compare all layouts and Docker modes')
+    parser.add_argument('--runs', type=int, help='Six-visit runs per surface')
     parser.add_argument('--strict', action='store_true', help='Enforce wall-clock budgets on a quiet reference host')
     args = parser.parse_args()
+    if args.runs is None:
+        args.runs = 3 if args.matrix else 1
     if args.runs < 1:
         parser.error('--runs must be positive')
     verify_budgets()
@@ -165,7 +193,9 @@ def main():
             page.on('pageerror', lambda error: errors.append(str(error)))
             misses = []
             for surface in SURFACES:
-                misses.extend(compare(page, tmp, origin, surface, args.runs))
+                for advanced in ([False, True] if args.matrix and surface == 'Docker' else [False]):
+                    for layout in (LAYOUTS if args.matrix else LAYOUTS[:1]):
+                        misses.extend(compare(page, tmp, origin, surface, args.runs, layout, advanced))
             assert not errors, errors
             if misses:
                 print('Above local targets:', ', '.join(misses))

@@ -3,6 +3,8 @@
 // CC_FV_SCENARIO=51, 53 or 100 selects one workload. Set CC_FV_BASELINE to an
 // earlier trusted src directory to compare the collapsed and expanded table images.
 // CC_FV_STRICT=1 enforces the local forced-layout and blocking budgets.
+// CC_FV_MOVES=1 instruments storage and nesting in the disposable Plus responses.
+// Use a separate run because the probes themselves add timing overhead.
 // CC_FV_CYCLES=5 repeats the parent and nested toggles within each visit.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -16,6 +18,7 @@ const fv = path.resolve(process.argv[2] || path.join(project, '../FolderView Plu
 const source = path.resolve(process.argv[3] || path.join(project, 'src'));
 const runs = Number(process.argv[4] || 5);
 assert(Number.isInteger(runs) && runs > 0);
+const profileMoves = process.env.CC_FV_MOVES === '1';
 const cycles = Number(process.env.CC_FV_CYCLES || 1);
 assert(Number.isSafeInteger(cycles) && cycles > 0, 'CC_FV_CYCLES must be a positive integer');
 const { chromium } = createRequire(path.join(fv, 'package.json'))('playwright');
@@ -147,10 +150,21 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             }
             const host = url.pathname;
             const events = host === '/plugins/folderview.plus/scripts/include/customEvents.js';
-            if (!events && !['/' + surface, '/fixture-host.js', '/production-runtime-host.js'].includes(host)) return route.continue();
+            const moves = profileMoves && host === '/plugins/folderview.plus/scripts/' + surface + '.js';
+            if (!moves && !events && !['/' + surface, '/fixture-host.js', '/production-runtime-host.js'].includes(host)) return route.continue();
             const response = await route.fetch();
             let body = await response.text();
-            if (events) {
+            if (moves) {
+                const docker = surface === 'docker';
+                const storage = docker ? /\$storage\.append\(\s*\$containerTR\.addClass[^;]+;/ :
+                    /storage\.appendChild\(vmRowNode\);\s*detailRows\.forEach\([\s\S]*?\n\s*\}\);/;
+                const nesting = docker ? /dockerFolderHierarchy = buildFolderHierarchy\(globalFolders\);\s*applyNestedFolderHierarchy\(\);/ :
+                    /orderVmNestedFolderRows\(foldersDone\);/;
+                for (const [name, pattern] of [['storage', storage], ['nesting', nesting]]) {
+                    assert.match(body, pattern, 'Update the Plus fixture probe for ' + name);
+                    body = body.replace(pattern, `{const t = performance.now(); $& window.fixtureMoves.${name} += performance.now() - t; window.fixtureMoves.${name}Count++;}`);
+                }
+            } else if (events) {
                 for (const edge of ['pre', 'post']) {
                     body += `\nfolderEvents.addEventListener('${surface}-${edge}-folders-creation', () => performance.mark('fixture-${edge}'), {once:true});`;
                 }
@@ -178,6 +192,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             window.fixtureLongTasks = [];
             window.fixtureLongFrames = [];
             window.fixtureThemeChanges = 0;
+            window.fixtureMoves = { storage: 0, nesting: 0, storageCount: 0, nestingCount: 0 };
             window.addEventListener('folderviewplus:theme-change', () => window.fixtureThemeChanges++);
             new PerformanceObserver(batch => window.fixtureLongTasks.push(...batch.getEntries()))
                 .observe({type: 'longtask', buffered: true});
@@ -220,6 +235,12 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         const stats = { ...timing, ...busy, style: duration('RecalcStyleDuration'), layout: duration('LayoutDuration') };
         stats.folderFrame = await page.evaluate(() => performance.getEntriesByName('fixture-folder-frame')[0].startTime
             - performance.getEntriesByName('fixture-post')[0].startTime);
+        if (profileMoves) {
+            const moves = await page.evaluate(() => window.fixtureMoves);
+            assert.equal(moves.storageCount, scenario.members, 'Missed a folder storage operation');
+            assert.equal(moves.nestingCount, 1, 'Expected one hierarchy pass');
+            Object.assign(stats, moves);
+        }
         if (probe) {
             if (probe.omit) assert(probe.skipped, 'Expected stylesheet ' + probe.omit);
             assert.deepEqual(errors, []);
@@ -284,6 +305,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         const measurements = {};
         const record = (key, value) => (measurements[key] ??= []).push(value);
         const counts = async (visible, index, metric) => {
+            const startWork = metric && await work();
             const observed = await page.evaluate(async ({vm, index}) => {
                 const start = performance.now();
                 let handler;
@@ -298,6 +320,9 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
             if (metric) {
                 record(metric, observed.elapsed);
                 record(metric + 'Handler', observed.handler);
+                const endWork = await work();
+                record(metric + 'Style', endWork.toggleStyle - startWork.toggleStyle);
+                record(metric + 'Layout', endWork.toggleLayout - startWork.toggleLayout);
             }
             assert.deepEqual(observed.counts, { rowCount: scenario.members, visibleRowCount: visible,
                 collapsedRowCount: scenario.members - visible, folderCount: scenario.folders,

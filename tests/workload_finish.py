@@ -88,6 +88,15 @@ def run(browser):
             css('.vcpu-123','fontVariantNumeric')==='tabular-nums' &&
             css('.vm-name .state','backgroundColor')!==css('#kvm_list td:nth-child(5) .state','backgroundColor');
         }""")
+        # Basic/Advanced mode only changes display. Keep the host's
+        # measured width, values and classes across repeated switches.
+        for hidden in (True, False, True, False):
+            page.locator('#service td.advanced').evaluate(
+                "(cell, hide) => cell.style.display=hide?'none':'table-cell'", hidden)
+            assert page.evaluate("""() => css('.cpu-a','fontWeight')==='600' &&
+                css('.mem-a','fontVariantNumeric')==='tabular-nums' &&
+                css('.vcpu-123','fontWeight')==='600' &&
+                document.getElementById('cpu-a').style.width==='35%'""")
         page.locator('img.img').click()
         page.locator('.updatecolumn a').click()
         page.locator('.autostart').check()

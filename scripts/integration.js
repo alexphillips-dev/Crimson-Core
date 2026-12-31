@@ -50,7 +50,7 @@
     // the next observer delivery. Drop stale records before reclaiming it.
     observer?.disconnect();
     root.setAttribute(label, name);
-    observer ??= new MutationObserver(() => {
+    observer ??= new MutationObserver(records => {
       if (root.getAttribute(label) !== name) return observer.disconnect();
       // Native comparison also releases our identity. The editor dispatches
       // an appearance event when it restores the theme.
@@ -58,13 +58,25 @@
         observer.disconnect();
         root.removeAttribute(label);
         repaint = false;
-      } else if (waiting) {
-        repaint = true;
-        return;
+      } else {
+        // Applying an appearance can write the same token again, or reset
+        // and restore it within one task. Only the first old value for each
+        // attribute matters when comparing the batch with the final state.
+        const seen = new Set();
+        const changed = records.some(({attributeName: key, oldValue}) => {
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return root.getAttribute(key) !== oldValue;
+        });
+        if (!changed) return;
+        if (waiting) {
+          repaint = true;
+          return;
+        }
       }
       notify();
     });
-    observer.observe(root, { attributes: true, attributeFilter: [
+    observer.observe(root, { attributes: true, attributeOldValue: true, attributeFilter: [
       label, theme, ...['light','linkfv','custom','palette-accent','palette-border','palette-soft',
         'colors','contrast','ambient','surface','corners','font'].map(key => theme + '-' + key)
     ] });

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.31.06
+
+- Reduce redundant styling work during Docker and VM list construction, including hidden advanced metrics and folder labels.
+- Skip redundant FolderView Plus repaint signals when appearance tokens stay unchanged.
+- Check switch and read-more behavior across refreshes, and track rendering costs for collapsed, mixed and expanded folders.
+
 ## 2026.12.31.05
 
 - Show healthy CPU load in green on the Dashboard and in the settings preview. Keep warning and critical thresholds, network colors and monochrome mode intact.

@@ -27,8 +27,9 @@ function fixture({ loading = false, active = true, assets = [], bodyName, rootNa
     hasAttribute: key => attrs.has(key),
     setAttribute: (key, value) => attrs.set(key, value),
     removeAttribute(key) {
-      attrs.delete(key);
-      for (const observer of observers) if (observer.keys.includes(key)) observer.callback();
+      const oldValue = root.getAttribute(key);
+      if (!attrs.delete(key)) return;
+      for (const observer of observers) if (observer.keys.includes(key)) observer.callback([{attributeName:key, oldValue}]);
     }
   };
 

@@ -51,7 +51,8 @@ html[data-crimson-core] .sweet-alert.nchan[data-has-confirm-button="true"][data-
 & button.confirm{--white: var(--crimson-core-bg);--orange-800: var(--crimson-core-accent);}
 }
 html[data-crimson-core] .swal2-popup{color: var(--crimson-core-text);background-color: var(--crimson-core-panel);}
-html[data-crimson-core] .swal2-popup :is(.swal2-title,.swal2-html-container){color: var(--crimson-core-text);}
+html[data-crimson-core] .swal2-popup{& .swal2-title,& .swal2-html-container{color: var(--crimson-core-text);}
+}
 html[data-crimson-core][data-crimson-core-surface="glass"]:not([data-crimson-core-contrast="true"],[data-crimson-core-performance="light"]){& .sweet-overlay,& .swal2-backdrop-show{backdrop-filter: blur(5px);}
 }
 html[data-crimson-core]{& .Panels > .Panel:is(:hover,:focus-within),& .Panels > .user-list:is(:hover,:focus-within),& table.dashboard > tbody:is(:hover,:focus-within){box-shadow: var(--crimson-core-glow);border-color: var(--crimson-core-accent);}

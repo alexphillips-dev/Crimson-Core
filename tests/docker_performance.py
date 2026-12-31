@@ -92,7 +92,7 @@ OFFLINE_SWITCHES = """
         }
 """
 
-RENDER = """async (endpoint, native) => {
+RENDER = """async (endpoint, native, beforePaint) => {
     const list = document.getElementById('docker_list');
     const fixed = new URLSearchParams(location.search).get('resize') === '1';
     const advanced = new URLSearchParams(location.search).get('advanced') === '1';
@@ -100,8 +100,10 @@ RENDER = """async (endpoint, native) => {
     if (!response.ok) throw Error('Docker list failed');
     const html = await response.text();
     const start = performance.now();
-    if (native) $('#docker_list').html(html);
-    else list.innerHTML = html;
+    if (native) {
+        if (list.rows.length) $('.TS_tooltip').tooltipster('destroy');
+        $('#docker_list').html(html);
+    } else list.innerHTML = html;
     const inserted = performance.now();
     if (native) nativeTooltips();
     const tips = performance.now();
@@ -139,7 +141,7 @@ RENDER = """async (endpoint, native) => {
     const finished = performance.now();
     // Two frame callbacks approximate the first rendering opportunity after
     // the synchronous list work. This is not a hardware paint measurement.
-    await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+    await new Promise(done => requestAnimationFrame(() => { beforePaint?.(); requestAnimationFrame(done); }));
     const frame = performance.now();
     for (const row of list.rows) {
         const input = row.querySelector('input.autostart');
@@ -282,6 +284,81 @@ def rendering_matrix(page, client, origin, config, defaults):
     client.remove_listener('Tracing.dataCollected', collect)
 
 
+# All mutations are confined to the loopback benchmark. Capture paint work
+# before restoring it at the first frame, including the extra style flush.
+def widget_probe(page, client, url, runs):
+    print(url.split('?')[1], runs, 'refreshes per variant')
+    variants = ('normal', 'paint-late', 'no-scroll-cue')
+    measurements = {key: [] for key in variants}
+    for cycle in range(runs + 1):
+        for key in (variants if cycle % 2 else reversed(variants)):
+            page.goto(url)
+            page.wait_for_function('window.sample || window.failure')
+            assert not page.evaluate('window.failure')
+            page.evaluate('document.fonts.ready')
+            page.wait_for_function("!jQuery(':animated').length")
+            page.evaluate("""variant => {
+              window.deferred = [];
+              const sheet = [...document.styleSheets].find(s=>s.href?.includes('/crimson-core/views-lists.css'));
+              function strip(rules) {
+                for (const rule of rules) {
+                  if (rule.cssRules) strip(rule.cssRules);
+                  if (!rule.style) continue;
+                  for (const prop of ['box-shadow','background-color','color','border-radius']) {
+                    const value = rule.style.getPropertyValue(prop);
+                    if (!value) continue;
+                    deferred.push(() => rule.style.setProperty(prop,value));
+                    rule.style.removeProperty(prop);
+                  }
+                }
+              }
+              if (variant === 'paint-late') {
+                strip(sheet.cssRules);
+                if (!deferred.length) throw Error('No paint rules found');
+              }
+              if (variant === 'no-scroll-cue') {
+                const style = document.createElement('style');
+                style.textContent = '.TableContainer{container-type:normal!important}.TableContainer::before{content:none!important}';
+                document.head.append(style);
+              }
+              window.geometry = () => [...document.querySelectorAll('#docker_list > tr')].map(row =>
+                [row.offsetTop,row.offsetWidth,row.offsetHeight]);
+              void document.body.offsetHeight;
+            }""", key)
+            before = page.evaluate("geometry()")
+            initial = perf(client)
+            page.evaluate('(' + RENDER + ')("' + ENDPOINT + """",true,() => {
+              const initial = JSON.stringify(geometry());
+              deferred.forEach(apply => apply());
+              window.stableGeometry = initial === JSON.stringify(geometry());
+            })""")
+            sample = page.evaluate('window.sample')
+            costs = perf(client)
+            assert page.evaluate('window.stableGeometry')
+            page.wait_for_function("!jQuery(':animated').length")
+            assert before == page.evaluate('geometry()'), key
+            assert page.evaluate("""[...document.querySelectorAll('#docker_list .docker_readmore')].every(
+                el => getComputedStyle(el).fontVariantNumeric === 'tabular-nums')""")
+            section = page.locator('.readmore-js-section').first
+            height = section.bounding_box()['height']
+            toggle = page.locator('.readmore-js-toggle').first
+            toggle.click()
+            page.wait_for_function("!jQuery(':animated').length")
+            assert section.bounding_box()['height'] > height
+            toggle.click()
+            page.wait_for_function("!jQuery(':animated').length")
+            assert section.bounding_box()['height'] == height
+            if cycle:
+                measurements[key].append([sample['switches'], sample['readmore'], sample['total'],
+                                          *[1000 * (b-a) for a,b in zip(initial,costs)]])
+    for key, series in measurements.items():
+        print(key, 'switches, readmore, total, style, layout (ms)', [round(median(v),2) for v in zip(*series)])
+
+
+def perf(client):
+    stats = {r['name']:r['value'] for r in client.send('Performance.getMetrics')['metrics']}
+    return stats['RecalcStyleDuration'], stats['LayoutDuration']
+
 def run(browser, origin, tmp, args):
     file, cfg = seed(tmp)
     cfg.update(palette='obsidian', art='relay', holidays=True, integration=True, linkupdates=True, ambient='grid',
@@ -316,6 +393,14 @@ def run(browser, origin, tmp, args):
     def populate(count):
         html = docker_native.rows(args.plugins, count) if args.plugins else ''.join(row(i) for i in range(count))
         endpoint.with_name('rows.html').write_text(html, encoding='utf-8')
+
+    if args.profile_widgets:
+        populate(53)
+        for advanced in (0, 1):
+            widget_probe(page, client, f'{origin}/Docker?resize=0&advanced={advanced}', args.profile_widgets)
+        assert not errors, errors
+        page.close()
+        return
 
     focused = args.focus or args.stress
     for index, count in enumerate((51,) if focused else COUNTS):
@@ -353,12 +438,16 @@ def run(browser, origin, tmp, args):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--profile-widgets', type=int, metavar='N',
+                        help='Compare N native refreshes per styling strategy in Basic and Advanced')
     parser.add_argument('--focus', action='store_true', help='Run just the 51-row comparison')
     parser.add_argument('--stress', action='store_true', help='Run 51 rows with 60,000 hidden sibling descendants')
     for option in ('--plugins', '--jquery', '--jquery-ui'):
         parser.add_argument(option, type=Path)
     args = parser.parse_args()
     paths = (args.plugins, args.jquery, args.jquery_ui)
+    if args.profile_widgets is not None and (not all(paths) or args.profile_widgets < 1):
+        parser.error('--profile-widgets requires a positive count and all native paths')
     if any(paths) and not all(paths):
         parser.error('Pass --plugins, --jquery and --jquery-ui together')
     with host() as (origin, tmp), sync_playwright() as pw:

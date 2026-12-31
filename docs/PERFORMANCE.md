@@ -12,6 +12,8 @@ Measurements follow the active schedule, browser appearance and device overrides
 
 Choose **Compare Docker** or **Compare VMs** in Advanced. Save or discard pending edits first. Keep this tab visible for six visits to the chosen page. Crimson Core runs three pairs in the order Native/Themed, Themed/Native, Native/Themed. Each Native visit omits Crimson Core styling, artwork and integrations. The measuring scripts and other installed plugins stay active. No preference changes are made.
 
+For a repeatable server comparison, run the same comparison three times. Download each result before starting the next one. This gives nine pairs. Keep the tab in front, the same folders open, and the same listing height and Basic or Advanced view throughout. Compare different layouts in separate batches. Save a fresh diagnostics download after the last run.
+
 The result opens automatically in Advanced. Each column shows the median of three visits. Change is the themed median minus the native median in milliseconds and as a percentage of the native median. A negative change means less time with the theme. A dash indicates missing data or an undefined percentage when the native time was zero. Normal browser caching stays enabled. Avoid other activity in the tab during the comparison.
 
 The grade uses the percentage change in **List frame at**. These thresholds help prioritize investigation. Three pairs can still be affected by other activity on the server or browser.
@@ -74,8 +76,11 @@ The Plus benchmark includes 51 members in 24 collapsed folders with seven nested
 
 Use these optional controls with the commands below.
 
-- Set `CC_FV_SCENARIO=51` or `100` to select a workload. Set `CC_FV_BASELINE` to the previous trusted build’s extracted `src` directory for byte comparisons of collapsed and expanded table screenshots.
+- Run `python3 -B tests/list_benchmark.py --matrix` for nine pairs per combination of collapsed, mixed and expanded folders on Basic Docker, Advanced Docker and VMs. The synthetic fixture uses 53 members in 24 folders with seven nested. It checks member counts and timing boundaries. Read the response-to-frame target separately from navigation time, since one extra frame can exceed 5% on a short fixture.
+- Set `CC_FV_MOVES=1` for a separate Plus run with timing probes in the temporary browser responses. It measures moving native members into storage and applying the hierarchy. Docker applies nesting after its creation event. VMs order nested folders before theirs. These probes depend on the provider source and deliberately fail if the expected operations change. Leave the flag unset for the main timing comparison.
+- Set `CC_FV_SCENARIO=51`, `53` or `100` to select a workload. Set `CC_FV_BASELINE` to the previous trusted build’s extracted `src` directory for byte comparisons of collapsed and expanded table screenshots.
 - Set `CC_FV_PROFILE=1` for a separate Chromium selector trace and rotated tests that omit one stylesheet at a time. `Archives/Reports/styles-<page>-<members>.json` holds aggregate selector statistics and per-visit measurements. Trace overhead affects selector timings. Use the untraced runs for page comparisons.
+- Add `--profile-widgets 9` to the native Docker command with all three local paths. It compares normal refreshes against delaying list colors and shadows or removing the horizontal scroll cue. It checks row geometry, tooltip and switch creation, and expanding and collapsing the native mapping text. These experiments run only on loopback.
 - The native widget test accepts `--focus` for 51 rows or `--stress` to add 60,000 unrelated hidden elements. The stress workload tests whether each widget mutation triggers expensive whole-document checks. Its duration does not predict a live server’s page time.
 - The Settings dialog selectors belong in the editor stylesheet. Alternating-row selectors are only needed when stripes are enabled or can be toggled without navigation. Native controls and folder placement stay with Unraid and the installed folder plugin.
 
