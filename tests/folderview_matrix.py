@@ -129,6 +129,58 @@ def visit(page, url, expanded, checked, signals):
     assert page.locator('#autostart').is_checked() == checked
 
 
+def verify_members(page, edition):
+    # Keep membership, checked state and provider markup intact through an
+    # entire collapsed list, repeated moves and an immediate expansion.
+    assert page.evaluate("""async plus => {
+      const list = document.querySelector('tbody');
+      const member = document.querySelector('#autostart').closest('tr');
+      const folder = list.rows[0];
+      const storage = folder.querySelector('.folder-storage');
+      const decorated = row => getComputedStyle(row.cells[0]).boxShadow.includes('inset');
+      const clean = row => !decorated(row) && !getComputedStyle(row.cells[1]).boxShadow.includes('inset');
+      if (!clean(member)) return false;
+      const original = member.outerHTML;
+      const before = metrics.signals;
+      const clones = [];
+      const stores = [storage];
+      for (let i=1; i<24; ++i) {
+        const group = folder.cloneNode(false);
+        const cell = group.insertCell();
+        const holder = document.createElement('div');
+        holder.className = 'folder-storage';
+        cell.append(holder);
+        (plus && i<=7 ? storage : list).append(group);
+        clones.push(group);
+        stores.push(holder);
+      }
+      for (let i=1; i<53; ++i) {
+        const copy = member.cloneNode(true);
+        copy.querySelector('input').removeAttribute('id');
+        stores[i % stores.length].append(copy);
+        clones.push(copy);
+      }
+      if (list.querySelectorAll('.folder-element').length !== 53 ||
+          list.querySelectorAll('tr.folder').length !== 24) return false;
+      for (const holder of stores) holder.append(member);
+      folder.after(member);
+      if (!decorated(member)) return false;
+      for (const marker of plus ? ['hidden','.fv-nested-hidden','.fv-folder-focus-hidden',
+                                     'data-fv-unassigned-collapsed'] : ['hidden']) {
+        const toggle = () => marker.startsWith('.') ? member.classList.toggle(marker.slice(1)) :
+          member.toggleAttribute(marker);
+        toggle();
+        if (!clean(member)) return false;
+        toggle();
+        if (!decorated(member)) return false;
+      }
+      storage.append(member);
+      for (const node of clones) node.remove();
+      await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      return clean(member) && member.outerHTML === original && metrics.signals === before;
+    }""", edition == PLUS), edition
+
+
 def click(target):
     # A focusable but clipped or covered control should fail even before click.
     target.scroll_into_view_if_needed()
@@ -212,6 +264,7 @@ def sample(browser, origin, tmp, edition, surface, css, themed, seconds):
         root = page.locator('html')
         assert bool(root.get_attribute('data-crimson-core')) == themed
         if themed:
+            verify_members(page, edition)
             if edition == PLUS:
                 assert root.get_attribute('data-fvplus-theme-name') == 'Crimson Core'
                 assert page.locator('.folder-appname').evaluate(

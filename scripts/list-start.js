@@ -3,13 +3,19 @@
 function afterList(start) {
   const {listTarget, scenes} = start?.dataset || {};
   if (!listTarget) return;
+  // Only coordinate the two deferred theme modules. Never mark the table or
+  // its members, which would invalidate styles while Unraid measures them.
+  start.ccListPending = true;
   function begin() {
     let observer, timer, folderTimer, events, notice, mounted = false;
     const waits = [];
     const list = document.getElementById(listTarget);
     const docker = listTarget === 'docker_list';
-    const created = (docker ? 'docker' : 'vm') + '-post-folders-creation';
+    const kind = docker ? 'docker' : 'vm';
+    const creating = kind + '-pre-folders-creation';
+    const created = kind + '-post-folders-creation';
     function mount() {
+      start.ccListPending = false;
       window.dispatchEvent(new Event('crimson-core:list-ready'));
       if (!scenes || !document.getElementById('header')) return;
       const motion = matchMedia('(min-width: 851px) and (prefers-reduced-motion: no-preference)');
@@ -40,6 +46,7 @@ function afterList(start) {
     }
     function clearWait() {
       observer?.disconnect();
+      events?.removeEventListener(creating, rowsReady);
       waits.forEach(id => clearTimeout(id));
       notice?.remove();
     }
@@ -55,8 +62,9 @@ function afterList(start) {
     if (!list) return release();
     // A fast FolderView response can already have moved every member
     // into storage before this deferred module starts. Ignore bare stubs.
-    const seen = nodes => [].some.call(nodes, r => listResult(r, docker) ||
-      (r.nodeName === 'TR' && r.classList.contains('folder') && r.querySelector('.folder-storage')));
+    const folder = r => r.nodeName === 'TR' && r.classList.contains('folder') &&
+      r.querySelector('.folder-storage');
+    const seen = nodes => [].some.call(nodes, r => listResult(r, docker) || folder(r));
     // FolderView 1, 2 and Plus use a lexical EventTarget, 3 exposes it on
     // window. Both resolve via the same global name. Listen before native
     // rows appear because all of them may move into collapsed folders in
@@ -84,9 +92,15 @@ function afterList(start) {
       }
       notice.textContent = text;
     }
+    // A pre event means the provider has already received the native list.
+    // Disconnect before it moves rows, even when both happen in one task.
+    events?.addEventListener(creating, rowsReady, {once: true});
     events?.addEventListener(created, ready, {once: true});
     window.addEventListener('pagehide', ready, {once: true});
-    if (seen(list.children)) return rowsReady();
+    for (const row of list.children) {
+      if (folder(row)) return ready();
+      if (listResult(row, docker)) return rowsReady();
+    }
     // End feedback even if a failed native request never produces any rows.
     // No polling or additional observers on refresh.
     timer = setTimeout(release, 3000);

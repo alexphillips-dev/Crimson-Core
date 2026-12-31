@@ -66,10 +66,29 @@ def check(browser, origin, tmp):
             page.clock.run_for(60)
             assert page.evaluate('readyCount') == 1
 
+            # A provider can move every row synchronously, before the native
+            # observer runs. Stop inspecting rows when the pre event takes over.
+            page.reload()
+            page.clock.run_for(600)
+            assert notice.count()
+            rows.evaluate("""(r,prefix)=>{
+              folderEvents.dispatchEvent(new Event(prefix+'-pre-folders-creation'));
+              window.scans=0;
+              const row=r.insertRow();
+              row.querySelector=()=>{scans++;return null};
+              row.remove();
+            }""", prefix)
+            page.clock.run_for(1100)
+            assert not notice.count() and page.evaluate('scans===0 && readyCount===0')
+            # No post event. The bounded fallback still releases the list.
+            page.clock.run_for(200)
+            assert page.evaluate('readyCount===1')
+
             # During a fast load the creation event may have fired before
             # our deferred script runs, leaving only collapsed folder rows.
             folder = '<tr class="folder"><td class="folder-name"><div class="folder-storage"></div></td></tr>'
-            workload.write_text(shell.replace('</tbody>', folder + '</tbody>'))
+            workload.write_text(shell.replace('</tbody>', folder + '</tbody>') +
+                                '<script>const folderEvents = new EventTarget()</script>')
             page.reload()
             page.clock.run_for(600)
             assert not notice.count() and page.evaluate('readyCount') == 1

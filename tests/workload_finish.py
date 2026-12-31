@@ -110,6 +110,14 @@ def run(browser):
           }
           list.append(row);
           cfg.crimsonCoreLinkfv=false;
+          if(css('#service .ct-name','boxShadow')!=='none') return false;
+          // An independent Pro install can have the legacy/Plus adapter off.
+          delete cfg.fvplusThemeName;
+          cfg.ccFolderview='pro';
+          cfg.crimsonCoreLinkfvpro=true;
+          if(css('#service .ct-name','boxShadow')==='none') return false;
+          cfg.crimsonCoreLinkfv=true;
+          cfg.crimsonCoreLinkfvpro=false;
           return css('#service .ct-name','boxShadow')==='none' && row.querySelector('input').checked;
         }""")
         page.evaluate("document.querySelector('#service').className='sortable'")

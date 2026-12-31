@@ -541,7 +541,10 @@ def check_palettes(p, shots):
             p.mouse.move(0, 0)
             expect(p.locator('[data-cc-section]:visible')).to_have_count(1)
             p.locator('.cc-monitor').evaluate('node=>node.scrollTop=0')
+            # The live scene waits for a visible header. Let the observer
+            # see the restored viewport before switching motion modes.
             p.evaluate("window.scrollTo(0,0)")
+            expect(p.locator('#header')).to_be_in_viewport()
             p.emulate_media(reduced_motion='no-preference')
             expect(p.locator('#header .crimson-core-live')).to_have_count(1)
             p.evaluate("""()=>document.querySelectorAll('.crimson-core-live').forEach(el=>{

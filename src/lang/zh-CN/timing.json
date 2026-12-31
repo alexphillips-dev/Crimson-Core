@@ -24,5 +24,6 @@
   "Storage unavailable.": "存储不可用。",
   "VMs": "虚拟机",
   "Visit {visit} of {total}": "第 {visit} 次访问，共 {total} 次",
-  "unavailable": "不可用"
+  "unavailable": "不可用",
+  "Download end to frame": "下载完成到列表显示"
 }

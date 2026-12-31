@@ -48,10 +48,11 @@
 
   /* Device-list meters use Unraid's own layout until the storage renderer
      opts them in. Keep the global meter treatment on other panels only. */
-  html[data-crimson-core] :is(.usage-disk,.usage-bar):where(:not(
+  html[data-crimson-core] .usage-bar:where(:not(.usage-disk)),
+  html[data-crimson-core] .usage-disk:where(:not(
     :is(#array_devices,[id^=pool_device],#boot_device,#array_list,[id^=pool_list],#devs_list,
         #disk-table-body,#remotes-table-body,#cc-cap-preview) .usage-disk)) {
-    &:not(.none) {
+    &.usage-bar:where(:not(.none)), &.usage-disk:where(:not(.none)) {
       border-radius: 2px;
       background-color: var(--crimson-core-line);
       box-shadow: inset 0 0 0 1px var(--crimson-core-border);
@@ -63,7 +64,7 @@
     & > .greenbar { --crimson-core-level: var(--crimson-core-success); }
     & > .orangebar { --crimson-core-level: var(--crimson-core-warning); }
     & > .redbar { --crimson-core-level: var(--crimson-core-danger); }
-    & > :is(.greenbar,.orangebar,.redbar) {
+    & > .greenbar, & > .orangebar, & > .redbar {
       background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));
     }
     &:not(.sys,.mm) > span:first-child {
@@ -77,90 +78,93 @@
     }
   }
 
-  /* Settings, Tools and Favorites use Panel. UserList has a separate
-     flex link with a native info tooltip and a user-supplied portrait. */
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list) {
-    border: 1px solid var(--crimson-core-border);
-    border-radius: 4px;
-    background: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 62%);
-  }
-
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a {
-    height: 100%;
-    box-sizing: border-box;
-    /* Center the two natural-height rows together inside the full-tile link. */
-    align-content: center;
-    min-width: 0;
-  }
-  html[data-crimson-core] .Panels > .user-list > a {
-    color: var(--crimson-core-text);
-    overflow-wrap: anywhere;
-    word-break: normal;
-    & > img.picture { object-fit: contain; }
-  }
-
-  html[data-crimson-core] .Panels > .Panel .PanelText {
-    overflow-wrap: anywhere;
-    color: var(--crimson-core-text);
-    line-height: 1.35;
-  }
-
-  html[data-crimson-core] .Panels > .Panel .PanelIcon {
-    color: var(--crimson-core-soft);
-  }
-
-  html[data-crimson-core] .Panels > :is(.Panel,.user-list):is(:hover, :focus-within) {
-    background: var(--crimson-core-hover);
-    border-color: var(--crimson-core-accent);
-    box-shadow: var(--crimson-core-glow);
-  }
-
-  /* Preserve the notification stack's placement, dismissal and rich colors. */
-  html[data-crimson-core] uui-toaster {
-    font-family: var(--crimson-core-font);
-  }
-
-  html[data-crimson-core] p.notice {
-    background-color: var(--crimson-core-panel);
-    box-shadow: inset 3px 0 var(--crimson-core-warning);
-    color: var(--crimson-core-warning);
-    height: auto;
-    min-height: 6rem;
-    line-height: 1.5;
-    padding-block: 1.75rem;
-    box-sizing: border-box;
-  }
-
-  html[data-crimson-core] .upgrade_notice, html[data-crimson-core] .ca_element_notice {
-    --crimson-core-notice: var(--crimson-core-warning);
-    overflow-wrap: anywhere;
-    background-color: var(--crimson-core-bg);
-    color: var(--crimson-core-notice);
-    border: 1px solid var(--crimson-core-notice);
-    border-radius: 4px;
-    box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px var(--cc-shadow-color, #0008);
-    font-family: var(--crimson-core-font);
-    & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
-      color: var(--crimson-core-notice);
+  html[data-crimson-core] {
+    /* Settings, Tools and Favorites use Panel. UserList has a separate
+       flex link with a native info tooltip and a user-supplied portrait. */
+    & .Panels > .Panel, & .Panels > .user-list {
+      border: 1px solid var(--crimson-core-border);
+      border-radius: 4px;
+      background: linear-gradient(155deg, var(--crimson-core-raised), var(--crimson-core-panel) 62%);
     }
-  }
 
-  html[data-crimson-core] .upgrade_notice.done {
-    --crimson-core-notice: var(--crimson-core-success);
-  }
+    & .Panels > :is(.Panel,.user-list) > a {
+      height: 100%;
+      box-sizing: border-box;
+      /* Center the two natural-height rows together inside the full-tile link. */
+      align-content: center;
+      min-width: 0;
+    }
+    & .Panels > .user-list > a {
+      color: var(--crimson-core-text);
+      overflow-wrap: anywhere;
+      word-break: normal;
+      & > img.picture { object-fit: contain; }
+    }
 
-  html[data-crimson-core] .upgrade_notice.alert {
-    --crimson-core-notice: var(--crimson-core-danger);
-  }
+    & .Panels > .Panel .PanelText {
+      overflow-wrap: anywhere;
+      color: var(--crimson-core-text);
+      line-height: 1.35;
+    }
 
-  html[data-crimson-core] table > tbody > tr.warn {
-    color: var(--crimson-core-warning);
-    background-color: var(--crimson-core-panel);
-  }
+    & .Panels > .Panel .PanelIcon {
+      color: var(--crimson-core-soft);
+    }
 
-  html[data-crimson-core] table > tbody > tr.alert {
-    color: var(--crimson-core-danger);
-    background-color: var(--crimson-core-panel);
+    & .Panels > .Panel:is(:hover, :focus-within),
+    & .Panels > .user-list:is(:hover, :focus-within) {
+      background: var(--crimson-core-hover);
+      border-color: var(--crimson-core-accent);
+      box-shadow: var(--crimson-core-glow);
+    }
+
+    /* Preserve the notification stack's placement, dismissal and rich colors. */
+    & uui-toaster {
+      font-family: var(--crimson-core-font);
+    }
+
+    & p.notice {
+      background-color: var(--crimson-core-panel);
+      box-shadow: inset 3px 0 var(--crimson-core-warning);
+      color: var(--crimson-core-warning);
+      height: auto;
+      min-height: 6rem;
+      line-height: 1.5;
+      padding-block: 1.75rem;
+      box-sizing: border-box;
+    }
+
+    & .upgrade_notice, & .ca_element_notice {
+      --crimson-core-notice: var(--crimson-core-warning);
+      overflow-wrap: anywhere;
+      background-color: var(--crimson-core-bg);
+      color: var(--crimson-core-notice);
+      border: 1px solid var(--crimson-core-notice);
+      border-radius: 4px;
+      box-shadow: inset 3px 0 var(--crimson-core-notice), 0 4px 20px var(--cc-shadow-color, #0008);
+      font-family: var(--crimson-core-font);
+      & .bannerDismiss::before, & .bannerInfo::before, & .ca_PluginUpdateDismiss::before {
+        color: var(--crimson-core-notice);
+      }
+    }
+
+    & .upgrade_notice.done {
+      --crimson-core-notice: var(--crimson-core-success);
+    }
+
+    & .upgrade_notice.alert {
+      --crimson-core-notice: var(--crimson-core-danger);
+    }
+
+    & table > tbody > tr.warn {
+      color: var(--crimson-core-warning);
+      background-color: var(--crimson-core-panel);
+    }
+
+    & table > tbody > tr.alert {
+      color: var(--crimson-core-danger);
+      background-color: var(--crimson-core-panel);
+    }
   }
 }
 
@@ -172,7 +176,7 @@
     & #displaybox h1, & #displaybox h2, & #displaybox h3, & table.tablesorter thead th {
       font-family: var(--crimson-core-heading, var(--crimson-core-font));
     }
-    & .usage-disk, & .usage-bar, & :is(.usage-disk, .usage-bar) span,
+    & .usage-disk, & .usage-bar, & .usage-disk span, & .usage-bar span,
     & table.dashboard .w18, & .demo-values, & #statusbar, & td.numeric, & td[data-sort-value], & .disk_status td.text-right {
       font-family: var(--crimson-core-numbers, var(--crimson-core-font));
       font-variant-numeric: tabular-nums;

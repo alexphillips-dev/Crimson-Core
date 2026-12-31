@@ -158,7 +158,6 @@
   "List first byte at": "列表首字节时间",
   "List frame": "列表帧",
   "List frame at": "列表帧时间",
-  "List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%": "列表帧耗时增幅 · 不超过 5% 为良好 · 超过 5% 至 10% 需检查 · 超过 10% 为高开销",
   "List processing": "列表处理",
   "List request and download": "列表请求和下载",
   "List request setup": "列表请求准备",
@@ -367,5 +366,15 @@
   "Rotation scenes": "轮换场景",
   "Skipped holidays": "已跳过的节日",
   "Custom": "自定义",
-  "Close and reopen to retry.": "请关闭并重新打开以重试。"
+  "Close and reopen to retry.": "请关闭并重新打开以重试。",
+  "Download end to frame": "下载完成到列表显示",
+  "Layout before list response": "列表响应前的强制布局",
+  "Layout during list processing": "处理列表时的强制布局",
+  "Layout after row insertion": "插入行后的强制布局",
+  "Paired changes": "逐对变化",
+  "Consistent direction and grade across all three pairs.": "三组的变化方向和评级一致。",
+  "Limited confidence. The pairs disagree on direction or grade. Repeat the test.": "可信度有限。各组变化方向或评级不一致，请重新测试。",
+  "Download end to frame isolates list rendering. List frame includes page and network waits.": "下载完成到列表显示仅测量列表渲染时间。列表显示总时间包括页面和网络等待。",
+  "Good up to 5% · Review above 5% through 10% · High overhead above 10%": "良好 ≤5% · 需检查 >5% 且 ≤10% · 开销高 >10%",
+  "Forced layout is grouped by script start time. A script can span several stages.": "强制布局按脚本开始时间分组。一个脚本可能跨越多个阶段。"
 }

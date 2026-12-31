@@ -47,9 +47,39 @@ def check_grading(page, context):
         page.evaluate("""args => {
           sessionStorage.setItem('cc-compare-Docker',JSON.stringify(args));
           window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
-        }""", dict(native=[native]*3, theme=themed))
+        }""", dict(native=native if isinstance(native,list) else [native]*3, theme=themed))
     def repeat(**change):
         display(sample,[sample | change]*3)
+    # Alternate AB, BA, AB. Page wait can obscure a reproducible increase in
+    # rendering work, and paired changes need not equal the median difference.
+    def visits(rows):
+        return [sample | dict(renderMs=end,pageWaitMs=wait,listStartMs=end-span-100,frameMs=span-250)
+                for end, wait, span in rows]
+    native = visits([(4100,1600,780),(3600,1400,770),(3300,1200,710)])
+    themed = visits([(4010,1700,860),(3950,1700,810),(3220,900,880)])
+    display(native,themed)
+    render = timing.locator('.cc-render-grade')
+    expect(render).to_contain_text('High overhead · Download end to frame +90 ms (+11.7%)')
+    expect(render).to_contain_text('Paired changes · +80 / +40 / +170 ms')
+    expect(render).to_contain_text('Limited confidence')
+    expect(grade).to_contain_text('Review · List frame +350 ms')
+    expect(grade).to_contain_text('Page wait +300 ms · Paired changes +100 / +300 / -300 ms')
+    analysis = report(page)['comparisonAnalysis']['Docker']
+    assert analysis['renderMs']['pairedDeltasMs'] == [-90,350,-80]
+    assert analysis['renderMs']['medianPairedDeltaMs'] == -80
+    assert analysis['renderMs']['deltaMs'] == 350
+    assert analysis['responseToFrameMs'] == dict(deltaMs=90, nativeRangeMs=[710,780], themeRangeMs=[810,880],
+        pairedDeltasMs=[80,40,170], medianPairedDeltaMs=80, grade='High overhead',confidence='limited')
+    repeat(renderMs=1300,listStartMs=800)
+    expect(render).to_have_attribute('data-grade','Good')
+    expect(grade).to_have_attribute('data-grade','High overhead')
+    expect(grade).to_contain_text('Consistent direction')
+    repeat(renderMs=1020,frameMs=170)
+    expect(render).to_have_attribute('data-grade','Good')
+    repeat(renderMs=1040,frameMs=190)
+    expect(render).to_have_attribute('data-grade','Review')
+    repeat(renderMs=1041,frameMs=191)
+    expect(render).to_have_attribute('data-grade','High overhead')
     # An outlier and a larger overlapping metric must not change the grade or phase.
     slow = sample | dict(renderMs=1225, processingMs=450, frameMs=175,
                          forcedLayoutMs=800, folderBuildMs=350, phpConfigUs=101)
@@ -74,6 +104,8 @@ def check_grading(page, context):
         display(sample, [sample,sample,sample | {field:0 if sample[field] else 1}])
         expect(grade).to_have_count(0)
         expect(timing).to_contain_text('varied between visits')
+        expect(render).to_have_count(0)
+    assert report(page)['comparisonAnalysis']['Docker'] == {'ungraded':'workload'}
     display(sample | dict(renderMs=0), [sample]*3)
     expect(grade).to_have_count(0)
     expect(timing).to_contain_text('native list frame time is zero')
@@ -446,6 +478,13 @@ def check(browser, origin, tmp):
             page.get_by_text('Download '+name+' results',exact=True).click()
         focused = json.loads(output.value.path().read_text())
         assert focused['comparisons'] == {name:pair} and 'settings' not in focused
+        summary = data['comparisonAnalysis'][name]
+        assert focused['comparisonAnalysis'] == {name:summary}
+        for field in ('renderMs','responseToFrameMs'):
+            deltas = [b[field] - a[field] for a,b in zip(pair['native']['samples'], pair['theme']['samples'])]
+            assert summary[field]['pairedDeltasMs'] == deltas
+            assert summary[field]['medianPairedDeltaMs'] == median(deltas)
+            assert summary[field]['deltaMs'] == pair['theme']['median'][field] - pair['native']['median'][field]
         for mode in ['native','theme']:
             samples = pair[mode]['samples']
             assert len(samples) == 3
@@ -454,7 +493,7 @@ def check(browser, origin, tmp):
             assert ('appearanceUs' in pair[mode]['median']) == (mode == 'theme')
             assert ('phpAppearanceUs' in pair[mode]['median']) == (mode == 'theme')
             assert ('integrationUs' in pair[mode]['median']) == (mode == 'theme')
-            for metric in ('renderMs','listStartMs','frameMs','folderBuildMs','phpConfigUs','phpConflictsUs','phpAssetsUs','phpHookUs'):
+            for metric in ('renderMs','responseToFrameMs','listStartMs','frameMs','folderBuildMs','phpConfigUs','phpConflictsUs','phpAssetsUs','phpHookUs'):
                 assert pair[mode]['median'][metric] == median(s[metric] for s in samples)
         # Returning from either real comparison leaves a hash on Settings.
         # A successful POST must replace the busy editor and its stale revision.

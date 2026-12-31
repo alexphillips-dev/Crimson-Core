@@ -117,7 +117,8 @@
       background-repeat: repeat;
     }
     &:not([data-crimson-core-ambient="dust"]) > body { background-attachment: fixed; }
-    &[data-crimson-core-ambient="upload"] > :is(body,.cc-background-canvas) {
+    &[data-crimson-core-ambient="upload"] > body,
+    &[data-crimson-core-ambient="upload"] > .cc-background-canvas {
       --cc-atmosphere: var(--cc-background-upload, none);
       background-position: center;
       background-repeat: no-repeat;

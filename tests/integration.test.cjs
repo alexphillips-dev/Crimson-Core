@@ -90,6 +90,32 @@ test('native comparison releases the Plus identity and restores it on return', (
   assert.deepEqual(f.changes, ['Crimson Core', null, 'Crimson Core']);
 });
 
+test('list startup publishes identity immediately and batches pending repaints once', () => {
+  for (const release of [false, true]) {
+    const f = fixture({assets: [{src:asset}]});
+    f.document.getElementById = id => id === 'crimson-core-start' && {ccListPending:true};
+    const paints = [];
+    f.window.addEventListener('crimson-core:theme-change', () => paints.push(f.root.getAttribute(label)));
+    f.run();
+    assert.deepEqual(f.changes, ['Crimson Core']);
+    for (const type of ['calendar', 'appearance', 'calendar']) {
+      f.root.setAttribute('data-crimson-core-light','on');
+      f.root.removeAttribute('data-crimson-core-light');
+      f.document.dispatchEvent(new Event('crimson-core:' + type));
+    }
+    assert.deepEqual(paints, []);
+    assert.deepEqual(f.changes, ['Crimson Core']);
+    if (release) f.root.removeAttribute('data-crimson-core');
+    for (let i=0; i<2; ++i) f.window.dispatchEvent(new Event('crimson-core:list-ready'));
+    assert.deepEqual(paints, release ? [] : ['Crimson Core']);
+    assert.deepEqual(f.changes, ['Crimson Core', release ? null : 'Crimson Core']);
+    if (!release) {
+      f.document.dispatchEvent(new Event('crimson-core:appearance'));
+      assert.equal(paints.length, 2);
+    }
+  }
+});
+
 test('reacquiring the Plus declaration never stacks appearance observers', () => {
   const f = fixture({assets:[{src:asset}]});
   f.run();

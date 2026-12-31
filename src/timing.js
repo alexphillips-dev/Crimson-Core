@@ -221,7 +221,12 @@
     }
     sample.longFrameCount = frames.length;
     sample.longFrameScripts = [...groups.values()];
-    sample.forcedLayoutMs = ms(sample.longFrameScripts.reduce((n,item) => n + item.forcedLayoutMs, 0));
+    // The browser reports the cost per script, even if that script spans
+    // multiple stages. Use its start phase, and round only after summing.
+    const costs = [0, 0, 0];
+    for (const item of sample.longFrameScripts) costs[item.phase] += item.forcedLayoutMs;
+    sample.forcedLayoutMs = ms(costs[0] + costs[1] + costs[2]);
+    [sample.beforeResponseLayoutMs, sample.processingLayoutMs, sample.afterInsertionLayoutMs] = costs.map(ms);
     for (const item of sample.longFrameScripts) {
       item.durationMs = ms(item.durationMs);
       item.forcedLayoutMs = ms(item.forcedLayoutMs);
@@ -280,6 +285,7 @@
     if (response && (at < response.responseEnd || inserted >= response.responseEnd)) return;
     if (frame) cancelAnimationFrame(frame);
     inserted = at;
+    if (response) rows.disconnect();
     painted = undefined;
     frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
@@ -334,8 +340,10 @@
       finish(t('Could not measure the list response.'));
       return;
     }
+    // Once insertion is known, folder rearrangements cannot change the
+    // sample. Stop scanning their mutations while waiting for the frame.
+    if (inserted >= response.responseEnd) rows.disconnect();
     if (!painted || inserted < response.responseEnd) return;
-    rows.disconnect();
     sample = {
       context: JSON.parse(context),
       capturedAt: Date.now(),
@@ -348,6 +356,7 @@
       downloadMs: ms(response.responseEnd - response.responseStart),
       processingMs: ms(inserted - response.responseEnd),
       frameMs: ms(painted - inserted),
+      responseToFrameMs: ms(painted - response.responseEnd),
       renderMs: ms(painted)
     };
     for (const [from, to] of [['transferSize','htmlTransferBytes'], ['encodedBodySize','htmlEncodedBytes'],
@@ -409,7 +418,8 @@
       saved = true;
     } catch { /* Private browsing can deny storage. */ }
     const reading = (label, n) => t(label) + ' ' + (n === undefined ? t('unavailable') : n + ' ms');
-    finish([t(page), reading('List frame at', sample.renderMs), reading('Page wait', sample.pageWaitMs),
+    finish([t(page), reading('List frame at', sample.renderMs), reading('Download end to frame', sample.responseToFrameMs),
+      reading('Page wait', sample.pageWaitMs),
       reading('List requested at', sample.listStartMs), reading('List wait', sample.listWaitMs),
       reading('Download', sample.downloadMs), reading('Processing', sample.processingMs),
       reading('Frame wait', sample.frameMs)].join(' · ') + (saved ? '' : ' · ' + t('Storage unavailable.')));

@@ -153,10 +153,18 @@ html[data-crimson-core] #header {
   position: relative;
   isolation: isolate;
   color: var(--crimson-core-text);
+  & .block, & .text-right a { color: var(--crimson-core-text); }
+  & .text-left { border-color: var(--crimson-core-border); }
 }
 /* In custom mode Unraid owns #header.image, including sizing and the versioned URL. */
 html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
   background: var(--crimson-core-bg) var(--crimson-core-scan);
+  & .block, & .text-right a { background-color: var(--crimson-core-bg); }
+  @media (min-width: 851px) {
+    /* Prevent an opaque band behind the server details. */
+    --header-gradient-end: color-mix(in srgb, var(--crimson-core-bg) 25%, transparent);
+    & .block, & .text-right a { background-color: transparent; }
+  }
 }
 html[data-crimson-core][data-crimson-core-light="on"]:not([data-crimson-core-art="none"]) #header {
   --header-text-secondary: var(--crimson-core-text);
@@ -174,10 +182,6 @@ html[data-crimson-core] #header > .crimson-core-live {
   mask-image: linear-gradient(90deg, #0004 0, #0006 180px, black 310px,
     black calc(100% - 500px), #0005 calc(100% - 365px), #0004);
 }
-html[data-crimson-core] #header :is(.block, .text-right a) { color: var(--crimson-core-text); }
-html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
-  background-color: var(--crimson-core-bg);
-}
 /* The native banner owns its URL and geometry. Keep these colors scoped to
    the effective artwork so a holiday or profile can take over and restore it. */
 html[data-crimson-core][data-crimson-core-art="none"] #header {
@@ -189,23 +193,10 @@ html[data-crimson-core][data-crimson-core-art="none"] #header {
   --color-header-text-secondary: var(--header-text-secondary);
   background-color: var(--header-background-color);
   color: var(--header-text-primary);
-}
-html[data-crimson-core][data-crimson-core-art="none"] #header :is(.block, .text-right a) {
-  color: var(--header-text-primary);
-}
-/* The consolidated component aliases these secondary labels to the
-   primary color on compact screens. Keep the native metadata preference. */
-html[data-crimson-core][data-crimson-core-art="none"] #header :is(.uh-meta-right,.uh-array-usage,.uh-version) {
-  --color-header-text-secondary: var(--cc-banner-meta, var(--header-text-secondary));
-}
-html[data-crimson-core] #header .text-left { border-color: var(--crimson-core-border); }
-@media (min-width: 851px) {
-  /* Unraid's banner gradient otherwise turns opaque behind the server details. */
-  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header {
-    --header-gradient-end: color-mix(in srgb, var(--crimson-core-bg) 25%, transparent);
-  }
-  html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block, .text-right a) {
-    background-color: transparent;
+  & .block, & .text-right a { color: var(--header-text-primary); }
+  /* Keep the native metadata color even on compact screens. */
+  & .uh-meta-right, & .uh-array-usage, & .uh-version {
+    --color-header-text-secondary: var(--cc-banner-meta, var(--header-text-secondary));
   }
 }
 @media (max-width: 1120px) {
@@ -372,50 +363,50 @@ html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
     }
   }
 }
-html[data-crimson-core] #footer {
-  color: var(--crimson-core-muted);
-  background-color: var(--crimson-core-bg);
-  border-top: 1px solid var(--crimson-core-border);
-  font-family: var(--crimson-core-mono);
-}
-html[data-crimson-core] div.title {
-  color: var(--crimson-core-text);
-  background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel) 50%, var(--crimson-core-bg));
-  padding-block: var(--crimson-core-pad);
-  font-family: var(--crimson-core-font);
-  box-shadow: inset 3px 0 var(--crimson-core-accent);
-  border-bottom-color: var(--crimson-core-border);
-}
-html[data-crimson-core] .tabs button[role="tab"] {
-  color: var(--crimson-core-muted);
-  opacity: 1;
-  border-color: var(--crimson-core-border);
-  background: var(--crimson-core-panel);
-}
-html[data-crimson-core] .tabs button[role="tab"]:is([aria-selected="true"], :hover, :focus-visible) {
-  color: var(--crimson-core-text);
-  background: var(--crimson-core-raised);
-  box-shadow: inset 0 -2px var(--crimson-core-accent);
-}
-/* The horizontal tab scroller clips focus rings outside the button. */
-html[data-crimson-core] #displaybox .tabs .tabs-container > button[role="tab"]:focus-visible {
-  outline-offset: -3px;
-}
-html[data-crimson-core] input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="url"], [type="search"]),
-html[data-crimson-core] textarea, html[data-crimson-core] select {
-  color: var(--crimson-core-text);
-  background-color: var(--crimson-core-bg);
-  font-family: var(--crimson-core-font);
-  border-color: var(--crimson-core-muted);
-}
-html[data-crimson-core] select option { background: var(--crimson-core-panel); color: var(--crimson-core-text); }
-html[data-crimson-core] input:is([type="button"], [type="submit"], [type="reset"]),
-html[data-crimson-core] a.button, html[data-crimson-core] button:not([role]) {
-  font-family: var(--crimson-core-font);
-  letter-spacing: .06em;
-  border-radius: var(--crimson-core-radius);
-}
 html[data-crimson-core] {
+  & #footer {
+    color: var(--crimson-core-muted);
+    background-color: var(--crimson-core-bg);
+    border-top: 1px solid var(--crimson-core-border);
+    font-family: var(--crimson-core-mono);
+  }
+  & div.title {
+    color: var(--crimson-core-text);
+    background: linear-gradient(90deg, var(--crimson-core-raised), var(--crimson-core-panel) 50%, var(--crimson-core-bg));
+    padding-block: var(--crimson-core-pad);
+    font-family: var(--crimson-core-font);
+    box-shadow: inset 3px 0 var(--crimson-core-accent);
+    border-bottom-color: var(--crimson-core-border);
+  }
+  & .tabs button[role="tab"] {
+    color: var(--crimson-core-muted);
+    opacity: 1;
+    border-color: var(--crimson-core-border);
+    background: var(--crimson-core-panel);
+  }
+  & .tabs button[role="tab"]:is([aria-selected="true"], :hover, :focus-visible) {
+    color: var(--crimson-core-text);
+    background: var(--crimson-core-raised);
+    box-shadow: inset 0 -2px var(--crimson-core-accent);
+  }
+  /* The horizontal tab scroller clips focus rings outside the button. */
+  & #displaybox .tabs .tabs-container > button[role="tab"]:focus-visible {
+    outline-offset: -3px;
+  }
+  & input:is([type="text"], [type="number"], [type="password"], [type="email"], [type="url"], [type="search"]),
+  & textarea, & select {
+    color: var(--crimson-core-text);
+    background-color: var(--crimson-core-bg);
+    font-family: var(--crimson-core-font);
+    border-color: var(--crimson-core-muted);
+  }
+  & select option { background: var(--crimson-core-panel); color: var(--crimson-core-text); }
+  & input:is([type="button"], [type="submit"], [type="reset"]),
+  & a.button, & button:not([role]) {
+    font-family: var(--crimson-core-font);
+    letter-spacing: .06em;
+    border-radius: var(--crimson-core-radius);
+  }
   & input:disabled, & textarea:disabled, & select:disabled, & button:disabled { cursor: not-allowed; }
   & .sweet-alert, & .dropdown-menu, & .dropdown-context, & .ui-dialog, & .ui-menu, & .ui-widget-content {
     border: 1px solid var(--crimson-core-border);
@@ -425,7 +416,7 @@ html[data-crimson-core] {
     box-shadow: 0 14px 40px var(--cc-shadow-color, #0009);
   }
 }
-html[data-crimson-core] :is(.dropdown-context,.dropdown-menu,.ui-menu) {
+html[data-crimson-core] .dropdown-context, html[data-crimson-core] .dropdown-menu, html[data-crimson-core] .ui-menu {
   & li > a {
     color: var(--crimson-core-text);
     &:is(:hover, :focus) {
@@ -464,20 +455,34 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
       & .switch-button-button { background-color: var(--crimson-core-text); border-color: var(--crimson-core-bg); }
     }
     & .switch-button-label.on { color: var(--crimson-core-soft); }
-    & :is(input,select,textarea,button):where(:not(.unapi *,#crimson-core-settings *)) {
-      &:is(button,[type=button],[type=submit]):is(.danger,[data-danger],.remove):enabled {
-        color: var(--crimson-core-danger);
-        background: var(--crimson-core-panel);
-        border-color: currentColor;
-      }
-      &:is([type=button],[type=submit],[type=reset]):disabled { border-style: dashed; }
-      &:is([type=checkbox],[type=radio]) { accent-color: var(--crimson-core-soft); }
+    /* Key form rules by tag. With a grouped :is() parent, Chromium
+       checked every control state against each inserted list descendant. */
+    & button:is(.danger,[data-danger],.remove):enabled:where(:not(.unapi *,#crimson-core-settings *)),
+    & input:is([type=button],[type=submit]):is(.danger,[data-danger],.remove):enabled:where(:not(.unapi *,#crimson-core-settings *)) {
+      color: var(--crimson-core-danger);
+      background: var(--crimson-core-panel);
+      border-color: currentColor;
+    }
+    & button:is([type=button],[type=submit],[type=reset]):disabled:where(:not(.unapi *,#crimson-core-settings *)),
+    & input:is([type=button],[type=submit],[type=reset]):disabled:where(:not(.unapi *,#crimson-core-settings *)) {
+      border-style: dashed;
+    }
+    & input:is([type=checkbox],[type=radio]):where(:not(.unapi *,#crimson-core-settings *)) {
+      accent-color: var(--crimson-core-soft);
+    }
+    & input:where(:not(.unapi *,#crimson-core-settings *)),
+    & textarea:where(:not(.unapi *,#crimson-core-settings *)),
+    & select:where(:not(.unapi *,#crimson-core-settings *)) {
       &::placeholder { color: var(--crimson-core-muted); opacity: 1; }
       &:where(select,textarea,[type=text],[type=number],[type=password],[type=email],[type=url],[type=search]):focus {
         border-color: var(--crimson-core-soft);
         background-color: var(--crimson-core-raised);
       }
-      &:is([aria-invalid=true],:user-invalid):is(input,textarea,select) { border-color: var(--crimson-core-danger); }
+    }
+    & input:is([aria-invalid=true],:user-invalid):where(:not(.unapi *,#crimson-core-settings *)),
+    & textarea:is([aria-invalid=true],:user-invalid):where(:not(.unapi *,#crimson-core-settings *)),
+    & select:is([aria-invalid=true],:user-invalid):where(:not(.unapi *,#crimson-core-settings *)) {
+      border-color: var(--crimson-core-danger);
     }
     & .tooltipster-sidetip .tooltipster-box {
       border-radius: var(--crimson-core-radius);
@@ -487,7 +492,7 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
     & .ui-dialog-titlebar, & .sweet-alert:not(.nchan) h2 { box-shadow: inset 0 -1px var(--crimson-core-line); }
     & body .upgrade_notice:is(.done,.alert) { background-color: color-mix(in srgb, var(--crimson-core-notice) 6%, var(--crimson-core-panel)); }
     @media (pointer: fine) {
-      & :is(.TableContainer,.ui-dialog-content,textarea):hover { scrollbar-color: var(--crimson-core-soft) transparent; }
+      & .TableContainer:hover, & .ui-dialog-content:hover, & textarea:hover { scrollbar-color: var(--crimson-core-soft) transparent; }
     }
   }
   /* Keep native confirmation, cancel and destructive button order and actions.
@@ -513,20 +518,22 @@ html[data-crimson-core] .ui-dialog-titlebar, html[data-crimson-core] .ui-widget-
     & > p { background: var(--crimson-core-bg); }
     & .sa-button-container { border-color: var(--crimson-core-border); }
   }
-  html[data-crimson-core] .sweet-alert pre#swalbody {
-    font-family: var(--crimson-core-font);
-    line-height: 1.55;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    color: var(--crimson-core-text);
-  }
-  html[data-crimson-core] .sweet-alert:not(.nchan) h2, html[data-crimson-core] .swal2-title,
-  html[data-crimson-core] .ui-dialog-title, html[data-crimson-core] .upgrade_notice {
-    overflow-wrap: anywhere;
-  }
-  html[data-crimson-core] .sweet-alert, html[data-crimson-core] .swal2-popup, html[data-crimson-core] .ui-dialog,
-  html[data-crimson-core] .dropdown-menu, html[data-crimson-core] .ui-menu {
-    & code { color: var(--crimson-core-soft); }
+  html[data-crimson-core] {
+    & .sweet-alert pre#swalbody {
+      font-family: var(--crimson-core-font);
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      color: var(--crimson-core-text);
+    }
+    & .sweet-alert:not(.nchan) h2, & .swal2-title,
+    & .ui-dialog-title, & .upgrade_notice {
+      overflow-wrap: anywhere;
+    }
+    & .sweet-alert, & .swal2-popup, & .ui-dialog,
+    & .dropdown-menu, & .ui-menu {
+      & code { color: var(--crimson-core-soft); }
+    }
   }
   html[data-crimson-core][data-crimson-core-contrast="true"] {
     --disabled-text-color: #aaa;
@@ -660,9 +667,10 @@ html[data-crimson-core] #dfm_editor.ace_editor[style*="bitstream" i] {
 }
 
 @media (forced-colors: none) {
-  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners=auto])
-    :where(input:not([type=radio],[type=checkbox],[type=range]),textarea,select):not(:where(.unapi *,#crimson-core-settings *)) {
-    border-radius: var(--crimson-core-radius);
+  html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners=auto]) {
+    & input:where(:not([type=radio],[type=checkbox],[type=range],.unapi *,#crimson-core-settings *)),
+    & textarea:where(:not(.unapi *,#crimson-core-settings *)),
+    & select:where(:not(.unapi *,#crimson-core-settings *)) { border-radius: var(--crimson-core-radius); }
   }
 }
 

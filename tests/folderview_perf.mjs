@@ -1,7 +1,8 @@
 // Optional, local-only test. Run with PHP and the FolderView Plus checkout's Playwright installation:
 // node tests/folderview_perf.mjs "../FolderView Plus" [Crimson Core source directory] [measured runs]
-// CC_FV_SCENARIO=51 or 100 selects one workload. Set CC_FV_BASELINE to an
+// CC_FV_SCENARIO=51, 53 or 100 selects one workload. Set CC_FV_BASELINE to an
 // earlier trusted src directory to compare the collapsed and expanded table images.
+// CC_FV_STRICT=1 enforces the local forced-layout and blocking budgets.
 // CC_FV_CYCLES=5 repeats the parent and nested toggles within each visit.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -25,9 +26,10 @@ const { checkDockerMembership, median } = await load('scripts/lib/production-per
 const { nativeSwitchHost, nativeSwitchSource, nativeSwitchCss } = await load('tests/browser/helpers/docker-native-switch.mjs');
 const scenarios = [
     { folders: 24, nestedFolders: 7, members: 51 },
+    { folders: 24, nestedFolders: 7, members: 53 },
     { folders: 24, nestedFolders: 6, members: 100 }
 ].filter(s => !process.env.CC_FV_SCENARIO || String(s.members) === process.env.CC_FV_SCENARIO);
-assert(scenarios.length, 'Expected CC_FV_SCENARIO=51 or 100');
+assert(scenarios.length, 'Expected CC_FV_SCENARIO=51, 53 or 100');
 // The production fixture already uses the real FolderView scripts. Run the
 // installed counter on its actual DOM, outside the timed part of each sample.
 const counter = fs.readFileSync(path.join(project, 'src/timing.js'), 'utf8')
@@ -48,9 +50,14 @@ function prepare(name, sourceDir) {
     // Freeze the server date in this disposable plugin. The holiday feature
     // is enabled, but a seasonal override must not change the reference art.
     const marker = '$now ??= new \\DateTimeImmutable();';
-    assert(raw.includes("'/boot/config/plugins/crimson-core'") && raw.includes(marker));
-    fs.writeFileSync(theme, raw.replace("'/boot/config/plugins/crimson-core'", () => "'" + config + "'")
-        .replace(marker, "$now ??= new \\DateTimeImmutable('2026-12-26 12:00:00');"));
+    // The recovery module owns DIRECTORY in recent builds. Continue to
+    // support previous Theme.php-only baselines without touching either source.
+    const directory = "'/boot/config/plugins/crimson-core'";
+    const owner = raw.includes(directory) ? theme : path.join(plugin, 'lib/Recovery.php');
+    const code = fs.readFileSync(owner, 'utf8');
+    assert(code.includes(directory) && raw.includes(marker));
+    fs.writeFileSync(owner, code.replace(directory, () => "'" + config + "'"));
+    fs.writeFileSync(theme, fs.readFileSync(theme, 'utf8').replace(marker, "$now ??= new \\DateTimeImmutable('2026-12-26 12:00:00');"));
     return { docroot, plugin };
 }
 
@@ -64,9 +71,9 @@ function head(surface, mode, docroot, scenario) {
         if ($argv[3] === 'bypass') $_GET['crimson-core'] = 'off';
         $button = ['name' => 'CrimsonCoreHook'];
         $settings = array_replace(\CrimsonCore\DEFAULTS, [
-            'palette' => 'obsidian', 'art' => 'relay', 'ambient' => 'grid',
-            'integration' => true, 'linkfv' => true, 'holidays' => $argv[4] === '51',
-            'surface' => $argv[4] === '51' ? 'terminal' : 'classic', 'font' => 'mono',
+            'palette' => 'obsidian', 'art' => $argv[4] === '53' ? 'ghost' : 'relay', 'ambient' => 'grid',
+            'integration' => true, 'linkfv' => true, 'holidays' => $argv[4] !== '100',
+            'surface' => $argv[4] !== '100' ? 'terminal' : 'classic', 'font' => 'mono',
             'animated' => true, 'particles' => true, 'stripes' => false, 'contrast' => false,
             'compact' => false, 'reduce' => false, 'loginArt' => 'relay'
         ]);
@@ -150,7 +157,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
                 body += `\nfolderEvents.addEventListener('${surface}-post-folders-creation', () =>
                     requestAnimationFrame(() => requestAnimationFrame(() => performance.mark('fixture-folder-frame'))), {once:true});`;
             } else if (host === '/' + surface) {
-                if (scenario.members === 51) body = body.replace('"unraidVersion":"7.2.0"', '"unraidVersion":"7.4.1"');
+                if (scenario.members !== 100) body = body.replace('"unraidVersion":"7.2.0"', '"unraidVersion":"7.4.1"');
                 body = body.replace('</head>', '<style>' + nativeSwitchCss + '</style>' + html + '</head>');
             } else if (host === '/fixture-host.js') {
                 body = surface === 'docker' ? nativeSwitchHost(body)
@@ -221,7 +228,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
         }
         assert.equal(await page.locator('html').getAttribute('data-fvplus-theme-name'), html ? 'Crimson Core' : null);
         assert.equal(await page.locator('html').getAttribute('data-crimson-core'), html ? 'obsidian' : null);
-        if (scenario.members === 51) {
+        if (scenario.members !== 100) {
             const context = await page.locator('meta[name="fvplus-runtime-context"]').getAttribute('content');
             assert.equal(JSON.parse(context).unraidVersion, '7.4.1');
             if (html) {
@@ -230,7 +237,7 @@ async function sample(browser, origin, surface, html, plugin, scenario, fixture,
                     return [d.crimsonCoreArt, d.crimsonCoreSurface, d.crimsonCoreFont, d.crimsonCoreAmbient,
                         d.crimsonCoreHolidays, d.crimsonCoreAnimated, d.crimsonCoreParticles];
                 });
-                assert.deepEqual(flags, ['relay', 'terminal', 'mono', 'grid', 'on', 'on', 'on']);
+                assert.deepEqual(flags, [scenario.members === 53 ? 'ghost' : 'relay', 'terminal', 'mono', 'grid', 'on', 'on', 'on']);
             }
         }
         if (html) {
@@ -404,7 +411,13 @@ async function measure(browser, scenario, fixture, candidate, baseline) {
             [key, Number(median(rows.map(row => row[key])).toFixed(1))]));
         const bypass = summarize(samples.bypass);
         const theme = summarize(samples.theme);
-        console.log(surface, JSON.stringify({ medianMs: { bypass, theme }, cycles, samples }));
+        const overBudget = Object.entries({ forcedLayout: 30, blocking: 50 })
+            .filter(([key, slack]) => theme[key] > bypass[key] + slack)
+            .map(([key]) => key);
+        console.log(surface, JSON.stringify({ medianMs: { bypass, theme }, cycles, samples, overBudget }));
+        if (process.env.CC_FV_STRICT === '1') {
+            assert.deepEqual(overBudget, [], surface + ' exceeded local targets ' + overBudget.join(', '));
+        }
         // Compare the same host, runtime and switch widget. Allow fixed startup work
         // plus headroom for noise, but reject second-scale style invalidation.
         assert(theme.dom <= 1.5 * bypass.dom + 100, surface + ' DOM startup regression');
@@ -413,6 +426,7 @@ async function measure(browser, scenario, fixture, candidate, baseline) {
         assert(theme.switches <= 2 * bypass.switches + 60, surface + ' native switch regression');
         assert(theme.folderBuild <= 2 * bypass.folderBuild + 80, surface + ' folder creation regression');
         assert(theme.folderFrame <= 2 * bypass.folderFrame + 100, surface + ' frame after folder creation regression');
+        assert(theme.forcedLayout <= 2 * bypass.forcedLayout + 80, surface + ' forced layout regression');
         assert(theme.layout <= 2 * bypass.layout + 80, surface + ' list layout regression');
         assert(theme.toggleStyle <= 3 * bypass.toggleStyle + 20, surface + ' expand/collapse style regression');
         assert(theme.toggleLayout <= 3 * bypass.toggleLayout + 20, surface + ' expand/collapse layout regression');

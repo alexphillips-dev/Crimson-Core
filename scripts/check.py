@@ -89,6 +89,7 @@ def main():
     run(sys.executable, 'tests/locales.py')
     run(sys.executable, 'tests/session_release.py')
     run(sys.executable, 'tests/docker_performance.py')
+    run(sys.executable, 'tests/list_benchmark.py')
     run(sys.executable, 'tests/folderview_matrix.py')
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
@@ -101,6 +102,7 @@ def main():
     run(sys.executable, 'tests/custom_assets.py')
     run(sys.executable, 'tests/upload_transport.py')
     run(sys.executable, 'tests/workloads.py')
+    run(sys.executable, 'tests/idle_workloads.py')
     run(sys.executable, 'tests/list_feedback.py')
     run(sys.executable, 'tests/appearance_controls.py')
     if host := os.getenv('CRIMSON_CORE_WEBGUI_PLUGINS'):

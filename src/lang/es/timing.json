@@ -24,5 +24,6 @@
   "Storage unavailable.": "Almacenamiento no disponible.",
   "VMs": "Máquinas virtuales",
   "Visit {visit} of {total}": "Visita {visit} de {total}",
-  "unavailable": "no disponible"
+  "unavailable": "no disponible",
+  "Download end to frame": "Del fin de la descarga al fotograma"
 }

@@ -727,12 +727,12 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   display: block; margin: 4px 0; line-height: 1.45;
   font-size: 13px; color: var(--crimson-core-muted);
 }
-#crimson-core-settings .cc-grade {
+#crimson-core-settings :is(.cc-grade,.cc-render-grade) {
   margin: 10px 0; padding: 10px 12px; background: var(--crimson-core-raised);
   border-inline-start: 3px solid var(--crimson-core-warning); font-variant-numeric: tabular-nums;
 }
-#crimson-core-settings .cc-grade[data-grade="Good"] { border-color: var(--crimson-core-success); }
-#crimson-core-settings .cc-grade[data-grade="High overhead"] { border-color: var(--crimson-core-danger); }
+#crimson-core-settings :is(.cc-grade,.cc-render-grade)[data-grade="Good"] { border-color: var(--crimson-core-success); }
+#crimson-core-settings :is(.cc-grade,.cc-render-grade)[data-grade="High overhead"] { border-color: var(--crimson-core-danger); }
 #crimson-core-settings .cc-medians {
   width: 100%; border-collapse: collapse; margin: 10px 0; table-layout: fixed;
   color: var(--crimson-core-text); font: 13px/1.4 var(--crimson-core-ui); font-variant-numeric: tabular-nums;

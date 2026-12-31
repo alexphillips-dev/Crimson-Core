@@ -301,11 +301,9 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header::before,
 }
 
 /* Shared finishes. Reduced transparency and high contrast take precedence below. */
-:is(html[data-crimson-core], #crimson-core-settings, #crimson-core-sample) {
-  &:not([data-crimson-core-compact]) {
-    &[data-crimson-core-density=comfortable] { --crimson-core-pad: 14px; }
-    &[data-crimson-core-density=dense] { --crimson-core-pad: 4px; }
-  }
+html[data-crimson-core], #crimson-core-settings, #crimson-core-sample {
+  &[data-crimson-core-density=comfortable]:not([data-crimson-core-compact]) { --crimson-core-pad: 14px; }
+  &[data-crimson-core-density=dense]:not([data-crimson-core-compact]) { --crimson-core-pad: 4px; }
   &[data-crimson-core-surface=minimal] { --crimson-core-radius: 2px; --crimson-core-action: linear-gradient(var(--crimson-core-accent) 0 100%); }
   &[data-crimson-core-surface=industrial] {
     --crimson-core-radius: 0px;

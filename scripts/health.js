@@ -23,7 +23,9 @@
   const validTime = (key,value) => valid(value, key in startup ? 300000000 : 300000);
   const fields = {pageWaitMs: 'Page wait', listStartMs: 'List requested at', listWaitMs: 'List wait', downloadMs: 'Download',
     processingMs: 'Processing', frameMs: 'Frame wait'};
-  const phases = {pageRequestMs: 'Page requested at', dnsMs: 'DNS', connectMs: 'Connect', tlsMs: 'TLS within connect',
+  const rendering = {responseToFrameMs:'Download end to frame', beforeResponseLayoutMs:'Layout before list response',
+    processingLayoutMs:'Layout during list processing', afterInsertionLayoutMs:'Layout after row insertion'};
+  const phases = {...rendering, pageRequestMs: 'Page requested at', dnsMs: 'DNS', connectMs: 'Connect', tlsMs: 'TLS within connect',
     pageFirstByteMs: 'Page first byte at', listFirstByteMs: 'List first byte at', htmlDownloadMs: 'HTML download',
     htmlToInteractiveMs: 'HTML complete to interactive', domInteractiveMs: 'Interactive at',
     domContentLoadedMs: 'DOMContentLoaded at', listQueueMs: 'List request setup',
@@ -59,6 +61,12 @@
     for (const k of ['renderMs', ...Object.keys(fields), ...Object.keys(phases), ...Object.keys(counts), ...Object.keys(startup)]) {
       if (validTime(k, entry[k])) sample[k] = entry[k];
     }
+    // Older samples contain separately rounded processing and frame times.
+    // Prefer the direct span when it agrees to within rounding precision.
+    const span = sample.processingMs + sample.frameMs;
+    if (valid(span) && span <= sample.renderMs + 1) {
+      if (!(Math.abs(span - sample.responseToFrameMs) <= 1)) sample.responseToFrameMs = span;
+    } else delete sample.responseToFrameMs;
     for (const k of Object.keys(sizes)) {
       if (valid(entry[k], Number.MAX_SAFE_INTEGER)) sample[k] = entry[k];
     }
@@ -101,11 +109,11 @@
     listStartMs:'List requested at', listQueueMs:'Request setup', listWaitMs:'List wait', downloadMs:'List download',
     processingMs:'Processing', frameMs:'Frame wait', folderBuildMs:'Folder creation',
     folderFrameMs:'Frame after folders', artReadyMs:'Live header at', blockingMs:'Blocking time',
-    forcedLayoutMs:'Forced layout in long frames', ...startup};
+    forcedLayoutMs:'Forced layout in long frames', ...rendering, ...startup};
   function readResults() {
     context = identity.read();
     historical.hidden = true;
-    const timings = {}, comparisons = {};
+    const timings = {}, comparisons = {}, comparisonAnalysis = {};
     for (const page of pages) {
       const single = clean(read('cc-timing-' + page, 12288));
       if (single) timings[page] = single;
@@ -122,9 +130,12 @@
         }
         modes[mode] = {median, samples};
       }
-      if (modes.native && modes.theme) comparisons[page] = modes;
+      if (modes.native && modes.theme) {
+        comparisons[page] = modes;
+        comparisonAnalysis[page] = analyze(modes);
+      }
     }
-    return {timings, comparisons};
+    return {timings, comparisons, comparisonAnalysis};
   }
   function add(parent, tag, text) {
     const child = document.createElement(tag);
@@ -139,15 +150,59 @@
   }
   const signed = value => (value > 0 ? '+' : '') + value;
   const percent = (diff, base) => base ? signed(Number((100 * diff / base).toFixed(1))) + '%' : '—';
-  function grade(detail, result) {
-    const base = result.native.median.renderMs;
-    if (!base) return note(detail,t('Ungraded. The native list frame time is zero.'));
-    const diff = result.theme.median.renderMs - base;
-    const label = 100 * diff <= 5 * base ? 'Good' : 100 * diff <= 10 * base ? 'Review' : 'High overhead';
+  const band = (delta, base) => 100 * delta <= 5 * base ? 'Good' :
+    100 * delta <= 10 * base ? 'Review' : 'High overhead';
+  function analyze(result) {
+    const samples = [...result.native.samples,...result.theme.samples];
+    const dimensions = ['rowCount','orphanCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
+    if (dimensions.some(key => new Set(samples.map(s=>s[key])).size > 1)) return {ungraded:'workload'};
+    if (!('rowCount' in samples[0]) || !('folderCount' in samples[0])) return {ungraded:'counts'};
+    if (!result.native.median.renderMs) return {ungraded:'baseline'};
+    // compare.js alternates AB, BA, AB. Each mode retains chronological
+    // order, so the same index always describes two adjacent visits.
+    const analysis = {};
+    const range = values => [Math.min(...values), Math.max(...values)];
+    for (const key of ['responseToFrameMs','renderMs','pageWaitMs']) {
+      const base = result.native.median[key], themed = result.theme.median[key];
+      if (base === undefined || themed === undefined) continue;
+      const a = result.native.samples.map(s => s[key]);
+      const b = result.theme.samples.map(s => s[key]);
+      const paired = b.map((value,i) => value - a[i]);
+      const deltaMs = themed - base;
+      const summary = analysis[key] = {deltaMs, nativeRangeMs:range(a), themeRangeMs:range(b),
+        pairedDeltasMs:paired, medianPairedDeltaMs:[...paired].sort((x,y) => x-y)[1]};
+      if (!base || key === 'pageWaitMs') continue;
+      summary.grade = band(deltaMs, base);
+      // Three pairs can indicate repeatability, never statistical certainty.
+      // A change in direction or grade reduces confidence in this median.
+      summary.confidence = paired.every((value,i) => a[i] && Math.sign(value) === Math.sign(deltaMs) &&
+        band(value,a[i]) === summary.grade) ? 'consistent' : 'limited';
+    }
+    return analysis;
+  }
+  function gradeBox(detail, result, key, summary) {
     const box = add(detail,'div','');
-    box.className = 'cc-grade';
-    box.dataset.grade = label;
-    add(box,'strong',t(label) + ' · ' + t('List frame') + ' ' + signed(diff) + ' ms (' + percent(diff,base) + ')');
+    box.className = key === 'renderMs' ? 'cc-grade' : 'cc-render-grade';
+    box.dataset.grade = summary.grade;
+    const name = key === 'renderMs' ? 'List frame' : rendering[key];
+    const base = result.native.median[key];
+    add(box,'strong',t(summary.grade) + ' · ' + t(name) + ' ' + signed(summary.deltaMs) + ' ms (' +
+      percent(summary.deltaMs,base) + ')');
+    note(box,t('Paired changes') + ' · ' + summary.pairedDeltasMs.map(signed).join(' / ') + ' ms');
+    note(box,t('Native') + ' ' + summary.nativeRangeMs.join('–') + ' ms · Crimson Core ' +
+      summary.themeRangeMs.join('–') + ' ms');
+    note(box,summary.confidence === 'consistent' ? t('Consistent direction and grade across all three pairs.') :
+      t('Limited confidence. The pairs disagree on direction or grade. Repeat the test.'));
+    return box;
+  }
+  function grade(detail, result, analysis) {
+    if (analysis.responseToFrameMs?.grade) {
+      gradeBox(detail,result,'responseToFrameMs',analysis.responseToFrameMs);
+    }
+    const box = gradeBox(detail,result,'renderMs',analysis.renderMs);
+    const wait = analysis.pageWaitMs;
+    if (wait) note(box,t('Page wait') + ' ' + signed(wait.deltaMs) + ' ms · ' + t('Paired changes') + ' ' +
+      wait.pairedDeltasMs.map(signed).join(' / ') + ' ms');
     // Compare exclusive intervals. Folder creation, forced layout and long tasks
     // can straddle several intervals. List wait may be hidden by the browser.
     const intervals = {
@@ -163,18 +218,17 @@
       if (delta > largest) { largest = delta; phase = name; }
     }
     note(box,phase ? t('Largest increase') + ' · ' + t(phase) + ' (+' + largest + ' ms)' : t('No phase increased.'));
-    note(box,t('List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%'));
+    note(detail,t('Download end to frame isolates list rendering. List frame includes page and network waits.'));
+    note(detail,t('Good up to 5% · Review above 5% through 10% · High overhead above 10%'));
   }
-  function comparison(page, result) {
+  function comparison(page, result, analysis) {
     const detail = document.createElement('details');
     add(detail, 'summary', t(page) + ' · ' + t('Three-run medians'));
     detail.open = true;
-    const samples = [...result.native.samples,...result.theme.samples];
-    const workload = samples[0];
-    const dimensions = ['rowCount','orphanCount','visibleRowCount','collapsedRowCount','folderCount','nestedFolderCount','listingFixed'];
-    if (dimensions.some(key => new Set(samples.map(s=>s[key])).size > 1)) {
+    const workload = result.native.samples[0];
+    if (analysis.ungraded === 'workload') {
       note(detail,t('Ungraded. The workload or listing height varied between visits. Compare again with the same list.'));
-    } else if (!('rowCount' in workload) || !('folderCount' in workload)) {
+    } else if (analysis.ungraded === 'counts') {
       note(detail,t('Ungraded. Repeat the comparison to capture row and folder counts.'));
     } else {
       const info = [];
@@ -186,7 +240,8 @@
       if ('listingFixed' in workload) info.push(workload.listingFixed ? t('Fixed height') : t('Automatic height'));
       if (workload.collapsedRowCount) info.push(t('{count} collapsed', {count:workload.collapsedRowCount}));
       note(detail,info.join(' · '));
-      grade(detail,result);
+      if (analysis.ungraded) note(detail,t('Ungraded. The native list frame time is zero.'));
+      else grade(detail,result,analysis);
     }
     const table = add(detail,'table','');
     table.className = 'cc-medians';
@@ -202,6 +257,9 @@
       for (const v of [a,b]) add(row,'td',v === undefined ? '—' : duration(key,v));
       const cell = add(row,'td',Number.isFinite(diff) ? signed(duration(key,diff)) : '—');
       if (Number.isFinite(diff)) add(cell,'small',' ' + percent(diff,a));
+    }
+    if ('processingLayoutMs' in result.native.median || 'processingLayoutMs' in result.theme.median) {
+      note(detail,t('Forced layout is grouped by script start time. A script can span several stages.'));
     }
     note(detail,t('Negative changes mean less time with Crimson Core. A dash indicates missing data or a percentage with a zero native baseline.'));
     const download = add(detail,'button',t('Download {page} results', {page:t(page)}));
@@ -219,7 +277,7 @@
     const result = readResults();
     const pairs = Object.entries(result.comparisons);
     if (location.hash === '#cc-timings-VMs') pairs.reverse();
-    const nodes = pairs.map(([page,data]) => comparison(page,data));
+    const nodes = pairs.map(([page,data]) => comparison(page,data,result.comparisonAnalysis[page]));
     for (const [page, entry] of Object.entries(result.timings)) {
       const detail = document.createElement('details');
       nodes.push(detail);
@@ -330,7 +388,10 @@
     }
     const samples = readResults();
     if (Object.keys(samples.timings).length) report.timings = samples.timings;
-    if (Object.keys(samples.comparisons).length) report.comparisons = samples.comparisons;
+    if (Object.keys(samples.comparisons).length) {
+      report.comparisons = samples.comparisons;
+      report.comparisonAnalysis = samples.comparisonAnalysis;
+    }
     const ua = navigator.userAgent;
     const match = ua.match(/(?:Edg|Firefox|FxiOS|CriOS)\/\d+/) ||
       ua.match(/Chrome\/\d+/) || ua.match(/Version\/\d+(?=.*Safari)/);
@@ -340,7 +401,8 @@
     const list = button.dataset.downloadList;
     const comparisonOnly = pages.includes(list) && samples.comparisons[list];
     const text = JSON.stringify(comparisonOnly ? {version:report.version, channel:report.channel,
-      unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly}} : report, null, 2);
+      unraid:report.unraid, browser:report.browser, comparisons:{[list]:comparisonOnly},
+      comparisonAnalysis:{[list]:samples.comparisonAnalysis[list]}} : report, null, 2);
     if (button.dataset.reportAction === 'preview') {
       preview.textContent = text;
       preview.hidden = false;

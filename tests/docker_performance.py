@@ -69,22 +69,7 @@ def row(i):
 
 # DOM shape, label placement and sizing follow jquery.switchbutton.js. The widget
 # interleaves writes and style reads per row, which a single final reflow misses.
-RENDER = """async (endpoint, native) => {
-    const list = document.getElementById('docker_list');
-    const fixed = new URLSearchParams(location.search).get('resize') === '1';
-    const advanced = new URLSearchParams(location.search).get('advanced') === '1';
-    const response = await fetch(endpoint, {cache:'no-store'});
-    if (!response.ok) throw Error('Docker list failed');
-    const html = await response.text();
-    const start = performance.now();
-    if (native) $('#docker_list').html(html);
-    else list.innerHTML = html;
-    const inserted = performance.now();
-    if (native) nativeTooltips();
-    const tips = performance.now();
-    if (native) {
-        $('.autostart').switchButton({labels_placement:'right',on_label:'On',off_label:'Off'});
-    } else {
+OFFLINE_SWITCHES = """
         for (const input of list.querySelectorAll('input.autostart')) {
             input.style.display = 'none';
             input.insertAdjacentHTML('afterend',
@@ -105,7 +90,25 @@ RENDER = """async (endpoint, native) => {
             getComputedStyle(knob).left;
             knob.style.left = input.checked ? '12px' : '-1px';
         }
-    }
+"""
+
+RENDER = """async (endpoint, native) => {
+    const list = document.getElementById('docker_list');
+    const fixed = new URLSearchParams(location.search).get('resize') === '1';
+    const advanced = new URLSearchParams(location.search).get('advanced') === '1';
+    const response = await fetch(endpoint, {cache:'no-store'});
+    if (!response.ok) throw Error('Docker list failed');
+    const html = await response.text();
+    const start = performance.now();
+    if (native) $('#docker_list').html(html);
+    else list.innerHTML = html;
+    const inserted = performance.now();
+    if (native) nativeTooltips();
+    const tips = performance.now();
+    if (native) {
+        $('.autostart').switchButton({labels_placement:'right',on_label:'On',off_label:'Off'});
+    } else {
+""" + OFFLINE_SWITCHES + """    }
     const controls = performance.now();
     if (advanced) {
         if (native) { $('.advanced').show(); $('.basic').hide(); }

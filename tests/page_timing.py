@@ -256,6 +256,15 @@ def check_members(page, origin, tmp):
             expect(page.locator('#cc-list-result')).to_contain_text('List frame')
             sample = page.evaluate("JSON.parse(sessionStorage.getItem('cc-timing-%s'))" % task)
             assert sample['integrationUs'] >= 0
+            assert abs(sample['responseToFrameMs'] - sample['processingMs'] - sample['frameMs']) <= 1
+            stages = ('beforeResponseLayoutMs', 'processingLayoutMs', 'afterInsertionLayoutMs')
+            if page.evaluate("PerformanceObserver.supportedEntryTypes.includes('long-animation-frame')"):
+                assert abs(sample['forcedLayoutMs'] - sum(sample[key] for key in stages)) <= 1
+                for phase,key in enumerate(stages):
+                    entries = [e['forcedLayoutMs'] for e in sample['longFrameScripts'] if e['phase'] == phase]
+                    assert abs(sample[key] - sum(entries)) <= len(entries) // 2, sample
+            else:
+                assert all(key not in sample for key in stages)
             assert not page.locator('[data-cc-timing]').count()
             assert 'private-' not in json.dumps(sample)
             assert sample['rowCount'] == 100 and sample['visibleRowCount'] == visible, sample
@@ -336,6 +345,7 @@ def run(browser, origin, tmp):
         })</script>""" % (table,endpoint,'docker' if task == 'Docker' else 'vm',cell,'docker' if task == 'Docker' else 'vm'))
         page.get_by_text('Measure ' + task, exact=True).click()
         expect(page.locator('#cc-list-result')).to_contain_text('List wait')
+        expect(page.locator('#cc-list-result')).to_contain_text('Download end to frame')
         assert not page.locator('script[src*="/scenes.js"]').count()
         page.emulate_media(reduced_motion='no-preference')
         expect(page.locator('#header .crimson-core-live')).to_have_count(1)
@@ -350,6 +360,8 @@ def run(browser, origin, tmp):
     page.evaluate("""() => {
         const data=JSON.parse(sessionStorage.getItem('cc-timing-Docker'));
         data.name='private-injection';
+        data.responseToFrameMs='private-frame';
+        data.processingLayoutMs='private-layout';
         data.integrationUs='private-setup';
         data.longFrameScripts=[{group:'private-host',count:1,durationMs:1,forcedLayoutMs:0,phase:1}];
         data.resources.theme.url='private-url';
@@ -375,6 +387,7 @@ def run(browser, origin, tmp):
                 'listQueueMs','renderMs','networkCount','cachedCount','folderReadyMs','folderStartMs',
                 'folderBuildMs','folderFrameMs','htmlToInteractiveMs'} <= sample.keys(), sample
         assert sample['listWaitMs'] >= 60 and sample['processingMs'] >= 55, sample
+        assert abs(sample['responseToFrameMs'] - sample['processingMs'] - sample['frameMs']) <= 1
         assert sample['listingFixed'] == 0 and sample['rowCount'] == sample['folderCount'] == 1, sample
         assert sample['visibleRowCount'] == 1 and sample['collapsedRowCount'] == sample['nestedFolderCount'] == 0
         assert sample['resources']['theme']['types']['script']['count'] > 0

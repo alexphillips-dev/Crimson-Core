@@ -158,7 +158,6 @@
   "List first byte at": "Primer byte de lista en",
   "List frame": "Fotograma de lista",
   "List frame at": "Fotograma de lista en",
-  "List frame increase · Good up to 5% · Review above 5% through 10% · High overhead above 10%": "Aumento del fotograma de lista · Bueno hasta el 5% · Revisar si supera el 5% y no el 10% · Sobrecarga alta por encima del 10%",
   "List processing": "Procesamiento de la lista",
   "List request and download": "Solicitud y descarga de la lista",
   "List request setup": "Preparación de la solicitud de lista",
@@ -367,5 +366,15 @@
   "Rotation scenes": "Escenas en rotación",
   "Skipped holidays": "Festivos omitidos",
   "Custom": "Personalizado",
-  "Close and reopen to retry.": "Cierra y vuelve a abrir para reintentar."
+  "Close and reopen to retry.": "Cierra y vuelve a abrir para reintentar.",
+  "Download end to frame": "Del fin de la descarga al fotograma",
+  "Layout before list response": "Diseño antes de la respuesta de la lista",
+  "Layout during list processing": "Diseño al procesar la lista",
+  "Layout after row insertion": "Diseño tras insertar las filas",
+  "Paired changes": "Diferencias por par",
+  "Consistent direction and grade across all three pairs.": "Los tres pares coinciden en dirección y valoración.",
+  "Limited confidence. The pairs disagree on direction or grade. Repeat the test.": "Confianza limitada. Los pares difieren en dirección o valoración. Repite la prueba.",
+  "Download end to frame isolates list rendering. List frame includes page and network waits.": "Del fin de la descarga al fotograma se mide el renderizado de la lista. El tiempo total hasta el fotograma incluye las esperas de página y red.",
+  "Good up to 5% · Review above 5% through 10% · High overhead above 10%": "Bueno hasta el 5% · Revisar si supera el 5% y no el 10% · Sobrecarga alta por encima del 10%",
+  "Forced layout is grouped by script start time. A script can span several stages.": "El diseño forzado se agrupa según el inicio del script. Un script puede abarcar varias etapas."
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026.12.31.04
+
+- Separate Docker and VM response-to-frame time from total load time. Compare paired runs, timing spread and forced layout by stage.
+- Reduce redundant style checks during list insertion and simplify status styling without changing native row geometry.
+- Hand off list startup before folder sorting, combine pending theme repaints and skip collapsed member accents. Honor the independent FolderView Pro setting.
+- Add paired native and themed list benchmarks, nested folder checks and idle rendering tests for Docker and VMs.
+
 ## 2026.12.31.03
 
 - Refresh Settings after comparisons and keep native theme recovery available when core modules are damaged.
