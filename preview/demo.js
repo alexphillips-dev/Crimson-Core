@@ -57,7 +57,7 @@
       '<div class="demo-person"><img alt="" src="@@DIAL@@"><div><strong>CROWNED</strong><span>UNRAID OS / 7.2.0</span></div></div>' +
       line('Uptime', '18d 06h 43m') + line('Processor', '16 cores / 32 threads') + line('Memory', '64 GB ECC')),
     tile('cpu', 'Processor', '02 / 06',
-      '<div class="demo-values"><div class="demo-stat">24%<small> load</small></div><div><b>47 °C</b><small>Package</small></div></div>' +
+      '<div class="demo-values"><div class="demo-stat">24%<small> load</small></div><div><b id="cpu-temp0">47 °C</b><small>Package</small></div></div>' +
       chart('cpuchart', '0 76 9 71 18 73 27 47 36 62 45 59 54 73 63 66 72 61 81 62 90 55 99 31 108 35 117 22 126 40 135 51 144 47 153 63 162 59 171 66 180 59 189 57 198 63 207 52 216 53 225 18 234 49 243 42 252 51 261 39 270 63 279 57 288 62 297 71 306 60 315 67 324 70 333 61 342 68 351 56 360 76') +
       line('Memory', '26.2 / 64 GB') + meter(41)),
     tile('network', 'Network', '03 / 06',

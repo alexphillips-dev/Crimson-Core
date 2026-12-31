@@ -1,0 +1,22 @@
+/* Color only the measurement. Leave alternating rows, warning icons and power alone. */
+@media (forced-colors: none) {
+  :is(html[data-crimson-core],#cc-temps) [data-cc-temperature] {
+    color: var(--cc-td) !important;
+    font-family: var(--crimson-core-numbers);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  :is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature] {
+    color: var(--cc-tl) !important;
+  }
+  [data-cc-temperature].cc-temp-glow { text-shadow: 0 0 .55em color-mix(in srgb,currentColor 40%,transparent); }
+  [data-cc-temperature].cc-temp-bold { font-weight: 800; }
+  [data-cc-temperature].cc-temp-mute > span { color: var(--crimson-core-muted) !important; font-weight: 400; text-shadow: none; }
+  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature] {
+    text-decoration: underline;
+    text-shadow: none;
+  }
+  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"] {
+    text-decoration-style: double;
+  }
+}

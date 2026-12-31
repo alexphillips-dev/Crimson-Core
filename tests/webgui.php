@@ -11,6 +11,9 @@ $plugin = __DIR__ . '/plugins/crimson-core';
 $var = parse_ini_file(__DIR__ . '/var.ini');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if (is_file(__DIR__ . '/banner-colors.json')) $bannerColors = json_decode(file_get_contents(__DIR__ . '/banner-colors.json'), true);
+if (is_file(__DIR__.'/temperature-drives.json')) {
+    $disks = json_decode(file_get_contents(__DIR__.'/temperature-drives.json'), true);
+}
 $display = ($bannerColors ?? []) + ['resize' => ($_GET['resize'] ?? '') === '1' ? '1' : '0'];
 if (is_file(__DIR__ . '/cache-assets') && str_starts_with($path, '/plugins/crimson-core/')) {
     $types = ['js'=>'application/javascript','css'=>'text/css','svg'=>'image/svg+xml','woff'=>'font/woff','woff2'=>'font/woff2'];

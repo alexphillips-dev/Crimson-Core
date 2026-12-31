@@ -27,14 +27,13 @@ function searchLabel(string $title): string
 
 function toggle(array $config, string $name, string $title, string $help, bool $disabled = false): void
 {
-    ?>
-    <label class="crimson-core-option"<?= searchLabel($title) ?>>
-      <span><strong><?= esc(tr($title)) ?></strong><small><?= esc(tr($help)) ?></small></span>
-      <input type="checkbox" name="<?= esc($name) ?>" role="switch"
+    // Keep repeated controls free of whitespace-only DOM nodes.
+    ?><label class="crimson-core-option"<?= searchLabel($title) ?>><span><strong><?=
+        esc(tr($title))
+    ?></strong><small><?= esc(tr($help)) ?></small></span><input
+        type="checkbox" name="<?= esc($name) ?>" role="switch"
         <?= $name === 'enabled' && themeConflicts() ? 'aria-describedby="crimson-core-conflict"' : '' ?>
-        <?= $config[$name] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>>
-    </label>
-    <?php
+        <?= $config[$name] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>></label><?php
 }
 
 function dropdown(array $config, string $name, string $title, ?array $fonts = null): void
@@ -66,13 +65,62 @@ function dropdown(array $config, string $name, string $title, ?array $fonts = nu
                 uasort($options, static fn($a,$b)=>strcasecmp(tr($a),tr($b)));
             }
             if ($group): ?><optgroup label="<?= esc(tr($group)) ?>"><?php endif;
-            foreach ($options as $id => $label): ?>
-              <option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?= esc(tr($label)) ?></option>
-            <?php endforeach;
+            foreach ($options as $id => $label):
+                ?><option value="<?= esc((string)$id) ?>" <?= (string)$config[$name] === (string)$id ? 'selected' : '' ?>><?=
+                    esc(tr($label))
+                ?></option><?php
+            endforeach;
             if ($group): ?></optgroup><?php endif;
         endforeach; ?>
       </select>
     </label>
+    <?php
+}
+
+function temperatureControls(array $config, array $display, array $optional): void
+{
+    $limits = loadModule('Temperatures') ? temperatureLimits($display) : [];
+    ?>
+    <div id="cc-temps" data-limits="<?= esc(json_encode($limits)) ?>"
+         <?php if (!array_intersect(TEMPERATURE_ASSETS, $optional)): ?>
+         data-thermal="<?= asset('temperatures.js') ?>" data-thermal-css="<?= asset('temperatures.css') ?>"
+         <?php endif; ?>>
+      <h3><?= esc(tr('Temperature display')) ?></h3>
+      <?php toggle($config, 'tempEnabled', 'Temperature colors', 'Color the readings on Main and Dashboard. Native alerts still take priority.'); ?>
+      <div class="cc-temperature-options">
+        <?php dropdown($config, 'tempStyle', 'Color style'); ?>
+        <div class="cc-row cc-sensor-row">
+          <label class="crimson-core-option"><strong><?= esc(tr('Sample temperatures')) ?></strong>
+            <select id="cc-temp-sensor" aria-controls="cc-temp-preview">
+              <?php foreach (TEMP_SENSORS as $key => $title): ?>
+                <option value="<?= $key ?>"><?= esc(tr($title)) ?></option>
+              <?php endforeach; ?>
+            </select>
+          </label>
+        </div>
+        <div id="cc-temp-preview" aria-live="polite"></div>
+        <div class="cc-temperature-rules">
+          <?php dropdown($config, 'tempLimits', 'Temperature thresholds'); ?>
+          <small><?= esc(tr('Use Unraid drive limits where available. Custom ranges only change the display, never server alerts.')) ?></small>
+          <div class="cc-temperature-limits">
+            <strong>°C</strong><strong><?= esc(tr('Warning')) ?></strong><strong><?= esc(tr('Critical')) ?></strong>
+            <?php foreach (TEMP_SENSORS as $sensor => $title): ?>
+              <span><?= esc(tr($title)) ?></span>
+              <?php foreach (['Warn'=>'Warning','Crit'=>'Critical'] as $suffix => $label): $name=$sensor.$suffix; ?>
+                <input type="number" name="<?= $name ?>" min="1" max="150" step="1" required
+                       aria-label="<?= esc(tr($title).' · '.tr($label)) ?> °C" value="<?= $config[$name] ?>">
+              <?php endforeach; ?>
+            <?php endforeach; ?>
+          </div>
+          <?php
+            toggle($config, 'tempBlend', 'Smooth color transitions', 'Blend nearby temperatures without animation.');
+            toggle($config, 'tempGlow', 'Warning glow', 'Highlight warm and critical readings with a subtle glow.');
+            toggle($config, 'tempBold', 'Bold critical temperatures', 'Give critical readings extra weight.');
+            toggle($config, 'tempMute', 'Muted temperature units', 'Keep the unit quieter than the number.');
+          ?>
+        </div>
+      </div>
+    </div>
     <?php
 }
 
@@ -407,6 +455,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           <?php endforeach; ?>
                         </div>
                         <small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
+                        temperatureControls($config, $display, $optional);
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');

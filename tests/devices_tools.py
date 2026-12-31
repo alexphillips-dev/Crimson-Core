@@ -55,7 +55,8 @@ def check_devices_tools(browser, origin, tmp):
         expect(page.locator('#array_devices .info').first).not_to_have_css('margin-inline-end', '0px')
         expect(page.locator('#array_devices tr:first-child td:last-child')).to_have_css('font-weight', '700')
         temp = page.locator('#array_devices tr:first-child td.desc + td')
-        expect(temp).not_to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        expect(temp).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
+        expect(temp.locator('[data-cc-temperature]')).to_have_text('31 °C')
         expect(page.locator('#array_devices tr.warn td.desc + td')).to_have_css('background-color', 'rgba(0, 0, 0, 0)')
         for reading in ['2 W / 31 °C', '95 °F', '*']:
             temp.evaluate('(el,v)=>el.textContent=v', reading)

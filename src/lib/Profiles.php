@@ -41,7 +41,17 @@ const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom
 const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Panel','raised'=>'Elevated surface',
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
     'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
-const PROFILE_EXCLUDE = ['profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
+// Temperature preferences belong to the server, independent of visual profiles.
+const TEMP_DEFAULTS = [
+    'tempEnabled'=>true, 'tempStyle'=>'spectrum', 'tempLimits'=>'auto',
+    'tempBlend'=>true, 'tempGlow'=>true, 'tempBold'=>true, 'tempMute'=>true,
+    'hddWarn'=>45, 'hddCrit'=>55, 'ssdWarn'=>60, 'ssdCrit'=>70,
+    'cpuWarn'=>75, 'cpuCrit'=>90, 'boardWarn'=>55, 'boardCrit'=>70, 'gpuWarn'=>75, 'gpuCrit'=>90,
+];
+const TEMP_SENSORS = ['hdd'=>'Hard drives','ssd'=>'SSD / NVMe','cpu'=>'CPU','board'=>'Motherboard','gpu'=>'GPU'];
+const PROFILE_EXCLUDE = ['tempEnabled','tempStyle','tempLimits','tempBlend','tempGlow','tempBold','tempMute',
+    'hddWarn','hddCrit','ssdWarn','ssdCrit','cpuWarn','cpuCrit','boardWarn','boardCrit','gpuWarn','gpuCrit',
+    'profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
     'scheme','lightStart','darkStart','schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 
 function validList(mixed $raw, array $options): bool

@@ -911,3 +911,43 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   & pre { max-height: 16rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--crimson-core-mono); }
   & div { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; }
 }
+
+#cc-temps {
+  margin: 16px 0;
+  border-block-start: 1px solid var(--crimson-core-line);
+  & h3 { margin: 18px 0 4px; }
+  &:has([name=tempEnabled]:not(:checked)) .cc-temperature-options,
+  &:has([name=tempStyle] option[value=native]:checked) .cc-temperature-rules,
+  &:has([name=tempLimits] option[value=auto]:checked) .cc-temperature-limits { display: none; }
+  &:not(:has([name=tempStyle] option[value=spectrum]:checked)) .cc-row:has([name=tempBlend]) { display: none; }
+  & .cc-temperature-limits {
+    display: grid;
+    grid-template-columns: minmax(0,1.1fr) repeat(2,minmax(0,1fr));
+    align-items: center;
+    gap: 8px;
+    margin: 14px 0;
+    overflow-wrap: anywhere;
+  }
+  & .cc-temperature-limits input { min-width: 0; width: 100%; padding-inline: 6px; }
+}
+#cc-temp-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 12px;
+  margin: 4px 0;
+  background: var(--crimson-core-bg);
+  border: 1px solid var(--crimson-core-line);
+  border-radius: var(--crimson-core-radius);
+  justify-content: space-evenly;
+  font-weight: 600;
+}
+
+#cc-temps .cc-sensor-row::after { content: ""; flex: 0 0 32px; }
+@container crimson-core-panel (max-width: 780px) {
+  #cc-temps .cc-sensor-row::after { content: none; }
+  #cc-temps:has(.cc-row[data-cc-changed] select) {
+    & .cc-row:has(select) .cc-reset:disabled { display: grid; }
+    & .cc-sensor-row::after { content: ""; flex-basis: 42px; }
+  }
+}

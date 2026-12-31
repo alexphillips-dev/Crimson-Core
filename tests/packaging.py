@@ -106,6 +106,10 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         imageX=50, imageY=50, mobileX=50, mobileY=50, zoom=100, imageTint=False, imageMove=False)
         expected['linkdisklocation'] = False
         expected['panelSearch'] = True
+        expected.update(tempEnabled=True, tempStyle='spectrum', tempLimits='auto',
+                        tempBlend=True, tempGlow=True, tempBold=True, tempMute=True,
+                        hddWarn=45, hddCrit=55, ssdWarn=60, ssdCrit=70,
+                        cpuWarn=75, cpuCrit=90, boardWarn=55, boardCrit=70, gpuWarn=75, gpuCrit=90)
         expected.update(scheme='dark', lightStart='07:00', darkStart='19:00')
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',
@@ -494,7 +498,7 @@ exec /bin/mv "$@"
                     "3c70772e6e76b4c6c0852c0e2d22187c813c5ed3", "14fef06d5dff2777db58a22463706823067fa876",
                     "9cbe765503b09cb0d95befbf56788003cf0e3785",
                     "2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
-                    "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09"):
+                    "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09", "v2026.12.30.16"):
             with self.subTest(ref=ref):
                 previous = subprocess.run(["git", "show", ref + ":crimson-core.plg"], cwd=ROOT, capture_output=True)
                 if previous.returncode:
@@ -510,7 +514,7 @@ exec /bin/mv "$@"
         self.pending.parent.mkdir()
         version = ET.fromstring(self.dev).get("version").encode()
         for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2",
-                        "apps-preview.css", "list.js"):
+                        "apps-preview.css", "list.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
             with self.subTest(problem=problem):
                 # Preserve a valid XZ stream, checksum and both page entries.
                 # These cases exercise the runtime inventory itself.

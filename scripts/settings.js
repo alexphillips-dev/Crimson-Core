@@ -256,7 +256,7 @@
     if (!pending) pending = requestAnimationFrame(update);
   }
   form.addEventListener('input', ({target}) => {
-    if (target.type === 'range' || target.type === 'time') return queuePreview();
+    if (target.type === 'range' || target.type === 'time' || target.type === 'number') return queuePreview();
     if (target === paletteName || target === deviceFont) return update();
     const picker = pickers.get(target) || target;
     if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
@@ -361,7 +361,7 @@
 
   // Keep successful and in-flight dependencies. Only failed assets are
   // removed, so reopening the tab retries them without rebinding listeners.
-  function holidayAsset(host, key, style=false) {
+  function sectionAsset(host, key, style=false) {
     const id = key === 'festivals' ? 'cc-festival-art' : 'cc-hm-' + key;
     if (document.getElementById(id) || (key === 'festivals' && globalThis.ccPanorama)) return;
     const el = create(style ? 'link' : 'script');
@@ -386,11 +386,18 @@
     }
     if (jump.value !== id) jump.value = id;
     jump.toggleAttribute('disabled', !id);
+    if (id === 'colors') {
+      const h = one('#cc-temps');
+      if (h?.dataset.thermal) {
+        sectionAsset(h,'thermalCss',true);
+        sectionAsset(h,'thermal');
+      }
+    }
     if (id === 'holidays') {
       const host = one('#cc-holiday-manager');
       if (host?.dataset.script) {
-        for (const key of ['css','style']) holidayAsset(host, key, true);
-        for (const key of ['festivals','preview','script']) holidayAsset(host, key);
+        for (const key of ['css','style']) sectionAsset(host, key, true);
+        for (const key of ['festivals','preview','script']) sectionAsset(host, key);
       }
     }
     sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));

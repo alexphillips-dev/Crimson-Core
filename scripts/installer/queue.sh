@@ -98,6 +98,8 @@ queued_files_valid() {
                 file = required[i]
                 if (version >= "2026.12.30.02" && version < "2026.12.30.09" && file == "apps-preview.css") continue
                 if (version >= "2026.12.30.02" && version < "2026.12.30.12" && file == "list.js") continue
+                if (version >= "2026.12.30.02" && version < "2026.12.30.18" &&
+                    (file == "lib/Temperatures.php" || file == "temperatures.js" || file == "temperatures.css")) continue
                 if (!seen[file]) exit 1
             }
         }'

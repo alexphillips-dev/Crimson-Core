@@ -65,6 +65,7 @@ const DEFAULTS = [
     ...LOGIN_DEFAULTS,
     ...INTEGRATION_DEFAULTS,
     ...EXTRA_DEFAULTS,
+    ...TEMP_DEFAULTS,
 ];
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
@@ -96,6 +97,8 @@ const FONTS = [
 const ROLE_FONTS = ['inherit' => 'Match body'] + FONTS;
 const CHOICES = [
     ...EXTRA_CHOICES, ...INTEGRATION_CHOICES,
+    'tempStyle'=>['spectrum'=>'Thermal spectrum','status'=>'Status only','accent'=>'Theme accent','native'=>'Native'],
+    'tempLimits'=>['auto'=>'Unraid settings','custom'=>'Custom'],
     'loginArt' => ['tower' => 'Signal lake', 'relay' => 'Lunar relay', 'orbit' => 'Deep orbit',
         'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318', ...NEW_ART, 'upload'=>'Uploaded login background'],
     'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
@@ -139,6 +142,7 @@ function validate(mixed $candidate): ?array
         $value = $candidate[$key] ?? null;
         $valid = match (true) {
             $key === 'custom' => is_string($value) && preg_match('/^#[0-9a-fA-F]{6}$/D', $value),
+            isset(TEMP_DEFAULTS[$key]) && is_int($default) => is_int($value) && $value >= 1 && $value <= 150,
             isset(RANGES[$key]) => is_int($value) && $value >= RANGES[$key][0] && $value <= RANGES[$key][1],
             isset(CHOICES[$key]) => is_string($value) && (isset(CHOICES[$key][$value])
                 || (in_array($key, FONT_ROLES, true) && validFontId($value))),
@@ -149,6 +153,9 @@ function validate(mixed $candidate): ?array
             return null;
         }
         $out[$key] = $value;
+    }
+    foreach (TEMP_SENSORS as $sensor => $_) {
+        if ($out[$sensor.'Warn'] >= $out[$sensor.'Crit']) return null;
     }
     if ($out['scheme'] === 'time' && $out['lightStart'] === $out['darkStart']) return null;
     if ($out['schedule'] !== 'off') {
@@ -218,6 +225,7 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;
     }
     if (is_array($saved) && !array_intersect_key($saved, NEW_INTEGRATIONS)) $saved += NEW_INTEGRATIONS;
+    if (is_array($saved) && !array_intersect_key($saved, TEMP_DEFAULTS)) $saved += TEMP_DEFAULTS;
     if (is_array($saved) && !array_intersect_key($saved, SCHEME_DEFAULTS)) $saved += SCHEME_DEFAULTS;
     if (is_array($saved) && ($saved['palette'] ?? '') !== 'named' && !array_intersect_key($saved, NAMED_PALETTE)) {
         $saved += NAMED_PALETTE;
@@ -545,6 +553,8 @@ const VIEW_SHEETS = [
 
 // Only verified native routes receive these enhancements. A mounted page
 // may be the only match on a third-party task.
+const TEMPERATURE_PAGES = ['Dashboard','DashStats','Main','ArrayDevices','CacheDevices','BootDevice','OpenDevices','ArrayOperation'];
+const TEMPERATURE_ASSETS = ['lib/Temperatures.php','temperatures.css','temperatures.js'];
 const PORT_ASSETS = ['lib/Ports.php', 'ports.js', 'ports.css'];
 const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
@@ -588,6 +598,8 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         if ($selected) $views[] = $file;
         if ($settingsPage || $selected) $optional[] = $file;
     }
+    $temperatures = $config['tempEnabled'] && $config['tempStyle'] !== 'native' && array_intersect($pages, TEMPERATURE_PAGES);
+    if ($settingsPage || $temperatures) array_push($optional, ...TEMPERATURE_ASSETS);
     $panelPage = array_intersect($pages, PANEL_PAGES);
     $panels = $panelPage && ($config['panelSearch'] || array_intersect($panelPage, ['Users','UserList']));
     if ($settingsPage || $panels) array_push($optional, 'panels.css', 'panels.js');
@@ -661,6 +673,9 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
         }
         $missing = array_unique($missing);
         $unavailable = array_unique($unavailable);
+    }
+    if ($temperatures && !array_intersect(TEMPERATURE_ASSETS, $unavailable) && loadModule('Temperatures')) {
+        $css[] = 'temperatures.css';
     }
     array_push($css, ...array_diff($views, $unavailable));
     if ($panels && !array_intersect(['panels.css','panels.js'], $unavailable)) $css[] = 'panels.css';
@@ -773,7 +788,7 @@ function bannerColors(array $display): void
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
               bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
-              string $listing = 'unknown', array $display = []): void
+              string $listing = 'unknown', array $display = [], array $disks = [], array $devs = []): void
 {
     $listPage = in_array($pageName, ['Docker', 'VMs'], true);
     $comparison = $query['crimson-core-compare'] ?? '';
@@ -850,8 +865,15 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         localeScript('apps');
         echo '<script defer src="', asset('apps.js'), '"></script>', "\n";
     }
-    if (in_array('views-dashboard.css', $css, true) && !in_array('dashboard.js', $unavailable, true)) {
-        echo '<script defer src="', asset('dashboard.js'), '"></script>', "\n";
+    $dashboard = in_array('views-dashboard.css', $css, true) && !in_array('dashboard.js', $unavailable, true);
+    $thermal = '';
+    if (in_array('temperatures.css', $css, true)) {
+        $policy = temperatureLimits($display, $disks, $devs) + array_intersect_key($config, TEMP_DEFAULTS)
+            + ['integration'=>$config['integration']];
+        $thermal = ' data-thermal="' . htmlspecialchars(json_encode($policy, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8') . '"';
+    }
+    if ($dashboard || $thermal) {
+        echo '<script defer', $thermal, ' src="', asset($dashboard ? 'dashboard.js' : 'temperatures.js'), '"></script>', "\n";
     }
     if (in_array('panels.css', $css, true)) {
         localeScript('panels');

@@ -35,6 +35,7 @@ def render():
         }
         """], cwd=ROOT, text=True, encoding="utf-8")
     panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
+    panel = re.sub(r' data-thermal(?:-css)?="[^"]+"', '', panel)
     panel = re.sub(r' data-preview-src="[^"]+"', '', panel)
     panel = re.sub(r' data-(?:script|style|preview|css|festivals)="[^"]+/(?:apps-preview|sidebar|holiday-manager|holiday-preview|festivals)\.(?:js|css)[^"]*"', '', panel)
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
@@ -42,7 +43,7 @@ def render():
     panel = "\n".join(line.rstrip() for line in panel.strip().splitlines())
     files = [PREVIEW / 'demo.css'] + [SRC / name for name in (
         'tokens.css', 'theme.css', 'views.css', 'views-dashboard.css', 'views-lists.css',
-        'views-devices.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'apps-preview.css', 'settings.css', 'sidebar.css', 'holiday-manager.css', 'holiday-preview.css')]
+        'views-devices.css', 'temperatures.css', 'views-plugins.css', 'views-tools.css', 'views-editors.css', 'stripes.css', 'artwork.css', 'extras.css', 'apps.css', 'apps-preview.css', 'settings.css', 'sidebar.css', 'holiday-manager.css', 'holiday-preview.css')]
     css = '\n'.join(item.read_text('utf-8') for item in files)
     css = re.sub(r'url\("(?:/plugins/crimson-core/)?assets/((?:fonts/)?[\w.-]+)(?:\?v=\d+)?"\)', lambda m: 'url("' + data(m[1]) + '")', css)
     license_text = (SRC / 'assets/fonts/OFL.txt').read_text('utf-8')
@@ -68,6 +69,7 @@ def render():
     scripts += '\n' + adapter + '\n' + (SRC / 'sidebar.js').read_text('utf8')
     scripts += '\n' + (SRC / 'apps.js').read_text('utf8')
     scripts += '\n' + (SRC / 'holiday-preview.js').read_text('utf8') + '\n' + (SRC / 'holiday-manager.js').read_text('utf8')
+    scripts += '\n' + (SRC / 'temperatures.js').read_text('utf8')
     html = (PREVIEW / "template.html").read_text('utf-8')
     return html.replace('/*STYLES*/', css).replace('<!--PANEL-->', panel).replace('/*DEMO*/', scripts)
 

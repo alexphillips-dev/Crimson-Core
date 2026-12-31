@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.30.18
+
+- Replace the temperature column tint with a smooth thermal spectrum on Main and Dashboard. Keep power, units and native alerts intact.
+- Preview spectrum, status, theme accent or native readings under Colors. Tune drive and sensor ranges, interpolation, glow, weight and units.
+- Follow Unraid drive thresholds and compatible sensor updates locally, including Fahrenheit, pools, Unassigned Devices, System Temp and GPU Statistics.
+
 ## 2026.12.30.17
 
 - Resume development after 2026.12.30.16. This build has the same theme features and settings as the stable release and follows the Dev update channel.

@@ -38,15 +38,6 @@
     & > tbody > tr.pool_header .desc { font-family: var(--crimson-core-heading); font-weight: 600; }
     & :is(.pool-state,.diskio,.number) { font-family: var(--crimson-core-numbers); }
     & .pool-info:focus-visible { border-radius: 3px; }
-    /* device_list emits power and temperature as a single text node.
-       Require the adjacent I/O field so missing disks and pool summaries
-       keep their own layout. Never infer thresholds from displayed units. */
-    & > tbody > tr:not(.tr_last,.pool_header,.warn,.warning,.alert) > td.desc + td:has(+ td > .diskio) {
-      font-family: var(--crimson-core-numbers);
-      background-color: var(--crimson-core-light);
-      border-radius: var(--crimson-core-radius);
-      white-space: nowrap;
-    }
     & > tbody > tr > td:first-child > a.info:has(> .orb) { margin-inline-end: .35em; }
     & > tbody > tr > td:has(> a.info > .fa-exclamation-triangle.orange-text) {
       box-shadow: inset 0 -2px var(--crimson-core-warning);
