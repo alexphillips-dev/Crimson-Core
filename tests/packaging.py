@@ -101,6 +101,8 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         ambient='off', brightness=100, saturation=100, opacity=100, strength=100,
                         vignette=False, halo=False, effects=True, reduce=False, login=True,
                         loginArt='tower', loginLayout='left', loginStyle='glass', loginMotion=True, loginDim=10,
+                        loginRate='auto', loginIntensity='cinematic', loginIdle='300', loginHoliday='follow',
+                        loginEnvironment=True, loginParticles=True, loginLighting=True, loginReflections=True, loginEvents=True,
                         contrast=False, stripes=False, widgeticons=True, widgetgap='auto', corners='auto',
                         performance='balanced', motionRate='auto', idleMotion='60', presentation='panorama',
                         ambientOpacity=100, ambientScale=100,

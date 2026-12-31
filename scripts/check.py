@@ -6,6 +6,7 @@ import os
 import subprocess
 import sys
 from xml.etree import ElementTree
+from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -50,6 +51,15 @@ def main():
         css = sheet.read_text(encoding="utf-8")
         assert css.count('{') == css.count('}') and '@import' not in css, sheet
         for url in re.findall(r'url\([\'"]?([^\'")]+)', css):
+            if sheet.name == 'login.css' and url.startswith('data:image/svg+xml,'):
+                sprite = ElementTree.fromstring(unquote(url.split(',', 1)[1]))
+                assert sprite.tag == '{http://www.w3.org/2000/svg}svg'
+                for node in sprite.iter():
+                    assert node.tag.split('}')[-1] in {'svg','path','circle','ellipse','g'}
+                    for name, value in node.attrib.items():
+                        assert not name.lower().startswith('on') and not name.endswith(('href','style'))
+                        assert 'url(' not in value.lower()
+                continue
             url = re.sub(r'\?v=\d+$', '', url.removeprefix('/plugins/crimson-core/'))
             assert url.startswith('assets/') and (src / url).is_file(), (sheet, url)
     run('php', '-d', 'error_reporting=-1', 'tests/runtime.php')
@@ -95,6 +105,7 @@ def main():
     run(sys.executable, 'tests/comparison.py')
     run(sys.executable, 'tests/holiday_manager.py')
     run(sys.executable, 'tests/artwork_gallery.py')
+    run(sys.executable, 'tests/login_motion.py')
     run(sys.executable, 'tests/artwork_review.py')
     run(sys.executable, 'tests/holiday_preview.py')
     run(sys.executable, 'tests/profiles_ui.py')

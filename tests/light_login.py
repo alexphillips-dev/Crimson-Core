@@ -93,7 +93,7 @@ def check_login_schemes(browser, origin, tmp):
         sync(clock, **reversed_hours)
         expect(body).to_have_css('color-scheme', expected)
 
-    sync('12:00', scheme='system', holidays=True, motionRate='full')
+    sync('12:00', scheme='system', holidays=True, loginRate='full')
     expect(body).to_have_css('color-scheme', 'dark')
     holiday = json.loads((tmp / 'plugins/crimson-core/login-holidays.json').read_text())['christmas']
     assert '--cc-accent:' + holiday['colors']['accent'] + ';' in sheet.read_text()

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.31.09
+
+- Animate 16 built-in and 57 holiday login scenes at Adaptive quality with individual environmental movement, lights, reflections and occasional events.
+- Choose login animation intensity, frame rate, idle timeout and holiday intensity separately. Existing installs follow their previous WebGUI rate and timeout.
+- Preview login effects in the gallery and holiday calendar. Subtle mode and 15 fps reduce the number of moving layers, and reduced motion still takes priority.
+
 ## 2026.12.31.08
 
 - Redraw all 16 built-in header and sign-in pairs with environment-specific movement, lighting and detail.

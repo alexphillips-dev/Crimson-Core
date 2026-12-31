@@ -33,10 +33,10 @@ def check_scene_motion(browser):
         require 'src/lib/Login.php';
         $start = new \DateTimeImmutable('2033-01-01');
         foreach (CHOICES['loginArt'] as $id => $_) {
-            if ($id !== 'upload') $styles[$id] = loginCss(['loginArt'=>$id, 'motionRate'=>'full'] + DEFAULTS, $start);
+            if ($id !== 'upload') $styles[$id] = loginCss(['loginArt'=>$id, 'loginRate'=>'full'] + DEFAULTS, $start);
         }
         require 'tests/artwork_dates.php';
-        foreach (artworkDates() as $id => [$cfg,$day]) $styles[$id] = loginCss(['motionRate'=>'full'] + $cfg, $day);
+        foreach (artworkDates() as $id => [$cfg,$day]) $styles[$id] = loginCss(['loginRate'=>'full'] + $cfg, $day);
         foreach ($styles as $id => $css) {
             preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);
             $pairs[$id] = $images[1];
@@ -134,7 +134,11 @@ def check_adaptive_login(browser):
     page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
-            assert css.count('data:image/svg+xml') == 1, name
+            assert css.count('data:image/svg+xml;base64,') == (2 if name == 'countdown' else 1), name
+            if name == 'countdown':
+                active, fallback = [base64.b64decode(data) for data in re.findall('base64,([a-zA-Z0-9+/=]+)', css)]
+                assert b'data-tick=""' in active and b'<animate' not in active
+                assert b'data-tick=""' not in fallback and b'<animate' not in fallback
             assert css.count('--cc-focus:') == 1 and f'--cc-path-{name}:' in css, name
             assert '[data-art-key' not in css and css.count('--cc-path-') == 2, name
             page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
@@ -168,17 +172,19 @@ def check_adaptive_login(browser):
                 }"""), name
             def frame(time):
                 page.evaluate("""async time => {
-                  const effect = document.getAnimations().find(a => a.animationName.startsWith('cc-login-')
-                    && a.animationName !== 'cc-login-rest');
-                  effect.pause();
-                  effect.currentTime = time;
-                  await effect.ready;
+                  const layers = document.getAnimations().filter(a => a.animationName.startsWith('cc-act-'));
+                  if (layers.length !== 4) throw Error('Missing scene motion layers');
+                  for (const a of document.getAnimations()) {
+                    a.pause();
+                    a.currentTime = layers.includes(a) ? time : 0;
+                    await a.ready;
+                  }
                 }""", time)
-                return page.screenshot(clip=dict(x=570, y=0, width=530, height=680))
+                return page.screenshot()
             assert frame(250) != frame(3250), name
     finally:
         page.close()
-    print('PASS  All 73 adaptive login scenes move without an embedded SVG clock')
+    print('PASS  All 73 adaptive login scenes move with only local effects and capped clock hands')
 
 
 def check_idle_login(browser):
@@ -189,8 +195,8 @@ def check_idle_login(browser):
             require 'src/lib/Login.php';
             $date = new \DateTimeImmutable('2026-12-25');
             $holiday = ['holidays'=>true] + DEFAULTS;
-            foreach (['off', '30', '300', '900'] as $seconds) {
-                $settings = ['idleMotion'=>$seconds] + DEFAULTS;
+            foreach (['off', '30', '60', '900'] as $seconds) {
+                $settings = ['loginIdle'=>$seconds] + DEFAULTS;
                 $css = loginCss($settings,$date);
                 if (loginRenderKey($settings,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])
                     || ($seconds === 'off' ? str_contains($css,'cc-login-rest')
@@ -200,16 +206,16 @@ def check_idle_login(browser):
                 if (str_contains(loginCss($cfg,$date),'cc-login-rest')) exit(2);
             }
             foreach (['full','15','30'] as $rate) {
-                if (loginRenderKey(['motionRate'=>$rate]+DEFAULTS,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])) exit(3);
+                if (loginRenderKey(['loginRate'=>$rate]+DEFAULTS,$date,$argv[1]) === loginRenderKey(DEFAULTS,$date,$argv[1])) exit(3);
             }
             echo json_encode([
                 'tower'=>loginCss(DEFAULTS,$date),
                 'holiday'=>loginCss($holiday,$date),
-                'full'=>loginCss(['motionRate'=>'full']+DEFAULTS,$date),
-                '15'=>loginCss(['motionRate'=>'15']+DEFAULTS,$date),
-                '30'=>loginCss(['motionRate'=>'30']+DEFAULTS,$date),
+                'full'=>loginCss(['loginRate'=>'full']+DEFAULTS,$date),
+                '15'=>loginCss(['loginRate'=>'15']+DEFAULTS,$date),
+                '30'=>loginCss(['loginRate'=>'30']+DEFAULTS,$date),
                 'upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true]+DEFAULTS,$date,$argv[1]),
-                'full-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true,'motionRate'=>'full']+DEFAULTS,$date,$argv[1]),
+                'full-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>true,'loginRate'=>'full']+DEFAULTS,$date,$argv[1]),
                 'fixed-upload'=>loginCss(['loginArt'=>'upload','imageMove'=>false]+DEFAULTS,$date,$argv[1])
             ]);
         ''', tmp], cwd=ROOT))
@@ -221,7 +227,7 @@ def check_idle_login(browser):
             if 'upload' not in name and name != 'full':
                 assert b'<animate' not in base64.b64decode(images[0])
             # Accelerate only the delay in the compiled native stylesheet.
-            css = css.replace('cc-login-rest 0s 60s forwards', 'cc-login-rest 0s 1s forwards')
+            css = css.replace('cc-login-rest 0s 300s forwards', 'cc-login-rest 0s 1s forwards')
             p.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
             state = """([image, moving, pan]) => {
                 const scene = getComputedStyle(document.body, '::before');
@@ -231,18 +237,22 @@ def check_idle_login(browser):
             }"""
             moving = [images[0], True, name in ('upload','full-upload')]
             assert p.evaluate(state, moving), name
+            layers = 'document.getAnimations().filter(a=>a.animationName.startsWith("cc-act-")).length'
+            assert p.evaluate(layers) == (0 if 'upload' in name else 2 if name == '15' else 4), name
             timing = "()=>getComputedStyle(document.body,'::after').animationTimingFunction"
             assert p.evaluate(timing) == ('ease-in-out' if name.startswith('full') else
                                          'steps(60)' if name == '15' else 'steps(120)'), name
             if name in ('tower','30'):
                 p.set_viewport_size(dict(width=2560,height=700))
                 assert p.evaluate(timing) == ('steps(60)' if name=='tower' else 'steps(120)')
+                p.wait_for_function('()=>'+layers+'==='+('2' if name=='tower' else '4'))
                 p.set_viewport_size(dict(width=800,height=480))
             if name == 'upload':
                 assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'steps(660)'
             if name == 'full-upload':
                 assert p.evaluate("getComputedStyle(document.body,'::before').animationTimingFunction") == 'ease-in-out'
             p.wait_for_function(state, arg=[images[-1], False, False], timeout=5000)
+            p.wait_for_function('()=>!'+layers)
             p.wait_for_timeout(100)
             frame = p.screenshot()
             p.wait_for_timeout(200)
@@ -287,7 +297,7 @@ def check_login(browser, origin, tmp, submit, shots=False):
     config = tmp / 'config/settings.json'
     original = config.read_bytes()
     initial = json.loads(original) | dict(enabled=True, palette='crimson', holidays=False, login=False,
-                                          reduce=False, motionRate='full')
+                                          reduce=False, motionRate='full', loginRate='follow')
     config.write_text(json.dumps(initial))
     styles = tmp / 'plugins/dynamix/styles'
     styles.mkdir(parents=True, exist_ok=True)
@@ -459,6 +469,8 @@ def check_login(browser, origin, tmp, submit, shots=False):
         open_section(p, 'performance')
         p.locator('[name=motionRate]').select_option('full')
         open_section(p, 'login')
+        assert not p.evaluate(timeline)
+        p.locator('[name=loginRate]').select_option('full')
         p.wait_for_function(timeline)
         p.locator('[name=loginMotion]').uncheck()
         p.wait_for_function('() => !(' + timeline + ')()')

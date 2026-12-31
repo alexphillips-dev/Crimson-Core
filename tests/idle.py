@@ -73,6 +73,7 @@ def measure(page, session, client, seconds):
 def exercise(browser, origin, tmp, cases, repeats, seconds, warmup=1, motion_rate='auto', viewport=(1440, 900)):
     file, config = seed(tmp)
     config['motionRate'] = motion_rate
+    config['loginRate'] = motion_rate
     page = browser.new_page(viewport=dict(width=viewport[0], height=viewport[1]), reduced_motion='no-preference')
     page.set_default_timeout(7000)
     # Never let the editor restore the last sample's tab or animated preview.
@@ -134,7 +135,7 @@ if __name__ == '__main__':
     parser.add_argument('--motion-rate', choices=['auto', '15', '30', 'full'], default='auto')
     parser.add_argument('--viewport', nargs=2, type=int, metavar=('WIDTH','HEIGHT'), default=(1440, 900))
     parser.add_argument('--warmup', type=float, default=1,
-                        help='Seconds to wait before sampling. Use 65 to measure after the default idle pause.')
+                        help='Seconds to wait before sampling. Use 65 for the WebGUI or 305 for the default login idle pause.')
     parser.add_argument('--repeats', type=int, default=3)
     parser.add_argument('--cases', nargs='+', choices=CASES, default=list(CASES))
     args = parser.parse_args()

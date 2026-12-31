@@ -16,9 +16,9 @@ def inventory():
         require 'src/lib/Login.php';
         function measureScene($config, $date) {
             $adaptive = loginCss($config, $date);
-            $full = loginCss(['motionRate'=>'full'] + $config, $date);
+            $full = loginCss(['loginRate'=>'full'] + $config, $date);
             if (!$adaptive || strlen($adaptive) >= strlen($full)
-                || substr_count($adaptive, 'data:image/svg+xml;base64,') !== 1
+                || substr_count($adaptive, 'data:image/svg+xml;base64,') !== (loginHoliday($date,$config) === 'countdown' && $config['holidays'] ? 2 : 1)
                 || substr_count($full, 'data:image/svg+xml;base64,') !== 2) {
                 throw new \RuntimeException('Unexpected login artwork payload');
             }

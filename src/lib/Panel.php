@@ -633,6 +633,26 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           dropdown($config, 'loginStyle', 'Panel style');
                           slider($config, 'loginDim', 'Background dimming');
                           toggle($config, 'loginMotion', 'Animate background', 'Independent of banner motion. Respects Reduce motion and your device preferences.');
+                          dropdown($config, 'loginIntensity', 'Login animation intensity');
+                          dropdown($config, 'loginRate', 'Login frame rate');
+                          ?>
+                          <small><?= esc(tr('Subtle runs only environmental motion and particles at 15 fps. Cinematic, Dynamic and Maximum increase the pace. At these intensities, Display rate also plays the original animation.')) ?></small>
+                          <?php
+                          dropdown($config, 'loginIdle', 'Pause login motion when idle');
+                          ?>
+                          <small><?= esc(tr('The timer starts when the login page loads. Click or tap to resume motion.')) ?></small>
+                          <?php
+                          dropdown($config, 'loginHoliday', 'Holiday login intensity');
+                          ?>
+                          <small><?= esc(tr('Still under Holidays always stops holiday motion on the login screen.')) ?></small>
+                          <h4><?= esc(tr('Scene effects')) ?></h4>
+                          <small><?= esc(tr('At 15 fps, extra reflections and special events pause. Uploaded photos use their own pan setting.')) ?></small>
+                          <?php
+                          toggle($config, 'loginEnvironment', 'Environmental movement', 'Animate details such as clouds, machinery and passing traffic.');
+                          toggle($config, 'loginParticles', 'Atmospheric particles', 'Add drifting snow, sparks and other small details.');
+                          toggle($config, 'loginLighting', 'Dynamic lighting', 'Vary the brightness of local light sources.');
+                          toggle($config, 'loginReflections', 'Animated reflections', 'Bring movement to reflected light and surface details.');
+                          toggle($config, 'loginEvents', 'Special events', 'Occasionally show an extra moment unique to the scene.');
                           ?>
                           <small><?= esc(tr('Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.')) ?></small>
                         </details>

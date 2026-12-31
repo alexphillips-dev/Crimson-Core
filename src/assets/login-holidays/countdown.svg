@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
 <title>Crimson Core / New Year’s Eve</title>
-<style>@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><style>.mirrored .clock-face{transform:scaleX(-1)}</style>
+<style>@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style><style>.mirrored .clock-face{transform:scaleX(-1)}@keyframes tick{from{transform:rotate(0turn)}to{transform:rotate(1turn)}}@media(prefers-reduced-motion:no-preference){[data-tick] .clock-hand{transform-origin:0 0;animation:tick calc(var(--period)*1s) steps(var(--period)) -42915s infinite!important}}</style>
 <defs><linearGradient id="dusk" x2="1" y2="0"><stop offset="0" stop-color="#0f061b" stop-opacity="0.77"/><stop offset="0.31" stop-color="#0f061b" stop-opacity="0.55"/><stop offset="0.57" stop-color="#0f061b" stop-opacity="0"/><stop offset="0.92" stop-color="#0f061b" stop-opacity="0"/><stop offset="1" stop-color="#0f061b" stop-opacity="0.17"/></linearGradient>
 <radialGradient id="haze"><stop offset="0" stop-color="#da87ff" stop-opacity="1"/><stop offset="0.4" stop-color="#ffcd55" stop-opacity="0.54"/><stop offset="1" stop-color="#ffcd55" stop-opacity="0"/></radialGradient>
 <radialGradient id="amber"><stop offset="0" stop-color="#fff3ad" stop-opacity="1"/><stop offset="0.4" stop-color="#ff7921" stop-opacity="0.54"/><stop offset="1" stop-color="#ff7921" stop-opacity="0"/></radialGradient>

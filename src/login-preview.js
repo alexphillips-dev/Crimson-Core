@@ -44,7 +44,7 @@
       .replace('@media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx)',
         '@container (min-width: 2560px) or (min-height: 1440px)')
       .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
-    '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
+    '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15;--cc-auto-detail:none}}';
   function loginImage(svg, accent, timeline, side) {
     if (!svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw new Error('Incomplete login artwork');
     if (accent) {
@@ -58,19 +58,19 @@
     if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
-  function configureArt(screen, key, accent, motion, uploaded = false) {
+  function configureArt(screen, key, accent, motion, plan, uploaded = false) {
     const side = fields.loginLayout.value;
-    const rate = fields.motionRate.value;
+    const {rate} = plan;
     const scene = rate === 'full' ? 'full' : key;
     screen.dataset.artKey = key;
     const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
     set('flip', !uploaded && side === 'right' ? '-1' : '1');
     set('shade-angle', uploaded && side === 'right' ? '270deg' : '90deg');
     set('accent', accent);
-    set('sparks', motion ? '""' : 'none');
+    plan.apply(screen, motion);
     set('fps', 'var(--cc-fps-' + rate + ')');
     set('sky', 'var(--cc-sky-' + scene + ',var(--cc-stars))');
-    set('sky-path', 'var(--cc-path-' + scene + ',cc-login-drift)');
+    set('sky-path', motion && plan.particles ? 'var(--cc-path-' + scene + ',cc-login-drift)' : 'none');
     set('dim', fields.loginDim.value + '%');
     return set;
   }
@@ -80,8 +80,10 @@
     const file = 'assets/login-' + key + '.svg';
     const [css, svg] = await Promise.all([asset('login.css'), asset(file)]);
     if (!css) throw new Error('Missing artwork styles');
-    const timeline = moving && fields.motionRate.value === 'full';
-    configureArt(screen, key, accent || '#ff4050', moving);
+    const plan = form.ccLoginPlan(false);
+    moving = moving && plan.enabled && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const timeline = moving && plan.rate === 'full';
+    configureArt(screen, key, accent || '#ff4050', moving, plan);
     try {
       const image = new Image();
       image.src = loginImage(svg, accent, timeline, fields.loginLayout.value);
@@ -241,7 +243,7 @@
       last = lastRender = null;
       expand.disabled = true;
       delete view.dataset.scene;
-      for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
+      for (const name of ['image', 'sparks', 'upload-move', 'on0','on1','on2','on3','play0','play1','play2','play3','sky-path']) screen.style.removeProperty('--cc-' + name);
     }
     async function render() {
       clearTimeout(clockTimer);
@@ -261,11 +263,11 @@
       const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + art + '.svg';
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
-      const motion = visible && fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
-        document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
-        !(holiday && fields.holidayMotion.value==='still');
       const uploaded = !holiday && art==='upload';
-      const rate = fields.motionRate.value;
+      const plan = form.ccLoginPlan(holiday, uploaded);
+      const motion = visible && plan.enabled && !reduced.matches && !gallery.open &&
+        document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused';
+      const {rate} = plan;
       const timeline = motion && rate === 'full';
       const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
@@ -278,10 +280,10 @@
       const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
         palette.getPropertyValue('--crimson-core-accent').trim();
       const inputs = [file, framing, calendar, accent, timed && mode, !!order,
-        light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
+        light, side, style, motion, rate, plan.key, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
-      const set = configureArt(screen, holiday || art, accent, motion, uploaded);
+      const set = configureArt(screen, holiday || art, accent, motion, plan, uploaded);
       screen.toggleAttribute('data-light', light);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
       set('edge', {glass:'1px',solid:'3px',terminal:'5px'}[style]);
@@ -301,7 +303,8 @@
           [...fields.loginArt.options].find(item => item.value === art).textContent : t('Sample login screen');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
-      const key = uploaded ? (custom || null) : [file, accent, timeline, side === 'right'].join('/');
+      const tick = holiday === 'countdown' && motion && plan.tick;
+      const key = uploaded ? (custom || null) : [file, accent, timeline, tick, side === 'right'].join('/');
       if (key && key === last) return;
       last = key;
       const ticket = ++serial;
@@ -320,6 +323,7 @@
         if (ticket !== serial) return;
         if (!css || !svg) throw new Error('Empty login asset');
         if (!sheet.textContent) sheet.textContent = viewportStyle(css);
+        if (tick) svg = svg.replace('<svg ', '<svg data-tick="" ');
         const url = uploaded ? custom : loginImage(svg, holiday ? null : accent, timeline, side);
         // Decode the final image, including palette and timeline edits. A
         // slower previous selection must never publish over a newer one.

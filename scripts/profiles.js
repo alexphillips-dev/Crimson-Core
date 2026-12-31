@@ -50,6 +50,8 @@
     // Save an explicit Adaptive choice even when older looks with this preset
     // would have used the display rate.
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
+    // Old looks without a separate login rate inherit their WebGUI rate.
+    patch.loginRate = cfg.loginRate;
     for (const [key,value] of Object.entries(patch)) {
       if (!valid(key,value)) {
         fields[key].reportValidity();
@@ -64,7 +66,7 @@
   function preview(patch, name) {
     const missing = editor.missingMedia(patch);
     if (missing) return msg(missing);
-    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
+    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], loginRate:'follow', ...patch};
     if (look.apps === 'classic') look.apps = 'native';
     omitInactive(look);
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
@@ -73,7 +75,7 @@
   }
   byId('presets').dataset.keywords = looks.map(([title]) => title).join(' ');
   for (const [title,palette,surface,art,font,ambient] of looks) {
-    const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};
+    const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art,loginRate:defaults.loginRate};
     const label = t(title);
     const b = button(label, () => preview(row,label));
     b.dataset.preset = palette;

@@ -58,6 +58,8 @@
 /*SCENE_RULES*/
 .cc-screen {
   /*login-vars*/
+  --cc-stage: max(100vw, 177.77778vh);
+  --cc-origin: var(--cc-level);
   --cc-line: color-mix(in srgb, var(--cc-accent) 30%, #292736);
   --cc-base: color-mix(in srgb, var(--cc-accent) 5%, #070810);
   --cc-bright: color-mix(in srgb, var(--cc-accent) 61%, white);
@@ -87,14 +89,14 @@
   color-scheme: dark;
 }
 @media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx) {
-  .cc-screen { --cc-fps-auto: 15; }
+  .cc-screen { --cc-fps-auto: 15; --cc-auto-detail:none; }
 }
 .cc-screen::before {
   content: "";
   pointer-events: none;
   position: fixed;
   inset: 0;
-  z-index: -1;
+  z-index: -3;
   /* Mirror only the bundled panorama. Keep uploaded lettering readable. */
   --cc-anchor: calc(50% + (var(--cc-upload-x, 50%) - 50%) * var(--cc-flip));
   transform: translateX(calc(var(--cc-upload-x, 50%) - var(--cc-anchor))) scaleX(var(--cc-flip));
@@ -120,6 +122,42 @@
     --cc-pan-pace: steps(calc(22 * var(--cc-fps)));
     --cc-sky-pace: steps(calc(4 * var(--cc-fps)));
   }
+  /* Paint behind the card without adding elements to Unraid's form. */
+  .cc-screen .cc-planes { display:contents; }
+  .cc-screen :is(#login,.cc-planes)::after,
+  .cc-screen :is(#login,.cc-planes) .content::before,
+  .cc-screen :is(#login,.cc-planes) .content::after,
+  .cc-screen :is(#login,.cc-planes) .logo::before {
+    display: block;
+    visibility: visible;
+    pointer-events: none;
+    position: fixed;
+    z-index: -1;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    inset: auto;
+    width: calc(var(--cc-stage) * var(--w));
+    height: calc(var(--cc-stage) * var(--h));
+    top: calc(var(--cc-origin) + var(--cc-stage) * var(--y));
+    left: calc(50% + (var(--cc-focus) - 50% + var(--cc-stage) * var(--x)) * var(--cc-flip));
+    translate: -50% -50%;
+    scale: var(--cc-flip) 1;
+    transform-origin: var(--pivot);
+    background: center / 100% 100% no-repeat;
+    background-image: var(--sprite);
+    animation: var(--track) calc(var(--period) * var(--cc-tempo,1) * 1s) linear var(--start) infinite backwards;
+    animation-timing-function: var(--pace, linear);
+    --pace: steps(max(1,round(down,calc(var(--segment) * var(--cc-tempo,1) * var(--cc-fps)),1)));
+  }
+  .cc-screen :is(#login,.cc-planes)::after { /*slot0*/ }
+  .cc-screen :is(#login,.cc-planes) .content::before { /*slot1*/ }
+  .cc-screen :is(#login,.cc-planes) .content::after { /*slot2*/ }
+  .cc-screen :is(#login,.cc-planes) .logo::before { /*slot3*/ }
+  @media (max-width: 780px) {
+    .cc-screen :is(#login,.cc-planes) .content::after,
+    .cc-screen :is(#login,.cc-planes) .logo::before { content:none; animation:none; }
+  }
   .cc-screen::before {
     animation: var(--cc-upload-move,none) 22s infinite alternate;
     animation-timing-function: var(--cc-pan-pace, ease-in-out);
@@ -128,7 +166,7 @@
     content: var(--cc-sparks, none);
     pointer-events: none;
     position: fixed;
-    z-index: -1;
+    z-index: -2;
     /* Convert offsets in the source artwork to lengths under cover scaling.
        The holiday calendar always renders at a fixed 1440 × 810. */
     --cc-span: max(100vw, 177.77778vh);
@@ -145,7 +183,6 @@
   @media (max-width: 780px) and (orientation: portrait) {
     .cc-screen::after {
       /* Match the portrait image. */
-      position: absolute;
       --cc-span: max(100vw, 69.33333svh);
       top: calc(max(39svh, 56.25vw) * var(--cc-height, .35) - 5svh + var(--cc-span) * var(--cc-dy,0));
       left: calc(20% + var(--cc-axis) * var(--cc-flip));
@@ -160,7 +197,9 @@
   min-width: 0;
   box-sizing: border-box;
   flex: none;
-  isolation: isolate;
+  /* Fixed decorations stack behind the card in the screen context. */
+  isolation: auto;
+  z-index: auto;
   position: relative;
   border: 1px solid var(--cc-line);
   border-radius: var(--cc-radius);
@@ -393,12 +432,13 @@
 }
 @media (max-width: 780px) and (orientation: portrait) {
   .cc-screen {
+    --cc-stage: max(100vw, 69.33333svh);
+    --cc-origin: calc(max(39svh, 56.25vw) * var(--cc-height));
     overflow-x: clip;
     padding-top: clamp(64px, min(23svh, 100svh - 480px), 260px);
     align-items: center;
   }
   .cc-screen::before {
-    position: absolute;
     background:
       linear-gradient(to bottom, transparent 0%, var(--cc-base) 100%) 0 0 / 100% 46svh no-repeat,
       linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),

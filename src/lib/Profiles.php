@@ -63,7 +63,7 @@ const PROFILE_EXCLUDE = ['cpuWarm','cpuHot','ramWarm','ramHot',
     'hddWarn','hddCrit','ssdWarn','ssdCrit','cpuWarn','cpuCrit','boardWarn','boardCrit','gpuWarn','gpuCrit',
     'capEnabled','capStyle','capColor','capLimits','capWarn','capCrit','capAbsolute','capGB',
     'capBlend','capUsed','capFree','capTint','capMute','capBold','capGlow','capTips','capPercent',
-    'profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
+    'profiles','enabled','login','integration','idleMotion','loginIdle','loginHoliday','panelSearch','holidays','region','holidaySkip','holidayMotion',
     'scheme','lightStart','darkStart','schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 
 function validList(mixed $raw, array $options): bool
@@ -213,7 +213,8 @@ function legacyMotionRate(array $values): string
 function profileAppearance(array $values, array $base): array
 {
     if (($values['apps'] ?? null) === 'classic') $values['apps'] = 'native';
-    $look = $values + ['motionRate'=>legacyMotionRate($values)] + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
+    $look = $values + ['motionRate'=>legacyMotionRate($values), 'loginRate'=>'follow']
+        + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
     foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
     return $look;
 }
@@ -388,9 +389,9 @@ function panelExtras(string $section, array $config, string $dir): void
         ?>
         <small><?= esc(tr('Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.')) ?></small>
         <?php dropdown($config,'motionRate','Artwork frame rate'); ?>
-        <small><?= esc(tr('Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.')) ?></small>
+        <small><?= esc(tr('Adaptive targets 30 fps, or 15 fps on large or high-density displays. Login artwork has its own frame rate under Login screen.')) ?></small>
         <?php dropdown($config,'idleMotion','Pause motion when idle'); ?>
-        <small><?= esc(tr('Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.')) ?></small>
+        <small><?= esc(tr('Move the pointer, scroll, tap or press a key to resume WebGUI artwork. Login screen has a separate idle timer.')) ?></small>
         <h4><?= esc(tr('This browser only')) ?></h4>
         <small><?= esc(tr('Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.')) ?></small>
         <div class="cc-tools">

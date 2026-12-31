@@ -143,6 +143,8 @@ try {
         'Diagnostics include only the appearance mode, never the schedule hours');
     check($report['settings']['performance']==='balanced' && $report['settings']['motionRate']==='auto',
         'Report the saved effects preset and artwork frame rate');
+    check(array_intersect_key($report['settings'], \CrimsonCore\LOGIN_MOTION_DEFAULTS) === \CrimsonCore\LOGIN_MOTION_DEFAULTS,
+        'Report the independent login controls without exporting any uploaded content');
     echo "Health checks passed for recovery history, redirects, diagnostics and privacy.\n";
 } finally {
     if (is_dir($dir)) {

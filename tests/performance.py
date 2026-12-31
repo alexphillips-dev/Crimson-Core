@@ -163,7 +163,7 @@ def check_idle_motion(browser, origin, file, cfg):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
-        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower', motionRate='full')))
+        file.write_text(json.dumps(cfg | dict(idleMotion='60', loginMotion=True, loginArt='tower', motionRate='full', loginRate='follow')))
         p.goto(origin + '/Dashboard')
         layer = p.locator('#header .crimson-core-live')
         expect(layer).to_have_attribute('data-scene', 'tower')

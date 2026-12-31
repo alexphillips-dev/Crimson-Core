@@ -218,7 +218,7 @@ function healthSettings(array $config): array
     $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
         'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
         'apps', 'integration', 'login', 'loginArt',
-        'loginLayout', 'loginStyle', 'loginMotion']));
+        'loginLayout', 'loginStyle', 'loginMotion', 'holidayMotion']) + LOGIN_MOTION_DEFAULTS);
     // Content-derived font IDs and library labels are private to the server.
     if (validFontId($settings['font'])) $settings['font'] = 'uploaded';
     foreach (INTEGRATION_DEFAULTS as $name => $_) {

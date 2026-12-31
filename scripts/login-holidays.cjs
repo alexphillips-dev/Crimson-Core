@@ -83,9 +83,15 @@ function landscape(id, theme) {
   const body = illustrate(graphics) + fill('url(#dusk)','M0 0H1920V1080H0Z');
   assert(body.includes('<animateTransform'), 'No movement in '+id);
   const style = '<style>@media(prefers-reduced-motion:reduce){*{animation:none!important}}</style>';
+  // A capped countdown updates its hands once per second from the same
+  // 11:55:15 illustration pose as the full SVG. Keep all pivots local.
+  const clock = '<style>.mirrored .clock-face{transform:scaleX(-1)}' +
+    '@keyframes tick{from{transform:rotate(0turn)}to{transform:rotate(1turn)}}' +
+    '@media(prefers-reduced-motion:no-preference){[data-tick] .clock-hand{transform-origin:0 0;' +
+    'animation:tick calc(var(--period)*1s) steps(var(--period)) -42915s infinite!important}}</style>';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
 <title>Crimson Core / ${name}</title>
-${style}${id === 'countdown' ? '<style>.mirrored .clock-face{transform:scaleX(-1)}</style>' : ''}
+${style}${id === 'countdown' ? clock : ''}
 <defs>${usedDefinitions(defs, body)}</defs>
 ${body}
 </svg>

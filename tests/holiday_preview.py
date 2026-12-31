@@ -165,7 +165,7 @@ def check(browser, url, file=None):
     # display rate plays the independent timelines in the large SVG.
     sky = frame.locator('.cc-hp-sky')
     def rate(value):
-        page.evaluate("""v=>document.getElementById('crimson-core-settings').crimsonCoreEditor.apply({motionRate:v})""",value)
+        page.evaluate("""v=>document.getElementById('crimson-core-settings').crimsonCoreEditor.apply({loginRate:v})""",value)
     def limited(fps):
         expect(sky).to_be_visible()
         page.wait_for_function("""fps => {
@@ -223,10 +223,8 @@ def check(browser, url, file=None):
         page.evaluate("""state=>{ document.documentElement.style.setProperty('--crimson-core-play',state);
             document.dispatchEvent(new Event('crimson-core:motion')); }""",state)
         assert ('<animate' in picture()) == (state == 'running')
-    # Manual frame-rate edits mark the preset Custom. Restore both inputs
-    # before checking that browsing, replay and preview did not alter drafts.
-    page.evaluate("""({motionRate,performance})=>document.getElementById('crimson-core-settings')
-        .crimsonCoreEditor.apply({motionRate,performance})""", before[0])
+    # Restore the independent login rate before checking for unrelated edits.
+    rate(before[0]['loginRate'])
     limited(30)
     button('header').click()
     button('today').click()

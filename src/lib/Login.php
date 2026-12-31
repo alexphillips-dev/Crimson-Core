@@ -158,10 +158,28 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $side = $config['loginLayout'];
     $style = $config['loginStyle'];
     if ($side === 'right') $svg = str_replace('<svg ', '<svg class="mirrored" ', $svg);
-    $moving = $config['loginMotion'] && !$config['reduce'] && (!$day || $config['holidayMotion'] !== 'still');
-    $rate = $config['motionRate'];
+    // Keep in sync with the editor's login-motion.js. A holiday may override
+    // intensity, but never the global motion and accessibility switches.
+    $intensity = $day && $config['loginHoliday'] !== 'follow' ? $config['loginHoliday'] : $config['loginIntensity'];
+    $moving = $config['loginMotion'] && !$config['reduce'] && $intensity !== 'still'
+        && (!$day || $config['holidayMotion'] !== 'still');
+    $rate = $config['loginRate'] === 'follow' ? $config['motionRate'] : $config['loginRate'];
+    $subtle = $intensity === 'subtle';
+    if ($subtle) $rate = '15';
     $timeline = $moving && $rate === 'full' && !$upload;
-    $scene = $rate === 'full' ? 'full' : ($day ?: $config['loginArt']);
+    $scene = $timeline ? 'full' : ($day ?: $config['loginArt']);
+    $tempo = ['subtle'=>'1.35', 'dynamic'=>'.8', 'maximum'=>'.65'][$intensity] ?? '1';
+    $planes = [];
+    $motionVars = "--cc-tempo:$tempo;";
+    foreach (['loginEnvironment','loginLighting','loginReflections','loginEvents'] as $i=>$flag) {
+        if (!$moving || $upload || !$config[$flag] || ($i && $subtle) || ($i >= 2 && $rate === '15')) continue;
+        $planes[$i] = true;
+        $content = $i >= 2 && $rate === 'auto' ? 'var(--cc-auto-detail,"")' : '""';
+        $track = "var(--cc-track$i)";
+        if ($i >= 2 && $rate === 'auto') $track = "var(--cc-auto-detail,$track)";
+        $motionVars .= "--cc-on$i:$content;--cc-play$i:$track;";
+    }
+    $skyPath = $moving && $config['loginParticles'] ? "var(--cc-path-$scene,cc-login-drift)" : 'none';
     $uploadVars = '';
     if ($upload) {
         if (!loadModule('Uploads')) throw new \RuntimeException('Incomplete upload helper');
@@ -183,7 +201,11 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     $scope = 'body:has(>section#login > .content > .form > form[action="/login"])';
     // Embedded SVG animations run on their own clock. At limited rates the
     // scene stays sharp and a small independent layer carries its motion.
-    if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($timeline ? $svg : $still);
+    $tick = !$timeline && $day === 'countdown' && isset($planes[0]) && !$subtle;
+    if (!$upload) {
+        $active = $tick ? str_replace('<svg ', '<svg data-tick="" ', $still) : ($timeline ? $svg : $still);
+        $image = 'data:image/svg+xml;base64,' . base64_encode($active);
+    }
     $sheet = loginFile('login.css');
     // Ship only the chosen focal point and, for capped rates, its small moving layer.
     $key = $day ?: $config['loginArt'];
@@ -193,6 +215,17 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
             $vars = $timeline || !$moving ? explode('--cc-sky-', $match[2], 2)[0] : $match[2];
             return '.cc-screen{' . $vars . '}';
         }, $sheet);
+    // Never send another environment's sprites or inactive animation tracks.
+    $tracks = [];
+    $sheet = preg_replace_callback('~/\*act-([a-z]+)-([0-3])\*/\.cc-screen\[data-art-key="[a-z]+"\]\{([^{}]+)\}\n?~',
+        static function ($m) use ($key, $planes, &$tracks) {
+            if ($m[1] !== $key || !isset($planes[$m[2]])) return '';
+            if (!preg_match('/--cc-track[0-3]:(cc-act-[a-z-]+);/', $m[3], $track)) throw new \RuntimeException('Missing motion track');
+            $tracks[$track[1]] = true;
+            return '.cc-screen{' . $m[3] . '}';
+        }, $sheet);
+    $sheet = preg_replace_callback('~/\*track-([a-z-]+)\*/([^\n]+)\n?~',
+        static fn($m) => isset($tracks[$m[1]]) ? $m[2] : '', $sheet);
     $css = strtr($sheet, [
         LOGIN_LIGHT_QUERY => match (loginScheme($config, $date)) {
             'light' => '@media all',
@@ -202,9 +235,9 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
         '.cc-screen[data-light]' => $scope,
         '.cc-screen' => $scope,
         '/*login-vars*/' => "--cc-accent:$accent;--cc-dim:{$config['loginDim']}%;"
-            . ($moving ? '--cc-sparks:"";' : '')
+            . $motionVars . ($moving && $config['loginParticles'] ? '--cc-sparks:"";' : '')
             . "--cc-fps:var(--cc-fps-$rate);--cc-sky:var(--cc-sky-$scene,var(--cc-stars));"
-            . "--cc-sky-path:var(--cc-path-$scene,cc-login-drift);"
+            . "--cc-sky-path:$skyPath;"
             . '--cc-align:' . ['left'=>'flex-start', 'right'=>'flex-end', 'center'=>'center'][$side] . ';'
             . '--cc-flip:' . (!$upload && $side === 'right' ? '-1' : '1') . ';'
             . '--cc-edge:' . ['glass'=>'1px', 'solid'=>'3px', 'terminal'=>'5px'][$style] . ';'
@@ -214,17 +247,17 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
             . $uploadVars . '--cc-image:url("' . $image . '");',
     ]);
     // Embedded SVG images do not consistently inherit the page's motion preference.
-    if ($timeline) {
+    if ($timeline || $tick) {
         $css .= $scope . '{--cc-login-still:url("data:image/svg+xml;base64,' . base64_encode($still) . '")}'
             . '@media (prefers-reduced-motion:reduce){' . $scope . '{--cc-image:var(--cc-login-still)}}';
     }
     // A single delayed switch retires the SVG timeline, sky and upload pan.
     // Pressing the page cancels the delay and starts a new one on release.
-    $idle = $config['idleMotion'];
+    $idle = $config['loginIdle'] === 'follow' ? $config['idleMotion'] : $config['loginIdle'];
     if ($moving && $idle !== 'off') {
         $css .= '@media (forced-colors:none) and (prefers-reduced-motion:no-preference){'
-            . '@keyframes cc-login-rest{to{--cc-sparks:none;'
-            . ($upload ? '--cc-upload-move:none' : ($timeline ? '--cc-image:var(--cc-login-still)' : '')) . '}}'
+            . '@keyframes cc-login-rest{to{--cc-sparks:none;--cc-halt:none;--cc-sky-path:none;--cc-on0:none;--cc-on1:none;--cc-on2:none;--cc-on3:none;'
+            . ($upload ? '--cc-upload-move:none' : (($timeline || $tick) ? '--cc-image:var(--cc-login-still)' : '')) . '}}'
             . $scope . ':not(:active){animation:cc-login-rest 0s ' . $idle . 's forwards}}';
     }
     return $css;

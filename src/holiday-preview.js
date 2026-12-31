@@ -91,7 +91,8 @@
   }
   // Match the login page's lightweight sky layer at limited rates. Load its
   // stylesheet only on demand, scoped to a scaled, inert 16:9 preview.
-  function loginSky(rate) {
+  function loginSky(plan) {
+    const {rate} = plan;
     if (!sky.shadowRoot) {
       const root = sky.attachShadow({mode:'open'});
       const bundled = form.ccLoginAssets?.['login.css'];
@@ -106,7 +107,7 @@
         root.append(link);
       }
       const style = node('style');
-      style.textContent = '.cc-screen{width:1440px;height:810px;min-height:0;padding:0;background:none;transform-origin:0 0}' +
+      style.textContent = '.cc-screen{width:1440px;height:810px;min-height:0;padding:0;background:none;transform-origin:0 0;--cc-stage:1440px;--cc-origin:var(--cc-level)}' +
         '.cc-screen::before{content:none}.cc-screen::after{position:absolute;--cc-span:1440px;left:calc(28% + var(--cc-axis) * var(--cc-flip));' +
         'top:calc(var(--cc-level,24%) - 14% + 1440px * var(--cc-dy,0));width:44%;height:28%}';
       const screen = node('div');
@@ -122,10 +123,10 @@
     const css = screen.style;
     css.setProperty('--cc-accent',theme.colors.accent);
     css.setProperty('--cc-flip',fields.loginLayout.value === 'right' ? '-1' : '1');
-    css.setProperty('--cc-sparks','""');
+    plan.apply(screen,true);
     css.setProperty('--cc-fps','var(--cc-fps-' + rate + ')');
     css.setProperty('--cc-sky','var(--cc-sky-' + scene + ',var(--cc-stars))');
-    css.setProperty('--cc-sky-path','var(--cc-path-' + scene + ',cc-login-drift)');
+    css.setProperty('--cc-sky-path',plan.particles ? 'var(--cc-path-' + scene + ',cc-login-drift)' : 'none');
     sky.hidden = false;
   }
   function panorama() {
@@ -152,9 +153,10 @@
       swatches = palette;
       for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
     }
+    const plan = form.ccLoginPlan(true);
     const allowed = (card.hidden ? !!globalThis.ccHoliday.styles && Number(fields.opacity.value) > 0 : !!loginImage) &&
       !reduced.matches && !fields.reduce.checked &&
-      fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : fields.loginMotion.checked);
+      fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : plan.enabled);
     const moving = allowed && playing && visible && !document.hidden && !tab.hidden &&
       document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused';
     pause.disabled = replay.disabled = !allowed;
@@ -170,9 +172,9 @@
       delete frame.dataset.side;
       image.style.removeProperty('opacity');
     }
-    const rate = fields.motionRate.value;
+    const rate = card.hidden ? fields.motionRate.value : plan.rate;
     const key = !moving ? false : card.hidden ? [fields.holidayMotion.value, fields.intensity.value,
-      fields.particles.checked, fields.speed.value, rate, large.matches].join('/') : rate + '/' + fields.loginLayout.value;
+      fields.particles.checked, fields.speed.value, rate, large.matches].join('/') : rate + '/' + plan.key + '/' + fields.loginLayout.value;
     const view = !card.hidden && fields.loginLayout.value === 'right' ? 'right/' + key : key;
     if (drawn === view) return;
     clear();
@@ -183,12 +185,13 @@
       // A background SVG's SMIL clock cannot be paused from the page.
       // Swap in the still image on suspension. Never parse login markup
       // into the document, including assets returned by the server.
-      const svg = card.hidden ? theme.svg : moving && rate === 'full' ?
+      let svg = card.hidden ? theme.svg : moving && rate === 'full' ?
         loginImage.live.replace('<svg ', '<svg data-replay="' + restart + '" ') : loginImage.still;
+      if (!card.hidden && moving && plan.tick && current.art === 'countdown') svg = svg.replace('<svg ', '<svg data-tick="" ');
       const right = !card.hidden && fields.loginLayout.value === 'right';
       image.src = 'data:image/svg+xml,' + encodeURIComponent(right ? svg.replace('<svg ', '<svg class="mirrored" ') : svg);
       image.hidden = false;
-      if (!card.hidden && moving) loginSky(rate);
+      if (!card.hidden && moving) loginSky(plan);
     }
     note.textContent = t('Preview only. Your settings stay unchanged.');
   }

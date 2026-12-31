@@ -1712,7 +1712,9 @@ def check_editor(browser, origin, tmp):
         expect(panels).to_have_attribute('data-cc-section', 'login')
         no_overflow(p)
         search.fill('brightness')
-        expect(p.locator('#cc-jump option')).to_have_count(2)
+        # Dynamic lighting also describes brightness. The exact label still wins.
+        expect(p.locator('#cc-jump option')).to_have_count(3)
+        expect(p.locator('#cc-jump option[value=login]')).to_have_count(1)
         expect(p.locator('#cc-jump')).to_have_value('effects')
         expect(panels).to_have_attribute('data-cc-section', 'effects')
         search.clear()

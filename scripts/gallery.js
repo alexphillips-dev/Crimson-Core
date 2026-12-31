@@ -337,7 +337,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
       const {key} = focus;
       const original = color.value === 'original';
       const live = moving && awake();
-      play.disabled = !permitted() || !(headerMotion() || fields.loginMotion.checked);
+      play.disabled = !permitted() || !(headerMotion() || form.ccLoginPlan(false).enabled);
       play.title = play.textContent = moving && !play.disabled ? t('Pause motion') : t('Resume motion');
       play.setAttribute('aria-label', play.title);
       intensity.disabled = !headerMotion() || !permitted();

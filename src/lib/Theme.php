@@ -16,9 +16,18 @@ loadModule('Uploads');
 const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
+const LOGIN_MOTION_DEFAULTS = [
+    'loginRate' => 'auto', 'loginIntensity' => 'cinematic', 'loginIdle' => '300', 'loginHoliday' => 'follow',
+    'loginEnvironment' => true, 'loginParticles' => true, 'loginLighting' => true,
+    'loginReflections' => true, 'loginEvents' => true,
+];
+const LOGIN_INTENSITIES = [
+    'still'=>'Still', 'subtle'=>'Subtle', 'cinematic'=>'Cinematic', 'dynamic'=>'Dynamic', 'maximum'=>'Maximum',
+];
 const LOGIN_DEFAULTS = [
     'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
     'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
+    ...LOGIN_MOTION_DEFAULTS,
 ];
 const FINISH_DEFAULTS = [
     'edge' => 100, 'tint' => 100, 'chroma' => 100, 'shadow' => 'auto', 'density' => 'standard',
@@ -100,6 +109,10 @@ const CHOICES = [
         'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318', ...NEW_ART, 'upload'=>'Uploaded login background'],
     'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
     'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
+    'loginRate' => EXTRA_CHOICES['motionRate'] + ['follow'=>'Follow WebGUI'],
+    'loginIntensity' => LOGIN_INTENSITIES,
+    'loginIdle' => EXTRA_CHOICES['idleMotion'] + ['follow'=>'Follow WebGUI'],
+    'loginHoliday' => ['follow'=>'Follow login intensity'] + LOGIN_INTENSITIES,
     'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal',
         'carbon' => 'Carbon', 'midnight' => 'Midnight', 'minimal' => 'Minimal',
         'industrial' => 'Industrial', 'oled' => 'OLED', 'frosted' => 'Frosted'],
@@ -225,6 +238,10 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
     // Upgrades from before login theming keep the native sign-in page.
     if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)) {
         $saved += array_intersect_key(NATIVE_DEFAULTS, LOGIN_DEFAULTS);
+    } elseif (is_array($saved) && !array_intersect_key($saved, LOGIN_MOTION_DEFAULTS)) {
+        // Older login designs shared the WebGUI rate and pause. Preserve both
+        // dependencies without rewriting settings, snapshots or scheduled looks.
+        $saved += ['loginRate'=>'follow','loginIdle'=>'follow'] + LOGIN_MOTION_DEFAULTS;
     }
     if (is_array($saved) && !array_intersect_key($saved, EXTRA_DEFAULTS + INTEGRATION_DEFAULTS)) {
         $saved += EXTRA_DEFAULTS + INTEGRATION_DEFAULTS;

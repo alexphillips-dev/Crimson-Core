@@ -127,9 +127,9 @@ Select **App Store cards** in Settings to compare layouts with sample apps. Enha
 
 For a still banner, switch off both **Animated artwork** and **Signal flicker**. Reduced motion pauses both automatically. Motion pauses in hidden tabs. Setting artwork opacity to zero stops the animation and flicker and hides the header glow. Raising opacity brings back your selected effects.
 
-**Performance → [Artwork frame rate](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#artwork-frame-rate-dev)** lets you choose Adaptive, 15 fps, 30 fps or Display rate. Adaptive targets 30 fps on typical screens and 15 fps on large or high-density displays. Limited modes animate smaller details on the login screen. Display rate restores the original animated scenes.
+**Performance → [Artwork frame rate](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#artwork-frame-rate-dev)** lets you choose Adaptive, 15 fps, 30 fps or Display rate. Adaptive targets 30 fps on typical screens and 15 fps on large or high-density displays. The login screen has its own rate. Choose **Follow WebGUI** on the Login screen tab to link them.
 
-**Performance → Pause motion when idle** pauses decorative motion after one minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. Move the pointer, scroll, tap or press a key to resume in the WebGUI. Click or tap the login screen to restart its timed animation. See the [performance guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pause-motion-when-idle-dev).
+**Performance → Pause motion when idle** pauses decorative motion after one minute by default. Choose 30 seconds, 1, 5 or 15 minutes, or Never. Move the pointer, scroll, tap or press a key to resume in the WebGUI. The login idle timer is separate. Click or tap the login screen to restart its animation. See the [performance guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#pause-motion-when-idle-dev).
 
 Mix any illustration with any palette and typeface under **Settings → User Utilities → Crimson Core (Theme)**. The panorama and optional title follow your palette unless you select Original colors for the artwork. Health indicators keep their status colors. **Discard** restores the saved selection. **Save changes** applies it across the WebGUI.
 
@@ -159,6 +159,10 @@ New installations start with **Theme the login screen** checked and **Signal lak
 Switch between **Desktop**, **Ultrawide** and **Phone** to check the framing. **Artwork only** hides the sample panel, and **Expand preview** opens the selected view at a larger size. These controls only affect the preview. Uploaded images keep their original orientation even when you move the sign-in panel to the right.
 
 Watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. Choose from 16 scenes, match timed header rotation or upload a still image. The preview follows the server clock and holiday overrides. If the browser cannot calculate a new rotation order, it shows a labeled sample until you save. Use only artwork suitable for public display before sign-in. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
+
+**Login screen** gives all 16 built-in scenes and 57 holiday scenes their own movement. New installations start with **Cinematic**, **Adaptive** and a five-minute login idle timer. Upgrades follow your existing WebGUI rate and timer until you change them. You can switch scenery, particles, lights, reflections and occasional events on or off independently. Choose **Subtle** on lower-powered devices. For the original SVG animations as well, select **Display rate** with Cinematic, Dynamic or Maximum.
+
+**Holiday login intensity** can follow your regular login setting or use a seasonal intensity. Setting **Holiday motion** to **Still** stops both the holiday header and login scene.
 
 Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) to darken the scene by up to 75%. Turn off **Animate background** to keep a still illustration without changing header motion. Your palette and reduced motion preference carry over. The preview uses a sample form. Unraid supplies the actual controls.
 

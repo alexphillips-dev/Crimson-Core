@@ -6,6 +6,7 @@ declare(strict_types=1);
 namespace CrimsonCore\Tests;
 
 use const CrimsonCore\{ANIMATION_DEFAULTS, DESIGN_DEFAULTS, LOGIN_DEFAULTS, SCHEME_DEFAULTS, EXTRA_DEFAULTS, INTEGRATION_DEFAULTS, RANGES, CHOICES, DEFAULTS, NATIVE_DEFAULTS};
+use const CrimsonCore\LOGIN_MOTION_DEFAULTS;
 use CrimsonCore\StaleConfig;
 use function CrimsonCore\{bypass, configRevision, head, panel, readConfig, restoreNative, scanThemePlugins, storeConfig, validate};
 
@@ -61,6 +62,9 @@ function validateSchema(): void
 {
     expect(DEFAULTS['enabled'] && !NATIVE_DEFAULTS['enabled'], 'Activation requires first install or saved consent');
     expect(DEFAULTS['login'] && !NATIVE_DEFAULTS['login'], 'Only a fresh install enables login styling by default');
+    expect(DEFAULTS['loginRate'] === 'auto' && DEFAULTS['loginIdle'] === '300'
+        && DEFAULTS['loginIntensity'] === 'cinematic' && DEFAULTS['loginHoliday'] === 'follow',
+        'New installations use independent cinematic login motion');
     expect(!DEFAULTS['holidays'], 'Holidays is opt-in');
     foreach (['art', 'palette'] as $key) {
         expect(validate([$key => 'holiday-christmas', 'holidays' => true] + DEFAULTS) === null,
@@ -147,6 +151,15 @@ function testPersistence(string $dir, array $active): void
     expect(readConfig($dir) === [validate($cfg),false] && DEFAULTS['idleMotion'] === '60',
         'Existing settings and profiles inherit a one-minute idle pause');
     expect(file_get_contents($file)===$previousSettings, 'Idle pause migration is read-only');
+    $oldLogin = ['motionRate'=>'15', 'idleMotion'=>'off', 'loginMotion'=>false] + array_diff_key($cfg, LOGIN_MOTION_DEFAULTS);
+    file_put_contents($file, json_encode($oldLogin));
+    $migrated = validate($oldLogin + ['loginRate'=>'follow', 'loginIdle'=>'follow'] + LOGIN_MOTION_DEFAULTS);
+    expect(readConfig($dir) === [$migrated,false] && file_get_contents($file) === json_encode($oldLogin),
+        'Legacy login keeps both shared settings and any motion opt-out without a flash write');
+    foreach (array_keys(LOGIN_MOTION_DEFAULTS) as $missing) {
+        file_put_contents($file, json_encode(array_diff_key($cfg, [$missing=>true])));
+        expect(readConfig($dir) === [NATIVE_DEFAULTS, true], "Reject partial login motion schema without $missing");
+    }
     foreach (['maximum'=>'full', 'custom'=>'full', 'light'=>'15', 'balanced'=>'auto'] as $preset=>$rate) {
         $legacy = ['performance'=>$preset] + array_diff_key($cfg, ['motionRate'=>true]);
         file_put_contents($file, json_encode($legacy));
@@ -154,6 +167,7 @@ function testPersistence(string $dir, array $active): void
         expect(file_get_contents($file) === json_encode($legacy), 'Rate migration remains read-only');
         $look = \CrimsonCore\profileAppearance(['performance'=>$preset], $cfg);
         expect($look['motionRate']===$rate, "Restore legacy $preset look");
+        expect($look['loginRate']==='follow', "Legacy $preset look shares the WebGUI frame rate");
     }
     foreach ([null, 15, 30, '0', '015', '60', 'system'] as $badRate) {
         file_put_contents($file, json_encode(['motionRate'=>$badRate] + $cfg));
@@ -165,15 +179,21 @@ function testPersistence(string $dir, array $active): void
     }
     $cfg['idleMotion'] = '300';
     $cfg['motionRate'] = '30';
-    $profile['values'] += ['performance'=>'custom','motionRate'=>'15'];
+    $cfg['loginIdle'] = '900';
+    $cfg['loginHoliday'] = 'subtle';
+    $profile['values'] += ['performance'=>'custom','motionRate'=>'15','loginRate'=>'30','loginEvents'=>false];
     $cfg['profiles'] = json_encode([$profile]);
     foreach (['06:14'=>'violet','06:15'=>'amber','19:29'=>'amber','19:30'=>'violet'] as $time=>$palette) {
         $resolved = \CrimsonCore\effectiveTheme($cfg,$dir,new \DateTimeImmutable("2026-10-01 $time UTC"));
         expect($resolved['idleMotion']==='300', 'The idle pause survives scheduled profile changes');
         expect($resolved['motionRate']===($palette==='violet'?'15':'30'), 'A schedule applies only the active rate');
+        expect($resolved['loginRate']===($palette==='violet'?'30':'auto') && $resolved['loginEvents']===($palette!=='violet')
+            && $resolved['loginIdle']==='900' && $resolved['loginHoliday']==='subtle',
+            'Scheduled login layers respect independent server idle and seasonal preferences');
         expect($resolved['palette']===$palette && !$resolved['login'], 'Overnight schedule and opt-out at '.$time);
     }
     foreach ([['enabled'=>true], ['login'=>true], ['integration'=>true], ['idleMotion'=>'off'], ['profiles'=>'[]'],
+              ['loginIdle'=>'off'], ['loginHoliday'=>'dynamic'], ['loginRate'=>'60'], ['loginIntensity'=>'auto'], ['loginEvents'=>1],
               ['motionRate'=>'120'], ['colors'=>'{"bg":"#eeeeee"}'], ['art'=>'christmas'], ['clockDay'=>'10:45'], ['strength'=>202]] as $patch) {
         $invalid = ['profiles'=>json_encode([['values'=>$patch]+$profile])] + $cfg;
         expect(validate($invalid)===null,'Reject invalid or nested imported settings');

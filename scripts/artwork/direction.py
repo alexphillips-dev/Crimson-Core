@@ -147,7 +147,9 @@ def login_styles(template):
         rows.append(f'/*scene-{name}*/.cc-screen[data-art-key="{name}"]' +
             '{' + f'--cc-focus:{x/19.2:.2f}%;--cc-level:{y/10.8:.2f}%;--cc-height:{y/1080:.4f};' +
             f'--cc-sky-{name}:{texture};--cc-path-{name}:cc-login-{path};' + extra + '}')
-    return template.replace('/*SCENE_RULES*/','\n'.join(rows))
+    from .motion import motion_rules, assign_slots
+    rows.append(motion_rules(focus | STANDARD))
+    return assign_slots(template).replace('/*SCENE_RULES*/','\n'.join(rows))
 
 
 def background_styles(template):

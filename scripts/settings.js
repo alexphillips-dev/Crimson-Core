@@ -885,6 +885,12 @@
     numeric.set(range, number);
   }
   const resets = new Map();
+  // One handler covers the reset buttons for all current and future settings.
+  const resetTargets = new WeakMap();
+  onClick(form, event => {
+    const key = resetTargets.get(event.target);
+    if (key) resetDefaults({[key]:defaults[key]});
+  });
   const galleries = new Map();
   function resetDefaults(patch) {
     apply(patch, 'reset');
@@ -916,7 +922,7 @@
     }
     const reset = makeButton('↺', t('Reset {title}', {title}));
     reset.className = 'cc-reset';
-    onClick(reset, () => resetDefaults({[input.name]:defaults[input.name]}));
+    resetTargets.set(reset,input.name);
     row.append(reset);
     resets.set(input, reset);
   }
@@ -977,6 +983,12 @@
   explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
     cfg => !cfg.login || seasonal());
   explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
+  explain('loginIntensity loginRate loginIdle loginHoliday', 'Enable login styling and Animate background to adjust login motion.',
+    cfg => !cfg.login || !cfg.loginMotion);
+  explain('loginEnvironment loginParticles loginLighting loginReflections loginEvents',
+    'Enable login animation and select a built-in or holiday scene to adjust effects.',
+    cfg => !cfg.login || !cfg.loginMotion || (cfg.loginArt === 'upload' && !seasonal() &&
+      !(cfg.rotateLogin && ['daily','hour','quarter'].includes(cfg.rotation))));
   explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
     cfg => ['off','oled'].includes(cfg.ambient));
   explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',

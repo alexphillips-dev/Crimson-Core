@@ -420,5 +420,7 @@
   "Space": "太空",
   "Telemetry rings trace a signal around the dial.": "遥测环沿着表盘追踪信号。",
   "Use as header": "设为页眉",
-  "Use on login screen": "用于登录界面"
+  "Use on login screen": "用于登录界面",
+  "Enable login styling and Animate background to adjust login motion.": "启用登录主题和背景动画后即可调整登录动画。",
+  "Enable login animation and select a built-in or holiday scene to adjust effects.": "启用登录动画并选择内置或节日场景后即可调整效果。"
 }

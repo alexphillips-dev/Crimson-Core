@@ -127,13 +127,22 @@ Choose **Performance → Artwork frame rate** to adjust decorative motion indepe
 
 | Effects preset | Frame rate | What changes |
 | --- | --- | --- |
-| Balanced | Adaptive | Subtle motion. Targets 30 fps for the header and login effects, or 15 fps on large or high-density displays. |
+| Balanced | Adaptive | Subtle motion. Targets 30 fps for the header, or 15 fps on large or high-density displays. |
 | Lightweight | 15 fps if re-enabled | Turns off motion, particles and interactive effects. Individual options can be switched back on. |
-| Maximum | Display rate | Dynamic motion, original animated login SVGs and uncapped header timelines. |
+| Maximum | Display rate | Dynamic motion and uncapped header timelines. |
 
 Adaptive switches to 15 fps at a viewport width of 2560 CSS pixels, a height of 1440 CSS pixels or a pixel ratio of 2 or higher. This includes many high-density laptops. It adjusts when the window moves or resizes. Ambient effects, uploaded header movement and header particles target 15 fps in Adaptive. At 15 fps some repeated particle layers become static or use a single pass. The illustrations stay at full resolution.
 
-Choose **15 fps** or **30 fps** for a fixed target. Browsers decide when to present frames, so actual rates vary. Limited modes keep the detailed login illustration still and animate a smaller effect such as water reflections, drifting stars or falling snow. Choose **Display rate** to restore the original internal scene movements. Reduced motion and the idle timeout apply in every mode.
+Choose **15 fps** or **30 fps** for a fixed target. Browsers decide when to present frames, so actual rates vary. **Login screen → Login frame rate** controls sign-in motion separately. Upgrades start on **Follow WebGUI**. New installations use Adaptive.
+
+| Login setting | Motion on built-in and holiday artwork |
+|---|---|
+| Still | All motion stops. |
+| Subtle | Environmental details and particles only, capped at 15 fps. |
+| Cinematic | Normal scene timing with lights, reflections and occasional events. |
+| Dynamic and Maximum | Faster animation cycles, including more frequent events. |
+
+The 15 fps option omits extra reflections and occasional events. Phones up to 780 CSS pixels wide also skip those two layers. Switch off any layer separately. Display rate adds the illustration’s internal timelines unless intensity is Still or Subtle. The layer switches control the additional effects. Uploaded images keep their own pan option. The device’s reduced motion preference, **Reduce motion**, and turning off **Animate background** override both regular and holiday effects.
 
 New installations and existing Balanced settings use Adaptive. Older Maximum and Custom settings keep Display rate. Changing the rate directly switches the preset label to Custom and preserves other controls. Saved looks, shared profiles and schedules carry the rate. Reload other open pages after saving.
 
@@ -160,11 +169,11 @@ Run `python3 -B tests/idle.py --channel chrome --seconds 5 --repeats 3` from the
 
 The test reports medians after a one-second warmup per visit. CPU percentages use one logical core as 100%. Browser CPU includes the GPU process. GPU process CPU measures driver and browser work on the processor. To measure graphics hardware separately, sample the graphics engine for the browser GPU process with an operating system performance counter. The renderer busy percentage covers main-thread tasks only. Layout and style counts are per second. Post-collection JavaScript heap, node and listener changes describe the sampled interval. Use the repeated workload checks for retention across navigations.
 
-Compare active artwork with `--motion-rate auto` and `--motion-rate full`, then try `--viewport 3840 2160` to exercise the large-screen threshold. Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview login` to sample after the default one-minute pause. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
+Compare active artwork with `--motion-rate auto` and `--motion-rate full`, then try `--viewport 3840 2160` to exercise the large-screen threshold. Repeat with `--warmup 65 --repeats 1 --cases dashboard rain login-preview` to sample after the default WebGUI pause. Use `--warmup 305 --repeats 1 --cases login` for the default login delay. Each case opens a new page and waits the full warmup. Keep input away from that window. For a hardware comparison, use the same GPU, browser, viewport, power mode and sample length.
 
 **Performance → Pause motion when idle** controls the visible header, background effects and login preview. The default is one minute, including for existing installations. Select 30 seconds, 5 minutes, 15 minutes or Never to change it. A single timer checks elapsed time since keyboard, pointer, touch or wheel input. List refreshes and scheduled updates do not count as activity. Returning to the tab restarts the delay. Hidden tabs, reduced motion and open galleries keep their independent motion limits. Presets, shared profiles and schedules leave the delay unchanged.
 
-The sign-in page uses a CSS delay from page load. A click or tap restarts the delay. The illustration switches to its still variant, particles disappear and uploaded images stop panning. No input handlers or extra scripts run on the sign-in page. The login preview also switches to still artwork when the gallery covers it.
+**Login screen → Pause login motion when idle** uses a CSS delay from page load. Fresh installations use five minutes. Upgrades follow the WebGUI delay until changed. A click or tap restarts the delay. The illustration switches to its still variant, particles disappear and uploaded images stop panning. No input handlers or extra scripts run on the sign-in page. The login preview also switches to still artwork when the gallery covers it.
 
 ### Regression limits
 
