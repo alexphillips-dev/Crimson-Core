@@ -42,8 +42,8 @@ html[data-crimson-core] table.dashboard{--cc-dashboard-meter-size:.7rem;& > tbod
 & .tile-header-left:has(.network-selects){flex:1 1 0;& > .section{flex:1 1 13rem}
 & .section > span{display:flex;flex-wrap:wrap;align-items:center;gap:.25em 1em;& > br{display:none}
 }
-& h3.tile-header-main{flex:none;max-width:100%;margin:0}
-& .head_gap.network-selects{width:auto;flex:1 1 20em;min-width:0;gap:.6em;flex-wrap:wrap}
+& .section > span:has(> .network-selects){display:block;margin-block-end:.25em}
+& .head_gap.network-selects{width:100%;gap:.6em;flex-wrap:wrap}
 & .network-interface{max-width:calc(100% - 2em)}
 & .network-type{flex:1 1 10em;width:auto;max-width:100%}
 }

@@ -123,14 +123,18 @@ def check_panels(page):
     page.set_content(PANELS)
     for name in ('tokens', 'theme', 'views', 'views-dashboard', 'integration-dashboard'):
         page.add_style_tag(path=SRC / (name + '.css'))
-    for width in (620, 380, 270, 220):
+    for width in (960, 620, 380, 270, 220):
         page.set_viewport_size(dict(width=width, height=900))
         issues = page.evaluate("""() => {
           const rect = q => document.querySelector(q).getBoundingClientRect();
           const errors = [];
           const title = rect('h3');
           if (title.height > 21) errors.push('split interface title');
-          if (innerWidth >= 600 && rect('.network-type').top >= title.bottom) errors.push('stacked selectors');
+          const port = rect('.network-interface'), view = rect('.network-type');
+          const gap = Math.min(port.top, view.top) - title.bottom;
+          if (gap < 3 || gap > 8) errors.push('interface heading gap: ' + gap);
+          if (innerWidth >= 600 && Math.abs(view.top - port.top) > 1) errors.push('stacked selectors');
+          if (rect('#inbound').top < Math.max(port.bottom, view.bottom)) errors.push('overlapping traffic');
           for (const el of document.querySelectorAll('select,.section,.w36,.w44,.w26,.w18,[id^=gpu-pcie]')) {
             const r = el.getBoundingClientRect(), controls = el.closest('td').querySelector('.tile-header-right');
             if (el.scrollWidth > el.clientWidth + 1 || r.right > (controls ? controls.getBoundingClientRect().left : innerWidth))

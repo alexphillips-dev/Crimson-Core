@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.30.23
+
+- Place both Interface dropdowns below the Dashboard widget title with the standard heading spacing and keep traffic readings on their own row.
+
 ## 2026.12.30.22
 
 - Align GPU Statistics headings, device details and live meters for NVIDIA cards, keeping the native controls and passthrough states.
