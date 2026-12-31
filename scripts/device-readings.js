@@ -37,7 +37,24 @@ function deviceReadings() {
     if (value !== null && value <= 100) td.style.setProperty('--cc-parity',value+'%');
     else td.style.removeProperty('--cc-parity');
   }
+  // Reuse the capacity renderer, including native limits and the selected
+  // unit, without installing observers on the settings sample.
+  function previewDrives() {
+    const host = form?.querySelector('.cc-drives');
+    const table = host && form.querySelector('#cc-cap-preview > div')?.cloneNode(true);
+    if (!table) return;
+    for (const [i,n] of [31,39,48].entries()) {
+      const disk = table.children[3+i*3];
+      const temp = document.createElement('small');
+      temp.textContent = (policy.unit === 'F' ? Math.round(n*9/5)+32 : n) + ' °' + policy.unit;
+      if (active) colorText(temp, i===2 ? 'ssd' : 'hdd');
+      disk.append(i===2 ? ' · ZFS' : ' · XFS', temp);
+    }
+    host.replaceChildren(table);
+  }
+  box?.addEventListener('cc-drives', previewDrives);
   return {
+    previewDrives,
     queue(row, target) {
       if (row.parentElement?.matches(lists) && (!target || target.closest('td:nth-child(n+4):nth-child(-n+7)'))) dirty.add(row);
     },

@@ -40,7 +40,9 @@ The three-browser checks in `tests/ports.py`, `tests/panels.py`, `tests/navigati
 
 Run `python3 tests/locales.py`, `python3 tests/local_surfaces.py` and `python3 tests/fonts.py` for the editor, native pages and character coverage. These checks run in Chromium, Firefox and WebKit. The catalog checks verify matching keys across languages, duplicate entries and named placeholders. Chromium inspects the rendered faces for extended Latin and italic samples.
 
-On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings has no extra search field, that Tools and Users still filter locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Switch back to English and check saved values and profile names.
+In Settings, try the four Dashboard graph styles, move a resource threshold past its sample value, then switch to Main and edit the capacity display. Compare the preview against the storage controls and verify that the selected meters and units agree. Check Docker and VM rows at phone width. Open **Compare saved settings**, edit a control, undo it and verify the comparison updates without saving or revealing private profile names.
+
+On a server, select Spanish or Simplified Chinese in Unraid and reload. Verify that Settings and Tools have no extra search field, that Users still filters locally and that a search in the theme editor finds the same control by its English and translated titles. Open Login in the preview selector and verify the image loads. Switch back to English and check saved values and profile names.
 
 ## Audit regressions
 

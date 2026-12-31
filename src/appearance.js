@@ -54,7 +54,7 @@ if(tint!==1)for(const k of['bg','panel','raised','hover'])colors[k]=saturate(col
 for(const[name,value]of Object.entries(colors))vars['hsl-' + name]=hsl(value);if(cache.size>=16)cache.delete(cache.keys().next().value);cache.set(key,vars);}
 return vars;}
 return function applyDesign(d,holiday,panel){const day=scheme?.(d,panel);const vars=palette(d,holiday,day,d.crimsonCore);
-if(panel&&panel.ccAppearance?.vars!==vars){panel.ccAppearance={vars,light:!!day,holiday:(id,theme)=>palette(d,theme,day,'holiday-' + id)};}
+if(panel&&panel.ccAppearance?.vars!==vars){set(shared,'net-alt',parseInt(vars.accent.slice(1,3),16)>parseInt(vars.accent.slice(5),16)?vars.info:vars.warning);panel.ccAppearance={vars,light:!!day,surface:s=>palette({...d,crimsonCoreSurface:s},holiday,day,d.crimsonCore),holiday:(id,theme)=>palette(d,theme,day,'holiday-' + id)};}
 const seed=d.crimsonCoreCustom||'#29b3fa';if(panel&&seed!==lastSeed){swatch??=ruleFor('#crimson-core-settings .crimson-core-choice label[data-crimson-core="custom"]');lastSeed=seed;for(const[name,value]of Object.entries(customColors(seed)))set(swatch,name,value);}
 
 if(vars!==lastVars){for(const[name,value]of Object.entries(vars))set(shared,name,value);lastVars=vars;}

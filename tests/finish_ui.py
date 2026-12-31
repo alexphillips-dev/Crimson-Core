@@ -18,11 +18,32 @@ def run(browser, origin, tmp):
     assert page.evaluate("""token('pad')==='14px' && token('radius')==='20px' && token('depth').includes('22px')
         && token('success')!=='#000001' && token('success',panel)===token('success')
         && token('accent').slice(1,3)===token('accent').slice(3,5)""")
+    gallery = page.locator('.cc-row:has([name=surface]) .cc-gallery-button')
+    samples = page.locator('[data-gallery=surface] .cc-card-image')
+    gallery.click()
+    expect(samples).to_have_count(10)
+    assert samples.evaluate_all("""cards => cards.every(card => {
+      const [title,row,meter] = card.children;
+      const fill = parseFloat(getComputedStyle(meter,'::before').width);
+      return card.getAttribute('aria-hidden')==='true' && row.textContent.includes('60%')
+        && title.clientWidth > 120 && meter.clientHeight === 5
+        && Math.abs(fill - meter.clientWidth * .6) < 1;
+    })""")
+    expect(page.locator('[data-choice=oled][aria-pressed=true]')).to_be_focused()
+    page.keyboard.press('Escape')
+    expect(samples).to_have_count(0)
+    expect(page.locator('[name=surface]')).to_have_value('oled')
     page.evaluate("change({shadow:'none',compact:true,surface:'midnight',chroma:150,tint:150,edge:150})")
     page.wait_for_function("token('bg')!=='#000000' && token('pad')==='6px' && token('depth')==='none'")
     page.evaluate("""change({scheme:'light',colors:'{"danger":"#ffffff"}'})""")
     page.wait_for_function("document.documentElement.dataset.crimsonCoreLight==='on'")
     assert page.evaluate("token('danger')!=='#ffffff' && token('danger')===token('danger',panel)")
+    gallery.click()
+    preview = page.locator('[data-choice=carbon] .cc-card-image')
+    swatch = preview.evaluate("el => token('panel',el)")
+    preview.click()
+    page.wait_for_function("color=>token('panel')===color", arg=swatch)
+    expect(page.locator('[name=surface]')).to_have_value('carbon')
     page.locator('[name=cpuWarm]').fill("99")
     page.keyboard.press('Tab')
     expect(page.locator('[name=cpuWarm]')).to_have_value('89')

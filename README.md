@@ -62,7 +62,9 @@ The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appe
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
 - Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. [Measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See the performance grade, percentage changes and largest delay alongside row counts, long tasks and FolderView activity. Download the comparison without exporting your theme preferences.
 
-On Tools and Users, press `/` to search the native tiles and Escape to clear the filter. Turn off **Layout → Search native panels** to hide the search box.
+Use **Live preview** to check Dashboard graphs and CPU and memory thresholds, Main drive temperatures and Used and Free meters, or Docker and VM rows. The readings are examples. **Compare saved settings** groups your edits by section and shows the saved and draft values. A dot beside a tab means a setting differs from its default, even after you save. Use **↺** for a single control or **Reset** for the section.
+
+On Users, press `/` to search the native tiles and Escape to clear the filter. Turn off **Layout → Search users** to hide the search box.
 
 Crimson Core follows Unraid’s Spanish or Simplified Chinese language selection. Other languages use English. The editor understands translated labels and English control names from the guides. Switching languages leaves saved profiles and theme choices intact. The standalone offline preview is in English.
 

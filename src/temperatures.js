@@ -84,7 +84,10 @@ if(cells[5]?.colSpan===1)counter(cells[5],true);}else return;const node=fs?.last
 const badge=document.createElement('span');badge.dataset.ccFs=node.data.trim().toLowerCase();badge.textContent=node.data;node.replaceWith(badge);}
 function parity(td){const match = /\((\d{1,3}(?:[.,]\d+)?)\s*%\)\s*$/.exec(td.textContent);
 const value=match&&Number(match[1].replace(',','.'));if(value!==null&&value<=100)td.style.setProperty('--cc-parity',value+'%');else td.style.removeProperty('--cc-parity');}
-return{queue(row,target){if(row.parentElement?.matches(lists)&&(!target||target.closest('td:nth-child(n+4):nth-child(-n+7)')))dirty.add(row);},init(observer,opts,scope=document){for(const td of scope.matches?.(progress)?[scope]:scope.querySelectorAll(progress)){parity(td);observer.observe(td,opts);}
+function previewDrives(){const host=form?.querySelector('.cc-drives');const table=host&&form.querySelector('#cc-cap-preview > div')?.cloneNode(true);if(!table)return;for(const[i,n]of[31,39,48].entries()){const disk=table.children[3+i*3];const temp=document.createElement('small');temp.textContent = (policy.unit === 'F' ? Math.round(n*9/5)+32 : n) + ' °' + policy.unit;
+if(active)colorText(temp,i===2?'ssd':'hdd');disk.append(i===2?' · ZFS':' · XFS',temp);}
+host.replaceChildren(table);}
+box?.addEventListener('cc-drives',previewDrives);return{previewDrives,queue(row,target){if(row.parentElement?.matches(lists)&&(!target||target.closest('td:nth-child(n+4):nth-child(-n+7)')))dirty.add(row);},init(observer,opts,scope=document){for(const td of scope.matches?.(progress)?[scope]:scope.querySelectorAll(progress)){parity(td);observer.observe(td,opts);}
 },changed(target){if(target.matches(progress))parity(target);},flush(){for(const row of dirty)if(row.isConnected)update(row);dirty.clear();},reset(){dirty.clear();for(const el of document.querySelectorAll('[data-cc-io]'))delete el.dataset.ccIo;for(const el of document.querySelectorAll('span[data-cc-fs]'))el.replaceWith(el.textContent);document.querySelector(progress)?.style.removeProperty('--cc-parity');}
 };}
 
@@ -108,8 +111,8 @@ for(const n of values){const sample=document.createElement('span');sample.textCo
 if(active)colorText(sample,kind);strip.append(sample);}
 }
 function sync(){cfg=form?form.crimsonCoreEditor.read():policy;const next=[forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit,...Object.keys(cfg).filter(key=>key.startsWith('cap')).map(key=>cfg[key])].join('/');
-if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';storage.refresh();if(box)preview();if(box&&!demo)return;readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}
-devices?.reset();storage.reset();if((active||storage.enabled)&&root.hasAttribute('data-crimson-core'))start();}
+if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';storage.refresh();if(box)preview();if(box&&!demo)return devices?.previewDrives();readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}
+devices?.reset();storage.reset();if(box)devices?.previewDrives();if((active||storage.enabled)&&root.hasAttribute('data-crimson-core'))start();}
 if(box){box.querySelector('#cc-temp-sensor').addEventListener('change',preview);for(const input of box.querySelectorAll('input[type=number]')){input.addEventListener('focus',()=>{box.querySelector('#cc-temp-sensor').value = input.name.replace(/Warn|Crit/,'');
 preview();});input.addEventListener('change',()=>{const group = input.name.replace(/Warn|Crit/,'');
 const low=form.elements[group+'Warn'];const high=form.elements[group+'Crit'];const warning=input===low;const value=input.valueAsNumber;if(!Number.isInteger(value)||value<1||value>150)input.value=input.defaultValue;if(+low.value>=+high.value)input.value=warning?+high.value-1:+low.value+1;});}

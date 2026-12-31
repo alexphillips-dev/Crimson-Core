@@ -57,6 +57,7 @@ def main():
     run('php', '-d', 'error_reporting=-1', 'tests/finish.php')
     run(sys.executable, 'tests/control_finish.py')
     run(sys.executable, 'tests/finish_ui.py')
+    run(sys.executable, 'tests/review.py')
     run('php', '-d', 'error_reporting=-1', 'tests/widget_config.php')
     run(sys.executable, 'tests/widget_finish.py')
     run(sys.executable, 'tests/device_finish.py')

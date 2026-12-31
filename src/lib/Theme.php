@@ -585,7 +585,7 @@ const VIEW_SHEETS = [
 const TEMPERATURE_PAGES = ['Dashboard','DashStats','Main','ArrayDevices','CacheDevices','BootDevice','OpenDevices','ArrayOperation'];
 const TEMPERATURE_ASSETS = ['lib/Temperatures.php','temperatures.css','temperatures.js'];
 const PORT_ASSETS = ['lib/Ports.php', 'ports.js', 'ports.css'];
-const PANEL_PAGES = ['Tools', 'Users', 'UserList'];
+const PANEL_PAGES = ['Users', 'UserList'];
 const VM_PAGES = ['VMs', 'VMMachines'];
 
 // A browser preference only. Keep the native path free of sidebar assets.
@@ -630,8 +630,8 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     $deviceReadings = (($config['tempEnabled'] && $config['tempStyle'] !== 'native')
         || ($config['capEnabled'] && $config['capStyle'] !== 'native')) && array_intersect($pages, TEMPERATURE_PAGES);
     if ($settingsPage || $deviceReadings) array_push($optional, ...TEMPERATURE_ASSETS);
-    $panelPage = array_intersect($pages, PANEL_PAGES);
-    $panels = $panelPage && ($config['panelSearch'] || array_intersect($panelPage, ['Users','UserList']));
+    // User portraits and accessible descriptions also work with the filter off.
+    $panels = array_intersect($pages, PANEL_PAGES);
     if ($settingsPage || $panels) array_push($optional, 'panels.css', 'panels.js');
     if ($settingsPage || array_intersect($pages, ['Docker', 'VMs'])) $optional[] = 'list.js';
     if ($settingsPage || array_intersect($pages, VM_PAGES)) $optional[] = 'disclosures.js';
@@ -690,7 +690,7 @@ function runtimeAssets(array $config, bool $appsPage, bool $settingsPage, array 
     }
     if ($settingsPage) {
         array_push($required, 'settings.css', 'settings.js', 'save.php', 'lib/Companions.php');
-        array_push($optional, 'apps-preview.css', 'gallery.js', 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
+        array_push($optional, 'apps-preview.css', 'review.js', 'gallery.js', 'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php', 'timing.js', 'compare.js',
             'appearance-base.js', 'lib/AssetVersions.php');
     }
     $missing = missingAssets(array_merge($css, $required));

@@ -123,10 +123,10 @@ def check(browser, origin, tmp):
         for route in ('Settings', 'Tools', 'Favorites', 'Docker', 'VMs', 'Users', 'Settings/CrimsonCore'):
             (tmp / 'workload.html').write_text(USERS if route == 'Users' else '')
             page.goto(origin + '/' + route)
-            index = enabled and route in ('Tools', 'Users')
+            index = enabled and route == 'Users'
             if route == 'Users':
                 expect(page.locator('.cc-initials')).to_have_count(2)
-            expect(page.locator('script[src*="/panels.js"]')).to_have_count(int(index or route == 'Users'))
+            expect(page.locator('script[src*="/panels.js"]')).to_have_count(int(route == 'Users'))
             expect(page.locator('.cc-panel-search')).to_have_count(int(index))
             expect(page.locator('script[src*="/disclosures.js"]')).to_have_count(int(route == 'VMs'))
     assert not errors, errors

@@ -213,7 +213,7 @@
   "File browser, preview panels and toolbar.": "文件浏览器、预览面板和工具栏。",
   "File list and upload progress.": "文件列表和上传进度。",
   "Film grain": "胶片颗粒",
-  "Filter Tools and Users locally. Press / to search and Escape to clear.": "在本地筛选工具和用户。按 / 搜索，按 Esc 清除。",
+  "Filter users locally. Press / to search and Escape to clear.": "在本地筛选用户。按 / 搜索，按 Esc 清除。",
   "Fine-tune colors": "调整颜色",
   "Finland": "芬兰",
   "Flash backup status and errors.": "闪存备份状态和错误。",
@@ -491,7 +491,7 @@
   "Script editor frame and filename.": "脚本编辑器边框和文件名。",
   "Script editor, categories and Enhanced controls.": "脚本编辑器、分类及 Enhanced 版控件。",
   "Search": "搜索",
-  "Search native panels": "原生面板搜索",
+  "Search users": "搜索用户",
   "Search settings": "搜索设置",
   "Secondary accent": "辅助强调色",
   "Selected artwork": "所选插图",
@@ -770,5 +770,13 @@
   "Icon backgrounds": "图标背景",
   "Give container and VM icons a consistent background.": "为容器和虚拟机图标应用统一的背景。",
   "Compact network labels": "紧凑网络标签",
-  "Display network names as compact labels.": "以紧凑标签显示网络名称。"
+  "Display network names as compact labels.": "以紧凑标签显示网络名称。",
+  "Network traffic": "网络流量",
+  "Compare saved settings": "与已保存的设置对比",
+  "Panels and accessibility": "面板与辅助功能",
+  "Running": "运行中",
+  "Stopped": "已停止",
+  "Media": "媒体",
+  "Backup": "备份",
+  "Lab": "实验室"
 }

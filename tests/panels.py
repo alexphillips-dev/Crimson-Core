@@ -52,23 +52,26 @@ def check(browser):
     page.route('**/*', lambda route: route.abort())
     try:
         show(page, 'Tools', INDEX)
-        field = page.get_by_role('searchbox', name='Search tools')
+        page.keyboard.press('/')
+        expect(page.locator('.cc-panel-search')).to_have_count(0)
+        expect(page.locator('.Panel:visible')).to_have_count(3)
+        expect(page.locator('.favo')).to_have_count(1)
+        expect(page.locator('.Panel:visible a').last).to_have_attribute('href','/Tools/Vars')
+        show(page, 'UserList', USERS + '<input id="other"><div id="editable" contenteditable="true"></div>')
+        field = page.get_by_role('searchbox', name='Search users')
         page.keyboard.press('/')
         expect(field).to_be_focused()
-        field.fill('Unraid hardware materiel')
+        field.fill('alex shares')
         expect(page.get_by_role('status')).to_have_text('1 of 3')
-        expect(page.locator('.Panel:visible')).to_have_text('Profil matériel')
-        expect(page.locator('.title:visible')).to_have_text('Unraid OS')
-        field.fill('no results')
+        expect(page.locator('.user-list:visible a')).to_have_attribute('href','/Users/UserEdit?name=alex-p')
+        field.fill('Administrator')
         expect(page.get_by_role('status')).to_have_text('No matches')
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         field.press('Escape')
-        expect(page.locator('.Panel:visible')).to_have_count(3)
-        field.fill('vars webgui')
-        expect(page.locator('.Panel:visible a')).to_have_attribute('href','/Tools/Vars')
+        expect(page.locator('.user-list:visible')).to_have_count(3)
+        field.fill('alice')
         page.get_by_role('button', name='Clear').click()
         expect(field).to_be_focused()
-        expect(page.locator('.favo')).to_have_count(1)
         for other in ('#other','#editable'):
             page.locator(other).press('/')
             expect(page.locator(other)).to_be_focused()
@@ -77,7 +80,7 @@ def check(browser):
         expect(field).not_to_be_focused()
         for area, markup, state in [('Settings', INDEX, True), ('Tools', INDEX, False),
                                     ('Favorites', INDEX, True),
-                                    ('Tools', '<input type="search">' + INDEX, True)]:
+                                    ('Users', '<input type="search">' + USERS, True)]:
             show(page, area, markup, state)
             expect(page.locator('.cc-panel-search')).to_have_count(0)
         for search in (True,False):

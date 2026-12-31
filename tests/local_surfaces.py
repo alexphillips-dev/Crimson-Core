@@ -28,16 +28,16 @@ def check(browser, origin, tmp, locale, folder, opening):
             return strings
 
     try:
-        visit('/Settings', None)
-        expect(page.locator('.cc-panel-search, script[src*="/panels.js"]')).to_have_count(0)
-        for route, name in [('/Tools', 'Search tools'), ('/Users', 'Search users')]:
-            strings = visit(route, 'panels')
-            field = page.get_by_role('searchbox', name=strings[name])
-            field.fill('no-such-result')
-            expect(page.locator('.cc-panel-search [role=status]')).to_have_text(strings['No matches'])
-            page.get_by_role('button', name=strings['Clear'], exact=True).click()
-            expect(field).to_be_focused()
-            expect(field).to_have_value('')
+        for route in ('/Settings', '/Tools'):
+            visit(route, None)
+            expect(page.locator('.cc-panel-search, script[src*="/panels.js"], link[href*="/panels.css"]')).to_have_count(0)
+        strings = visit('/Users', 'panels')
+        field = page.get_by_role('searchbox', name=strings['Search users'])
+        field.fill('no-such-result')
+        expect(page.locator('.cc-panel-search [role=status]')).to_have_text(strings['No matches'])
+        page.get_by_role('button', name=strings['Clear'], exact=True).click()
+        expect(field).to_be_focused()
+        expect(field).to_have_value('')
 
         strings = visit('/Apps', 'apps')
         # Use CA's original label nodes and dates, including a reused badge.

@@ -131,7 +131,8 @@ function setupDesign(scheme) {
     const vars = palette(d, holiday, day, d.crimsonCore);
     /*EDITOR*/
     if (panel && panel.ccAppearance?.vars !== vars) {
-      panel.ccAppearance = {vars, light:!!day, holiday:(id, theme)=>palette(d, theme, day, 'holiday-' + id)};
+      set(shared, 'net-alt', parseInt(vars.accent.slice(1,3),16) > parseInt(vars.accent.slice(5),16) ? vars.info : vars.warning);
+      panel.ccAppearance = {vars, light:!!day, surface:s=>palette({...d,crimsonCoreSurface:s},holiday,day,d.crimsonCore), holiday:(id, theme)=>palette(d, theme, day, 'holiday-' + id)};
     }
     const seed = d.crimsonCoreCustom || '#29b3fa';
     if (panel && seed !== lastSeed) {

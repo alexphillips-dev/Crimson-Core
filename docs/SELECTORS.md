@@ -20,7 +20,7 @@ Each row of [navigation.svg](../src/assets/navigation.svg) is a 24 by 24 icon. T
 
 ## Native search and navigation feedback
 
-**Layout → Search native panels** starts enabled. On the Tools and Users indexes, type words in any order. The native Settings index keeps its original layout. Crimson Core’s own editor still has a search field. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
+**Layout → Search users** starts enabled. On the Users index, type words in any order. The native Settings and Tools indexes keep their original layouts. Crimson Core’s own editor still has a search field. Press `/` to focus the search field and Escape to clear it. Filtering works locally on existing tiles and preserves their links and favorites. Users keep custom portraits. The standard placeholder or a failed portrait shows initials. VM name links expose the associated detail row and its expanded state while Unraid controls opening and closing it.
 
 For a same-tab menu navigation that takes longer than 250 ms, browsers with compatible navigation events show a temporary status message. The message clears on page changes, cancellation, Escape or a four-second timeout.
 

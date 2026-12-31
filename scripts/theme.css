@@ -240,30 +240,49 @@ html[data-crimson-core] body > #cc-opening {
   font: 600 14px/1.4 var(--crimson-core-font);
   padding: .65em 1em;
 }
-html[data-crimson-core] #menu, html[data-crimson-core] .nav-tile { background-color: var(--crimson-core-bg); }
-html[data-crimson-core] #menu { box-shadow: inset 0 -1px var(--crimson-core-border); }
-html[data-crimson-core] .nav-tile { box-shadow: inset 0 -1px var(--crimson-core-border); letter-spacing: .075em; }
-html[data-crimson-core] #menu .nav-item { border-color: var(--crimson-core-line); }
-html[data-crimson-core] #menu .nav-item a { font-family: var(--crimson-core-font); color: var(--crimson-core-muted); }
-html[data-crimson-core] #menu .nav-item:is(.active, :hover, :focus-within),
-html[data-crimson-core] #menu .nav-item:is(.active, :hover, :focus-within) a {
-  background: var(--crimson-core-raised);
-  color: var(--crimson-core-text);
-  text-decoration: none;
+/* A flat seam keeps artwork separate from navigation. Use an inset focus
+   ring so overflowing task and utility strips do not crop the keyboard cue. */
+html[data-crimson-core] #menu {
+  background-color: var(--crimson-core-bg);
+  & .nav-tile {
+    background-color: var(--crimson-core-bg);
+    box-shadow: inset 0 1px var(--crimson-core-line), inset 0 -1px var(--crimson-core-border);
+    letter-spacing: .075em;
+  }
+  & .nav-item {
+    border-color: var(--crimson-core-line);
+    &::after { background: transparent; }
+    & a {
+      font-family: var(--crimson-core-font);
+      color: var(--crimson-core-muted);
+      transition: background-color .12s, color .12s;
+      &:focus-visible { outline-offset: -3px; }
+    }
+    &:is(:hover,:focus-within), &:is(:hover,:focus-within) a {
+      background: var(--crimson-core-hover);
+      color: var(--crimson-core-text);
+      text-decoration: none;
+    }
+    &.active, &.active a {
+      background: var(--crimson-core-raised);
+      color: var(--crimson-core-soft);
+      text-decoration: none;
+    }
+  }
 }
-html[data-crimson-core].Theme--nav-top #menu .nav-item.active {
-  box-shadow: var(--crimson-core-glow);
-}
-html[data-crimson-core].Theme--nav-top #menu .nav-item.active a {
-  color: var(--crimson-core-soft);
-  box-shadow: inset 0 -3px var(--crimson-core-accent);
-}
-html[data-crimson-core] #menu .nav-item::after { background: transparent; }
-html[data-crimson-core].Theme--nav-top #menu > .nav-tile:not(.right) {
-  position: relative;
-  min-width: 0;
-  & > .nav-item { flex: none; }
-  & > .nav-item > a:focus-visible { outline-offset: -3px; }
+html[data-crimson-core].Theme--nav-top #menu {
+  & .nav-item.active {
+    box-shadow: var(--crimson-core-glow);
+    & a { box-shadow: inset 0 -3px var(--crimson-core-accent); }
+  }
+  & > .nav-tile:not(.right) {
+    position: relative;
+    min-width: 0;
+    & > .nav-item { flex: none; }
+    & > .nav-item:not(.active):is(:hover,:focus-within) > a {
+      box-shadow: inset 0 -2px var(--crimson-core-border);
+    }
+  }
 }
 /* Only the horizontal utility strip. Keep native scrolling and focus reveal
    for overflow, including buttons registered by plugins after page load. */
@@ -272,13 +291,14 @@ html[data-crimson-core]:is(.Theme--nav-top,[data-cc-nav]) #menu .nav-tile.right 
   overflow-x: auto;
   scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
+  & > .LockButton { margin-inline-end: 4px; box-shadow: inset -1px 0 var(--crimson-core-line); }
+  & > .HelpButton { margin-inline-start: 4px; box-shadow: inset 1px 0 var(--crimson-core-line); }
   & > .nav-item {
     flex: none;
     & > a {
       box-sizing: border-box;
       min-width: 32px;
       padding-inline: clamp(6px, 1vw - 4px, 10px);
-      &:focus-visible { outline-offset: -3px; }
       @media (max-width: 900px), (pointer: coarse) { min-width: 44px; }
     }
   }
@@ -305,7 +325,6 @@ html[data-crimson-core] #header .uh-name {
 }
 html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
   box-shadow: inset 3px 0 var(--crimson-core-accent);
-  color: var(--crimson-core-soft);
 }
 /* Match Unraid task routes, independent of translated names or tab order.
    The offline demo uses hash links. Utilities and plugin tabs own their icons. */
@@ -341,9 +360,10 @@ html[data-crimson-core].Theme--sidebar #menu .nav-item.active a {
         content: "";
         display: block;
         flex: none;
-        width: var(--cc-nav-size, 1.25em);
-        height: var(--cc-nav-size, 1.25em);
+        width: var(--cc-nav-size, clamp(16px,1.25em,20px));
+        height: var(--cc-nav-size, clamp(16px,1.25em,20px));
         pointer-events: none;
+        margin: 0;
         background-color: currentColor;
         --cc-nav-mask: url("assets/navigation.svg") center var(--cc-nav-row) / 100% 1100% no-repeat;
         -webkit-mask: var(--cc-nav-mask);
@@ -600,6 +620,9 @@ html[data-crimson-core] {
     scrollbar-color: var(--crimson-core-muted) var(--crimson-core-panel);
   }
 }
+html[data-crimson-core]:is([data-crimson-core-reduce=true],[data-crimson-core-effects=false]) #menu .nav-item {
+  &, & a, &::after { transition: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   html[data-crimson-core] #menu .nav-item,
   html[data-crimson-core] #menu .nav-item a,
@@ -623,7 +646,7 @@ html[data-crimson-core] #menu .nav-tile.right #cc-quick-mode {
   color: var(--crimson-core-soft);
   cursor: pointer;
   &::before { content: "◐"; font: 20px/1 system-ui; }
-  &:hover, &:focus-within { background: var(--crimson-core-hover); outline: 1px solid currentColor; }
+  &:hover, &:focus-within { background: var(--crimson-core-hover); outline: 2px solid currentColor; outline-offset: -3px; }
   & > select { position: absolute; inset: 0; width: 100%; min-width: 0; height: 100%; opacity: 0; cursor: pointer; }
 }
 html[data-crimson-core-light] #cc-quick-mode::before { transform: rotate(180deg); }

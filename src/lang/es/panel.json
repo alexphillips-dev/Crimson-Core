@@ -213,7 +213,7 @@
   "File browser, preview panels and toolbar.": "Explorador de archivos, paneles de vista previa y barra de herramientas.",
   "File list and upload progress.": "Lista de archivos y progreso de subida.",
   "Film grain": "Grano de película",
-  "Filter Tools and Users locally. Press / to search and Escape to clear.": "Filtra Herramientas y Usuarios localmente. Pulsa / para buscar y Esc para borrar.",
+  "Filter users locally. Press / to search and Escape to clear.": "Filtra usuarios localmente. Pulsa / para buscar y Esc para borrar.",
   "Fine-tune colors": "Ajustar colores",
   "Finland": "Finlandia",
   "Flash backup status and errors.": "Estado y errores de las copias de seguridad USB.",
@@ -491,7 +491,7 @@
   "Script editor frame and filename.": "Marco del editor y nombre de archivo.",
   "Script editor, categories and Enhanced controls.": "Editor de scripts, categorías y controles de la versión Enhanced.",
   "Search": "Buscar",
-  "Search native panels": "Buscar en paneles nativos",
+  "Search users": "Buscar usuarios",
   "Search settings": "Buscar ajustes",
   "Secondary accent": "Acento secundario",
   "Selected artwork": "Ilustración seleccionada",
@@ -770,5 +770,13 @@
   "Icon backgrounds": "Fondos de iconos",
   "Give container and VM icons a consistent background.": "Aplica un fondo uniforme a los iconos de contenedores y máquinas virtuales.",
   "Compact network labels": "Etiquetas de red compactas",
-  "Display network names as compact labels.": "Muestra los nombres de las redes en etiquetas compactas."
+  "Display network names as compact labels.": "Muestra los nombres de las redes en etiquetas compactas.",
+  "Network traffic": "Tráfico de red",
+  "Compare saved settings": "Comparar con la configuración guardada",
+  "Panels and accessibility": "Paneles y accesibilidad",
+  "Running": "En ejecución",
+  "Stopped": "Detenido",
+  "Media": "Multimedia",
+  "Backup": "Copia de seguridad",
+  "Lab": "Laboratorio"
 }

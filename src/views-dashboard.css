@@ -133,7 +133,7 @@ html[data-crimson-core-light] .usage-disk.sys[data-cc-cap]{--cc-ink:var(--cc-cl)
 html[data-crimson-core] .load[data-cc-load=color]{color:var(--cc-cd)}
 html[data-crimson-core-light] .load[data-cc-load=color]{color:var(--cc-cl)}
 }
-@media (forced-colors: none){:is(html[data-crimson-core],#cc-temps) [data-cc-temperature]{color:var(--cc-td) !important;font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-temps,.cc-drives) [data-cc-temperature]{color:var(--cc-td) !important;font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums;white-space:nowrap}
 :is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature]{color:var(--cc-tl) !important}
 [data-cc-temperature].cc-temp-glow{text-shadow:0 0 .55em color-mix(in srgb,currentColor 40%,transparent)}
 [data-cc-temperature].cc-temp-bold{font-weight:800}

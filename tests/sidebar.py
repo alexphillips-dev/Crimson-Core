@@ -112,6 +112,20 @@ def check_sidebar(browser, origin, tmp, base):
         expect(toggle).to_have_attribute('aria-expanded', 'true')
         expect(toggle).to_have_accessible_name(re.compile('.+'))
         expect(drawer.locator('a')).to_have_count(len(TASKS))
+        if base == 'black':
+            page.emulate_media(reduced_motion='no-preference')
+            assert page.evaluate("""() => {
+                const d = document.documentElement.dataset;
+                const before = [d.crimsonCoreReduce,d.crimsonCoreEffects];
+                d.crimsonCoreReduce='false';
+                d.crimsonCoreEffects='false';
+                const links=document.querySelectorAll('#menu .nav-item a');
+                const still = [...links].every(el => !parseFloat(getComputedStyle(el).transitionDuration) &&
+                    !parseFloat(getComputedStyle(el.closest('.nav-item'),'::after').transitionDuration));
+                [d.crimsonCoreReduce,d.crimsonCoreEffects] = before;
+                return still;
+            }""")
+            page.emulate_media(reduced_motion='reduce')
         expect(drawer.locator('.active a')).to_contain_text('Configuración')
         expect(drawer.locator('.active a')).to_have_attribute('aria-current', 'page')
         assert drawer.evaluate('e => originalTasks.every(a => e.contains(a))')
@@ -246,6 +260,22 @@ def check_action_bar(browser, origin, tmp):
                   .nav-tile {display:flex;overflow:auto;scrollbar-width:thin}
                   @media(min-width:768px) { .nav-tile.right {justify-content:flex-end} }
                   .nav-item a span {display:none}""")
+            expect(strip.locator('.LockButton')).to_have_css('margin-inline-end', '4px')
+            main = page.locator('#menu a[href="/Main"]')
+            active = page.locator('#menu a[href="/Dashboard"]')
+            if mode == 'native':
+                main.hover()
+                assert main.evaluate('e => getComputedStyle(e).boxShadow.includes("-2px")')
+                assert active.evaluate('e => getComputedStyle(e).boxShadow.includes("-3px")')
+                assert main.evaluate("""e => {
+                    const icon = getComputedStyle(e,'::before');
+                    return icon.width === icon.height && parseFloat(icon.width) >= 16;
+                }""")
+            else:
+                assert active.evaluate('e => getComputedStyle(e).boxShadow.includes("3px 0px")')
+                if mode == 'compact':
+                    box = active.bounding_box()
+                    assert 43 <= box['width'] <= 44 and box['height'] >= 44, box
             expect(strip).to_have_css('scrollbar-width', 'none')
             expect(strip).to_have_css('overflow-x', 'auto')
             expect(strip.locator('a').first).to_have_css('padding-left', '10px')
@@ -269,6 +299,7 @@ def check_action_bar(browser, origin, tmp):
                 strip.locator('a').nth(-2).focus()
                 page.keyboard.press('Tab')
                 expect(strip.locator('a').last).to_be_focused()
+                expect(strip.locator('a').last).to_have_css('outline-offset', '-3px')
                 expect(strip.locator('a').last).to_be_in_viewport()
                 assert strip.evaluate('e => e.scrollLeft > 0')
                 page.keyboard.press('Enter')

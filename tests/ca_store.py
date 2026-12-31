@@ -516,6 +516,46 @@ def check_card_controls(page, channel):
         expect(icon).to_have_css('scale', 'none')
 
 
+def check_store_feedback(page, origin):
+    """A drawer update and a Modern confirmation must retain separate states."""
+    page.set_viewport_size(dict(width=320, height=620))
+    page.goto(origin + '/Apps')
+    load_css(page, 'beta', 'black')
+    directory = os.getenv('CRIMSON_CORE_CA_CSS')
+    if directory and (Path(directory)/'modern.css').is_file():
+        page.add_style_tag(path=Path(directory)/'modern.css')
+    else:
+        page.add_style_tag(content='.asga-modal-actions{display:flex;gap:10px}.asga-modal{width:240px}')
+    page.evaluate("""html=>document.body.innerHTML=html""", CATALOG + """
+      <div class="ca_NoDockerAppsFound">No matching containers</div>
+      <div class="sidenav"><div id="sidenavContent"><span class="popupTableRight">1234</span></div></div>
+      <div class="popupStickyActions"><button class="caButton actionsUpdate">Update</button>
+      <div class="caFeedPending">Downloading</div></div>
+      <div class="asga-modal-ov"><div class="asga-modal"><div class="asga-modal-actions">
+        <button class="asga-modal-btn asga-modal-cancel">Cancel</button>
+        <button class="asga-modal-btn asga-modal-upd">Update this application</button>
+      </div></div></div>""")
+    update = page.locator('.actionsUpdate')
+    modern = page.locator('.asga-modal-upd')
+    expect(page.locator('.ca_NoDockerAppsFound')).to_have_css('border-top-style', 'dashed')
+    expect(page.locator('.popupTableRight')).to_have_css('font-variant-numeric', 'tabular-nums')
+    expect(page.locator('.asga-modal-actions')).to_have_css('flex-wrap', 'wrap')
+    assert modern.evaluate('el=>el.scrollWidth<=el.clientWidth+1 && el.scrollHeight<=el.clientHeight+1')
+    fill = modern.evaluate('e=>getComputedStyle(e).backgroundColor')
+    expect(update).to_have_css('background-color', fill)
+    notice = page.locator('.popupStickyActions > div.caFeedPending')
+    expect(notice).to_have_css('opacity','1')
+    notice.evaluate("e=>e.textContent='Download failed'")
+    expect(notice).to_have_css('cursor','auto')
+    expect(notice).to_have_css('overflow-wrap','anywhere')
+    update.evaluate("e=>e.classList.add('caFeedPending')")
+    expect(update).to_have_css('cursor', 'progress')
+    expect(update).not_to_have_css('background-color', fill)
+    page.evaluate("document.documentElement.dataset.crimsonCoreApps='native'")
+    expect(page.locator('.asga-modal-actions')).to_have_css('flex-wrap', 'nowrap')
+    expect(page.locator('.ca_NoDockerAppsFound')).not_to_have_css('border-top-style', 'dashed')
+
+
 def check_store_geometry(page, origin):
     """Exercise the Narrow and Modern geometry contracts without loading plugin scripts.
 
@@ -1086,6 +1126,7 @@ def check_ca_store(browser, origin, tmp):
             if width >= 768:
                 check_pane_focus(p)
 
+        check_store_feedback(p, origin)
         check_store_geometry(p, origin)
         check_badges(p, origin)
         file.write_text(json.dumps(config | {'integration': False}))

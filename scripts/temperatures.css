@@ -1,6 +1,6 @@
 /* Color only the measurement. Leave alternating rows, warning icons and power alone. */
 @media (forced-colors: none) {
-  :is(html[data-crimson-core],#cc-temps) [data-cc-temperature] {
+  :is(html[data-crimson-core],#cc-temps,.cc-drives) [data-cc-temperature] {
     color: var(--cc-td) !important;
     font-family: var(--crimson-core-numbers);
     font-variant-numeric: tabular-nums;

@@ -350,5 +350,16 @@
   "Success": "Éxito",
   "Warning": "Advertencia",
   "Critical": "Crítica",
-  "Information": "Información"
+  "Information": "Información",
+  "On": "Activado",
+  "Off": "Desactivado",
+  "Saved": "Guardado",
+  "Draft": "Borrador",
+  "Changed": "Modificado",
+  "Saved looks": "Estilos guardados",
+  "Color overrides": "Colores personalizados",
+  "Rotation scenes": "Escenas en rotación",
+  "Skipped holidays": "Festivos omitidos",
+  "Custom": "Personalizado",
+  "Close and reopen to retry.": "Cierra y vuelve a abrir para reintentar."
 }

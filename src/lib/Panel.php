@@ -167,6 +167,26 @@ function capacityControls(array $config): void
     <?php
 }
 
+function workloadExamples(): void
+{
+    ?>
+    <?php foreach ([
+        'Docker'=>[['Media','Running','bridge','1.2 GB'],['Search','Running','br0','308 MB'],['Backup','Stopped','host','—']],
+        'VMs'=>[['Ubuntu','Running','4 vCPU','8 GB'],['Windows','Paused','8 vCPU','16 GB'],['Lab','Stopped','2 vCPU','4 GB']]
+    ] as $type=>$rows): ?>
+      <template id="cc-example-<?= $type ?>">
+        <?php foreach ($rows as [$name,$workloadState,$network,$memory]): ?>
+          <div class="crimson-core-sample-row cc-work">
+            <b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="<?= $type === 'Docker' ? 'M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10' : 'M3 4h18v13H3zM12 17v4M7 21h10' ?>"/></svg><?= esc(tr($name)) ?></b>
+            <span class="<?= $workloadState === 'Running' ? 'crimson-core-ok' : ($workloadState === 'Paused' ? 'crimson-core-check' : 'crimson-core-neutral') ?>"><?= esc(tr($workloadState)) ?></span>
+            <span><?= esc($network) ?></span><span><?= esc($memory) ?></span>
+          </div>
+        <?php endforeach; ?>
+      </template>
+    <?php endforeach; ?>
+    <?php
+}
+
 function widgetControls(array $config): void
 {
     ?><div id="cc-widgets"><h3><?= esc(tr('Dashboard widgets')) ?></h3><?php
@@ -374,15 +394,36 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                 <button type="button" autofocus><?= esc(tr('Close preview')) ?></button>
               </dialog>
             </div>
-            <div id="crimson-core-sample" aria-label="<?= esc(tr('Appearance preview with sample data')) ?>">
+            <div id="crimson-core-sample" data-preview="Dashboard" aria-label="<?= esc(tr('Appearance preview with sample data')) ?>">
               <div class="crimson-core-brand" aria-hidden="true">
                 <div class="cc-banner-copy"><span><?= esc(tr('Uptime 24 days')) ?></span><?= esc(tr('Media server')) ?></div>
               </div>
-              <div class="crimson-core-sample-row"><b><?= esc(tr('Array')) ?></b><span><?= esc(tr('Sample data')) ?></span></div>
+              <div class="crimson-core-sample-row"><b><?= esc(tr('Dashboard')) ?></b><span><?= esc(tr('Sample data')) ?></span></div>
+                <div class="cc-metrics">
+                  <div>
+                    <?php foreach (['cpu'=>['CPU',42], 'ram'=>['RAM',78]] as $key=>[$label,$usage]): ?>
+                    <div class="cc-resource" data-resource="<?= $key ?>">
+                      <b><?= $label ?></b><span><?= $usage ?>%</span>
+                      <div><i style="width:<?= $usage ?>%"></i></div>
+                    </div>
+                    <?php endforeach; ?>
+                  </div>
+                  <svg viewBox="0 0 190 50" preserveAspectRatio="none" role="img" aria-label="<?= esc(tr('Network traffic')) ?>">
+                    <defs>
+                      <?php foreach (['rx','tx'] as $series): ?>
+                        <linearGradient id="cc-net-<?= $series ?>" x2="0" y2="1">
+                          <stop stop-color="currentColor" stop-opacity=".2"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/>
+                        </linearGradient>
+                      <?php endforeach; ?>
+                    </defs>
+                    <path class="cc-trace" fill="url(#cc-net-rx)" d="M-2 52 -2 29L10 29 15 22 23 24 34 8 43 19 51 15 58 25 75 23 83 28 90 22 100 25 108 23 117 6 126 20 135 14 142 24 150 25 166 12 174 23 192 18 192 52"/>
+                    <path class="cc-trace" fill="url(#cc-net-tx)" d="M-2 52 -2 41L12 38 19 40 25 35 44 39 55 28 64 37 85 38 92 33 102 39 121 38 136 31 142 38 152 34 163 37 170 30 181 37 192 34 192 52"/>
+                  </svg>
+                </div>
+              <div class="crimson-core-sample-row"><b><?= esc(tr('Array')) ?></b><span><?= esc(tr('7.2 TB used')) ?></span><b>60%</b></div>
+              <div class="crimson-core-track"><span></span></div>
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 1')) ?></span><span class="crimson-core-ok"><?= esc(tr('● Online')) ?></span><span>31 °C</span></div>
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 2')) ?></span><span class="crimson-core-check"><?= esc(tr('▲ Check')) ?></span><span>46 °C</span></div>
-              <div class="crimson-core-track"><span></span></div>
-              <div class="crimson-core-sample-row"><span><?= esc(tr('7.2 TB used')) ?></span><b>60%</b></div>
             </div>
             <?php if ($previewAvailable): ?>
               <div id="cc-login-monitor" hidden>
@@ -396,11 +437,18 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                 </dialog>
               </div>
             <?php endif; ?>
+            <?php workloadExamples(); ?>
             <div class="cc-preview-buttons">
               <button type="button" id="cc-compare" aria-pressed="false"><?= esc(tr('Compare with Unraid')) ?></button>
               <button type="button" id="cc-undo" aria-label="<?= esc(tr('Undo')) ?>" title="<?= esc(tr('Undo')) ?>" disabled>↶</button>
               <button type="button" id="cc-redo" aria-label="<?= esc(tr('Redo')) ?>" title="<?= esc(tr('Redo')) ?>" disabled>↷</button>
             </div>
+            <?php if (!in_array('review.js', $optional, true)): ?>
+              <details id="cc-review" data-review="<?= asset('review.js') ?>">
+                <summary><?= esc(tr('Compare saved settings')) ?></summary>
+                <div id="cc-review-list"></div>
+              </details>
+            <?php endif; ?>
             <div class="cc-swatches">
               <fieldset class="crimson-core-choice" aria-describedby="crimson-core-holiday-status">
                 <legend><?= esc(tr('Color palette')) ?></legend>
@@ -432,7 +480,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                     <strong><?= esc(tr($title)) ?></strong>
                     <div class="crimson-core-picker">
                       <input type="color" name="<?= $field ?>" aria-label="<?= esc(tr($title)) ?>" value="<?= esc($config[$field]) ?>">
-                      <input type="text" aria-label="<?= esc(tr('{color} hex', ['color'=>tr($title)])) ?>" maxlength="7" spellcheck="false"
+                      <input type="text" aria-describedby="cc-hex-help" aria-label="<?= esc(tr('{color} hex', ['color'=>tr($title)])) ?>" maxlength="7" spellcheck="false"
                              pattern="#?([0-9a-fA-F]{3}){1,2}" value="<?= esc($config[$field]) ?>">
                     </div>
                   </div>
@@ -514,6 +562,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         capacityControls($config);
                         break;
                     case 'layout':
+                        ?><h3><?= esc(tr('Surfaces and spacing')) ?></h3><?php
                         dropdown($config, 'surface', 'Surface style');
                         dropdown($config, 'shadow', 'Shadow intensity');
                         dropdown($config, 'density', 'Base spacing');
@@ -532,6 +581,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           </label>
                         <?php endif;
                         toggle($config, 'compact', 'Compact spacing', 'Override base spacing in widgets, titles and disk rows.');
+                        ?><h3><?= esc(tr('Panels and accessibility')) ?></h3><?php
                         if (function_exists(__NAMESPACE__ . '\\viewControls')) viewControls($config);
                         widgetControls($config);
                         ?><h3><?= esc(tr('Docker and virtual machines')) ?></h3><?php

@@ -6,8 +6,7 @@
   const page = document.currentScript?.dataset.ccPage;
   const scope = document.getElementById('displaybox');
   if (!scope || !root.hasAttribute('data-crimson-core') || scope.querySelector('.cc-panel-search')) return;
-  const users = page === 'Users' || page === 'UserList';
-  if (!users && page !== 'Tools') return;
+  if (page !== 'Users' && page !== 'UserList') return;
   let nextId = 0;
 
   function portrait(link, name) {
@@ -46,20 +45,15 @@
     const title = grid.previousElementSibling?.matches('.title') ? grid.previousElementSibling : null;
     const items = [];
     for (const card of grid.children) {
-      if (!card.matches(users ? '.user-list' : '.Panel') || card.hidden) continue;
+      if (!card.matches('.user-list') || card.hidden) continue;
       const link = card.querySelector(':scope > a[href]');
       if (!link) continue;
-      const name = users
-        ? Array.from(link.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
-          .map(node => node.textContent.trim()).join(' ').trim()
-        : link.querySelector('.PanelText')?.textContent.trim();
+      // Index visible names and group titles only, never user descriptions.
+      const name = Array.from(link.childNodes).filter(node => node.nodeType === Node.TEXT_NODE)
+        .map(node => node.textContent.trim()).join(' ').trim();
       if (!name) continue;
-      if (users) portrait(link, name);
-      // Include the untranslated route in addition to the visible caption.
-      // Never index user descriptions or the query strings of native links.
-      const path = users ? '' : link.pathname.split('/').pop();
-      const words = path.replace(/([a-z])([A-Z])/g, '$1 $2');
-      items.push({card, text:normalize([name, path, words, title?.textContent].join(' '))});
+      portrait(link, name);
+      items.push({card, text:normalize([name, title?.textContent].join(' '))});
     }
     if (items.length) {
       groups.push({grid, title, items});
@@ -75,7 +69,7 @@
   const count = document.createElement('div');
   const clear = document.createElement('button');
   const t = window.crimsonCoreText || ((s, fields) => s.replace(/\{(\w+)\}/g, (_, key) => fields[key]));
-  const label = users ? t('Search users') : t('Search tools');
+  const label = t('Search users');
   bar.className = 'cc-panel-search';
   bar.setAttribute('role', 'search');
   bar.setAttribute('aria-label', label);

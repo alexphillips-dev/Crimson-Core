@@ -150,7 +150,10 @@
   for (const color of all('.crimson-core-picker [type=color]')) {
     const hex = color.nextElementSibling;
     pickers.set(hex, color);
-    hex.onblur = () => { hex.value = color.value; };
+    hex.onblur = () => {
+      hex.removeAttribute('aria-invalid');
+      hex.value = color.value;
+    };
   }
   one('.cc-swatches').addEventListener('keydown', e => {
     if (!e.target.closest('.cc-band')) return;
@@ -269,7 +272,11 @@
     if (!picker.closest('.crimson-core-picker') || picker.type !== 'color') return;
     const hex = picker.nextElementSibling;
     if (target === hex) {
-      if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) return;
+      if (!/^#?(?:[a-f0-9]{3}){1,2}$/i.test(hex.value)) {
+        hex.setAttribute('aria-invalid','true');
+        return;
+      }
+      hex.removeAttribute('aria-invalid');
       const digits = hex.value.replace('#', '');
       picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
     } else hex.value = picker.value;
@@ -301,6 +308,7 @@
     pending = 0;
     setTimeout(() => {
       if (comparing) compare();
+      for (const hex of pickers.keys()) hex.removeAttribute('aria-invalid');
       search.value = '';
       selectView('Dashboard');
       filterSections();
@@ -381,6 +389,14 @@
     };
     document.head.append(el);
   }
+  function deviceStyles() {
+    const h = one('#cc-temps');
+    if (!offline && h?.dataset.thermal) {
+      sectionAsset(h,'thermalCss',true);
+      sectionAsset(h,'thermal');
+    }
+    return h;
+  }
   // Keep all draft inputs mounted. Only the selected panel participates in
   // layout and keyboard navigation, regardless of how many tabs match a search.
   function showSection(id) {
@@ -393,13 +409,7 @@
     }
     if (jump.value !== id) jump.value = id;
     jump.toggleAttribute('disabled', !id);
-    if (id === 'colors') {
-      const h = one('#cc-temps');
-      if (h?.dataset.thermal) {
-        sectionAsset(h,'thermalCss',true);
-        sectionAsset(h,'thermal');
-      }
-    }
+    if (id === 'colors') deviceStyles();
     if (id === 'holidays') {
       const host = one('#cc-holiday-manager');
       if (host?.dataset.script) {
@@ -629,10 +639,19 @@
   // Only mount one sample. The existing login preview remains a separate
   // inert shadow tree that loads its artwork on demand.
   const originalSample = Array.from(sample.children).slice(1);
+  const resources = all('.cc-resource');
+  const review = one('#cc-review');
+  function compareDraft() {
+    if (!review?.open) return;
+    if (window.ccReview) return window.ccReview(form, JSON.parse(initial), read());
+    if (offline || document.getElementById('cc-hm-review')) return;
+    sectionAsset(review, 'review');
+    const script = document.getElementById('cc-hm-review');
+    script.onload = compareDraft;
+    script.addEventListener('error', () => one('#cc-review-list').textContent = t('Close and reopen to retry.'));
+  }
+  review?.addEventListener('toggle', compareDraft);
   const displays = {
-    Main: [['Parity','Valid','32 °C'], ['Disk 1','XFS','64%'], ['Cache','ZFS','29%']],
-    Docker: [['Media','Running','1.2 GB'], ['Search','Running','308 MB'], ['Backup','Stopped','—']],
-    VMs: [['Ubuntu','Running','4 vCPU'], ['Windows','Paused','8 vCPU'], ['Lab','Stopped','2 vCPU']],
     Apps: [['Media tools','Running','Actions','Organize and stream your media.'],
            ['File browser','Update','Update','Browse files on your array.']],
     Settings: [['Display settings','Dark'], ['Notifications','Enabled'], ['Scheduler','02:00']],
@@ -694,13 +713,20 @@
     if (!backgroundMonitor.hidden) return;
     for (const child of [...sample.children].slice(1)) child.remove();
     sample.dataset.preview = name;
-    if (!displays[name]) {
+    if (name === 'Dashboard') {
       sample.append(...originalSample);
       return;
     }
     const title = originalSample[0].cloneNode(true);
     title.firstElementChild.textContent = view.selectedOptions[0].label;
     sample.append(title);
+    const template = one('#cc-example-' + name);
+    if (template) return sample.append(template.content.cloneNode(true));
+    if (name === 'Main') {
+      sample.append(span('cc-drives', t('Disk 1') + ' · XFS · 42 GB / 100 GB'));
+      deviceStyles()?.dispatchEvent(new Event('cc-drives'));
+      return;
+    }
     if (name === 'Apps') {
       const cards = span('cc-demoapps','');
       cards.append(...displays.Apps.map(appCard));
@@ -710,8 +736,7 @@
     for (const [label, status, value] of displays[name]) {
       const row = create('div');
       row.className = 'crimson-core-sample-row';
-      const kind = ['Check','Paused','Update'].includes(status) ? 'check' :
-        ['Running','Online','Installed','Valid'].includes(status) ? 'ok' : 'neutral';
+      const kind = status === 'Check' ? 'check' : status === 'Online' ? 'ok' : 'neutral';
       row.append(span('', t(label)), span('crimson-core-' + kind, t(status)));
       if (value) row.append(span('', value));
       sample.append(row);
@@ -784,7 +809,10 @@
         else low.value = +high.value-1;
       }
     }
-    for (const [hex,picker] of pickers) hex.value = picker.value;
+    for (const [hex,picker] of pickers) {
+      hex.removeAttribute('aria-invalid');
+      hex.value = picker.value;
+    }
     form.dispatchEvent(new Event('change', {bubbles:true}));
   }
   function step(direction) {
@@ -951,6 +979,13 @@
   const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = form.elements;
   const clocks = [[scheme, lightStart, darkStart], [schedule, clockDay, clockNight]];
   function updateEditor(cfg) {
+    compareDraft();
+    for (const meter of resources) {
+      const id = meter.dataset.resource;
+      const n = parseInt(meter.querySelector('span').textContent,10);
+      const tone = !cfg.widgetAlerts ? '' : n >= cfg[id+'Hot'] ? 'hot' : n >= cfg[id+'Warm'] ? 'warm' : id;
+      if (meter.dataset.tone !== tone) meter.dataset.tone = tone;
+    }
     checkFamily(cfg.deviceFont);
     updatePalette(cfg);
     for (const sync of dependencies) sync(cfg);
@@ -980,7 +1015,10 @@
     }
     for (const [item, patch] of resetSections) {
       const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
-      if (item.hidden !== hidden) item.hidden = hidden;
+      if (item.hidden !== hidden) {
+        item.hidden = hidden;
+        one('[data-cc-go="' + item.dataset.ccResetSection + '"]').toggleAttribute('data-cc-changed', !hidden);
+      }
     }
     const count = Object.keys(cfg).filter(k => k !== 'profiles' && cfg[k] !== defaults[k]).length;
     const message = !count ? t('Using the default appearance.') : count === 1
@@ -1053,6 +1091,7 @@
         const toggle = form.elements.enabled;
         toggle.checked = toggle.defaultChecked = false;
         initial = JSON.stringify({...JSON.parse(initial), enabled: false});
+        previous = null;
         toggle.disabled = true;
         toggle.setAttribute('aria-describedby', banner.id);
         clearWebGuiTheme();

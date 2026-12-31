@@ -913,6 +913,120 @@
       --cc-card-font: ui-monospace,monospace;
       & body { --cc-store-radius: 0px; }
     }
+    /* Stabilize feedback without changing CA's virtual card measurements.
+       Keep action colors paired even when the same button moves to a drawer. */
+    &:not([data-crimson-core-linkca="false"]) {
+      & .caMenu li.caMenuItem:not(.caMenuDisabled):not(:has(> hr)) {
+        scroll-margin-block: .75rem;
+        &:hover:not(.selectedMenu,.ca_selectedMenu) {
+          background-color: var(--crimson-core-hover);
+          box-shadow: inset 2px 0 var(--crimson-core-border);
+        }
+        &:is(.selectedMenu,.ca_selectedMenu) {
+          background-color: color-mix(in srgb,var(--crimson-core-accent) 12%,var(--crimson-core-panel));
+        }
+      }
+      & .caMenu .caMenuItem:focus-visible { outline: 2px solid var(--crimson-core-soft); }
+      & :is(.ca_NoAppsFound,.ca_NoDockerAppsFound) {
+        box-sizing: border-box;
+        max-width: min(100%,52rem);
+        padding: clamp(1.5rem,4vw,3rem);
+        color: var(--crimson-core-text);
+        background: var(--crimson-core-panel);
+        border: 1px dashed var(--cc-store-border);
+        border-radius: var(--cc-store-radius);
+        font: 600 1.6rem/1.45 var(--crimson-core-heading);
+        text-wrap: balance;
+        overflow-wrap: anywhere;
+      }
+      & .ca_searchLimitNote { color: var(--crimson-core-muted); opacity: 1; }
+      & .caShowAllResults { text-decoration: underline; text-underline-offset: .2em; }
+      /* CA replaces this status with an error in place. It isn't a button. */
+      & .popupStickyActions > .caFeedPending:not(.caButton) {
+        color: var(--crimson-core-text);
+        background: var(--crimson-core-raised);
+        padding: .55em .8em;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        opacity: 1;
+        cursor: auto;
+      }
+      & .caButton.caFeedPending { cursor: progress; box-shadow: inset 0 -2px var(--crimson-core-info); }
+      & .caButton.actionsUpdate:not(:disabled,.caFeedPending,.ca_disabled,[aria-disabled=true],.actionsUninstall,.caButtonRed) {
+        background: var(--crimson-core-warning) !important;
+        color: var(--crimson-core-bg) !important;
+      }
+      & :is(.ca_bottomLine,.popupStickyActions,.popupActionsArea) > .caButton:focus-visible {
+        outline: 2px solid var(--crimson-core-soft);
+        outline-offset: 2px;
+      }
+      & :is(.warningCardBackground,[data-cc-status=update]):has(> .installedCardText) {
+        --cc-chip-tint: 18%;
+        box-shadow: inset 0 0 0 1px currentColor;
+      }
+      & .sidenav #sidenavContent {
+        & :is(.popupSectionTitle,.popupName) { overflow-wrap: anywhere; font-weight: 650; }
+        & .popupTableLeft { font-weight: 600; }
+        & .popupTableRight { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+        & :is(.popupDescription,.popupRepoDescription,.popupTableRight) a:not(.caButton) {
+          text-decoration: underline;
+          text-underline-offset: .2em;
+        }
+      }
+      & .sweet-alert.ca_sweetalert_open:not(.nchan) {
+        border-radius: var(--cc-store-radius);
+        box-shadow: inset 0 0 0 1px var(--cc-store-border),0 12px 36px var(--cc-shadow-color,#0008);
+        & p { overflow-wrap: anywhere; line-height: 1.5; }
+        & .sa-button-container button { border-radius: var(--cc-button-radius); }
+      }
+      @media (max-width: 640px) {
+        & .popupSectionTitle { font-size: 1.6rem; }
+        & .popupTableLeft { padding-right: .7rem; }
+        & .popupSectionButtons { flex-wrap: wrap; }
+        & .caMenu li.caMenuItem:not(:has(> hr)) { padding-block: .65rem; }
+      }
+    }
+    &:not([data-crimson-core-linkmodern="false"]) {
+      & #asga-view .asga-empty {
+        opacity: 1;
+        color: var(--crimson-core-muted);
+        background: var(--crimson-core-panel);
+        border: 1px dashed var(--cc-store-border);
+        border-radius: var(--cc-store-radius);
+        padding: clamp(2rem,6vw,6rem) 1rem;
+        overflow-wrap: anywhere;
+      }
+      & .asga-modal-ov {
+        --asga-fg: var(--crimson-core-text);
+        --asga-line: var(--crimson-core-line);
+        --asga-ui-t: var(--crimson-core-soft);
+        backdrop-filter: var(--cc-store-blur);
+        padding: clamp(1rem,4vw,2.4rem);
+        overscroll-behavior: contain;
+        & .asga-modal {
+          background: var(--crimson-core-panel);
+          border-color: var(--cc-store-border);
+          border-radius: var(--cc-store-radius);
+          overflow-wrap: anywhere;
+        }
+        & .asga-modal-actions { flex-wrap: wrap; }
+        & .asga-modal-btn {
+          border-radius: var(--cc-button-radius);
+          max-width: 100%;
+          min-width: min(100%,12.8rem);
+          height: auto;
+          min-height: 34px;
+          padding-block: .6rem;
+          white-space: normal;
+          &:is(.asga-modal-ok,.asga-modal-upd):not(:disabled,[aria-disabled=true],.asga-btn-off) {
+            background: var(--crimson-core-action) !important;
+            color: var(--crimson-core-bg) !important;
+            border-color: var(--crimson-core-accent);
+            &.asga-modal-upd { background: var(--crimson-core-warning) !important; border-color: var(--crimson-core-warning); }
+          }
+        }
+      }
+    }
     &:not([data-crimson-core-linkca="false"]) .ca_homeApps[aria-busy=true] > .ca_homeSpacer::after {
       font: 600 1.4rem var(--cc-card-font);
       color: var(--crimson-core-soft);
@@ -991,7 +1105,9 @@
         }
         & .displayIcon { font-size: calc(var(--cc-icon) * .65); }
       }
+      &:is(:hover,:focus-within) .ca_iconArea { border-color: var(--cc-edge); }
       & .ca_applicationName {
+        text-wrap: pretty;
         display: -webkit-box;
         -webkit-line-clamp: 2;
         -webkit-box-orient: vertical;
@@ -1185,6 +1301,8 @@
       &:has(.asga-appupd) { --cc-edge: var(--crimson-core-warning); }
       &.asga-tile-blocked { --cc-edge: var(--crimson-core-danger); }
       & .asga-tile-icon { border-radius: var(--cc-store-radius); }
+      &:is(:hover,:focus-within) .asga-tile-icon { box-shadow: inset 0 0 0 1px var(--cc-edge); }
+      & .asga-tile-facts { font-variant-numeric: tabular-nums; }
     }
     &:not([data-crimson-core-linkca="false"]) :is(.ca_holder,.dockerHubHolder):has(> .cardDescription,> .cardDescriptionRepo),
     &:not([data-crimson-core-linkmodern="false"]) :is(#asga-view,.asga-repo-grid) .asga-tile:not(.asga-ct) {

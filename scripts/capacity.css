@@ -1,7 +1,7 @@
 /* Keep the amount, its optional percentage and the meter on separate lines.
    The fill is still Unraid's own span, including its exact inline width. */
 @media (forced-colors: none) {
-  :is(html[data-crimson-core],#cc-capacity) .usage-disk[data-cc-cap]:not(.sys) {
+  :is(html[data-crimson-core],#cc-capacity,.cc-drives) .usage-disk[data-cc-cap]:not(.sys) {
     --cc-ink: var(--cc-cd);
     --cc-line: 3px;
     display: block;
@@ -96,7 +96,9 @@
     & input { width: 100%; min-width: 0; margin-top: 6px; }
   }
 }
-#cc-cap-preview > div {
+.cc-drives { display: block; }
+.cc-drives small { display: block; }
+:is(#cc-cap-preview,.cc-drives) > div {
   display: grid;
   grid-template-columns: minmax(0,.7fr) repeat(2,minmax(0,1fr));
   gap: 12px;

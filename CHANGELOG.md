@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.30.24
+
+- Refine the task bar, sidebar, SVG icons and keyboard focus. Remove the Tools search bar and keep optional search on Users.
+- Improve Community Applications and Modern App Store cards, badges, updates, menus, dialogs and feedback on wide and narrow screens.
+- Preview Dashboard graphs, thresholds, storage, Docker and VM layouts in Settings. Browse palette-aware surface thumbnails and compare saved settings with your draft.
+- Clarify layout controls, changed settings, color feedback and mobile previews. Keep comparisons current when another theme pauses Crimson Core.
+- Recognize earlier queued builds without the new comparison script during updates.
+
 ## 2026.12.30.23
 
 - Place both Interface dropdowns below the Dashboard widget title with the standard heading spacing and keep traffic readings on their own row.

@@ -199,7 +199,7 @@ function viewControls(array $config): void
 {
     toggle($config, 'contrast', 'High contrast', 'Use solid panels, brighter text and stronger borders and focus outlines.');
     toggle($config, 'stripes', 'Alternating rows', 'Make every other device, container, VM and plugin row stand out more.');
-    toggle($config, 'panelSearch', 'Search native panels', 'Filter Tools and Users locally. Press / to search and Escape to clear.');
+    toggle($config, 'panelSearch', 'Search users', 'Filter users locally. Press / to search and Escape to clear.');
     dropdown($config, 'corners', 'Panel corners');
 }
 

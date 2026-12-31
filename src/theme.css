@@ -38,21 +38,24 @@ html[data-crimson-core]:not([data-crimson-core-art="none"]) #header :is(.block,.
 }
 html[data-crimson-core] #menu .crimson-core-head{display: none;}
 html[data-crimson-core] body > #cc-opening{position: fixed;inset-block-end: 4rem;inset-inline-end: 1rem;z-index: 1000;max-width: min(28rem,85vw);overflow: hidden;white-space: nowrap;text-overflow: ellipsis;pointer-events: none;background: var(--crimson-core-raised);border: 1px solid var(--crimson-core-border);border-inline-start: 3px solid var(--crimson-core-accent);color: var(--crimson-core-text);font: 600 14px/1.4 var(--crimson-core-font);padding: .65em 1em;}
-html[data-crimson-core] #menu,html[data-crimson-core] .nav-tile{background-color: var(--crimson-core-bg);}
-html[data-crimson-core] #menu{box-shadow: inset 0 -1px var(--crimson-core-border);}
-html[data-crimson-core] .nav-tile{box-shadow: inset 0 -1px var(--crimson-core-border);letter-spacing: .075em;}
-html[data-crimson-core] #menu .nav-item{border-color: var(--crimson-core-line);}
-html[data-crimson-core] #menu .nav-item a{font-family: var(--crimson-core-font);color: var(--crimson-core-muted);}
-html[data-crimson-core] #menu .nav-item:is(.active,:hover,:focus-within),html[data-crimson-core] #menu .nav-item:is(.active,:hover,:focus-within) a{background: var(--crimson-core-raised);color: var(--crimson-core-text);text-decoration: none;}
-html[data-crimson-core].Theme--nav-top #menu .nav-item.active{box-shadow: var(--crimson-core-glow);}
-html[data-crimson-core].Theme--nav-top #menu .nav-item.active a{color: var(--crimson-core-soft);box-shadow: inset 0 -3px var(--crimson-core-accent);}
-html[data-crimson-core] #menu .nav-item::after{background: transparent;}
-html[data-crimson-core].Theme--nav-top #menu > .nav-tile:not(.right){position: relative;min-width: 0;& > .nav-item{flex: none;}
-& > .nav-item > a:focus-visible{outline-offset: -3px;}
+html[data-crimson-core] #menu{background-color: var(--crimson-core-bg);& .nav-tile{background-color: var(--crimson-core-bg);box-shadow: inset 0 1px var(--crimson-core-line),inset 0 -1px var(--crimson-core-border);letter-spacing: .075em;}
+& .nav-item{border-color: var(--crimson-core-line);&::after{background: transparent;}
+& a{font-family: var(--crimson-core-font);color: var(--crimson-core-muted);transition: background-color .12s,color .12s;&:focus-visible{outline-offset: -3px;}
+}
+&:is(:hover,:focus-within),&:is(:hover,:focus-within) a{background: var(--crimson-core-hover);color: var(--crimson-core-text);text-decoration: none;}
+&.active,&.active a{background: var(--crimson-core-raised);color: var(--crimson-core-soft);text-decoration: none;}
+}
+}
+html[data-crimson-core].Theme--nav-top #menu{& .nav-item.active{box-shadow: var(--crimson-core-glow);& a{box-shadow: inset 0 -3px var(--crimson-core-accent);}
+}
+& > .nav-tile:not(.right){position: relative;min-width: 0;& > .nav-item{flex: none;}
+& > .nav-item:not(.active):is(:hover,:focus-within) > a{box-shadow: inset 0 -2px var(--crimson-core-border);}
+}
 }
 html[data-crimson-core]:is(.Theme--nav-top,[data-cc-nav]) #menu .nav-tile.right{min-width: 0;overflow-x: auto;scrollbar-width: none;&::-webkit-scrollbar{display: none;}
-& > .nav-item{flex: none;& > a{box-sizing: border-box;min-width: 32px;padding-inline: clamp(6px,1vw - 4px,10px);&:focus-visible{outline-offset: -3px;}
-@media (max-width: 900px),(pointer: coarse){min-width: 44px;}
+& > .LockButton{margin-inline-end: 4px;box-shadow: inset -1px 0 var(--crimson-core-line);}
+& > .HelpButton{margin-inline-start: 4px;box-shadow: inset 1px 0 var(--crimson-core-line);}
+& > .nav-item{flex: none;& > a{box-sizing: border-box;min-width: 32px;padding-inline: clamp(6px,1vw - 4px,10px);@media (max-width: 900px),(pointer: coarse){min-width: 44px;}
 }
 }
 }
@@ -61,7 +64,7 @@ html[data-crimson-core]:is(.Theme--nav-top,[data-cc-nav]) #menu .nav-tile.right{
 }
 html[data-crimson-core] #header #UserProfile > .flex-row,html[data-crimson-core] #header #UserProfile .text-header-text-primary,html[data-crimson-core] #header .uh-name{max-width: 100%;min-width: 0;& > span,& > button{min-width: 0;white-space: nowrap;overflow: hidden;text-overflow: ellipsis;}
 }
-html[data-crimson-core].Theme--sidebar #menu .nav-item.active a{box-shadow: inset 3px 0 var(--crimson-core-accent);color: var(--crimson-core-soft);}
+html[data-crimson-core].Theme--sidebar #menu .nav-item.active a{box-shadow: inset 3px 0 var(--crimson-core-accent);}
 @media (forced-colors: none){@supports (mask-image: linear-gradient(black,black)) or (-webkit-mask-image: linear-gradient(black,black)){html[data-crimson-core].Theme--sidebar #menu{--cc-nav-size: 26px;--cc-nav-gap: 25px;}
 html[data-crimson-core] #menu .nav-tile:not(.right) > .nav-item:not(.util) > a:is(
       [href="/Dashboard"],[href="/Main"],[href="/Favorites"],[href="/Shares"],[href="/Users"],[href="/Settings"],[href="/Plugins"],[href="/Docker"],[href="/VMs"],[href="/Apps"],[href="/Tools"],[href="#dashboard"],[href="#main"],[href="#settings"],[href="#docker"],[href="#vms"],[href="#apps"]
@@ -75,7 +78,7 @@ html[data-crimson-core] #menu .nav-tile:not(.right) > .nav-item:not(.util) > a:i
 &:is([href="/VMs"],[href="#vms"]){--cc-nav-row: 80%;}
 &:is([href="/Apps"],[href="#apps"]){--cc-nav-row: 90%;}
 &[href="/Tools"]{--cc-nav-row: 100%;}
-display: inline-flex;align-items: center;gap: var(--cc-nav-gap,.45em);&::before{content: "";display: block;flex: none;width: var(--cc-nav-size,1.25em);height: var(--cc-nav-size,1.25em);pointer-events: none;background-color: currentColor;--cc-nav-mask: url("assets/navigation.svg") center var(--cc-nav-row) / 100% 1100% no-repeat;-webkit-mask: var(--cc-nav-mask);mask: var(--cc-nav-mask);}
+display: inline-flex;align-items: center;gap: var(--cc-nav-gap,.45em);&::before{content: "";display: block;flex: none;width: var(--cc-nav-size,clamp(16px,1.25em,20px));height: var(--cc-nav-size,clamp(16px,1.25em,20px));pointer-events: none;margin: 0;background-color: currentColor;--cc-nav-mask: url("assets/navigation.svg") center var(--cc-nav-row) / 100% 1100% no-repeat;-webkit-mask: var(--cc-nav-mask);mask: var(--cc-nav-mask);}
 }
 }
 }
@@ -156,6 +159,8 @@ html[data-crimson-core] :is(.dropdown-context,.dropdown-menu,.ui-menu) li > a{pa
 html[data-crimson-core] :is(.sweet-alert:not(.nchan),.swal2-popup){max-inline-size: calc(100vw - 2rem);box-sizing: border-box;}
 html[data-crimson-core] .TableContainer:has(> :is(table.disk_status,table.unraid.share_status,#plugin_table,#docker_containers,#kvm_table)){scroll-padding-inline: 1rem;scrollbar-color: var(--crimson-core-muted) var(--crimson-core-panel);}
 }
+html[data-crimson-core]:is([data-crimson-core-reduce=true],[data-crimson-core-effects=false]) #menu .nav-item{&,& a,&::after{transition: none;}
+}
 @media (prefers-reduced-motion: reduce){html[data-crimson-core] #menu .nav-item,html[data-crimson-core] #menu .nav-item a,html[data-crimson-core] #menu .nav-item::after{transition: none;}
 }
 @media (forced-colors: active){html[data-crimson-core] label.checkbox > input[type=checkbox]:checked + span.checkmark{border-width: 7px;}
@@ -163,7 +168,7 @@ html[data-crimson-core] #menu .nav-item.active a{text-decoration: underline;}
 html[data-crimson-core] :focus-visible{outline-color: Highlight;}
 }
 html[data-crimson-core] #menu .nav-tile.right #cc-quick-mode{position: relative;flex: none;display: inline-grid;place-items: center;width: 32px;height: 32px;align-self: center;color: var(--crimson-core-soft);cursor: pointer;&::before{content: "◐";font: 20px/1 system-ui;}
-&:hover,&:focus-within{background: var(--crimson-core-hover);outline: 1px solid currentColor;}
+&:hover,&:focus-within{background: var(--crimson-core-hover);outline: 2px solid currentColor;outline-offset: -3px;}
 & > select{position: absolute;inset: 0;width: 100%;min-width: 0;height: 100%;opacity: 0;cursor: pointer;}
 }
 html[data-crimson-core-light] #cc-quick-mode::before{transform: rotate(180deg);}

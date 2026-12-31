@@ -58,8 +58,19 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
         button.dataset.ccApps = option.value;
         preview.className = 'cc-demoapps';
         preview.append(appCard(['Search','Beta','Install','Search your collection.']));
-      } else if (select.name !== 'ambient') {
-        preview.append(span('', '▣'), span('', t('Array')));
+      } else if (select.name === 'surface') {
+        // Resolve each finish in the current palette without changing form state.
+        if (form.dataset.crimsonCoreContrast !== 'true') {
+          const colors = form.ccAppearance?.surface?.(option.value);
+          if (colors) for (const key of ['bg','panel','raised','line','border','text','success','accent']) {
+            preview.style.setProperty('--crimson-core-' + key, colors[key]);
+          }
+        }
+        const head = span('', t('Array'));
+        head.append(span('', '●'));
+        const disk = span('', t('Disk 1'));
+        disk.append(span('', '60%'));
+        preview.append(head, disk, span('', ''));
       }
       button.append(preview, span('', option.label));
       if (uploaded) button.append(span('cc-font-tag', t('Uploaded')));

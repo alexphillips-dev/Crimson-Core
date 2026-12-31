@@ -258,7 +258,7 @@
     active = !forced.matches && cfg.tempEnabled && cfg.tempStyle !== 'native';
     storage.refresh();
     if (box) preview();
-    if (box && !demo) return;
+    if (box && !demo) return devices?.previewDrives();
     readings.disconnect();
     mount.disconnect();
     for (const el of document.querySelectorAll(wrapper)) if (!box?.contains(el)) {
@@ -268,6 +268,7 @@
     }
     devices?.reset();
     storage.reset();
+    if (box) devices?.previewDrives();
     if ((active || storage.enabled) && root.hasAttribute('data-crimson-core')) start();
   }
   if (box) {

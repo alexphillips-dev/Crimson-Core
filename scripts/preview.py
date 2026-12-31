@@ -35,7 +35,7 @@ def render():
         }
         """], cwd=ROOT, text=True, encoding="utf-8")
     panel = re.sub(r'<link [^>]+>|<script [^>]+></script>', '', panel)
-    panel = re.sub(r' data-thermal(?:-css)?="[^"]+"', '', panel)
+    panel = re.sub(r' data-(?:review|thermal(?:-css)?)="[^"]+"', '', panel)
     panel = re.sub(r' data-(?:preview|gallery)-src="[^"]+"', '', panel)
     panel = re.sub(r' data-(?:script|style|preview|css|festivals)="[^"]+/(?:apps-preview|sidebar|holiday-manager|holiday-preview|festivals)\.(?:js|css)[^"]*"', '', panel)
     panel = panel.replace('/plugins/crimson-core/save.php', '#settings')
@@ -61,6 +61,7 @@ def render():
     scripts += '\nwindow.ccCalendars=' + json.dumps(calendars, separators=(',',':')).replace('<',r'\u003c') + ';\n'
     scripts += '\n' + (SRC / 'light.js').read_text('utf8') + '\n' + (SRC / 'locale.js').read_text('utf8') + '\n' + before + '  update();\n})();\n' + (SRC / 'appearance.js').read_text('utf-8') + (SRC / 'scenes.js').read_text('utf-8')
     scripts = scripts.replace('null /*OFFLINE_SCENES*/', json.dumps(scenes.layers()).replace('<', r'\u003c'))
+    scripts += '\n' + (SRC / 'review.js').read_text('utf8')
     scripts += '\n' + (SRC / 'gallery.js').read_text('utf8')
     scripts += '\n' + (SRC / 'profiles.js').read_text('utf8')
     assets = [SRC / 'login.css', *(SRC / 'assets').glob('login-*.svg'), *(SRC / 'assets/login-holidays').glob('*.svg')]

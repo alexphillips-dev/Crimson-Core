@@ -350,5 +350,16 @@
   "Success": "成功",
   "Warning": "警告",
   "Critical": "严重",
-  "Information": "信息"
+  "Information": "信息",
+  "On": "开",
+  "Off": "关",
+  "Saved": "已保存",
+  "Draft": "草稿",
+  "Changed": "已更改",
+  "Saved looks": "已保存的外观",
+  "Color overrides": "自定义颜色",
+  "Rotation scenes": "轮换场景",
+  "Skipped holidays": "已跳过的节日",
+  "Custom": "自定义",
+  "Close and reopen to retry.": "请关闭并重新打开以重试。"
 }
