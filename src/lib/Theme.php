@@ -111,7 +111,7 @@ const CHOICES = [
         'minimal'=>'Minimal', 'terminal'=>'Terminal', 'native'=>'Native'],
     'size' => ['small' => '90%', 'regular' => '100%', 'large' => '110%', 'larger' => '120%'],
     'weight' => ['regular' => 'Regular', 'medium' => 'Medium', 'bold' => 'Bold'],
-    'ambient' => ['off' => 'Plain', 'aurora' => 'Radial light', 'grid' => 'Technical grid',
+    'ambient' => ['off' => 'Plain', 'match' => 'Match selected artwork', 'aurora' => 'Radial light', 'grid' => 'Technical grid',
         'grain' => 'Film grain', 'dust' => 'Floating particles', 'lines' => 'Scanlines',
         'shade' => 'Vignette', 'oled' => 'OLED black', 'blueprint'=>'Blueprint', 'circuit'=>'Circuit board',
         'terrain'=>'Topography', 'hex'=>'Hexagons', 'carbon'=>'Carbon fiber', 'stars'=>'Starfield',

@@ -29,25 +29,20 @@ def inventory():
             if ($key === 'upload') continue;
             $styles[$key] = measureScene(['loginArt'=>$key,'holidays'=>false] + DEFAULTS, $day);
         }
-        $overlap = new \DateTimeImmutable('2033-06-19',new \DateTimeZone('UTC'));
-        foreach ([...new \DatePeriod($day,new \DateInterval('P1D'),364),$overlap] as $date) {
-            foreach (array_keys(HOLIDAY_REGIONS) as $region) {
-                $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
-                $key = loginHoliday($date,$cfg);
-                if (!$key || isset($dates[$key])) continue;
-                $dates[$key] = [$region, $date->getTimestamp()*1000];
-                $styles['holiday-'.$key] = measureScene($cfg, $date);
-            }
+        require 'tests/artwork_dates.php';
+        foreach (artworkDates() as $key => [$cfg, $date]) {
+            $dates[$key] = [$cfg['region'], $date->getTimestamp()*1000, $cfg['holidaySkip']];
+            $styles['holiday-'.$key] = measureScene($cfg, $date);
         }
         echo json_encode(['dates'=>$dates,'styles'=>$styles,
             'headers'=>array_keys(array_diff_key(CHOICES['art'],['none'=>0,'upload'=>0]))]);
     """], cwd=ROOT))
     dates, styles, headers = result['dates'], result['styles'], result['headers']
-    assert len(headers) == 16 and len(dates) == 41, (headers, dates)
+    assert len(headers) == 16 and len(dates) == 57, (headers, dates)
     assert set(dates) == {f.stem for f in (ROOT/'src/assets/login-holidays').glob('*.svg')}
     assert set(styles) == set(headers) | {'holiday-' + key for key in dates}
     assert min(styles.values()) > 0 and max(styles.values()) <= 160 * 1024, styles
-    print('Login motion + reduced motion CSS bytes, maximum of 57', max(styles.items(), key=lambda v: v[1]))
+    print('Login motion + reduced motion CSS bytes, maximum of 73', max(styles.items(), key=lambda v: v[1]))
     return headers, dates
 
 
@@ -61,8 +56,8 @@ def check_seasons(page, origin, file, cfg, dates):
     page.route('**/Dashboard', set_clock)
     sizes = {}
     try:
-        for key, (region, stamp) in dates.items():
-            file.write_text(json.dumps(cfg | dict(holidays=True, region=region)))
+        for key, (region, stamp, skip) in dates.items():
+            file.write_text(json.dumps(cfg | dict(holidays=True, region=region, holidaySkip=skip)))
             page.goto(origin + '/Dashboard')
             page.locator('#header [data-scene="holiday-' + key + '"]').wait_for()
             sizes[key] = page.evaluate("""() => {

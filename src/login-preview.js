@@ -13,6 +13,86 @@
   const bundled = null /*OFFLINE_LOGIN*/;
   if (bundled) form.ccLoginAssets = bundled;
   const version = document.currentScript?.src.split('?')[1] || '';
+  const cache = new Map();
+  function asset(file) {
+    if (bundled) return bundled[file];
+    if (!cache.has(file)) {
+      // Keep a small working set, even after touring all the animated scenes.
+      if (cache.size >= 5) cache.delete([...cache.keys()].find(key => key !== 'login.css'));
+      const request = fetch('/plugins/crimson-core/' + file + '?' + version, {
+        mode: 'same-origin', redirect: 'error'
+      }).then(response => {
+        if (!response.ok) throw new Error('Missing login artwork');
+        return response.text();
+      }).catch(error => {
+        if (cache.get(file) === request) cache.delete(file);
+        throw error;
+      });
+      cache.set(file, request);
+    }
+    return cache.get(file);
+  }
+  const mix = (a, b, weight) => '#' + [1, 3, 5].map(i => {
+    const first = parseInt(a.slice(i, i + 2), 16);
+    const last = parseInt(b.slice(i, i + 2), 16);
+    return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
+  }).join('');
+  const viewportStyle = css =>
+    '.cc-device{position:absolute;inset:0 auto auto 0;container-type:size;transform-origin:0 0;overflow:hidden}' +
+    css.replaceAll('@media (max-width:', '@container (max-width:')
+      .replaceAll('@media (max-height:', '@container (max-height:')
+      .replace('@media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx)',
+        '@container (min-width: 2560px) or (min-height: 1440px)')
+      .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
+    '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
+  function loginImage(svg, accent, timeline, side) {
+    if (!svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw new Error('Incomplete login artwork');
+    if (accent) {
+      const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
+        '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
+      svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
+    }
+    // Match loginCss() for SVG timelines as well as CSS keyframes.
+    if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+      .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
+    if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
+    return 'data:image/svg+xml,' + encodeURIComponent(svg);
+  }
+  function configureArt(screen, key, accent, motion, uploaded = false) {
+    const side = fields.loginLayout.value;
+    const rate = fields.motionRate.value;
+    const scene = rate === 'full' ? 'full' : key;
+    screen.dataset.artKey = key;
+    const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
+    set('flip', !uploaded && side === 'right' ? '-1' : '1');
+    set('shade-angle', uploaded && side === 'right' ? '270deg' : '90deg');
+    set('accent', accent);
+    set('sparks', motion ? '""' : 'none');
+    set('fps', 'var(--cc-fps-' + rate + ')');
+    set('sky', 'var(--cc-sky-' + scene + ',var(--cc-stars))');
+    set('sky-path', 'var(--cc-path-' + scene + ',cc-login-drift)');
+    set('dim', fields.loginDim.value + '%');
+    return set;
+  }
+  // The picker shares the login renderer without opening the Login tab or
+  // mounting the editor's sample form. No fetched SVG enters the DOM.
+  form.ccGalleryLogin = async (screen, key, accent, moving) => {
+    const file = 'assets/login-' + key + '.svg';
+    const [css, svg] = await Promise.all([asset('login.css'), asset(file)]);
+    if (!css) throw new Error('Missing artwork styles');
+    const timeline = moving && fields.motionRate.value === 'full';
+    configureArt(screen, key, accent || '#ff4050', moving);
+    try {
+      const image = new Image();
+      image.src = loginImage(svg, accent, timeline, fields.loginLayout.value);
+      await image.decode();
+      screen.style.setProperty('--cc-image', 'url("' + image.src + '")');
+      return viewportStyle(css);
+    } catch (error) {
+      cache.delete(file);
+      throw error;
+    }
+  };
   // Opening Login through the preview menu also opens the disclosure.
   // Keep its shadow tree, observer and listeners off all other settings tabs.
   function initialize() {
@@ -20,25 +100,6 @@
     options.removeEventListener('toggle', initialize);
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const gallery = document.getElementById('cc-gallery');
-    const cache = new Map();
-    function asset(file) {
-      if (bundled) return bundled[file];
-      if (!cache.has(file)) {
-        // Keep a small working set, even after touring all the animated scenes.
-        if (cache.size >= 5) cache.delete([...cache.keys()].find(key => key !== 'login.css'));
-        const request = fetch('/plugins/crimson-core/' + file + '?' + version, {
-          mode: 'same-origin', redirect: 'error'
-        }).then(response => {
-          if (!response.ok) throw new Error('Missing login artwork');
-          return response.text();
-        }).catch(error => {
-          if (cache.get(file) === request) cache.delete(file);
-          throw error;
-        });
-        cache.set(file, request);
-      }
-      return cache.get(file);
-    }
     const shadow = view.attachShadow({mode: 'open'});
     // Deliberately inert sample. Never render a second login form.
     shadow.innerHTML = `<style></style><div class="cc-device"><div class="cc-screen">
@@ -129,11 +190,6 @@
       resize(selected);
     });
 
-    const mix = (a, b, weight) => '#' + [1, 3, 5].map(i => {
-      const first = parseInt(a.slice(i, i + 2), 16);
-      const last = parseInt(b.slice(i, i + 2), 16);
-      return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
-    }).join('');
     // Use PHP's exact shuffle on installed servers, including plain HTTP LANs.
     // Only a new, unsaved multi-scene selection needs a browser-side shuffle.
     const rotation = form.querySelector('.cc-rotation').dataset;
@@ -180,7 +236,7 @@
       }
       return order[slot % order.length];
     }
-    let serial = 0, last, lastRender, visible = true;
+    let serial = 0, last, lastRender, decoded, visible = true;
     function clearScene() {
       last = lastRender = null;
       expand.disabled = true;
@@ -211,7 +267,6 @@
       const uploaded = !holiday && art==='upload';
       const rate = fields.motionRate.value;
       const timeline = motion && rate === 'full';
-      const scene = rate === 'full' ? 'full' : holiday || art;
       const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
@@ -226,19 +281,10 @@
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
+      const set = configureArt(screen, holiday || art, accent, motion, uploaded);
       screen.toggleAttribute('data-light', light);
-      const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
-      set('flip', !uploaded && side === 'right' ? '-1' : '1');
-      set('shade-angle', uploaded && side === 'right' ? '270deg' : '90deg');
       set('edge', {glass:'1px',solid:'3px',terminal:'5px'}[style]);
-      set('accent', accent);
-      set('sparks', motion ? '""' : 'none');
-      set('fps', 'var(--cc-fps-' + rate + ')');
-      set('sky', 'var(--cc-sky-' + scene + ',var(--cc-stars))');
-      set('sky-path', 'var(--cc-path-' + scene + ',cc-login-drift)');
-      set('sky-top', 'var(--cc-top-' + scene + ',10%)');
-      set('dim', fields.loginDim.value + '%');
       for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {
         if (uploaded) set(key,fields[name].value+'%');
         else screen.style.removeProperty('--cc-'+key);
@@ -259,42 +305,30 @@
       if (key && key === last) return;
       last = key;
       const ticket = ++serial;
+      function show(url) {
+        set('image', 'url("' + url + '")');
+        view.dataset.scene = holiday ? calendar : art;
+        expand.disabled = false;
+      }
+      // Restore only the last successfully decoded built-in scene. A hidden
+      // tab still drops its background, and upload URLs never enter this cache.
+      if (!uploaded && decoded?.key === key) return show(decoded.url);
+      decoded = null;
       expand.disabled = true;
       try {
         let [css, svg] = await Promise.all([asset('login.css'), uploaded ? custom : asset(file)]);
         if (ticket !== serial) return;
         if (!css || !svg) throw new Error('Empty login asset');
-        if (!sheet.textContent) sheet.textContent =
-          '.cc-device{position:absolute;inset:0 auto auto 0;container-type:size;transform-origin:0 0;overflow:hidden}' +
-          css.replaceAll('@media (max-width:', '@container (max-width:')
-            .replaceAll('@media (max-height:', '@container (max-height:')
-            .replace('@media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx)',
-              '@container (min-width: 2560px) or (min-height: 1440px)')
-            .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
-          '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
-        let url = custom;
-        if (!uploaded) {
-          if (!svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw new Error('Incomplete login artwork');
-          if (!holiday) {
-            const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
-              '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
-            svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
-          }
-          // Match loginCss() for SVG timelines as well as CSS keyframes.
-          if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
-            .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
-          if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
-          url = 'data:image/svg+xml,' + encodeURIComponent(svg);
-        }
+        if (!sheet.textContent) sheet.textContent = viewportStyle(css);
+        const url = uploaded ? custom : loginImage(svg, holiday ? null : accent, timeline, side);
         // Decode the final image, including palette and timeline edits. A
         // slower previous selection must never publish over a newer one.
         const image = new Image();
         image.src = url;
         await image.decode();
         if (ticket !== serial) return;
-        set('image', 'url("' + url + '")');
-        view.dataset.scene = holiday ? calendar : art;
-        expand.disabled = false;
+        if (!uploaded) decoded = {key, url};
+        show(url);
       } catch {
         if (ticket !== serial) return;
         if (!uploaded) cache.delete(file);

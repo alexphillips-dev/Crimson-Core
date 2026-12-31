@@ -508,6 +508,7 @@ exec /bin/mv "$@"
                     "2a1b28ff22dcce11be2c694f64bf0863cf47aab0", "9b05c9f17a4cde47b0442780d7c2c7aecba04d54",
                     "0ac0784355e7a78572b4f18dbdbc60352197b443",  # Last build before the separate gallery.
                     "837eb8d9f2509d53888af6f29ed7b3e9f54ba969",  # Last build before saved settings comparison.
+                    "bc3c4de9d64ee9d0ae906a045f49e89972a38a7e",  # Last 41-scene login inventory.
                     "v2026.12.25.05", "v2026.12.26.01", "v2026.12.27.09", "v2026.12.30.16"):
             with self.subTest(ref=ref):
                 previous = subprocess.run(["git", "show", ref + ":crimson-core.plg"], cwd=ROOT, capture_output=True)
@@ -524,7 +525,7 @@ exec /bin/mv "$@"
         self.pending.parent.mkdir()
         version = ET.fromstring(self.dev).get("version").encode()
         for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2",
-                        "apps-preview.css", "list.js", "review.js", "gallery.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
+                        "assets/login-holidays/arborday.svg", "apps-preview.css", "list.js", "review.js", "gallery.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
             with self.subTest(problem=problem):
                 # Preserve a valid XZ stream, checksum and both page entries.
                 # These cases exercise the runtime inventory itself.

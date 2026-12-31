@@ -37,11 +37,11 @@ CORE = {
 
 # Event ID, exact reference name or fixed cultural date, display name,
 # illustrated scene, category and optional number of consecutive days.
-BOXING = ('boxing', 'Boxing Day', 'Boxing Day', 'winter', 'seasonal')
+BOXING = ('boxing', 'Boxing Day', 'Boxing Day', 'boxing', 'seasonal')
 ANZAC = ('anzac', 'ANZAC Day', 'Anzac Day', 'anzac', 'memorial')
 MIDSUMMER = ('midsummer', 'Midsummer Eve', 'Midsummer', 'midsummer', 'seasonal', 2)
 MOON = ('midautumn', 'Mid-Autumn Festival', 'Mid-Autumn Festival', 'midautumn', 'cultural')
-DRAGON = ('dragonboat', 'Dragon Boat Festival', 'Dragon Boat Festival', 'lanterns', 'cultural')
+DRAGON = ('dragonboat', 'Dragon Boat Festival', 'Dragon Boat Festival', 'dragonboat', 'cultural')
 EVENTS = {
     'ca': [('remembrance', 'Remembrance Day', 'Remembrance Day', 'remember', 'memorial'),
            ('victoria', 'Victoria Day', 'Victoria Day', 'heritage', 'national'), BOXING],
@@ -53,7 +53,7 @@ EVENTS = {
            ('stephen', "Saint Stephen's Day", 'St. Stephen’s Day', 'winter', 'cultural')],
     'de': [('unity', 'German Unity Day', 'German Unity Day', 'heritage', 'national'),
            # https://www.oktoberfest.de/informationen/service-fuer-besucher/faq-fragen-antworten-fuer-besucher
-           ('oktoberfest', 'oktoberfest', 'Oktoberfest opening', 'harvest', 'cultural')],
+           ('oktoberfest', 'oktoberfest', 'Oktoberfest opening', 'oktoberfest', 'cultural')],
     'fr': [('bastille', 'National Day', 'Bastille Day', 'bastille', 'national'),
            ('armistice', 'Armistice Day', 'Armistice Day', 'remember', 'memorial')],
     'nl': [('kingsday', "King's Day", 'King’s Day', 'kingsday', 'national'),
@@ -64,9 +64,9 @@ EVENTS = {
            ('armistice', 'Armistice Day', 'Armistice Day', 'remember', 'memorial')],
     'ch': [('swiss', 'National Day', 'Swiss National Day', 'heritage', 'national')],
     'at': [('austria', 'National Day', 'Austrian National Day', 'heritage', 'national'),
-           ('epiphany', 'Epiphany', 'Epiphany', 'lights', 'cultural')],
+           ('epiphany', 'Epiphany', 'Epiphany', 'epiphany', 'cultural')],
     'es': [('spain', 'National Day', 'National Day of Spain', 'festive', 'national'),
-           ('threekings', 'Epiphany', 'Three Kings Day', 'lights', 'cultural')],
+           ('threekings', 'Epiphany', 'Three Kings Day', 'epiphany', 'cultural')],
     'pt': [('portugal', 'Day of Portugal, Camões, and the Portuguese Communities', 'Portugal Day', 'heritage', 'national'),
            ('freedom', 'Freedom Day', 'Freedom Day', 'spring', 'national')],
     'it': [('republic', 'Republic Day', 'Republic Day', 'heritage', 'national'),
@@ -83,12 +83,12 @@ EVENTS = {
            ('muertos', 1101, 'Día de los Muertos', 'muertos', 'cultural', 2)],
     'nz': [('waitangi', 'Waitangi Day', 'Waitangi Day', 'heritage', 'national'), ANZAC,
            ('matariki', 'Matariki', 'Matariki', 'matariki', 'cultural'), BOXING],
-    'jp': [('showa', 'Showa Day', 'Golden Week · Shōwa Day', 'spring', 'national'),
-           ('goldenweek', 'Constitution Day', 'Golden Week · May holidays', 'festive', 'national', 3),
+    'jp': [('showa', 'Showa Day', 'Golden Week · Shōwa Day', 'goldenweek', 'national'),
+           ('goldenweek', 'Constitution Day', 'Golden Week · May holidays', 'goldenweek', 'national', 3),
            # https://www.japan.travel/en/spot/423/
-           ('tanabata', 707, 'Tanabata', 'lanterns', 'cultural')],
-    'kr': [('seollal', 'The day preceding Korean New Year', 'Seollal', 'lunar', 'cultural', 3),
-           ('chuseok', 'The day preceding Chuseok', 'Chuseok', 'midautumn', 'cultural', 3),
+           ('tanabata', 707, 'Tanabata', 'tanabata', 'cultural')],
+    'kr': [('seollal', 'The day preceding Korean New Year', 'Seollal', 'seollal', 'cultural', 3),
+           ('chuseok', 'The day preceding Chuseok', 'Chuseok', 'chuseok', 'cultural', 3),
            ('hangul', 'Hangul Day', 'Hangul Day', 'heritage', 'national')],
     'cn': [('lunar', 'Chinese New Year (Spring Festival)', 'Lunar New Year', 'lunar', 'cultural', 3),
            MOON, DRAGON, ('china', 'National Day', 'National Day', 'festive', 'national', 3)],
@@ -100,12 +100,12 @@ EVENTS = {
            ('diwali', 'Diwali', 'Deepavali', 'diwali', 'cultural'),
            ('lunar', 'Chinese New Year', 'Lunar New Year', 'lunar', 'cultural', 2)],
     'in': [('diwali', 'Diwali', 'Diwali', 'diwali', 'cultural'),
-           ('holi', 'Holi', 'Holi', 'carnival', 'cultural'),
+           ('holi', 'Holi', 'Holi', 'holi', 'cultural'),
            ('republic', 126, 'Republic Day', 'heritage', 'national'),
            ('independence', 815, 'Independence Day', 'festive', 'national')],
     'ph': [('independence', 'Independence Day', 'Independence Day', 'festive', 'national'),
            ('heroes', 'National Heroes Day', 'National Heroes Day', 'remember', 'memorial'),
-           ('saints', "All Saints' Day", 'All Saints’ Day', 'lights', 'cultural')],
+           ('saints', "All Saints' Day", 'All Saints’ Day', 'saints', 'cultural')],
     'br': [('carnival', 'Carnival', 'Carnival', 'carnival', 'cultural', 2),
            ('independence', 'Independence Day', 'Independence Day', 'festive', 'national')],
     'ar': [('revolution', 'May Revolution Day', 'May Revolution Day', 'heritage', 'national'),
@@ -113,7 +113,7 @@ EVENTS = {
            ('carnival', 'Carnival Monday', 'Carnival', 'carnival', 'cultural', 2)],
     'za': [('freedom', 'Freedom Day', 'Freedom Day', 'festive', 'national'),
            ('heritage', 'Heritage Day', 'Heritage Day', 'heritage', 'national'),
-           ('family', 'Family Day', 'Family Day', 'spring', 'family')],
+           ('family', 'Family Day', 'Family Day', 'family', 'family')],
 }
 
 def compact(values):

@@ -367,13 +367,22 @@ def check_login_edits(p):
       slider.value = slider.value==='40' ? '41' : '40';
       slider.dispatchEvent(new Event('change',{bubbles:true}));
       if (!before || style.getPropertyValue('--cc-dim') !== slider.value+'%') return false;
-      Object.defineProperty(document,'hidden',{configurable:true,value:true});
-      document.dispatchEvent(new Event('visibilitychange'));
-      const hidden = !image();
-      delete document.hidden;
-      document.dispatchEvent(new Event('visibilitychange'));
-      await new Promise(r=>requestAnimationFrame(r));
-      return hidden && image()===before;
+      const decode = HTMLImageElement.prototype.decode;
+      let calls = 0;
+      HTMLImageElement.prototype.decode = function() { calls++; return decode.call(this); };
+      try {
+        Object.defineProperty(document,'hidden',{configurable:true,value:true});
+        document.dispatchEvent(new Event('visibilitychange'));
+        const hidden = !image() && !view.dataset.scene;
+        delete document.hidden;
+        document.dispatchEvent(new Event('visibilitychange'));
+        const restored = image()===before && !!view.dataset.scene;
+        await new Promise(r=>requestAnimationFrame(r));
+        return hidden && restored && image()===before && calls===0;
+      } finally {
+        delete document.hidden;
+        HTMLImageElement.prototype.decode = decode;
+      }
     }""")
     print('PASS  30 unrelated edits caused no login style reads, writes or status changes')
 

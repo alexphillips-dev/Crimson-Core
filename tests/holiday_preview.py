@@ -62,6 +62,12 @@ def check_clock(browser, origin, path, defaults):
             for (const id of ids) {
                 shadow.innerHTML = ccHoliday.holidayArt(id).svg;
                 shadow.prepend(style);
+                // A malformed path can render a plausible partial drawing. Check
+                // the entire path with the browser parser, including definitions.
+                for (const p of shadow.querySelectorAll('path')) {
+                    const d = p.getAttribute('d');
+                    if (!CSS.supports('d', `path('${d}')`)) throw Error(id+' invalid path '+d);
+                }
                 for (const g of shadow.querySelectorAll('svg [class]:not(.particles,.clock-face)')) {
                     if (getComputedStyle(g).animationName === 'none') throw Error(id+' missing '+g.getAttribute('class'));
                 }

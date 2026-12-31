@@ -10,7 +10,7 @@ for (const name of ['design', 'holidays']) {
 const {customColors, correctColors, holidayArt} = context;
 const css = fs.readFileSync(__dirname + '/../src/tokens.css', 'utf8');
 const presets = css.split('}').filter(block => block.includes('--crimson-core-accent:')).map(block =>
-  Object.fromEntries([...block.matchAll(/--crimson-core-([\w-]+): (#[\da-f]{6});/gi)].map(m => m.slice(1))));
+  Object.fromEntries([...block.matchAll(/--crimson-core-([\w-]+):\s*(#[\da-f]{6})\s*(?:;|$)/gi)].map(m => m.slice(1))));
 
 // Check output independently of the runtime's luminance and interpolation functions.
 function check(theme) {
@@ -33,7 +33,7 @@ test('all standard and calendar palettes keep normal text readable', () => {
   assert.equal(presets.length, 9);
   for (const colors of presets) check(colors);
   const catalog = JSON.parse(fs.readFileSync(__dirname+'/../src/login-holidays.json','utf8'));
-  assert.equal(Object.keys(catalog).length,41);
+  assert.equal(Object.keys(catalog).length,57);
   const drawings = new Set();
   for (const [id,entry] of Object.entries(catalog)) {
     const {colors,svg} = holidayArt(id);

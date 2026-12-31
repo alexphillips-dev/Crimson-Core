@@ -295,7 +295,7 @@ def advanced(browser, origin, path, defaults):
     expect(root).to_have_attribute('data-crimson-core','holiday-fourth')
     p.set_extra_http_headers({'X-Fixture-Date':'2027-04-22T12:00:00+00:00'})
     p.goto(origin+'/Dashboard')
-    expect(root).to_have_attribute('data-crimson-core','holiday-spring')
+    expect(root).to_have_attribute('data-crimson-core','holiday-earthday')
     p.set_extra_http_headers({'X-Fixture-Date':'2027-02-08T12:00:00+00:00'})
     p.goto(origin+SETTINGS)
     open_section(p,'holidays')

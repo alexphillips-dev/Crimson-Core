@@ -10,6 +10,22 @@ for (const file of ['../src/festivals.js', 'design.js', 'holidays.js']) {
 }
 const {holidayOn, holidayArt} = calendar;
 
+test('every seasonal header has a matching login scene and stable artwork at rest', () => {
+  const source = __dirname + '/../scripts/artwork/holiday-header/';
+  const subjects = fs.readdirSync(source).filter(file => file.endsWith('.inc')).sort();
+  const catalog = JSON.parse(fs.readFileSync(__dirname + '/../src/login-holidays.json', 'utf8'));
+  assert.deepEqual(subjects, Object.keys(catalog).map(id => id + '.inc').sort());
+  for (const file of subjects) {
+    const id = file.slice(0,-4);
+    assert.ok(fs.readFileSync(source + file, 'utf8').includes("case '" + id + "':"), file);
+    const {svg} = holidayArt(id);
+    assert.equal(holidayArt(id).svg, svg, id + ' changed across renders');
+    assert.match(svg, /viewBox="-345 0 690 100"/, id);
+    assert.doesNotMatch(svg, /--offset:--|Infinity|<animate|<image/i, id);
+    assert.match(svg, /<title>Crimson Core \/ [^<>]+<\/title>/, id);
+  }
+});
+
 test('only the actual 2026 calendar dates trigger an override', () => {
   const dates = {};
   for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 86400000) {

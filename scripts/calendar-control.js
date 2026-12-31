@@ -96,6 +96,8 @@ function calendarController(start, offset, refresh) {
   }
 
   function updateControls(panel, art, id, theme, changed) {
+    const surface = document.getElementById('cc-background-renderer');
+    if (surface && surface.dataset.crimsonCoreArt !== art) surface.dataset.crimsonCoreArt = art;
     const controls = panel.elements;
     const note = document.getElementById('crimson-core-holiday-status');
     const menu = document.getElementById('demo-palette');

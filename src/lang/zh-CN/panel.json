@@ -781,5 +781,7 @@
   "Stopped": "已停止",
   "Media": "媒体",
   "Backup": "备份",
-  "Lab": "实验室"
+  "Lab": "实验室",
+  "Match selected artwork": "匹配所选插画",
+  "Background motion follows the selected pattern.": "背景动画跟随所选图案。"
 }

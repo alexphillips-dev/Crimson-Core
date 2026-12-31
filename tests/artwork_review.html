@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crimson Core · Artwork review</title>
+<style>
+:root{color-scheme:dark;font:15px system-ui;background:#09090e;color:#f6f2ed}
+body{margin:0}nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:16px;background:#16151d}
+strong{letter-spacing:2px;font-size:13px}strong span{color:#ff6273}select,button{font:inherit;background:#201d26;border:1px solid #534958;border-radius:6px;padding:8px;color:inherit}
+button{cursor:pointer}button:hover,button:focus-visible{border-color:#ff6273}
+select{max-width:100%}input{accent-color:#fa6b72}output{color:#d1bcc9}
+#strip{width:100%;position:relative;height:clamp(70px,5vw,120px);background:#04040b}
+.crimson-core-live{display:block;position:absolute;inset:0;overflow:hidden;--crimson-core-subject-height:92%}
+#full{width:min(100%,calc((100vh - 200px)*1.77778));min-width:min(640px,100%);margin:12px auto;aspect-ratio:16/9}
+#full svg{display:block;width:100%;height:100%}article{padding:5px;background:#12121a}
+article label{display:block;line-height:28px;padding-inline:6px;font-weight:600;font-size:13px}
+article section{width:100%;position:relative;height:46px;margin-bottom:5px;background:#04040b;overflow:hidden}
+main{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+</style>
+<nav><strong>CRIMSON <span>CORE</span></strong><button id="prev" aria-label="Previous scene">←</button><select id="picker" aria-label="Scene"></select><button id="next" aria-label="Next scene">→</button>
+<button id="toggle">Pause</button><label>Cycle <input id="phase" type="range" min="0" max="100" value="0"></label>
+<output id="index"></output></nav><section id="strip"></section><div id="full"></div>
+<script>
+/*SOURCE*/
+const scenes = /*CATALOG*/;
+const names = Object.keys(scenes);
+const picker = document.getElementById('picker'), phase = document.getElementById('phase');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let live = !reduced.matches;
+const pair = (id,strip,full) => {
+  const {header,login} = scenes[id];
+  strip.replaceChildren();
+  const h = previewMount(strip,id,header);
+  h.dataset.intensity='cinematic';
+  h.dataset.particles='';
+  const l = full.shadowRoot || full.attachShadow({mode:'open'});
+  l.innerHTML='<style>svg{width:100%;height:100%;display:block}</style>'+login;
+  return [h.shadowRoot,l];
+};
+const seek = (roots,fraction) => {
+  for(const root of roots) {
+    for(const animation of root.getAnimations()){
+      animation.pause();
+      const {duration,delay} = animation.effect.getTiming();
+      animation.currentTime=delay+duration*fraction;
+    }
+    for(const svg of root.querySelectorAll('svg')){
+      svg.pauseAnimations();
+      svg.setCurrentTime(fraction*12);
+    }
+  }
+};
+let roots;
+function show(i){
+  i=(i+names.length)%names.length;
+  picker.selectedIndex=i;
+  roots=pair(names[i],document.querySelector('#strip'),document.querySelector('#full'));
+  document.getElementById('index').textContent=(i+1)+' / '+names.length;
+  if(!live)seek(roots,phase.value/100);
+  document.getElementById('toggle').textContent=live?'Pause':'Play';
+}
+for(const id of names) picker.add(new Option(scenes[id].title,id));
+picker.onchange=()=>show(picker.selectedIndex);
+document.getElementById('next').onclick=()=>show(picker.selectedIndex+1);
+document.getElementById('prev').onclick=()=>show(picker.selectedIndex-1);
+phase.oninput=()=>{live=false;seek(roots,phase.value/100);document.getElementById('toggle').textContent='Play'};
+document.getElementById('toggle').onclick=()=>{
+  live=!live;
+  for(const root of roots){
+    for(const a of root.getAnimations()) live?a.play():a.pause();
+    for(const svg of root.querySelectorAll('svg')) live?svg.unpauseAnimations():svg.pauseAnimations();
+  }
+  document.getElementById('toggle').textContent=live?'Pause':'Play';
+};
+reduced.onchange=()=>{if(reduced.matches&&live)document.getElementById('toggle').click()};
+show(0);
+function sheet(keys){
+  document.body.replaceChildren();
+  const main=document.body.appendChild(document.createElement('main'));
+  for(const key of keys) {
+    const cell=main.appendChild(document.createElement('article'));
+    cell.appendChild(document.createElement('label')).textContent=scenes[key].title;
+    const box=cell.appendChild(document.createElement('section'));
+    const art=cell.appendChild(document.createElement('div'));
+    art.style.aspectRatio='16/9';
+    seek(pair(key,box,art),.31);
+  }
+}
+</script>

@@ -5,14 +5,14 @@
       "id": "showa",
       "name": "Golden Week · Shōwa Day",
       "date": 429,
-      "art": "spring",
+      "art": "goldenweek",
       "category": "national"
     },
     {
       "id": "goldenweek",
       "name": "Golden Week · May holidays",
       "date": 503,
-      "art": "festive",
+      "art": "goldenweek",
       "category": "national",
       "days": 3
     },
@@ -20,7 +20,7 @@
       "id": "tanabata",
       "name": "Tanabata",
       "date": 707,
-      "art": "lanterns",
+      "art": "tanabata",
       "category": "cultural"
     }
   ],

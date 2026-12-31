@@ -185,11 +185,14 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     // scene stays sharp and a small independent layer carries its motion.
     if (!$upload) $image = 'data:image/svg+xml;base64,' . base64_encode($timeline ? $svg : $still);
     $sheet = loginFile('login.css');
-    // The full SVG timeline only needs the shared stars. Still logins do
-    // not mount the sky at all. Keep the editor's complete library local.
-    if ($rate === 'full' || !$moving || $upload) {
-        $sheet = preg_replace('~/\*limited-start\*/.*?/\*limited-end\*/~s', '', $sheet);
-    }
+    // Ship only the chosen focal point and, for capped rates, its small moving layer.
+    $key = $day ?: $config['loginArt'];
+    $sheet = preg_replace_callback('~/\*scene-([a-z]+)\*/\.cc-screen\[data-art-key="[a-z]+"\]\{([^{}]+)\}\n?~',
+        static function ($match) use ($key, $upload, $timeline, $moving) {
+            if ($upload || $match[1] !== $key) return '';
+            $vars = $timeline || !$moving ? explode('--cc-sky-', $match[2], 2)[0] : $match[2];
+            return '.cc-screen{' . $vars . '}';
+        }, $sheet);
     $css = strtr($sheet, [
         LOGIN_LIGHT_QUERY => match (loginScheme($config, $date)) {
             'light' => '@media all',
@@ -201,7 +204,7 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
         '/*login-vars*/' => "--cc-accent:$accent;--cc-dim:{$config['loginDim']}%;"
             . ($moving ? '--cc-sparks:"";' : '')
             . "--cc-fps:var(--cc-fps-$rate);--cc-sky:var(--cc-sky-$scene,var(--cc-stars));"
-            . "--cc-sky-path:var(--cc-path-$scene,cc-login-drift);--cc-sky-top:var(--cc-top-$scene,10%);"
+            . "--cc-sky-path:var(--cc-path-$scene,cc-login-drift);"
             . '--cc-align:' . ['left'=>'flex-start', 'right'=>'flex-end', 'center'=>'center'][$side] . ';'
             . '--cc-flip:' . (!$upload && $side === 'right' ? '-1' : '1') . ';'
             . '--cc-edge:' . ['glass'=>'1px', 'solid'=>'3px', 'terminal'=>'5px'][$style] . ';'

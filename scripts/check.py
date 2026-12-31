@@ -94,6 +94,8 @@ def main():
     run(sys.executable, 'tests/page_timing.py')
     run(sys.executable, 'tests/comparison.py')
     run(sys.executable, 'tests/holiday_manager.py')
+    run(sys.executable, 'tests/artwork_gallery.py')
+    run(sys.executable, 'tests/artwork_review.py')
     run(sys.executable, 'tests/holiday_preview.py')
     run(sys.executable, 'tests/profiles_ui.py')
     for case in ('mode','editor','login','art','surfaces'):

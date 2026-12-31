@@ -264,7 +264,7 @@ test('styles expose paired host inputs and preserve plugin ownership', () => {
     'alt-text-color': 'muted', 'link-text-color': 'soft', 'table-border-color': 'border',
     'input-bg-color': 'bg', 'input-text-color': 'text', 'button-background': 'panel',
     'button-text-color': 'soft', 'hover-button-background': 'soft', 'hover-button-text-color': 'bg'
-  })) assert.ok(host.includes('--' + key + ': var(--crimson-core-' + token + ');'), key);
+  })) assert.match(host, new RegExp('--' + key + ':\\s*var\\(--crimson-core-' + token + '\\)(?:;|}|$)'), key);
   assert.match(extra, /html\[data-crimson-core\]\[data-fvplus-theme-name="Crimson Core"\]/);
   assert.match(css, /@media \(forced-colors: none\)/);
   assert.doesNotMatch(css, /--fvplus-|\.folder-storage|!important|\b(?:display|position|order|visibility)\s*:/);

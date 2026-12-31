@@ -781,5 +781,7 @@
   "Stopped": "Detenido",
   "Media": "Multimedia",
   "Backup": "Copia de seguridad",
-  "Lab": "Laboratorio"
+  "Lab": "Laboratorio",
+  "Match selected artwork": "Combinar con la ilustración seleccionada",
+  "Background motion follows the selected pattern.": "La animación de fondo sigue el patrón seleccionado."
 }

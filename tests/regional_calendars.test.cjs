@@ -68,8 +68,8 @@ test('categories, overrides, observed dates, multiple days and priority agree',(
   assert.equal(select('us',1224,{mode:'observed'}),'christmas');
   assert.equal(select('us',1224,{mode:'observed',off:'christmas'}),'eve');
   assert.equal(select('us',422),null);
-  assert.equal(select('us',422,{groups:''}),'spring');
-  assert.equal(select('us',422,{on:'earthday'}),'spring');
+  assert.equal(select('us',422,{groups:''}),'earthday');
+  assert.equal(select('us',422,{on:'earthday'}),'earthday');
   assert.equal(select('us',704,{groups:'national,international'}),null);
   assert.equal(select('us',704,{groups:'national',on:'fourth'}),'fourth');
   assert.equal(select('cn',208),'lunar');

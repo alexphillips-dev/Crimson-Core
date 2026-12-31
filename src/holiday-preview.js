@@ -107,7 +107,8 @@
       }
       const style = node('style');
       style.textContent = '.cc-screen{width:1440px;height:810px;min-height:0;padding:0;background:none;transform-origin:0 0}' +
-        '.cc-screen::before{content:none}.cc-screen::after{position:absolute;left:calc(28% + 18% * var(--cc-flip));width:44%;height:28%}';
+        '.cc-screen::before{content:none}.cc-screen::after{position:absolute;--cc-span:1440px;left:calc(28% + var(--cc-axis) * var(--cc-flip));' +
+        'top:calc(var(--cc-level,24%) - 14% + 1440px * var(--cc-dy,0));width:44%;height:28%}';
       const screen = node('div');
       screen.className = 'cc-screen';
       root.append(style,screen);
@@ -116,14 +117,15 @@
       }).observe(sky);
     }
     const scene = rate === 'full' ? 'full' : current.art;
-    const css = sky.shadowRoot.querySelector('.cc-screen').style;
+    const screen = sky.shadowRoot.querySelector('.cc-screen');
+    screen.dataset.artKey = current.art;
+    const css = screen.style;
     css.setProperty('--cc-accent',theme.colors.accent);
     css.setProperty('--cc-flip',fields.loginLayout.value === 'right' ? '-1' : '1');
     css.setProperty('--cc-sparks','""');
     css.setProperty('--cc-fps','var(--cc-fps-' + rate + ')');
     css.setProperty('--cc-sky','var(--cc-sky-' + scene + ',var(--cc-stars))');
     css.setProperty('--cc-sky-path','var(--cc-path-' + scene + ',cc-login-drift)');
-    css.setProperty('--cc-sky-top','var(--cc-top-' + scene + ',10%)');
     sky.hidden = false;
   }
   function panorama() {

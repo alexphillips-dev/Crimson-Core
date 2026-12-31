@@ -46,6 +46,7 @@
     <path d="M0-46 40-23V23L0 46-40 23V-23ZM-40-23 0 0 40-23M0 0V46" fill="none" stroke="url(#prism)" stroke-width="4"/>
     <circle class="pulse" style="--time:3.7s" r="40" fill="url(#aura)" opacity=".86"/>
     <path d="M0-15 13-7V7L0 15-13 7V-7Z" fill="#ffebcf"/>
+<defs><g id="induction"><path fill="#040612" d="M-90-92H-65V-72H-90Z"/><path fill="#964638" d="M-86 -90h20v14h-20Z"/><path stroke="#ffb549" stroke-width="3" fill="none" d="M-87-89H-72M-87-85H-72"/><path fill="#85182e" d="M-81-77L-68-60-60-68-75-82Z"/><g class="blink" style="--time:4.2s"><path stroke="#fff7de" stroke-width="3" fill="none" d="M-67-65L-58-67-54-51-44-54-42-40-32-38-29-24"/></g></g></defs><use href="#induction" x="0" y="0"/><use href="#induction" transform="translate(0 0) rotate(90)"/><use href="#induction" transform="translate(0 0) rotate(180)"/><use href="#induction" transform="translate(0 0) rotate(270)"/><circle r="91" fill="none" stroke="#ae9291" stroke-width="6" stroke-dasharray="15 8.83"/>
     <path class="pulse" style="--time:4.4s" d="M-132 0H132M0-39V39" stroke="#ffd7ae" stroke-width="1.5" opacity=".6"/>
   </g>
 </svg>

@@ -2,7 +2,7 @@
 
 [Crimson Core wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Online guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Design-and-Credits)
 
-The tower and dial are adapted from [Alex Phillips's GitHub profile](https://github.com/alexphillips-dev/alexphillips-dev). Four original illustrations complete the first six scenes. The Dev edition adds ten more panoramas and ten corresponding login compositions. The installed theme and portable preview share the same artwork.
+The tower and dial are adapted from [Alex Phillips's GitHub profile](https://github.com/alexphillips-dev/alexphillips-dev). Four original illustrations complete the first six scenes. Another ten panoramas each have a matching full-height environment. The installed theme and portable preview share the same artwork.
 
 | File | Source and treatment |
 | --- | --- |
@@ -39,6 +39,10 @@ Under **Settings → Display Settings**, set **Show banner** to **Yes** and uplo
 
 ## Animated scenes
 
+Open either the Header artwork or Login screen gallery. Filter by category, mark favorites on this browser, or turn on **Animate on hover or focus** for a short preview. Open a scene to compare the banner and the full-height illustration. Switch between the current palette and the original colors, pause playback, or check the sign-in crop at three screen sizes. Choosing a scene edits only the field whose gallery you opened. Save to apply it to the server.
+
+The holiday calendar has a separate preview for date-specific artwork. Calendar choices never enter the ordinary rotation pool.
+
 | Scene | Moving elements |
 | --- | --- |
 | Signal tower | Ripples across the lake, shifting mist, a breathing corona, drifting clouds, staggered beacons and traveling pulses on the cables. The shoreline and towers stay fixed. |
@@ -47,22 +51,22 @@ Under **Settings → Display Settings**, set **Show banner** to **Yes** and uplo
 | Core reactor | The segmented shield and outer ring turn in opposite directions. Light travels along the circuit paths and sparks float above the board. |
 | Deep orbit | Two moons pass behind and in front of the planet. The cloud bands shift beneath the shadow, asteroids drift and occasional meteors cross the star field. |
 | Red horizon | Grid lines advance from the vanishing point beneath a shimmering sunset with clouds, haze and shooting stars. |
-| Stormfront | Rain sweeps across a lake as roof lights blink on transmission towers. Two distant lightning strikes alternate. |
-| Neon District | An elevated train crosses a lit skyline, jets pass overhead and reflections ripple on the river. |
+| Stormfront | A lighthouse beam sweeps a rocky coastline in slanting rain and flashes of lightning. |
+| Neon District | An elevated train crosses the rainlit skyline above glowing signs. |
 | Event Horizon | Two bands of light circle a black hole. A thin disk cuts across the center. |
-| Ghost Station | A beacon lights a silent hillside radio station. Fog drifts along the shore. |
-| Midnight Divide | Curtains of green light move above a snow-capped summit and a lake. |
-| Iron Cathedral | Five chimneys vent smoke above a factory. Signal lamps blink as sparks rise from the works. |
-| The Grid | Lines advance toward a low vehicle against a striped sunset. |
-| Silent Forest | Fireflies move through pine trees as clouds cross a cratered moon. |
+| Ghost Station | An approaching train lights a deserted platform and the tunnel beyond it. |
+| Midnight Divide | Aurora curtains move over a snowy mountain pass and fractured ice. |
+| Iron Cathedral | Light from molten metal fills a foundry framed by gantries and power cables. |
+| The Grid | A low sports car passes beneath illuminated highway gates. |
+| Silent Forest | A stag stands beyond a winding trail lit by fireflies. |
 | Orbital Station | A wheel turns between solar panels as small craft fly over the planet. |
-| Data Stream | Pulses travel across circuit traces around an illuminated data cube. |
+| Data Stream | Pulses travel through a machine room between rows of server racks. |
 
 **Presentation** changes how a scene fills the header. **Full panoramic** uses the whole width. **Centered illustration** fades the sides. **Minimal silhouette** darkens the scene and emphasizes its edges. **Cinematic** adds letterboxing. Choose **Monochrome** for grayscale, **Duotone** for a two-color tint or **Original colors** to preserve the artist’s hues when changing palettes.
 
 Use **Rotate scenes** to switch daily, hourly, every 15 minutes or at the start of a browser session. Choose the pool in **Rotation selection**. With all boxes clear, the pool includes every built-in scene. **Match login artwork** also changes the themed login scene on timed rotations. Browser session rotation applies after sign-in. The editor continues to show the underlying choices while you customize them.
 
-Edit [landscapes.py](../scripts/landscapes.py) to change the ten new scenes and four vector textures. Run `python3 scripts/scenes.py` after changing these sources, the original SVGs, `scripts/scenes.css` or `scripts/scenes.js`. The generated `src/scenes.js` requests only the selected animation layers from the same server, verifies the content against the build and keeps the CSS panorama visible if loading fails. The offline preview embeds all layers. Each banner uses its own shadow root so gradients, masks and keyframes stay local. The browser runs the CSS animations with different periods. The script watches artwork preferences, viewport width, page visibility and reduced motion. It uses no polling, canvas or per-frame JavaScript.
+Edit the [individual scene modules](../scripts/artwork/standard/) for the ten generated pairs and [landscapes.py](../scripts/landscapes.py) for the four vector textures. Run `python3 scripts/scenes.py` after changing these sources, the original SVGs, `scripts/scenes.css` or `scripts/scenes.js`. The generated `src/scenes.js` requests only the selected animation layers from the same server, verifies the content against the build and keeps the CSS panorama visible if loading fails. The offline preview embeds all layers. Each banner uses its own shadow root so gradients, masks and keyframes stay local. The browser runs the CSS animations with different periods. The script watches artwork preferences, viewport width, page visibility and reduced motion. It uses no polling, canvas or per-frame JavaScript.
 
 The static backgrounds remain available with motion disabled. The live scene sits behind the native controls and ignores pointer events. Switching off **Atmospheric particles** leaves the main scene moving. **Signal flicker** separately controls the brief brightness pulse. The operating system's reduced-motion preference suppresses both scene motion and flicker.
 
@@ -103,9 +107,13 @@ The head hook loads `src/appearance-base.js` before the body on regular pages. S
 
 Edit [calendar data](../calendars/) and run `python3 scripts/calendars.py` to regenerate the per-country files and PHP index. The two source refreshers [country_dates.py](../scripts/country_dates.py) and [area_dates.py](../scripts/area_dates.py) use `holidays==0.111` for maintenance only. Source notes are in the scripts and the [MIT notice](../src/calendar-license.txt) ships with the plugin.
 
-The WebGUI and login apply those records through [holidays.js](../scripts/holidays.js) and [Calendar.php](../src/lib/Calendar.php). The 41 scene pairs share palettes and symbols from [holiday-art.js](../scripts/holiday-art.js) and [festivals.js](../scripts/festivals.js). Several calendar entries can use the same pair. For example, the heritage scene covers multiple regional anniversaries.
+The WebGUI and login apply those records through [holidays.js](../scripts/holidays.js) and [Calendar.php](../src/lib/Calendar.php). The 57 seasonal scene pairs share palettes and symbols from [holiday-art.js](../scripts/holiday-art.js) and [festivals.js](../scripts/festivals.js). Several calendar entries can use the same pair. For example, the heritage scene covers multiple regional anniversaries.
 
 [Panoramas](../scripts/holiday-panorama.js) combine [landmarks](../scripts/holiday-landmarks.js) with [motion](../scripts/holiday-motion.css) inside the header. The Christmas Eve sleigh travels over the village, while the lantern procession passes between pagodas for Lunar New Year. Remembrance scenes use quieter candlelight and drifting poppies. The [login illustrator](../scripts/login-holidays.cjs) builds separate full-screen views with [scene effects](../scripts/login-effects.cjs). At capped frame rates, sign-in uses a still illustration and a scene-specific CSS effect. Full motion plays the animated SVG. Reduced motion keeps the artwork still.
+
+Each occasion has a [header composition](../scripts/artwork/holiday-header/) and a [login composition](../scripts/artwork/holiday-login/). The 16 additional scenes cover Arbor Day, Earth Day, Holi, Mardi Gras, Dragon Boat Festival, Tanabata, Chuseok, Oktoberfest, Onam, Boxing Day, Epiphany, International Day of Peace, Seollal, Golden Week, All Saints’ Day and Family Day. These are illustrations for existing dates and regional rules. The date IDs and saved exclusions are unchanged.
+
+[Scene direction](../scripts/artwork/direction.py) pairs the lightweight sign-in effect with a point in each 1920 × 1080 composition. Image positioning and the effect share this anchor as the screen changes shape. The login stylesheet on the server keeps just the active scene’s settings. The editor uses the entire catalog for previews.
 
 Build from the source scripts. Run `node scripts/login-holidays.cjs`, `python3 scripts/scenes.py` and `python3 scripts/preview.py` before packaging. Verify both engines with `node --test tests/login_calendar.test.cjs tests/regional_calendars.test.cjs`.
 
@@ -113,7 +121,7 @@ Build from the source scripts. Run `node scripts/login-holidays.cjs`, `python3 s
 
 Brightness (50–150%), saturation (0–200%) and opacity (0–100%) affect the isolated artwork layer. The header controls remain outside it. The optional vignette shades the edges. Header glow adds light beneath the banner. Reduce motion pauses the animated layer, ambient particles, flicker and theme transitions even when the operating system allows motion.
 
-Under **Background**, try Blueprint, Circuit board, Topography, Hexagons, Carbon fiber, Starfield, Gradient mesh or Data rain. Adjust **Background opacity** from 0% to 100% and **Pattern scale** from 50% to 200%. **Animate background effects** controls the moving Data rain and Floating particles layers.
+Under **Background**, choose **Match selected artwork** to let a header change select a related texture. Signal tower uses a technical grid, Core reactor uses circuit traces and the orbital scenes use stars or a blueprint. A holiday replaces the matched pattern for the day. An explicit pattern or upload stays selected across rotations. You can also try Blueprint, Circuit board, Topography, Hexagons, Carbon fiber, Starfield, Gradient mesh or Data rain. Adjust **Background opacity** from 0% to 100% and **Pattern scale** from 50% to 200%. **Animate background effects** controls the moving Data rain and Floating particles layers.
 
 ## Typography
 

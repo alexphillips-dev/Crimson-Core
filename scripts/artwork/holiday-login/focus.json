@@ -1,0 +1,21 @@
+{
+  "anzac": [1354, 485], "arborday": [1200, 410], "australia": [1370, 565],
+  "bastille": [1340, 392], "bonfire": [1290, 590], "boxing": [1270, 574],
+  "canada": [1170, 745], "carnival": [1320, 510], "christmas": [1290, 435],
+  "chuseok": [1290, 295], "countdown": [1310, 437], "diwali": [1290, 664],
+  "dragonboat": [1260, 701], "earthday": [1280, 521], "easter": [1300, 691],
+  "epiphany": [1440, 235], "eve": [1300, 290], "family": [1320, 574],
+  "fathers": [1350, 605], "festive": [1210, 435], "fourth": [1325, 460],
+  "goldenweek": [1380, 534], "halloween": [1340, 450], "harvest": [1460, 407],
+  "heritage": [1300, 549], "holi": [1270, 465], "joint": [1210, 604],
+  "juneteenth": [1320, 455], "king": [1300, 405], "kingsday": [1240, 745],
+  "labor": [1380, 495], "lanterns": [1330, 347], "lights": [1260, 500],
+  "lunar": [1330, 381], "mardigras": [1300, 505], "matariki": [1310, 287],
+  "memorial": [1370, 538], "midautumn": [1280, 363], "midsummer": [1350, 420],
+  "mothers": [1270, 531], "muertos": [1280, 487], "newyear": [1420, 492],
+  "october": [1240, 438], "oktoberfest": [1350, 408], "onam": [1290, 690],
+  "patrick": [1360, 488], "peaceday": [1320, 405], "presidents": [1250, 464],
+  "remember": [1280, 550], "saints": [1320, 481], "seollal": [1290, 505],
+  "spring": [1350, 512], "tanabata": [1370, 384], "thanksgiving": [1390, 590],
+  "valentine": [1260, 614], "veterans": [1350, 453], "winter": [1290, 575]
+}

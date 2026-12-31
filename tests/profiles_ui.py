@@ -48,10 +48,20 @@ def check_backgrounds(browser, origin, tmp):
       }
       return choices.length;
     }""")
-    assert count == 17
+    assert count == 18
     expect(page.locator('[name=ambient] option[value=upload]')).to_have_count(1)
     def apply(**patch):
         page.evaluate("v=>document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply(v)", patch)
+    # Follow actual artwork changes without overwriting the saved preference.
+    for art,pattern in [('tower','grid'), ('stream','rain'), ('reactor','circuit'), ('none','aurora')]:
+        apply(contrast=False, ambient=pattern, art=art)
+        styles = """n => {
+          const s=getComputedStyle(n), b=getComputedStyle(n,'::before');
+          return [s.backgroundImage,s.backgroundSize,b.maskImage,b.animationName];
+        }"""
+        reference = canvas.evaluate(styles)
+        apply(ambient='match')
+        assert canvas.evaluate(styles) == reference == page.locator('body').evaluate(styles), art
     for pattern in ('circuit','terrain'):
         apply(contrast=False, ambient=pattern)
         # Rasterize the actual mask. A correct URL and tile size alone cannot

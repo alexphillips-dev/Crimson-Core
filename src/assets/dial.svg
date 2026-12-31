@@ -92,4 +92,5 @@
     <path d="M0-14Q-7 0 0 14Q7 0 0-14" fill="#140003" stroke="none"/>
     <circle cx="-5" cy="-6" r="3" fill="#fff1e1" stroke="none"/>
   </g>
-    </svg>
+    <g class="track" style="--time:13s"><path fill="#ffb549" d="M-5-53L0-138 5-53Z"/><path stroke="#fff7de" stroke-width="2" fill="none" d="M0-124V-38"/></g><circle r="137" stroke="#be8a6a" stroke-width="6" stroke-dasharray="29 14" fill="none"/>
+</svg>

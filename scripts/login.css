@@ -1,0 +1,411 @@
+@keyframes cc-login-drift {
+  from { transform: translate3d(0, 9px, 0); opacity: .25; }
+  to { transform: translate3d(14px, -12px, 0); opacity: .85; }
+}
+@keyframes cc-login-reflection {
+  from { transform: translate3d(-7px, -3px, 0) scaleX(.85); opacity: .28; }
+  to { transform: translate3d(8px, 4px, 0) scaleX(1.12); opacity: .95; }
+}
+@keyframes cc-login-pulse {
+  from { transform: scale(.76); opacity: .7; }
+  to { transform: scale(1.12); opacity: .12; }
+}
+@keyframes cc-login-fall {
+  from { transform: translate3d(-12px, -32px, 0); opacity: .08; }
+  to { transform: translate3d(10px, 46px, 0); opacity: .9; }
+}
+@keyframes cc-login-embers {
+  from { transform: translate3d(12px, 48px, 0); opacity: .85; }
+  to { transform: translate3d(-12px, -16px, 0); opacity: .12; }
+}
+@keyframes cc-login-bloom {
+  from { transform: scale(.24); opacity: 1 }
+  to { transform: scale(1.12); opacity: .02 }
+}
+@keyframes cc-login-dance {
+  from { transform: translate(-4%,6%) rotate(-12deg); opacity: .27 }
+  to { transform: translate(5%,-8%) rotate(8deg); opacity: 1 }
+}
+@keyframes cc-login-haunt {
+  from { transform: translate(-9%,18%); opacity: .08 }
+  to { transform: translate(12%,-7%); opacity: .86 }
+}
+@keyframes cc-login-leaves {
+  from { transform: translate(-5%,-23%) rotate(-17deg); opacity: .2 }
+  to { transform: translate(6%,15%) rotate(14deg); opacity: .94 }
+}
+@keyframes cc-login-tune {
+  from { transform: rotate(-24deg) scale(.94); opacity:.2 }
+  to { transform: rotate(19deg); opacity:.76 }
+}
+@keyframes cc-login-rotate {
+  from { transform: rotate(-12deg); opacity:.35 }
+  to { transform: rotate(41deg); opacity:.82 }
+}
+@keyframes cc-login-cross {
+  from { transform: translateX(-27%); opacity:.25 }
+  to { transform: translateX(29%); opacity:.95 }
+}
+@keyframes cc-login-breath {
+  from { transform: scale(.94); opacity:.32 }
+  to { transform: scale(1.08); opacity:.88 }
+}
+@keyframes cc-login-rush {
+  from { transform: translate(20%,-5%) scale(.73); opacity:.16 }
+  to { transform: translate(-19%,14%) scale(1.3); opacity:.9 }
+}
+@media (forced-colors: none) {
+/*SCENE_RULES*/
+.cc-screen {
+  /*login-vars*/
+  --cc-line: color-mix(in srgb, var(--cc-accent) 30%, #292736);
+  --cc-base: color-mix(in srgb, var(--cc-accent) 5%, #070810);
+  --cc-bright: color-mix(in srgb, var(--cc-accent) 61%, white);
+  --cc-fps-auto: 30;
+  --cc-fps-30: 30;
+  --cc-fps-15: 15;
+  /* Display rate keeps SVG motion. */
+  --cc-fps-full: initial;
+  --cc-stars:
+    radial-gradient(circle at 32% 21%, #fff9 0 1px, #0000 1.5px) 0 0 / 223px 149px,
+    radial-gradient(circle at 83% 76%, var(--cc-bright) 0 1px, #0000 1.5px) 0 0 / 167px 237px,
+    radial-gradient(circle at 74% 13%, #fff9, #0000 2px) 0 0 / 117px 117px;
+  box-sizing: border-box;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: var(--cc-align);
+  margin: 0;
+  padding: clamp(24px, 5vh, 72px) clamp(20px, 9vw, 220px);
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--cc-base);
+  color: #faf9ff;
+  text-align: start;
+  font: 15px/1.5 var(--cc-font);
+  color-scheme: dark;
+}
+@media (min-width: 2560px), (min-height: 1440px), (min-resolution: 2dppx) {
+  .cc-screen { --cc-fps-auto: 15; }
+}
+.cc-screen::before {
+  content: "";
+  pointer-events: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  /* Mirror only the bundled panorama. Keep uploaded lettering readable. */
+  --cc-anchor: calc(50% + (var(--cc-upload-x, 50%) - 50%) * var(--cc-flip));
+  transform: translateX(calc(var(--cc-upload-x, 50%) - var(--cc-anchor))) scaleX(var(--cc-flip));
+  background:
+    linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
+    linear-gradient(var(--cc-shade-angle,90deg), var(--cc-shade, #040510bb), var(--cc-haze, #04051040) 37%, transparent 65%),
+    radial-gradient(ellipse at 65% 48%, transparent 32%, #02030c88 110%),
+    linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
+    var(--cc-image) var(--cc-upload-x,var(--cc-focus,68%)) var(--cc-upload-y,var(--cc-level,50%)) / cover no-repeat;
+  scale: var(--cc-upload-size,100%);
+  transform-origin: var(--cc-anchor) var(--cc-upload-y,var(--cc-level,50%));
+}
+@media (max-width: 780px) {
+  .cc-screen::before {
+    --cc-upload-x: var(--cc-mobile-x,var(--cc-focus,68%));
+    --cc-upload-y: var(--cc-mobile-y,var(--cc-level,50%));
+  }
+}
+@keyframes cc-upload-pan { from {scale:var(--cc-upload-size,100%)} to {scale:calc(var(--cc-upload-size,100%) + 5%)} }
+/* One step per frame for the 22s pan and 4s sky. */
+@media (prefers-reduced-motion: no-preference) {
+  .cc-screen {
+    --cc-pan-pace: steps(calc(22 * var(--cc-fps)));
+    --cc-sky-pace: steps(calc(4 * var(--cc-fps)));
+  }
+  .cc-screen::before {
+    animation: var(--cc-upload-move,none) 22s infinite alternate;
+    animation-timing-function: var(--cc-pan-pace, ease-in-out);
+  }
+  .cc-screen::after {
+    content: var(--cc-sparks, none);
+    pointer-events: none;
+    position: fixed;
+    z-index: -1;
+    /* Convert offsets in the source artwork to lengths under cover scaling.
+       The holiday calendar always renders at a fixed 1440 × 810. */
+    --cc-span: max(100vw, 177.77778vh);
+    --cc-axis: calc(var(--cc-focus,68%) - 50% + var(--cc-span) * var(--cc-dx,0));
+    top: clamp(-14%, var(--cc-level,24%) - 14% + var(--cc-span) * var(--cc-dy,0), 86%);
+    left: calc(28% + var(--cc-axis) * var(--cc-flip));
+    width: 44%;
+    height: 28%;
+    background: var(--cc-sky);
+    mask-image: radial-gradient(var(--cc-mask,ellipse) closest-side, black 55%, transparent);
+    animation: var(--cc-sky-path) 4s infinite alternate;
+    animation-timing-function: var(--cc-sky-pace, ease-in-out);
+  }
+  @media (max-width: 780px) and (orientation: portrait) {
+    .cc-screen::after {
+      /* Match the portrait image. */
+      position: absolute;
+      --cc-span: max(100vw, 69.33333svh);
+      top: calc(max(39svh, 56.25vw) * var(--cc-height, .35) - 5svh + var(--cc-span) * var(--cc-dy,0));
+      left: calc(20% + var(--cc-axis) * var(--cc-flip));
+      width: 60%;
+      height: 10svh;
+    }
+  }
+}
+.cc-screen #login {
+  margin: 0;
+  width: min(426px, 100%);
+  min-width: 0;
+  box-sizing: border-box;
+  flex: none;
+  isolation: isolate;
+  position: relative;
+  border: 1px solid var(--cc-line);
+  border-radius: var(--cc-radius);
+  --cc-mark: color-mix(in srgb, var(--cc-accent) 78%, white);
+  background: color-mix(in srgb, var(--cc-base) var(--cc-opacity), transparent);
+  box-shadow: inset 0 1px #ffffff14, 0 25px 75px #0009, 0 0 44px color-mix(in srgb, var(--cc-accent) 8%, transparent);
+  overflow-wrap: anywhere;
+}
+/* The small edge and eye are painted locally, with no login asset requests. */
+.cc-screen #login::before {
+  content: "";
+  position: absolute;
+  inset: 0 34px auto;
+  height: var(--cc-edge,1px);
+  background: var(--cc-mark);
+  pointer-events: none;
+}
+.cc-screen #login .logo {
+  height: auto;
+  border-radius: 0;
+  overflow: visible;
+  margin: 0 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--cc-line);
+}
+.cc-screen #login .logo::after {
+  content: "";
+  position: static;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
+  margin-right: 5px;
+  transform: rotate(45deg);
+  transform-origin: center;
+  transition: none;
+  color: var(--cc-mark);
+  border: 2px solid;
+  border-radius: 75% 4%;
+  background: radial-gradient(circle,currentColor 2px,transparent 2.5px 5px,currentColor 5.5px 7px,transparent 7.5px);
+}
+.cc-screen #login .wordmark {
+  padding: 27px 0;
+  letter-spacing: .2em;
+  line-height: 1;
+  font-weight: 700;
+  font-size: 20px;
+}
+.cc-screen #login .wordmark svg { display: block; width: 112px; height: auto; }
+.cc-screen #login .content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto auto;
+  column-gap: 16px;
+  padding: 28px 34px 32px;
+  align-items: center;
+}
+.cc-screen #login h1 {
+  grid-column: 1;
+  margin: 0;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+.cc-screen #login h2 {
+  grid-column: 1;
+  margin: 5px 0 0;
+  font: 400 14px/1.4 var(--cc-font);
+  color: #c3c4d0;
+}
+.cc-screen #login .case {
+  float: none;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  width: auto;
+  color: var(--cc-mark);
+  font-size: 46px;
+  line-height: 1;
+  text-align: right;
+}
+.cc-screen #login .case img { max-width: 58px; max-height: 58px; }
+.cc-screen #login .form {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  margin: 25px 0 0;
+}
+.cc-screen #login .form p { margin: 0; }
+.cc-screen #login :is(input[type=text],input[type=email],input[type=password],.cc-field) {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  margin: 0 0 14px;
+  padding: 13px 16px;
+  border: 1px solid #ffffff55;
+  border-radius: min(9px, var(--cc-radius));
+  font: 16px/1.4 var(--cc-font);
+  color: white;
+  background: #060713b8;
+  caret-color: var(--cc-bright);
+}
+.cc-screen #login input::placeholder, .cc-screen #login .cc-field { color: #b6b6c7; opacity: 1; }
+.cc-screen #login input:is([type=text],[type=email],[type=password]):hover {
+  border-color: var(--cc-bright);
+}
+.cc-screen #login input:focus {
+  outline: 2px solid var(--cc-bright);
+  outline-offset: 2px;
+  border-color: transparent;
+  box-shadow: 0 0 0 6px color-mix(in srgb, var(--cc-mark) 12%, transparent);
+}
+.cc-screen #login .button {
+  display: block;
+  width: 100%;
+  min-height: 50px;
+  box-sizing: border-box;
+  padding: 14px;
+  border: 0;
+  border-radius: min(9px, var(--cc-radius));
+  margin-top: 21px;
+  text-transform: uppercase;
+  text-align: center;
+  font: 750 14px/1.5 var(--cc-font);
+  letter-spacing: .13em;
+  color: #090914;
+  background: linear-gradient(110deg, var(--cc-bright), color-mix(in srgb,var(--cc-accent) 86%, white));
+  box-shadow: 0 5px 26px color-mix(in srgb,var(--cc-accent) 16%, transparent);
+}
+.cc-screen #login .button.button--small {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.cc-screen #login .button:disabled { opacity: .65; cursor: not-allowed; }
+.cc-screen #login .button:hover:not(:disabled) { filter: brightness(1.12); }
+.cc-screen #login input:autofill {
+  -webkit-text-fill-color: white;
+  box-shadow: inset 0 0 0 50px #12131d;
+}
+.cc-screen #login .form .error:empty { display: none; }
+.cc-screen #login :is(a,.button):focus-visible { outline: 2px solid white; outline-offset: 4px; }
+.cc-screen #login .form .error {
+  overflow-wrap: anywhere;
+  color: #ffb6b3;
+  margin: 18px 0 0;
+  border-left: 3px solid #ff8888;
+  background: #310c18;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+.cc-screen #login .content > a, .cc-screen #login .cc-link {
+  grid-column: 1 / -1;
+  justify-self: center;
+  margin-top: 21px;
+  color: var(--cc-bright);
+  font: 650 12px/1.6 var(--cc-font);
+  text-decoration: none;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+  text-align: center;
+}
+.cc-screen #login a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.cc-screen #login unraid-sso-button[ssoenabled=true] { display: block; max-width: 100%; }
+.cc-screen #login .form .error:not(:empty) { border-radius: min(6px,var(--cc-radius)); }
+@media (prefers-reduced-motion: no-preference) {
+  .cc-screen #login :is(input,.button) { transition: border-color .14s, filter .14s; }
+}
+/* Compiler replaces the preview scheme query. */
+@media all /*login-light*/ {
+  .cc-screen[data-light] {
+    color-scheme: light;
+    color: #17192b;
+    --cc-base: color-mix(in srgb, var(--cc-accent) 4%, white);
+    --cc-shade: #f3f5ffbf;
+    --cc-haze: #eef1fc33;
+  }
+  .cc-screen[data-light] #login {
+    --cc-line: color-mix(in srgb, var(--cc-accent) 23%, #b1b8ca);
+    --cc-bright: color-mix(in srgb, var(--cc-accent) 26%, #101326);
+    --cc-mark: color-mix(in srgb, var(--cc-accent) 52%, #161325);
+    background: color-mix(in srgb, var(--cc-base) max(94%, var(--cc-opacity)), transparent);
+    box-shadow: inset 0 1px white, 0 22px 60px #11132b47;
+  }
+  .cc-screen[data-light] #login .wordmark svg path { fill: currentColor; }
+  .cc-screen[data-light] #login h2 { color: #41465b; }
+  .cc-screen[data-light] #login :is(input[type=text],input[type=email],input[type=password],.cc-field) {
+    color: #17192b;
+    background: white;
+    border-color: #74798a;
+  }
+  .cc-screen[data-light] #login input::placeholder, .cc-screen[data-light] #login .cc-field { color: #575d70; }
+  .cc-screen[data-light] #login input:autofill {
+    -webkit-text-fill-color: #17192b;
+    box-shadow: inset 0 0 0 50px white;
+  }
+  .cc-screen[data-light] #login .button {
+    color: white;
+    background: linear-gradient(110deg, var(--cc-bright), color-mix(in srgb,var(--cc-accent) 32%, #080b1c));
+  }
+  .cc-screen[data-light] #login :is(a,.button):focus-visible { outline-color: #17192b; }
+  .cc-screen[data-light] #login .form .error {
+    color: #831d32;
+    border-left-color: #b42849;
+    background: #ffebee;
+  }
+}
+@media (prefers-contrast: more) {
+  .cc-screen #login { background: var(--cc-base); border-color: currentColor; }
+  .cc-screen #login .form :is(input,.cc-field) { border-color: currentColor; }
+}
+@media (max-width: 780px) {
+  .cc-screen { padding: 24px 16px; justify-content: center; }
+  .cc-screen #login::before { inset-inline: 22px; }
+  .cc-screen #login .logo { margin: 0 22px; }
+  .cc-screen #login .wordmark { padding: 22px 0; }
+  .cc-screen #login .content { padding: 21px 22px 24px; }
+  .cc-screen #login h1 { font-size: 22px; }
+  .cc-screen #login .case { font-size: 36px; }
+  .cc-screen #login .case :is(img,svg) { max-width: 40px; max-height: 40px; }
+}
+@media (max-height: 620px) {
+  .cc-screen { padding-block: 14px; }
+  .cc-screen #login .wordmark { padding: 16px 0; }
+  .cc-screen #login .content { padding-block: 16px; }
+  .cc-screen #login :is(.form,.button,.content > a,.cc-link) { margin-top: 12px; }
+}
+@media (max-width: 780px) and (orientation: portrait) {
+  .cc-screen {
+    overflow-x: clip;
+    padding-top: clamp(64px, min(23svh, 100svh - 480px), 260px);
+    align-items: center;
+  }
+  .cc-screen::before {
+    position: absolute;
+    background:
+      linear-gradient(to bottom, transparent 0%, var(--cc-base) 100%) 0 0 / 100% 46svh no-repeat,
+      linear-gradient(rgb(1 2 9 / var(--cc-dim)) 0 100%),
+      linear-gradient(color-mix(in srgb, var(--cc-accent) var(--cc-upload-tint,0%), transparent) 0 100%),
+      var(--cc-image) var(--cc-mobile-x,var(--cc-focus,92%)) var(--cc-mobile-y,var(--cc-level,0%)) / cover no-repeat;
+    height: max(39svh, 56.25vw);
+    mask-image: linear-gradient(black 66%, transparent);
+  }
+}
+}

@@ -91,6 +91,9 @@
       copy.style.setProperty('--phase', use.dataset.instance + 's');
       use.replaceWith(copy);
     }
+    // These are instance templates only. Blink and slew on the copies, never
+    // on the invisible definitions as well. Reactor's original remains visible.
+    if (art === 'relay') shadow.querySelectorAll('defs > :is(#dish,#receiver,#wave)').forEach(n => n.remove());
     container.prepend(host);
     container.setAttribute('data-crimson-core-live', '');
     if (container === header && !measured) {
@@ -237,6 +240,22 @@
 
   const header = document.getElementById('header');
   const sample = document.getElementById('crimson-core-sample');
+  // A gallery preview lives only while its frame is connected. Reuse the
+  // same verified source, animation pacing and isolated styles as the header.
+  const editor = sample?.closest('form');
+  if (editor) editor.ccGalleryScene = async (frame, art, intensity) => {
+    if (!Object.hasOwn(scenes, art)) return;
+    const svg = await load(art);
+    if (!frame.isConnected) return;
+    const layer = mount(frame, art, svg);
+    const fields = editor.elements;
+    layer.dataset.intensity = intensity;
+    layer.dataset.speed = fields.speed.value;
+    layer.toggleAttribute('data-particles', fields.particles.checked);
+    const rate = fields.motionRate.value;
+    layer.dataset.rate = rate === 'auto' ? (large.matches ? '15' : '30') : rate;
+    if (layer.dataset.rate !== 'full') pace(layer,layer.dataset.rate);
+  };
   if (header) watch(root, header);
   if (sample) watch(sample, sample.querySelector('.crimson-core-brand'));
 })();

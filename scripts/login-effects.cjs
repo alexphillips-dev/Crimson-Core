@@ -1,323 +1,175 @@
 'use strict';
 
-// Compose at build time. Coordinates leave the quiet, shaded left third
-// for the native form. The runtime mirrors the whole painting for right login.
-module.exports = function illustrate(id, helpers) {
-  const {landmark,a,b,ink,emblem,glint,night,high,low,black,defs,roll,dot,oval,at,line,fill,
-    motion,layer,group,symbol,use,gradient,repeat,mix} = helpers;
-  const shines = 'url(#halo)', flare = 'url(#glow)', sun = 'url(#sun)', gold = '#ffda80';
-  const glow = (x,y,r,c=glint) => dot(shines,x,y,r) + dot(c,x,y,r*.105);
-  const anim = (type,values,duration,body) => '<g><animateTransform attributeName="transform" type="' +
-    type + '" values="' + values + '" dur="' + duration + 's" repeatCount="indefinite"/>' + body + '</g>';
-  const drift = (x,y,seconds,body) => anim('translate','0 0;'+x+' '+y+';0 0',seconds,body);
-  const rotate = (seconds,body) => anim('rotate','0;360',seconds,body);
-  const around = (n,body) => repeat(n,i=>group('transform="rotate('+i*360/n+')"',body));
-  const arc = (r,c,w,dash) => '<circle r="'+r+'" fill="none" stroke="'+c+'" stroke-width="'+w+
-    '" stroke-dasharray="'+dash+'"/>';
-  const gleams = (count,x,y,w,h) => motion('glint',repeat(count,()=>use('star',x+roll(w),y+roll(h),.45+roll(16)/10)));
-  const moon = (x,y,r) => dot(flare,x,y,r*1.9)+dot(sun,x,y,r);
-  const sunbeams = (x,y,count) => at(x,y,layer(.11,rotate(145,fill(glint,repeat(count,i=>{
-    const p=i*2*Math.PI/count;
-    return 'M0 0L'+Math.round(Math.sin(p)*970)+' '+Math.round(Math.cos(p)*970)+' '+
-      Math.round(Math.sin(p+.071)*960)+' '+Math.round(Math.cos(p+.071)*960)+'Z';
-  })))));
-  const birds = (x,y,count,c=ink) => at(x,y,drift(90,-35,19,repeat(count,i=>at(i*47,Math.round(Math.abs(i-count/2)*22)+roll(32),
-    fill(c,'M-22-9Q-5-14 0-3Q12-19 24-13Q7-10 1 3Q-11-8-22-9Z'),.65+roll(10)/10))));
-  const starlines = (pts,c) => line(c,'M'+pts.map(p=>p.join(' ')).join(' '),2) +
-    motion('light',pts.map(([x,y],i)=>glow(x,y,21+i%3*13)+use('star',x,y,1.8)).join(''));
-  let sky='', main='', near='', terrain='', frame='', rail='';
-  const island = fill(ink,'M829 737Q989 718 1070 682L1178 668 1280 659 1476 666 1653 704 1863 737Z') +
-    line(high,'M1098 681L1219 668 1448 671 1543 687M1190 708H1529M1147 717H1232',3);
-  const ground = (x,y,s,shape=emblem) => island + at(x,y,shape,s);
-  const lantern = fill(ink,'M-22 6L-16-24H16L22 6V33H-22ZM-9-25V-38H9V-25Z')+
-    fill(gold,'M-13 6H13V26H-13Z') + line(black,'M0 6V27',2)+dot(shines,0,14,53);
-  const candle = fill(glint,'M-7 0V-29H7V0Z')+fill(gold,'M0-29Q-12-36 2-53Q12-34 0-29')+dot(shines,0,-36,39);
-  const vigil = (x,y,n) => motion('light',repeat(n,i=>at(x+(i-n/2)*38,y+roll(19),candle,.5+roll(8)/10)));
-  const banner = (y,swag,pendant) => {
-    const cord = 'M537 '+y+'q352 '+swag+' 704 0t704 0';
-    const trail = repeat(27,i=>{
-      const x=582+i*51,t=(x-537)/704%1;
-      return at(x,Math.round(y+(x<1241?1:-1)*swag*2*t*(1-t)),pendant || fill(i%2?a:b,'M-18 0L0 37 18 0Z'));
-    });
-    return drift(0,4,6,line(ink,cord,3)+trail);
+// Build-time drawing tools. A scene owns its camera, lighting, silhouettes,
+// foreground, clock and motion. Only the painted local SVG ships to the login.
+module.exports = function tools(api) {
+  const {id, a, b, ink, colors, emblem, motif, defs, roll, dot, oval, at, line, fill,
+    layer, group, symbol, use, gradient, repeat, mix, light, cycle} = api;
+  const dark = mix('#040615',ink,.22), night = colors.bg, paper = '#fff1cc', gold = '#ffbd51';
+  const low = mix(ink,a,.2), mid = mix(ink,b,.44), pale = mix(paper,b,.43);
+  const n = count => roll(count);
+  const fade = layer, p = fill, l = line, e = oval, d = dot, r = repeat;
+  const box = (c,x,y,w,h) => p(c,`M${x} ${y}h${w}v${h}h-${w}Z`);
+  const turn = (angle,shape) => group('transform="rotate('+angle+')"',shape);
+  const radial = (count,shape) => r(count,i=>turn(+(i*360/count).toFixed(2),shape));
+  const tween = (type,values,t,shape,delay=0) => group('',`<animateTransform attributeName="transform" type="${type}" values="${values}" dur="${t}s" begin="-${delay}s" repeatCount="indefinite"/>`+shape);
+  const drift = (x,y,t,shape) => tween('translate',`0 0;${x} ${y};0 0`,t,shape);
+  const spin = (t,shape) => tween('rotate','0;360',t,shape);
+  const sway = (angle,t,shape) => tween('rotate',`0;${angle};0;-${angle};0`,t,shape);
+  const pulse = (t,shape,lo=.37) => group('',`<animate attributeName="opacity" values="${lo};1;${lo}" dur="${t}s" repeatCount="indefinite"/>`+shape);
+  const colorRamp = (key,...colors) => {
+    defs.push(gradient(key,colors.map((c,i)=>[+(i/(colors.length-1)).toFixed(3),c])));
+    return 'url(#'+key+')';
   };
-  const mill = at(900,694,fill(ink,'M-65 0L-32-209 0-252 32-209 65 0Z')+
-    line(b,'M0-72v29M0-132v15',11)+at(0,-194,rotate(26,around(4,
-      fill(black,'M-4 0V-143H4V-9ZM4-143H33V-51H4Z')+line(high,'M11-140V-53M22-140V-53M6-80H32M6-101H32M6-126H32',2))))+glow(0,-194,19));
-  const ship = fill(ink,'M-99-24H93L60 2H-64ZM-7-32V-172Q-57-115-75-32ZM1-32V-145L77-32Z')+
-    line(a,'M-7-166V-32H-74M2-142L74-32H2M-81-16H74',3)+glow(-4,-169,19);
-  const boat = (x,y,s) => at(x,y,drift(-53,4,15,ship+layer(.48,line(glint,'M-81 10H134M-48 18H59',3))),s);
-  const blossom = (c) => around(5,fill(c,'M0 0Q-13-7-7-18L0-15 6-20Q16-8 0 0Z'))+dot(gold,0,0,5);
-  function bough(c) {
-    defs.push(symbol('bud',blossom(c)));
-    return fill(black,'M1920 12Q1740 212 1520 145L1685 143Q1535 61 1445 73Q1578 42 1720 128Q1810 89 1840 0H1920ZM1908 43Q1840 225 1897 348L1840 260 1798 295 1832 223 1842 98Z')+
-      drift(2,6,9,repeat(54,i=>use('bud',i<34?1470+roll(450):1804+roll(116),i<34?73+roll(105):120+roll(205),.4+roll(13)/10)));
-  }
-  const pagoda = (x,s) => at(x,701,fill(ink,'M-20 0V-210L0-323 20-210V0Z')+
-    repeat(3,i=>at(0,-i*87,fill(ink,'M-101-113Q-51-83 0-148Q51-83 101-113L65-76V0H-65V-76Z')+
-      line(a,'M-99-111Q-45-81 0-146Q45-81 99-111',3)+line(gold,'M-38-66V-38M-14-66V-38M14-66V-38M38-66V-38',8),1-i*.17)),s);
-  const sparks = (x,y,c) => at(x,y,drift(9,-45,3.8,line(c,repeat(48,()=> 'M'+(roll(160)-80)+' -'+roll(235)+'l3 -8'),2)));
-  const candles = ['memorial','remember','anzac','veterans','muertos'];
-  const ice = ['winter','christmas','eve'];
-  const meadow = ['valentine','mothers','spring','easter','midsummer','harvest','thanksgiving','patrick'];
-  const desert = ['australia','october'];
-  if (ice.includes(id) || meadow.includes(id) || candles.includes(id) || desert.includes(id) || id==='bonfire') {
-    const frost = ice.includes(id), sand = desert.includes(id);
-    const rim = frost ? '#b2dcff' : sand ? a : mix(a,ink,.64);
-    defs.push(gradient('field',[[0,mix(rim,high,.47)],[.3,low],[1,black]]));
-    terrain = fill('url(#field)','M0 737Q890 675 1270 717T1920 695V1080H0Z')+
-      repeat(4,i=>at(i%2?1920:0,735+i*77,fill(mix(high,black,.32+i*.19),'M0 0Q810-78 1275 27T1920 4V327H0Z')+
-        line(rim,'M0 0Q810-78 1275 27T1920 4',frost?5:2),i%2?'-1 1':1));
-    if (frost || ['remember','patrick','easter'].includes(id)) {
-      defs.push(gradient('path',[[0,rim],[.38,mix(high,rim,.71)],[1,low]]));
-      terrain += fill('url(#path)','M1279 714C1654 781 1013 777 1140 834C1204 871 1631 882 1885 1080H1253C1361 964 992 919 1003 839C1013 782 1530 764 1279 714Z');
-    } else if (!sand) {
-      terrain += layer(.54,line(rim,repeat(83,()=> 'M'+(720+roll(1200))+' '+(770+roll(267))+'h'+(12+roll(67))),2));
+  const seen = new Set();
+  const stamp = (key,shape) => {
+    if (!seen.has(key)) {
+      seen.add(key);
+      defs.push(symbol(key,shape));
     }
-    if (meadow.includes(id)) terrain += drift(4,-2,6,line(ink,repeat(178,()=>{
-      const x=roll(2)?720+roll(410):1514+roll(424), y=730+roll(303);
-      return 'M'+x+' '+y+'q-6 -23 4 -'+(22+roll(30));
-    }),3));
-  }
-  // Each vignette chooses a different focal action and horizon.
-  switch(id) {
-    case 'eve': {
-      sky = moon(1420,285,161);
-      const deer = fill(ink,'M-44 3L-12-11 11-10 31-38 46-41 56-32 37-28 30 0 53 18 54 23 18 8-10 8-34 29-42 29-22 6Z')+
-        line(ink,'M33-34L20-56 21-67M27-44L9-53 6-61M19-56L10-66',4)+dot('#ff5348',55,-34,4);
-      const sleigh = fill(ink,'M-215-31L-179-36-145-26-112-56Q-90-44-144-2H-195Z')+
-        dot(ink,-149,-51,16)+fill(ink,'M-166-54L-145-81-128-52Z')+
-        line(ink,'M-229 8H-132Q-112 8-121-3M-156 8V-12M-193 8V-14',5)+
-        line(ink,'M-133-37Q4 6 78-49',2)+at(-41,-22,deer,.85)+at(66,-52,deer);
-      sky += at(1402,301,drift(164,-71,16,sleigh),1.2);
-      main = ground(1285,532,4.9);
-      near = repeat(9,i=>at(991+i*79,800+roll(195),lantern,.8));
-      break;
+    return (x,y,size)=>use(key,x,y,size);
+  };
+  const haze = 'url(#haze)', amber = 'url(#amber)', shine = 'url(#shine)';
+  defs.push(light('haze',b,a),light('amber','#fff3ad','#ff7921'),light('shine',paper,b));
+  // Ground contact, hatching and reed beds are provided as compound paths so
+  // close foreground texture costs few nodes, even in the short-motion scene.
+  const shadow=(x,y,w,h)=>{
+    if(!seen.has('shade')){
+      defs.push(light('shade',dark,dark));
+      seen.add('shade');
     }
-    case 'christmas': {
-      sky = sunbeams(1320,173,19)+moon(1320,392,205);
-      main = island+fill(ink,'M1293 676V583H1347V676Z')+repeat(5,i=>{
-        const edge=248-i*37;
-        return at(1320,619-95*i,fill(mix(ink,'#046553',.19+i*.11),'M-'+edge+' 0L0-169 '+edge+' 0Q0-34-'+edge+' 0Z')+
-          line('#c2fff0','M-'+edge+' 0L0-169 '+edge+' 0',3)+line(gold,'M-'+edge+' -38Q0 21 '+edge+' -38',3)+
-          motion(i%2?'light':'glint',repeat(13,j=>glow(Math.round(edge*(j-6)/6),-9-Math.round(.81*(j-6)**2),j%2?31:47,j%3?gold:b))));
-      })+glow(1320,113,121)+at(1320,111,rotate(48,around(5,fill(glint,'M-15-10L0-58 15-10 0 15Z'))));
-      near = repeat(7,i=>at(981+i*95,748+roll(75),fill(i%3?b:gold,'M-35-48H35V0H-35Z')+
-        line(glint,'M0 0V-48M-38-38H38M0-46Q-37-77-21-79Q-4-76 0-46Q21-86 27-71Q27-59 0-46',6),.63+roll(70)/100));
-      break;
+    return e('url(#shade)',x,y,w,h);
+  };
+  const grain=(x,y,w,h,count,c=paper)=>fade(.25,l(c,r(count,()=>
+    'M'+(x+n(w))+' '+(y+n(h))+'l'+(3+n(36))+' -'+n(4)),1.8));
+  const brush=(x,y,w,h,count,c)=>p(c,r(count,()=>{
+    const dx=n(h*.6)-Math.floor(.3*h), dy=n(h*.84)+Math.floor(.16*h);
+    return 'M'+(x+n(w))+' '+(y+n(16))+'q'+n(7)+' -'+Math.floor(.63*dy)+' '+dx+' -'+dy+'l'+(4+n(7)-dx)+' '+dy+'Z';
+  }));
+  const glow = (x,y,radius,c=paper) => d(amber,x,y,radius)+d(c,x,y,radius*.14);
+  const star = stamp('star',p(paper,'M-1-1 0-11 1-1 8 0 1 1 0 11-1 1-8 0Z'));
+  const sky = (top,mid,end,y=1080) => box(colorRamp('sky',top,mid,end),0,0,1920,y);
+  const moon = (x,y,size,c=paper) => d(shine,x,y,size*2)+d(c,x,y,size);
+  const stars = (count=100,height=575) => pulse(5.3,l(pale,r(count,()=>`M${n(1920)} ${n(height)}h${1+n(3)}`),2.7)+
+    r(15,()=>star(680+n(1240),n(height),.4+n(11)/10)));
+  const mist = (y,color,w,h,t) => fade(.32,drift(w,-8,t,p(color,r(13,()=>`M${n(2200)-350} ${y+n(h)}l${30+n(366)} -${n(22)} ${n(237)} 10Z`))));
+  // Each peak has broken shoulders, receding spurs and its own valley floor.
+  const ridge = (y,depth,c,width=182) => {
+    let ridge='',sun='',shade='',x=-241,base=y-n(depth/4);
+    while(x<1920) {
+      const span=Math.round(width*.83)+n(width*.88);
+      const peak=x+Math.round(span*.28)+n(span*.43), high=y-depth-n(depth*.61);
+      const foot=x+span, end=y-n(depth*.59);
+      const edge=(x0,y0,x1,y1)=>{
+        let part='';
+        for(let step=1;step<9;step++) {
+          const t=(step+n(51)/100)/9;
+          part+=' '+Math.round(x0+t*(x1-x0))+' '+(Math.round(y0+t*(y1-y0))+n(21)-10);
+        }
+        return part+' '+x1+' '+y1;
+      };
+      const up=edge(x,base,peak,high), down=edge(peak,high,foot,end);
+      ridge+=up+down;
+      const spur='L'+(peak-17)+' '+(high+35)+'l38 19-8 33 33 35';
+      sun+='M'+peak+' '+high+'L'+down+'L'+(peak+101)+' '+y+' '+(peak+45)+' '+y+'L'+(peak+46)+' '+(high+122)+'l-33-35 8-33-38-19Z';
+      shade+='M'+x+' '+base+'L'+up+spur+'L'+(peak-7)+' '+(high+103)+'l-55-22-1-26Z';
+      x=foot; base=end;
     }
-    case 'winter':
-      sky = moon(897,279,127)+at(1395,329,rotate(65,emblem),6.9);
-      main = drift(31,0,16,repeat(8,i=>at(960+91*i,680,fill(ink,'M-36 0V-62H33V0Z')+
-        line('#d9faff','M-42-52L0-94 41-52',8)+glow(0,-32,40),.76+roll(47)/100)));
-      near = line(glint,'M920 774Q1290 673 1604 943M955 791Q1298 693 1589 961',4);
-      break;
-    case 'halloween':
-      sky = moon(1388,339,224)+drift(-113,-47,13,repeat(8,i=>use('icon',1107+i*76,158+roll(197),1.7+roll(19)/10)));
-      main = landmark('castle',1044,727,4.6)+ground(1420,552,4.15,emblem+motion('glint',fill(gold,'M-25-7-10-2-22 1ZM25-7 10-2 22 1ZM-20 12L-10 18 5 21 17 15 5 23-13 21Z')));
-      frame = fill(black,'M1910 0V168L1873 230 1821 241 1851 221 1878 133 1803 92 1734 147 1628 107 1733 123 1749 85 1694 0Z');
-      break;
-    case 'countdown':
-      main = fill(ink,'M1154 737V280L1314 59 1474 280V737Z')+
-        line(a,'M1156 707V280L1314 59 1472 280V707M1170 547H1458M1170 582H1458',6)+
-        repeat(5,i=>line(gold,'M'+(1203+i*56)+' 618v77',14))+
-        at(1314,352,emblem,5.1)+glow(1314,62,96);
-      near = banner(71,109,glow(0,0,32));
-      break;
-    case 'newyear':
-      sky = sunbeams(1287,459,21)+moon(1287,459,171)+at(1287,317,drift(0,-51,14,emblem),5.6);
-      main = birds(1200,374,7); near = boat(1470,873,1.23);
-      break;
-    case 'bastille':
-      sky = layer(.33,anim('rotate','-12 1320 627;12 1320 627;-12 1320 627',9,
-        fill(a,'M1320 627L780 0H965Z')+fill(glint,'M1320 627L1231 0H1394Z')+fill(b,'M1320 627L1680 0H1862Z')));
-      main = landmark('paris',1320,735,9.4)+motion('glint',glow(1320,115,44));
-      near = boat(1085,857,.75);
-      break;
-    case 'fourth':
-      sky = at(1260,252,drift(0,-6,9,emblem),3.2);
-      main = landmark('cityhall',1260,737,5.1);
-      frame = repeat(4,i=>line(i%2?glint:b,'M600 '+(35+i*18)+'Q1220 '+(234+i*18)+' 1980 '+(-62+i*18),16));
-      near = boat(1250,856,1.35)+boat(1530,793,.73);
-      break;
-    case 'festive':
-      sky = at(1361,275,rotate(67,emblem),5.2);
-      main = at(964,564,line(ink,'M-72 171L0 0 72 171',12)+rotate(32,arc(158,gold,4,'7 4')+arc(142,a,11,'2 6')+
-        around(16,line(ink,'M0 0V-145',3)+dot(b,0,-151,9)))+dot(gold,0,0,12));
-      frame = banner(100,110);
-      break;
-    case 'carnival':
-      sky = at(1310,372,anim('rotate','-6;6;-6',9,emblem),6.6);
-      frame = banner(58,104)+banner(180,-75)+repeat(9,i=>line(i%2?a:b,'M'+(805+i*138)+' 0q-45 18 0 44t0 38t0 53',5));
-      break;
-    case 'kingsday':
-      sky = at(1350,238,drift(0,-9,4,emblem),4.6);
-      main = mill+repeat(9,i=>at(1040+i*94,730,fill(i%2?ink:night,'M-44 0V-156H-31V-181H-15V-204H15V-181H31V-156H44V0Z')+
-        line(a,'M-21-142V-116M17-142V-116M-21-87V-61M17-87V-61M0-41V0',10),.78+roll(28)/100));
-      near = boat(1276,864,.75); frame = banner(82,104);
-      break;
-    case 'labor':
-      sky = at(1305,321,emblem,5.1)+sparks(930,577,a);
-      main = landmark('mill',1115,735,4.3)+at(1534,549,rotate(32,around(16,fill(ink,'M-13-118H13V-78H-13Z'))+
-        arc(79,ink,19,'537 0')+around(6,line(ink,'M0 0V-72',17))));
-      near = drift(71,0,23,fill(ink,'M1030 850H1510L1465 882H1071ZM1130 822V762H1210V822Z')+
-        repeat(6,i=>fill(i%2?high:ink,'M'+(1056+i*66)+' 849v-43h63v43Z')));
-      break;
-    case 'presidents':
-      sky = moon(1320,413,264);
-      main = landmark('capitol',1320,737,7.8)+birds(943,157,7);
-      near = repeat(9,i=>at(1000+i*82,756,lantern,.62));
-      break;
-    case 'heritage':
-      sky = sunbeams(1420,378,12)+birds(1130,124,9);
-      main = ground(1327,429,7.2)+line(ink,'M995 686H1630M976 697H1649M960 710H1674',8);
-      near = boat(1490,849,.87);
-      break;
-    case 'king':
-      sky = sunbeams(1363,478,26)+at(1304,353,drift(31,-27,11,emblem),5)+birds(837,266,6,glint);
-      main = island+line(ink,'M1283 663L1308 476H1324L1347 663Z',13)+glow(1317,477,38);
-      break;
-    case 'juneteenth':
-      sky = sunbeams(1318,371,17)+at(1318,371,rotate(84,emblem),6.6);
-      main = fill('#8a253b','M540 738Q1372 460 1920 644V738Z')+line(glint,'M540 738Q1372 460 1920 644',5)+birds(1430,213,5);
-      break;
-    case 'canada':
-      sky = moon(1320,343,198)+at(1320,342,anim('rotate','-6;7;-6',11,emblem),5.2);
-      near = drift(68,0,18,fill(black,'M1104 840Q1275 889 1443 840L1410 881Q1280 900 1138 879Z')+
-        line(gold,'M1107 840Q1275 889 1439 840',4)+line(ink,'M1190 798L1288 923M1322 786L1418 902',10));
-      frame = bough(a);
-      break;
-    case 'australia':
-      sky = at(1340,260,emblem,5.5);
-      main = fill('#954437','M760 715L851 622 915 604 964 543 1080 504 1313 489 1517 524 1590 581 1667 613 1801 735Z')+
-        line('#f28a52','M915 604L964 543 1080 504 1313 489 1517 524 1590 581M1108 506L1068 642M1288 493L1264 560M1404 507L1513 651',5)+birds(1361,357,5);
-      break;
-    case 'october':
-      sky = at(1286,286,emblem,4.8)+birds(927,112,7);
-      main = repeat(5,i=>at(i%2?854+i*77:1480+i*69,729,fill(ink,'M-83 0L-27-82-21-226H23L30-68 93 0Z')+
-        line(b,'M-83 0L-27-82-21-226H23',3),.45+roll(61)/100));
-      break;
-    case 'lunar':
-      sky = moon(1065,312,111)+line(gold,'M1388 0V393',5)+at(1388,320,anim('rotate','-5 0 -48;4 0 -48;-5 0 -48',8,emblem),6.2);
-      main = landmark('pagoda',944,736,6.5)+pagoda(1730,.67);
-      frame = bough('#ec5751'); near = boat(1170,837,.71);
-      break;
-    case 'lanterns':
-      sky = at(1390,283,drift(0,-76,14,emblem),5.2)+gleams(23,710,130,890,340);
-      main = pagoda(1691,1.15)+line(ink,'M796 719Q1287 462 1712 707',29);
-      near = drift(-71,7,16,repeat(17,i=>at(940+roll(720),782+roll(196),lantern,.39+roll(62)/100)));
-      break;
-    case 'midautumn':
-      sky = at(1353,318,emblem,7.6)+birds(997,179,4);
-      main = pagoda(884,.82);
-      near = boat(1451,850,.71); frame = bough(gold);
-      break;
-    case 'diwali':
-      sky = at(1320,416,layer(.45,rotate(94,around(20,line(gold,'M0-181Q-87-239 0-344Q87-239 0-181Z',3)+glow(0,-315,23)))));
-      main = landmark('palace',1306,737,6)+ground(1320,470,5.9)+motion('glint',dot(shines,1320,344,172));
-      near = drift(28,-5,11,repeat(14,i=>at(971+roll(634),775+roll(214),use('icon',0,0,2.6)+dot(shines,0,-8,43))));
-      break;
-    case 'lights':
-      sky = at(1303,303,rotate(67,emblem),7.3)+starlines([[745,104],[857,195],[923,151],[984,273]],b);
-      main = drift(9,-8,7,repeat(13,i=>at(737+i*92,497+roll(150),glow(0,0,47)+use('star',0,0,2))));
-      break;
-    case 'matariki': {
-      const stars = [[884,216],[1034,356],[1089,137],[1192,314],[1310,245],[1408,362],[1566,174],[1642,280],[1734,142]];
-      sky = drift(11,7,28,stars.map(([x,y],i)=>glow(x,y,i%2?86:63)+at(x,y,motion(i%2?'light':'glint',use('star',0,0,4.1)))).join(''));
-      main = landmark('marae',1466,737,4.9);
-      near = drift(-51,2,22,fill(ink,'M1068 805Q1340 908 1542 786L1524 826Q1343 931 1089 839Z')+
-        line(ink,'M1113 826Q1072 752 1098 706M1521 821L1552 725M1214 806L1271 900M1314 808L1378 895M1415 807L1472 889',9));
-      break;
+    return p(c,'M-241 '+y+'L'+ridge+'V1080H-241Z')+fade(.13,p(pale,sun))+fade(.12,p(dark,shade));
+  };
+  const hills = (y,c,depth) => p(c,`M-90 ${y}q290 -${depth} 570 0t506 0t484 0t520 0V1080H-90Z`);
+  const wood = (x,y,w,height,c,count=24) => {
+    const tree=stamp('fir'+c.slice(1),p(c,'M-2 0V-10L-23-5-19-11-30-7-17-26-25-23-13-36-26-30-11-50-19-46-8-61-17-58-6-81-10-77 0-107 10-74 5-78 18-53 11-59 17-40 22-36 14-39 25-21 17-27 30-7 14-13 18-7 2-13V0Z'));
+    return r(count,i=>tree(Math.round(x+w*i/count),y+n(12),(.2+n(80)/100)*height/100));
+  };
+  const water = (y,col,where,w=185) => {
+    const gap=1080-y;
+    return box(colorRamp('tide',col,ink,dark),0,y,1920,gap)+
+      fade(.38,e(haze,where,y,w*2,Math.floor(gap*.94)))+
+      fade(.38,l(mid,r(70,()=>`M${n(1920)} ${y+n(gap)}h${22+n(190)}`),2))+
+      r(2,i=>fade(.64,drift(i?17:-22,i?-3:2,5+i,p(i?a:paper,r(25,()=>{
+        const x=where+n(w)-w/2;
+        return `M${x} ${y+n(gap-10)}h${8+n(w/2)}l-7 ${1+n(4)}Z`;
+      })))));
+  };
+  const snow = () => r(2,i=>cycle('translate','-56 -155;0 0;94 184',8-i*2,3+i,.21,
+    l('#eef8ff',r(110,()=>`M${n(1920)} ${n(1340)-130}l1 2`),i?5:2)));
+  const birds = (x,y,count,c=ink) => at(x,y,drift(118,-42,17,r(count,i=>at(i*43,Math.round(Math.abs(i-count/2)*25)+n(19),
+    p(c,'M-22-9Q-5-14 0-3Q12-19 24-13Q7-10 1 3Q-11-8-22-9Z'),.45+n(11)/10))));
+  const flock = (x,y,c=ink) => at(x,y,cycle('translate','-380 62;295 -51',31,12,.15,
+    p(c,'M-45-18Q-16-31 0-6Q20-32 56-26Q19-19 0 5Q-19-17-45-18Z')));
+  const skyline = (y,h,c,count=29) => {
+    const width=Math.ceil(1920/count);
+    let blocks='',shadows='',windows='',beacons='';
+    for(let i=0;i<count;i++) {
+      const height=60+n(h), x=i*width, w=width+1, top=y-height;
+      blocks+='M'+x+' '+y+'V'+top+'h'+w+'V'+y+'Z';
+      if(i%3) {
+        const mast=n(35)+5;
+        blocks+='M'+(x+6)+' '+top+'v-11h12v11ZM'+(x+10)+' '+top+'v-'+mast+'h2v'+mast+'Z';
+        if(i%4===1) beacons+='M'+(x+9)+' '+(top-mast)+'h4';
+      }
+      shadows+='M'+(x+width-9)+' '+top+'v'+height+'h9v-'+height+'Z';
+      for(let j=0;j<Math.round(height/22);j++){
+        windows+='M'+(x+6+n(Math.max(1,(width-16)/10))*9)+' '+(top+14+13*n((height-23)/13))+'v5';
+      }
     }
-    case 'fathers':
-      sky = moon(1534,255,126)+starlines([[812,155],[916,194],[1019,129],[1113,113],[1163,191],[1287,167],[1238,86],[1113,113]],glint);
-      main = ground(1243,535,5.8)+sparks(1450,650,gold)+motion('glint',glow(1454,641,86));
-      near = at(1160,840,lantern,1.2);
-      break;
-    case 'joint':
-      sky = sunbeams(1414,428,23)+birds(1020,245,7);
-      main = ground(1322,529,5.4)+at(1047,652,lantern,1.4);
-      near = boat(1345,875,1.23);
-      break;
-    case 'bonfire':
-      main = ground(1320,512,5.6)+sparks(1304,354,gold)+motion('glint',dot(shines,1320,435,149));
-      near = repeat(8,i=>at(1013+roll(644),828+roll(188),fill(ink,'M-75 0L70-12 76 9-73 30Z')+dot(high,-72,15,15)));
-      break;
-    case 'memorial':
-      sky = sunbeams(1319,452,15)+birds(853,181,6);
-      main = ground(1320,479,6)+motion('glint',dot(shines,1320,362,164));
-      near = vigil(1320,781,17);
-      break;
-    case 'remember':
-      sky = moon(943,318,139);
-      main = ground(1302,442,7.2)+motion('glint',dot(shines,1302,304,117));
-      near = vigil(1050,793,6)+vigil(1548,815,7); frame = bough(a);
-      break;
-    case 'anzac':
-      sky = sunbeams(1042,524,19)+moon(1042,524,133)+birds(1236,190,6);
-      main = island+fill(ink,'M1270 675V639H1296L1315 278H1360L1376 639H1402V675Z')+
-        line(gold,'M1296 639L1315 278H1360',4)+at(1337,544,emblem,2.7);
-      near = repeat(12,i=>at(925+i*72,831+roll(98),line(ink,'M0 0V-63M-18-48H18',9)));
-      break;
-    case 'veterans':
-      sky = at(1320,344,anim('rotate','-3;3;-3',10,emblem),5.2);
-      main = birds(994,492,8)+island;
-      near = repeat(11,i=>at(976+i*66,779,lantern,.78));
-      break;
-    case 'muertos':
-      sky = at(1321,342,drift(0,-17,7,emblem),6.2);
-      main = repeat(3,i=>fill(mix(low,black,i*.35),'M'+(1080-i*60)+' '+(535+i*62)+'h'+(480+i*120)+'v64H'+(1080-i*60)+'Z')+vigil(1320,551+i*62,10+i*2));
-      frame = banner(83,89,use('icon',0,8,2)); near = vigil(1320,813,19);
-      break;
-    case 'valentine':
-      sky = at(1271,288,drift(31,-49,12,emblem+line(ink,'M-22 11L-6 48H6L22 11',.8)+fill(ink,'M-9 45H9L7 54H-7Z')),5.2);
-      main = drift(-8,-32,9,use('icon',898,451,6)+use('icon',1631,184,9));
-      frame = bough(a);
-      break;
-    case 'mothers':
-      sky = sunbeams(1332,435,14);
-      main = island+fill(b,'M1104 372Q1208 574 1284 682L1372 671 1555 354Z')+
-        line(a,'M1201 523Q1322 592 1453 524',18)+at(1334,355,drift(2,0,6,emblem),6);
-      frame = bough(a);
-      break;
-    case 'spring':
-      sky = moon(1102,361,199)+birds(832,104,9);
-      defs.push(symbol('blossom',emblem));
-      main = fill(ink,'M1331 710Q1455 520 1347 307L1454 398 1645 220 1521 469 1542 707Z')+
-        repeat(28,()=>use('blossom',1244+roll(477),223+roll(218),.63+roll(24)/10));
-      frame = bough(a);
-      break;
-    case 'easter':
-      sky = moon(1256,418,233)+birds(1450,144,5);
-      main = ground(1274,470,5.8);
-      near = repeat(11,i=>use('icon',940+i*78,822+roll(171),1.8+roll(25)/10));
-      break;
-    case 'midsummer':
-      sky = sunbeams(1315,372,27)+moon(1315,372,171);
-      defs.push(symbol('daisy',blossom(a)),symbol('mint',blossom(b)));
-      main = mill+line(ink,'M1316 188V718M1121 297H1513',18)+
-        repeat(2,i=>at(i?1490:1142,324,anim('rotate','-6;6;-6',10,around(12,use(i?'daisy':'mint',0,-58)))))+
-        use('daisy',1316,214,2.5);
-      frame = banner(70,105,use('icon',0,0,1.6));
-      near = gleams(44,818,643,954,314);
-      break;
-    case 'harvest':
-      sky = moon(1360,393,218); main = mill+ground(1360,469,6.2);
-      defs.push(symbol('wheat',emblem));
-      near = anim('rotate','-2 1300 940;2 1300 940;-2 1300 940',8,repeat(28,i=>use('wheat',810+i*41,926+roll(123),1.36+roll(110)/100)));
-      break;
-    case 'thanksgiving':
-      sky = birds(968,147,9)+moon(1483,348,159);
-      main = ground(1290,527,5.5); frame = bough('#dd7638');
-      near = repeat(8,i=>at(876+i*107,861+roll(104),emblem,1.35));
-      break;
-    case 'patrick':
-      sky = at(1311,295,anim('rotate','-9;9;-9',12,emblem),4.9);
-      main = island+fill(ink,'M1190 518H1449Q1483 680 1317 680Q1150 680 1190 518Z')+
-        repeat(45,i=>dot(i%2?gold:'#ffac43',1203+roll(227),487+roll(48),14))+gleams(25,1206,429,224,101);
-      break;
-    default: throw new Error('Missing login vignette for '+id);
-  }
-  if (!terrain) rail = repeat(2,i=>at(i?1778:832,949,line(black,'M0 0V-234M-23-236H23',11)+at(0,-264,lantern,1.44)));
-  return {sky,main,near,terrain,frame,rail};
+    return p(c,blocks)+fade(.29,p(dark,shadows))+fade(.48,l(gold,windows,4))+pulse(4.5,l(a,beacons,3));
+  };
+  const sparks = (x,y,c) => at(x,y,cycle('translate','-17 46;38 -130',3.8,1.4,.29,l(c,r(42,()=> 'M'+(n(230)-115)+' -'+n(190)+'l3 -8'),2)));
+  const smoke = (x,y,scale=1) => at(x,y,r(3,i=>cycle('translate','0 0;16 -69;44 -123',6,2*i,.33,fade(.48,l(pale,'M0 0q18-16-3-39t4-46',7)),.4)),scale);
+  const fire = (x,y,scale) => at(x,y,d(amber,0,-57,219)+r(3,i=>at(i*44-48,0,
+    tween('scale','1 1;1.1 .68;1 1',1.66+i*.39,p(i===1?'#ffba37':'#ff6723','M-28 0C-63-41 10-81-9-141Q70-38 28 0Z')+
+      p(paper,'M-10 0Q-37-15 11-74Q32-14 12 0Z')),i===1?1.42:.92)),scale);
+  const candle = stamp('candle',box(paper,-6,-35,12,35)+p(gold,'M0-34Q-13-38 0-56Q13-39 0-34')+d(amber,0,-46,39));
+  const vigil = (x,y,n) => pulse(3.4,r(n,i=>candle(x+(i-n/2)*38,y+roll(19),.5+roll(8)/10)),.64);
+  const banner = (x,y,w,sag,count,item) => {
+    const cord = `M0 0Q${w/2} ${sag} ${w} 0`;
+    return at(x,y,l(ink,cord,3)+r(count,i=>{
+      const t=(i+.5)/count;
+      return at(Math.round(w*t),Math.round(2*sag*t*(1-t)),item?item(i):p(i%2?a:b,'M-18 0L0 37 18 0Z'));
+    }));
+  };
+  const lantern = stamp('lamp',p(ink,'M-22 6L-16-24H16L22 6V33H-22ZM-9-25V-38H9V-25Z')+
+    box(gold,-13,6,26,20)+l(dark,'M0 6V27',2)+d(amber,0,14,61));
+  const ship = p(ink,'M-99-24H93L60 2H-64ZM-7-32V-172Q-57-115-75-32ZM1-32V-145L77-32Z')+
+    l(a,'M-7-166V-32H-74M2-142L74-32H2M-81-16H74',3)+glow(-4,-169,19);
+  const boat = (x,y,s) => at(x,y,drift(-81,4,15,ship+fade(.48,l(paper,'M-81 10H134M-48 18H59',3))),s);
+  const bloom = (c,pistil=gold) => radial(6,p(c,'M0 0Q-13-7-7-18L0-15 6-20Q16-8 0 0Z'))+d(pistil,0,0,5);
+  const bough = c => {
+    const bud=stamp('bud'+c.slice(1),bloom(c));
+    return p(dark,'M1920 12Q1740 212 1520 145L1685 143Q1535 61 1445 73Q1578 42 1720 128Q1810 89 1840 0H1920ZM1908 43Q1840 225 1897 348L1840 260 1798 295 1832 223 1842 98Z')+
+      drift(2,6,9,r(45,i=>bud(i<29?1470+n(450):1804+n(116),i<29?73+n(105):120+n(205),.4+n(13)/10)));
+  };
+  const petals = (color,count=33) => cycle('translate','-162 -241;22 24;104 256',11,5,.3,p(color,r(count,()=>`M${708+n(1164)} ${n(1160)}q8 -14 17 -9q-5 10-17 9`)));
+  const meadow = (x,y,w,c,scale=1) => {
+    const stem = stamp('stem'+c.slice(1),l('#17583c','M0 0q-28-39 0-94',4)+p('#497f4b','M-10-34Q-51-66-51-30ZM-13-48Q9-87 35-78Z')+at(0,-94,bloom(c)));
+    return at(x,y,drift(4,0,7,r(32,()=>stem(n(w),n(90),.55+n(130)/100))),scale);
+  };
+  const crowd = (x,y,w,count,c) => {
+    const coat = stamp('coat'+c.slice(1),d(c,0,-72,11)+p(c,'M-22 0L-16-45Q-15-63 0-63Q19-63 19-40L23 0Z'));
+    return r(count,i=>coat(Math.round(x+i*w/count),y+n(14),.37+n(63)/100));
+  };
+  const wheel = (x,y,scale) => at(x,y,l(ink,'M-83 227L0 0 83 227M-55 155H55',13)+
+    spin(42,radial(24,l(ink,'M0 0V-181',4)+l(gold,'M0-165V-185',3)+
+    d(a,0,-183,10))+l(ink,'M0-181A181 181 0 0 1 0 181A181 181 0 0 1 0-181Z',9)+
+    l(paper,'M0-171A171 171 0 0 1 0 171A171 171 0 0 1 0-171Z',3))+
+    d(ink,0,0,25)+glow(0,0,58),scale);
+  const burst = (x,y,scale,t,delay,c) => at(x,y,cycle('scale','.05;.95;1.26',t,delay,.35,
+    radial(14,l(c,'M0-20Q-26-116 4-161M-9-74Q-4-110-40-142',3)+d(paper,3,-165,5)+d(c,-43,-145,3))+
+    d(haze,0,0,116)),scale);
+  const train = (x,y,scale,t,dx) => {
+    const wheel = stamp('rim',d(dark,0,0,12)+d(gold,0,0,8)+d(ink,0,0,5));
+    const car = stamp('car',box('#9c2637',-62,-51,128,42)+box(dark,-68,-59,139,9)+r(6,j=>box(gold,-54+j*19,-43,12,21))+wheel(-41,-9)+wheel(41,-9));
+    return at(x,y,cycle('translate','-'+dx+' 0;'+dx+' 0',t,t*.52,.18,r(3,i=>car(-140*(i+1),0))+
+      box('#cc332a',-67,-42,131,33)+box('#b31728',-61,-75,46,41)+box(dark,-66,-80,58,8)+box(gold,-51,-65,25,24)+
+      box(dark,28,-64,14,28)+box(gold,22,-73,26,10)+r(4,i=>wheel(-52+i*34,-9))+glow(65,-26,52)+smoke(36,-76,.55),1),scale);
+  };
+  const pagoda = (x,y,s) => at(x,y,p(ink,'M-20 0V-210L0-323 20-210V0Z')+
+    r(3,i=>at(0,-i*87,p(ink,'M-101-113Q-51-83 0-148Q51-83 101-113L65-76V0H-65V-76Z')+
+      l(a,'M-99-111Q-45-81 0-146Q45-81 99-111',3)+l(gold,'M-38-66V-38M-14-66V-38M14-66V-38M38-66V-38',8),1-i*.17)),s);
+  const stone = (x,y,w,h,c) => box(c,x,y,w,h)+fade(.24,l(paper,r(Math.floor(h/22),i=>`M${x} ${y+22*i}h${w}`),2))+
+    fade(.22,l(dark,r(Math.floor(h/22),i=>`M${x+12+i%2*26} ${y+22*i}`+'v22m58-22'.repeat(Math.floor(w/58))),3));
+  const paint = {brush,shadow,grain,id,a,b,ink,colors,emblem,motif,dark,night,paper,gold,low,mid,pale,n,fade,p,l,e,d,r,box,turn,radial,tween,drift,spin,sway,pulse,colorRamp,stamp,haze,amber,shine,glow,star,sky,moon,stars,mist,ridge,hills,wood,water,snow,birds,flock,skyline,sparks,smoke,fire,candle,vigil,banner,lantern,boat,bloom,bough,petals,meadow,crowd,wheel,burst,train,pagoda,stone,at,mix,cycle,landmark:api.landmark};
+  return paint;
 };

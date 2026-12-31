@@ -75,3 +75,76 @@
 @keyframes sweep { from {transform:rotate(-39deg)} to {transform:rotate(42deg)} }
 .row { animation-name: row; animation-direction:alternate; }
 @keyframes row { from {transform:translateX(-58px)} to {transform:translateX(58px)} }
+
+
+/* A train follows a fixed rail even when motion strength changes. */
+.railway { animation-name: railway; animation-timing-function: linear; }
+@keyframes railway {
+  0% { opacity:0; transform:translateX(-1450px); }
+  7%,93% { opacity:1; }
+  100% { opacity:0; transform:translateX(1592px); }
+}
+.flag { animation-name: unfurl; }
+@keyframes unfurl {
+  0%,100% { transform: skewY(-3deg) scaleX(.91); }
+  33% { transform: skewY(3deg) scaleX(.99); }
+  74% { transform: skewY(-1deg) scaleX(.97); }
+}
+.orbit-shift { animation-name: traverse; animation-timing-function: linear; }
+@keyframes traverse {
+  to { transform:translateX(var(--shift)); }
+}
+.reveal { animation-name: reveal; }
+@keyframes reveal {
+  0%,100% { opacity:.55; }
+  12%,37% { opacity:1; }
+  67%,79% { opacity:.22; }
+}
+.cast { animation-name: cast; }
+@keyframes cast {
+  18%,34% { transform:translateY(-1px); }
+  25%,30% { transform:translateY(4px); }
+  80% { transform:translateY(2px); }
+}
+.swirl { animation-name: swirl; }
+@keyframes swirl {
+  0%,100% { transform:translate(-15px,10px) scale(.44); opacity:0; }
+  24% { opacity:.8; }
+  75% { transform:translate(10px,-24px) scale(1.19); opacity:0; }
+}
+.lift { animation-name: lift; }
+@keyframes lift {
+  15%,80% {transform:translateY(0)}
+  38%,55% {transform:translateY(calc(-7px * var(--distance)))}
+}
+.paddle { animation-name: paddle; }
+.race { animation-name: race; animation-timing-function: linear; }
+@keyframes race {
+  0%,100% { opacity:0; }
+  0% { transform:translateX(-209px); }
+  9%,91% { opacity:1; }
+  35% { transform:translateX(-63px); }
+  65% { transform:translateX(63px); }
+  100% { transform:translateX(209px); }
+}
+.breathe { animation-name: breathe; transform-box: view-box; transform-origin: 0 8px; }
+@keyframes breathe { 50% { transform:scaleY(1.13); } }
+.stride { animation-name: stride; transform-box: view-box; transform-origin: 0 0; }
+@keyframes stride {
+  0%,100% { transform: skewX(-16deg); }
+  50% { transform: skewX(16deg); }
+}
+@keyframes paddle {
+  0%,100% {transform:rotate(-34deg)}
+  64% {transform:rotate(34deg)}
+}
+.streamer { animation-name: streamer; }
+@keyframes streamer {
+  0%,100% {transform:skewX(6deg) scaleY(.97)}
+  25% {transform:skewX(-5deg)}
+  61% {transform:skewX(11deg) scaleY(.96)}
+}
+.flag,.sway,.flap,.flicker,.paddle,.streamer,.sweep,.bunny,.bloom {
+  transform-box:view-box;
+  transform-origin:0 0;
+}

@@ -37,8 +37,8 @@ def compile_calendars():
         events.extend(national[code]['events'])
         events.extend(sub.get('events', []))
         events.extend([
-            dict(id='earthday', name='Earth Day', category='international', art='spring', date=422),
-            dict(id='peaceday', name='International Day of Peace', category='international', art='lights', date=921),
+            dict(id='earthday', name='Earth Day', category='international', art='earthday', date=422),
+            dict(id='peaceday', name='International Day of Peace', category='international', art='peaceday', date=921),
         ])
         for event in events:
             art.add(event['art'])

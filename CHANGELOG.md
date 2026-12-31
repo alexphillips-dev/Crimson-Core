@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026.12.31.08
+
+- Redraw all 16 built-in header and sign-in pairs with environment-specific movement, lighting and detail.
+- Illustrate 57 seasonal scenes for the WebGUI and login, including 16 new designs for existing calendar dates. Saved skips and calendar choices are preserved.
+- Browse by category, favorite scenes on this browser and compare the header and login at desktop, ultrawide and phone sizes before choosing.
+- Match background patterns to rotating and seasonal artwork, and position lightweight sign-in motion around each scene’s focal point.
+- Keep inactive artwork out of the login response and load gallery styles on demand. Maintain compatibility with older queued installers.
+
 ## 2026.12.31.07
 
 - Anchor all three New Year’s Eve clock hands to one hub, add minute marks and sync the live header to server time independent of animation speed.

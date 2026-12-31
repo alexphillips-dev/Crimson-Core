@@ -100,8 +100,10 @@ FEATURES = {
 def artwork(name):
     if name == 'Diwali':
         return 'diwali'
-    if name == 'Mardi Gras':
-        return 'carnival'
+    specific = {'Mardi Gras':'mardigras', 'Arbor Day':'arborday', 'Family Day':'family',
+                'Onam':'onam', 'Onam (Day 2)':'onam', "All Saints' Day":'saints'}
+    if name in specific:
+        return specific[name]
     if any(k in name for k in ('Memorial', 'Repentance', 'Reconciliation', 'Battle', 'Victory')):
         return 'remember'
     if any(k in name for k in ('Easter', 'Arbor', 'Friday', 'May Day', 'Nowruz', 'Family')):

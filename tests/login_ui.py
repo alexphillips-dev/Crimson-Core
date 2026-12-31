@@ -32,24 +32,23 @@ def check_scene_motion(browser):
         namespace CrimsonCore;
         require 'src/lib/Login.php';
         $start = new \DateTimeImmutable('2033-01-01');
-        foreach (['tower', 'relay', 'orbit'] as $id) {
-            $styles[$id] = loginCss(['loginArt' => $id, 'motionRate'=>'full'] + DEFAULTS, $start);
+        foreach (CHOICES['loginArt'] as $id => $_) {
+            if ($id !== 'upload') $styles[$id] = loginCss(['loginArt'=>$id, 'motionRate'=>'full'] + DEFAULTS, $start);
         }
-        foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
-            $id = loginHoliday($day);
-            if ($id) $styles[$id] = loginCss(['holidays' => true, 'motionRate'=>'full'] + DEFAULTS, $day);
-        }
+        require 'tests/artwork_dates.php';
+        foreach (artworkDates() as $id => [$cfg,$day]) $styles[$id] = loginCss(['motionRate'=>'full'] + $cfg, $day);
         foreach ($styles as $id => $css) {
             preg_match_all('~base64,([a-zA-Z0-9+/=]+)~', $css, $images);
             $pairs[$id] = $images[1];
         }
         echo json_encode($pairs);
     '''], cwd=ROOT))
-    assert len(sources) == 23
-    p = browser.new_page(viewport={'width': 1280, 'height': 720})
+    assert len(sources) == 73
+    p = browser.new_page(viewport={'width': 2560, 'height': 1152})
     try:
         for name, (moving, still) in sources.items():
-            assert b'<animateTransform' in base64.b64decode(moving), name
+            active = base64.b64decode(moving)
+            assert b'<animateTransform' in active or b'@keyframes' in active, name
             static = base64.b64decode(still)
             assert b'<animate' not in static and b'animation:none!important' in static, name
         for mode in (0, 1):
@@ -62,15 +61,32 @@ def check_scene_motion(browser):
                 p.wait_for_timeout(300)
                 assert p.screenshot() == still, 'Reduced-motion backgrounds moved'
             else:
-                def frame(i):
-                    return p.screenshot(clip=dict(x=i % 5 * 256, y=i // 5 * 144, width=256, height=144))
-                before = [frame(i) for i in range(len(sources))]
-                p.wait_for_timeout(250)
+                # Compare all tiles in two frames. Separate screenshots per scene
+                # made the animation interval depend on the size of the catalog.
+                before = base64.b64encode(p.screenshot()).decode()
+                p.wait_for_timeout(570)
+                after = base64.b64encode(p.screenshot()).decode()
+                changed = p.evaluate("""async frames => {
+                  const arrays = await Promise.all(frames.map(async png => {
+                    const image = new Image();
+                    image.src = 'data:image/png;base64,' + png;
+                    await image.decode();
+                    const canvas = document.createElement('canvas');
+                    canvas.width = image.width; canvas.height = image.height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(image,0,0);
+                    return new Uint32Array(ctx.getImageData(0,0,image.width,image.height).data.buffer);
+                  }));
+                  const changes = Array(80).fill(0);
+                  for (let i=0;i<arrays[0].length;i++) if (arrays[0][i] !== arrays[1][i])
+                    changes[Math.floor(i/(144*2560))*10+Math.floor((i%2560)/256)]++;
+                  return changes;
+                }""",[before,after])
                 for i, name in enumerate(sources):
-                    assert frame(i) != before[i], f'Frozen login scene: {name}'
+                    assert changed[i], f'Frozen login scene: {name}'
     finally:
         p.close()
-    print('PASS  Motion and static alternatives for three login scenes and all 20 holiday designs')
+    print('PASS  Motion and static alternatives for all 16 login scenes and all 57 holiday designs')
 
 
 def check_gradient(page, name):
@@ -108,24 +124,40 @@ def check_adaptive_login(browser):
         foreach (CHOICES['loginArt'] as $art => $_) {
             if ($art !== 'upload') $scenes[$art] = loginCss(['loginArt'=>$art] + DEFAULTS, $start);
         }
-        foreach (new \DatePeriod($start, new \DateInterval('P1D'), 730) as $day) {
-            foreach (array_keys(HOLIDAY_REGIONS) as $region) {
-                $cfg = ['region'=>$region,'holidays'=>true] + DEFAULTS;
-                $id = loginHoliday($day, $cfg);
-                if ($id) $scenes[$id] ??= loginCss($cfg, $day);
-            }
-        }
+        require 'tests/artwork_dates.php';
+        foreach (artworkDates() as $id => [$cfg, $day]) $scenes[$id] = loginCss($cfg, $day);
         echo json_encode($scenes);
     '''], cwd=ROOT))
-    assert len(scenes) == 57
+    assert len(scenes) == 73
     holidays = {path.stem for path in (ROOT / 'src/assets/login-holidays').glob('*.svg')}
-    assert len(holidays) == 41 and holidays <= scenes.keys()
+    assert len(holidays) == 57 and holidays <= scenes.keys()
     page = browser.new_page(viewport=dict(width=1100, height=680), reduced_motion='no-preference')
     try:
         for name, css in scenes.items():
             assert css.count('data:image/svg+xml') == 1, name
+            assert css.count('--cc-focus:') == 1 and f'--cc-path-{name}:' in css, name
+            assert '[data-art-key' not in css and css.count('--cc-path-') == 2, name
             page.set_content('<!doctype html><style>' + css + '</style>' + SAMPLE)
             check_gradient(page, name)
+            if name in ('countdown','newyear','king','oktoberfest'):
+                # Test both sides and a portrait crop against the scene coordinates.
+                targets = {'countdown':(1747,308), 'newyear':(1330,880), 'king':(1300,840), 'oktoberfest':(1572,430)}
+                focus = json.loads((ROOT/'scripts/artwork/holiday-login/focus.json').read_text())[name]
+                for width, height in ((1100,680),(390,844),(2240,960)):
+                    page.set_viewport_size(dict(width=width,height=height))
+                    scale = max(width/1920, height*(.39 if width==390 else 1)/1080)
+                    target_x,target_y = targets[name]
+                    x = width*focus[0]/1920 + (target_x-focus[0])*scale
+                    y = target_y*scale if width==390 else height*focus[1]/1080+(target_y-focus[1])*scale
+                    for side in (1,-1):
+                        actual = page.evaluate('''flip => {
+                          document.body.style.setProperty('--cc-flip',String(flip));
+                          const css=getComputedStyle(document.body,'::after');
+                          return [parseFloat(css.left)+parseFloat(css.width)/2,parseFloat(css.top)+parseFloat(css.height)/2];
+                        }''',side)
+                        assert abs(actual[0]-(x if side==1 else width-x))<1 and abs(actual[1]-y)<1, (name,width,x,y,actual)
+                page.set_viewport_size(dict(width=1100,height=680))
+                page.evaluate("document.body.style.removeProperty('--cc-flip')")
             if name in holidays:
                 # A generic drifting star field also passes a motion comparison.
                 # Verify that the holiday-specific texture and path resolved.
@@ -146,7 +178,7 @@ def check_adaptive_login(browser):
             assert frame(250) != frame(3250), name
     finally:
         page.close()
-    print('PASS  All 57 adaptive login scenes move without an embedded SVG clock')
+    print('PASS  All 73 adaptive login scenes move without an embedded SVG clock')
 
 
 def check_idle_login(browser):

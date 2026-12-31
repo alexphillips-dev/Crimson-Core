@@ -159,4 +159,17 @@ svg .ring { animation-name: spin; opacity: var(--strength); }
   to { transform: translate(13px,-31px); }
 }
 .tide { animation-name: rows; }
+.race { animation-name: transit; }
+@keyframes transit { to { transform: scale(2); } }
+.approaching { animation-name: headlights; }
+@keyframes headlights {
+  0%, 38%, 100% { opacity: .28; }
+  65%, 79% { opacity: var(--strength); }
+}
+.courier { animation-name: crossing; animation-timing-function: linear; }
+@keyframes crossing {
+  0% { opacity: 0; transform: translateX(-1100px); }
+  12%, 72% { opacity: 1; }
+  89%, 100% { opacity: 0; transform: translateX(1100px); }
+}
 @keyframes rows { to { transform: translateY(16px); } }

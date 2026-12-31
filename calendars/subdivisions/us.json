@@ -650,7 +650,7 @@
     {
       "id": "ruslamardigras",
       "category": "regional",
-      "art": "carnival",
+      "art": "mardigras",
       "name": "Mardi Gras",
       "date": [
         213,
@@ -894,7 +894,7 @@
     {
       "id": "rusnearborday",
       "category": "regional",
-      "art": "spring",
+      "art": "arborday",
       "name": "Arbor Day",
       "date": [
         426,
@@ -1000,7 +1000,7 @@
     {
       "id": "rusnvfamilyday",
       "category": "regional",
-      "art": "spring",
+      "art": "family",
       "name": "Family Day",
       "date": [
         1129,

@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="480" height="200" viewBox="0 0 480 200">
   <title>Crimson Core / Relay array</title>
   <defs>
-    <radialGradient id="sky" cx=".48" cy=".72" r=".67">
+    <radialGradient id="receiver-sky" cx=".48" cy=".72" r=".67">
       <stop stop-color="#ff603b"/><stop offset=".34" stop-color="#da0a22"/>
       <stop offset=".66" stop-color="#530317"/><stop offset="1" stop-color="#29020e" stop-opacity="0"/>
     </radialGradient>
@@ -22,6 +22,7 @@
           <path d="M-68-38Q0 66 68-38M-49-32 0-82 49-32M-9-18 0-80 9-18M-28-24 0-80 28-24" stroke-width="3.5" fill="none"/>
           <ellipse cy="-38" rx="68" ry="5" stroke="#ff6b55" stroke-width="2"/>
           <path d="M-66-38H66M-22-31Q0 12 22-31M0-44V2" stroke-width="4" fill="none"/>
+<path stroke="#ffadb0" stroke-width="1.1" fill="none" d="M-63-39Q0-10 63-39M-43-31Q0-11 43-31M-27-47L0-86 27-47"/><path stroke="#85182e" stroke-width="2.1" fill="none" d="M-61-36L-27-43 0-39 37-44 62-36"/>
           <path d="M-6-86h12v12H-6Z"/>
           <g class="fx" display="none" transform="translate(0 -87)" fill="none" stroke="#ffb089" stroke-width="2.8">
             <path class="transmit" d="M-6-6Q0-12 6-6M-10-11Q0-18 10-11"/>
@@ -33,7 +34,7 @@
     </g>
   </defs>
   <g mask="url(#fade)">
-    <path d="M0 0h480v171H0z" fill="url(#sky)"/>
+    <path d="M0 0h480v171H0z" fill="url(#receiver-sky)"/>
     <circle cx="223" cy="109" r="75" fill="none" stroke="#fd4b52" stroke-dasharray="1 6" stroke-width="2"/>
     <circle cx="223" cy="109" r="61" fill="#ff4137" stroke="#ff9165" stroke-width="2"/>
     <path d="M134 101h180m-175 10h180m-194 14h180" stroke="#d60e25" stroke-width="3"/>
@@ -45,6 +46,7 @@
     <use href="#dish" data-instance="-5.3" transform="translate(213 166) scale(1.05)"/>
     <use href="#dish" data-instance="-12.7" transform="translate(346 158) scale(.69)"/>
     <path fill="url(#ridge)" d="M0 147l81 11 36 2 25 6 69-5 31 2 45-4 42-6 35 2 16-7 100-12v64H0Z"/>
+<g transform="translate(149 171) scale(0.68)"><path fill="#040612" d="M0 0V-7H5V-13H21V-9H28V-18H45V-8H72V0Z"/><path stroke="#ffb549" stroke-width="2.3" fill="none" stroke-dasharray="3 1" d="M3-5H18M29-12H43M50-6H69"/><path stroke="#85182e" stroke-width="1.2" fill="none" d="M-14 0V-7Q-7-15 0-7V0M8-12H20M45-16H28"/><path fill="#040612" d="M-14 0V-7Q-7-15 0-7V0Z"/><path stroke="#040612" stroke-width="1.5" fill="none" d="M-6 0L0-48 6 0M-5-10L3-29M-3-28L5-10M-7-29H7M-4-39H4"/><g class="blink" style="--time:5s"><circle cx="0" cy="-47" r="5" fill="url(#light)"/></g></g><g transform="translate(359 164) scale(0.8)"><path fill="#040612" d="M0 0V-7H5V-13H21V-9H28V-18H45V-8H72V0Z"/><path stroke="#ffb549" stroke-width="2.3" fill="none" stroke-dasharray="3 1" d="M3-5H18M29-12H43M50-6H69"/><path stroke="#85182e" stroke-width="1.2" fill="none" d="M-14 0V-7Q-7-15 0-7V0M8-12H20M45-16H28"/><path fill="#040612" d="M-14 0V-7Q-7-15 0-7V0Z"/><path stroke="#040612" stroke-width="1.5" fill="none" d="M-6 0L0-48 6 0M-5-10L3-29M-3-28L5-10M-7-29H7M-4-39H4"/><g class="blink" style="--time:5s"><circle cx="0" cy="-47" r="5" fill="url(#light)"/></g></g><path stroke="#ff4050" stroke-width="1.5" fill="none" stroke-dasharray="9 5 2 4" d="M163 167L181 171 227 170 311 166 344 171"/>
     <path class="blink" stroke="#ef182f" stroke-width="3" d="M116 170h5m5 0h9m129 0h6m6 0h3m26-5h7m12 0h3m34-4h9"/>
   </g>
 </svg>

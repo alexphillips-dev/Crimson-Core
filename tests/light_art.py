@@ -86,7 +86,7 @@ def check_art(browser, origin, tmp):
         if (getComputedStyle(canvas, '::before').animationName !== 'none') throw Error(ambient);
       }
       return form.elements.ambient.length;
-    }""") == 17
+    }""") == 18
 
     shutil.copyfile(ROOT / 'src/crimson-core.png', tmp / 'banner.png')
     (tmp / 'banner-colors.json').write_text(json.dumps(dict(header='fedcba', background='123456')))

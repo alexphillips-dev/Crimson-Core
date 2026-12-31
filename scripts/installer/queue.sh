@@ -103,6 +103,8 @@ queued_files_valid() {
                 if (version >= "2026.12.30.02" && version < "2026.12.30.20" && file == "gallery.js") continue
                 if (version >= "2026.12.30.02" && version < "2026.12.30.24" && file == "review.js") continue
                 if (version >= "2026.12.30.02" && version < "2026.12.31.03" && file == "lib/Recovery.php") continue
+                if (version >= "2026.12.30.02" && version < "2026.12.31.08" &&
+                    file ~ /^assets\/login-holidays\/(earthday|arborday|holi|mardigras|dragonboat|tanabata|chuseok|oktoberfest|onam|boxing|epiphany|peaceday|seollal|goldenweek|saints|family)\.svg$/) continue
                 if (!seen[file]) exit 1
             }
         }'

@@ -1,0 +1,127 @@
+/* Visual option galleries mount only while their dialog is open. */
+#crimson-core-settings #cc-gallery {
+  border: 1px solid var(--crimson-core-control-border); border-radius: 10px;
+  background: var(--crimson-core-panel); color: var(--crimson-core-text);
+  max-height: 88dvh; width: min(92vw, 880px); padding: 20px;
+}
+#cc-gallery::backdrop { background: #03040ac9; }
+#crimson-core-settings .cc-gallery-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(192px,100%),1fr)); gap: 12px;
+  max-height: 66dvh; overflow: auto; padding: 6px;
+}
+#crimson-core-settings .cc-gallery-grid button {
+  padding: 9px; display: grid; align-content: start; gap: 8px;
+  border-radius: 8px; background: var(--crimson-core-bg); border-color: var(--crimson-core-border);
+}
+#crimson-core-settings .cc-gallery-grid button[aria-pressed=true] { border-color: var(--crimson-core-accent); box-shadow: 0 0 0 1px var(--crimson-core-accent); }
+#crimson-core-settings .cc-gallery-grid button:hover { color: var(--crimson-core-text); background: var(--crimson-core-raised) !important; }
+#crimson-core-settings .cc-card-image {
+  overflow: hidden; display: flex; gap: 5px; justify-content: center; align-items: center;
+  background: var(--crimson-core-panel); height: 75px; border-radius: 4px; font-size: 18px;
+}
+#crimson-core-settings .cc-card-image canvas { width: 100%; height: 100%; object-fit: cover; }
+#crimson-core-settings [data-gallery=loginArt] .cc-card-image { height: auto; aspect-ratio: 16 / 9; }
+#crimson-core-settings #cc-gallery[data-catalog] {
+  width: min(96vw, 1180px); max-width: none; max-height: 94dvh;
+  padding: clamp(10px, 2vw, 20px); overflow: auto; overscroll-behavior: contain;
+}
+#crimson-core-settings #cc-gallery[data-inspecting] { width: 96vw; }
+#crimson-core-settings [data-catalog] .cc-gallery-grid {
+  grid-template-columns: repeat(auto-fill,minmax(min(260px,100%),1fr));
+  max-height: min(68dvh,max(270px,94dvh - 184px));
+}
+#crimson-core-settings .cc-art-card { position: relative; min-width: 0; }
+#crimson-core-settings .cc-art-card button {
+  width: 100%; height: 100%; padding-bottom: 46px; grid-template-columns: minmax(0,1fr);
+  text-align: left; white-space: normal; overflow-wrap: anywhere;
+}
+#crimson-core-settings .cc-art-card .cc-card-image { position: relative; width: 100%; }
+#crimson-core-settings [data-gallery=art] .cc-card-image { height: auto; aspect-ratio: 4 / 1; }
+#crimson-core-settings .cc-art-card[data-favorite] .cc-card-image::after {
+  content: "★"; position: absolute; top: 4px; right: 4px; z-index: 2;
+  background: var(--crimson-core-bg); color: var(--crimson-core-soft);
+  padding: 1px 5px; border-radius: 4px;
+}
+#crimson-core-settings .cc-art-card > a {
+  display: block; position: absolute; inset: auto 10px 8px; border-radius: 4px;
+  text-align: center; color: var(--crimson-core-soft); background: var(--crimson-core-raised);
+  padding: 7px 5px; font: 600 13px/1.3 var(--crimson-core-ui);
+}
+#crimson-core-settings .cc-art-note {
+  display: block; color: var(--crimson-core-muted); font: 400 13px/1.4 var(--crimson-core-ui);
+}
+#crimson-core-settings .cc-art-bar {
+  display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; align-items: center;
+}
+#crimson-core-settings .cc-art-bar :is(select,button) {
+  min-width: 38px; min-height: 38px; max-width: 100%; margin: 0; padding: 7px 11px; white-space: normal;
+}
+#crimson-core-settings .cc-art-bar select {
+  width: auto; color: var(--crimson-core-text); background: var(--crimson-core-bg);
+  border: 1px solid var(--crimson-core-control-border); border-radius: 4px;
+  font: 500 14px var(--crimson-core-ui);
+}
+#crimson-core-settings .cc-art-bar button[aria-pressed=true] {
+  color: var(--crimson-core-soft); background: var(--crimson-core-raised); border-color: var(--crimson-core-accent);
+}
+#crimson-core-settings #cc-art-inspector > .cc-art-bar:first-child button:last-child {
+  margin-inline-start: auto; color: var(--crimson-core-bg); background: var(--crimson-core-accent);
+}
+#crimson-core-settings .cc-art-stage { display: grid; gap: 9px; }
+#crimson-core-settings :is(.cc-art-landscape,.cc-art-screen) {
+  display: block; position: relative; isolation: isolate; overflow: hidden;
+  border-radius: 5px; background: var(--crimson-core-bg);
+}
+#crimson-core-settings .cc-art-landscape { width: 100%; aspect-ratio: var(--cc-bar-ratio); }
+#crimson-core-settings .cc-art-landscape[data-tinted]::after {
+  content: ""; position: absolute; inset: 0; z-index: 2;
+  background: var(--crimson-core-accent); mix-blend-mode: color; pointer-events: none;
+}
+#crimson-core-settings .cc-art-screen {
+  width: min(100%,calc(max(260px, 90dvh - 295px) * var(--cc-screen-ratio)));
+  margin-inline: auto; aspect-ratio: var(--cc-screen-ratio);
+}
+#crimson-core-settings :is(.cc-art-frame,.cc-art-frame > .crimson-core-live) {
+  position: absolute; inset: 0; display: block; overflow: hidden; pointer-events: none;
+  z-index: 1; --crimson-core-tint: none; --crimson-core-subject-height: 92%;
+  --crimson-core-scan: none; --crimson-core-title: none; --crimson-core-shade: none;
+}
+#crimson-core-settings .cc-art-frame > canvas { width: 100%; height: 100%; object-fit: cover; }
+#crimson-core-settings .cc-art-match .cc-background-canvas {
+  width: 100%; --cc-ambient-opacity: 1; --cc-ambient-scale: .5;
+}
+#crimson-core-settings [data-gallery=ambient] .cc-card-image {
+  --cc-ink: color-mix(in srgb,var(--crimson-core-accent) 60%,transparent);
+  --cc-dot: color-mix(in srgb,var(--crimson-core-soft) 55%,transparent);
+}
+#crimson-core-settings [data-choice=aurora] .cc-card-image { background: radial-gradient(ellipse at 40% 0,var(--cc-ink),transparent); }
+#crimson-core-settings [data-choice=grid] .cc-card-image { background-image: linear-gradient(var(--cc-ink) 1px,transparent 1px),linear-gradient(90deg,var(--cc-ink) 1px,transparent 1px); background-size: 14px 14px; }
+#crimson-core-settings [data-choice=grain] .cc-card-image { background-image: repeating-conic-gradient(var(--cc-dot) 0 20%,transparent 25% 50%); background-size: 3px 5px; }
+#crimson-core-settings [data-choice=dust] .cc-card-image { background-image: radial-gradient(circle,var(--cc-dot) 1px,transparent 2px),radial-gradient(circle,var(--cc-ink) 1px,transparent 2px); background-size: 23px 19px,37px 41px; }
+#crimson-core-settings [data-choice=lines] .cc-card-image { background-image: repeating-linear-gradient(var(--cc-ink) 0 1px,transparent 1px 5px); }
+#crimson-core-settings [data-choice=shade] .cc-card-image { background: radial-gradient(ellipse,var(--crimson-core-raised),var(--cc-edge)) var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=oled] .cc-card-image { background: black; }
+#crimson-core-settings[data-crimson-core-light=on] [data-choice=oled] .cc-card-image { background: var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=blueprint] .cc-card-image { background-image: repeating-linear-gradient(35deg,var(--cc-dot) 0 1px,transparent 1px 12px),repeating-linear-gradient(-35deg,var(--cc-dot) 0 1px,transparent 1px 12px); }
+#crimson-core-settings [data-choice=circuit] .cc-card-image { --cc-map: var(--cc-circuit-map); }
+#crimson-core-settings [data-choice=terrain] .cc-card-image { --cc-map: var(--cc-terrain-map); }
+#crimson-core-settings :is([data-choice=circuit],[data-choice=terrain]) .cc-card-image::before {
+  content: "";
+  width: 100%;
+  height: 100%;
+  background: var(--cc-ink);
+  mask: var(--cc-map) 12% 20% / 280px auto repeat;
+}
+#crimson-core-settings [data-choice=hex] .cc-card-image { background-image: repeating-conic-gradient(from 30deg,var(--cc-ink) 0 60deg,transparent 60deg 120deg); background-size: 24px 24px; }
+#crimson-core-settings [data-choice=carbon] .cc-card-image { background: repeating-conic-gradient(from 45deg,var(--crimson-core-light) 0 25%,var(--cc-weave) 25% 50%) 0 0/10px 10px var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=stars] .cc-card-image { background: radial-gradient(circle,var(--crimson-core-muted) 1px,transparent 2px) 0 0/33px 21px, radial-gradient(circle,var(--cc-dot) 1px,transparent 2px) 0 0/17px 27px,var(--crimson-core-bg); }
+#crimson-core-settings [data-choice=mesh] .cc-card-image { background-image: radial-gradient(circle at 20% 40%,var(--cc-ink),transparent 48%),radial-gradient(circle at 80% 70%,var(--cc-dot),transparent 45%); }
+#crimson-core-settings [data-choice=rain] .cc-card-image { background: repeating-linear-gradient(90deg,var(--cc-ink) 0 1px,transparent 1px 10px),linear-gradient(0deg,transparent,var(--crimson-core-raised)); }
+#crimson-core-settings [data-gallery=intensity] .cc-card-image span { display: block; border-radius: 50%; width: 9px; height: 9px; background: var(--crimson-core-accent); }
+@media (prefers-reduced-motion: no-preference) {
+  #crimson-core-settings:not([data-crimson-core-reduce=true]) [data-gallery=intensity] button:is(:hover,:focus-visible) .cc-card-image span {
+    animation: cc-preview-pulse 1.8s ease-in-out infinite alternate;
+    animation-play-state: var(--crimson-core-play, running);
+  }
+}
+@keyframes cc-preview-pulse { to { transform: translateY(-8px); } }

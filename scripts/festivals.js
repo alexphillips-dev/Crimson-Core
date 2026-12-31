@@ -59,6 +59,58 @@
   const poppy = (p,d,a,ink) => p('M0-6C10-15 14-3 8 0C15 6 4 12 0 7C-5 13-13 4-8 0C-16-6-7-14 0-6Z',a) +
     d(0,0,4,ink) + d(0,0,1.5,gold);
   globalThis.ccFestivals = Object.freeze({
+    earthday: ['Earth Day','#49dcca','#8bceff','#071e31','alpine',({a,b,ink,path:p,line:l,dot:d}) => [
+      d(0,0,35,b)+d(0,0,33,'#155795')+p('M-24-17L-16-25-4-22-7-18 2-13-8-5-6 1-15-1-20-8ZM-10 1L1 5 7 13-2 16-7 28-10 18-15 11ZM7-25L21-22 29-11 23 1 14-3 12-10 4-14ZM20 12L28 10 22 22 15 20Z',a)+
+      l('M-25-12Q-17-13-9-15M-4 21Q10 16 17 16M-24 2Q-4-9 19-7',white,1.8),gleam(p,b)
+    ]],
+    arborday: ['Arbor Day','#85ea99','#f8cb70','#10271e','garden',({a,b,ink,path:p,dot:d,line:l})=>[
+      d(0,-11,25,'#257256')+d(-18,-3,16,a)+d(18,-5,17,'#4bc083')+d(0,-17,17,a)+
+      p('M-16 32L-5 28-3 10-19-9-4 1 0-24 5-2 22-14 4 8 6 27 17 32Z',ink)+l('M-16 34H18',b,2),petal(p,a)
+    ]],
+    holi: ['Holi','#ff73af','#58efe9','#291136','garden',({a,b,path:p,spin:s,at,dot:d})=>[
+      s(8,p('M0-7L-5-29 2-34 5-28Z',a))+s(5,d(8,-12,8,b))+d(0,0,10,gold),d(0,0,6,a)+d(6,-5,3,b)+d(-5,-7,2,gold)
+    ]],
+    mardigras: ['Mardi Gras','#bc91ff','#5cf097','#170c30','city',({a,b,ink,line:l,path:p})=>{
+      const lily=p('M0-33Q-14-21-4 4Q-25-26-32-4Q-32 6-21 8Q-22-5-7 7L-15 23-4 16 0 30 5 16 15 23 7 7Q22-5 21 8Q32 6 32-4Q25-26 4 4Q14-21 0-33Z',gold)+l('M-13 8H13',ink,3);
+      return [lily,gleam(p,b)];
+    }],
+    dragonboat: ['Dragon Boat Festival','#ff9566','#64f1ce','#102437','hills',({a,b,ink,path:p,dot:d,line:l})=>[
+      p('M-44-6L-32 17H31L36-12 45-22 23-16 24-29 11-12 23-5 18 5H-19Z',a)+l('M-32 11H29M13-9L31-6',gold,2)+d(28,-13,2,ink),p('M-6 1L7-5 3 0 7 6Z',b)
+    ]],
+    tanabata: ['Tanabata','#75ddfa','#e4a0ff','#0c1641','hills',({a,b,path:p,line:l,at,star})=>[
+      l('M-20-19Q9-4 19 19',a,2)+at(-20,-19,1.6,star)+at(19,19,1.5,star),gleam(p,b)
+    ]],
+    chuseok: ['Chuseok','#fbba69','#94d0f8','#21122b','autumn',({a,b,ink,path:p,line:l,dot:d,leaf})=>[
+      d(0,-4,28,gold)+p('M-41 26Q-25 23-19 16L-10 6 0 1 20 9 29 20 43 26Z',ink)+l('M-30 29H36M-13 33H21',b,1.8),leaf
+    ]],
+    oktoberfest: ['Oktoberfest','#7bd1ff','#ffc259','#0b1c35','city',({a,b,path:p,line:l})=>[
+      p('M0-33L34 25H-34Z',a)+p('M0-33L17 25H-17Z',white)+l('M0-33V26M-40 25H40',b,3),p('M0-12L7 0 0 12-7 0Z',a)
+    ]],
+    onam: ['Onam','#fcb951','#73dfae','#102322','garden',({a,b,path:p,dot:d,spin:s})=>[
+      s(12,petal(p,a))+s(8,d(0,-12,5,'#fc6244'))+d(0,0,8,gold),bloom(p,d,s,a,b)
+    ]],
+    boxing: ['Boxing Day','#ff9e90','#a3f5fc','#192342','snow',({a,b,ink,path:p,line:l})=>[
+      p('M-33-19H33V-9H29V33H-29V-9H-33Z',a)+l('M-29-9H29',ink,2)+l('M0 33V-19M-29 11H29',gold,5)+
+      l('M0-20C-36-18-21-52 0-20C21-52 36-18 0-20',b,3),gleam(p,b)
+    ]],
+    epiphany: ['Epiphany','#ffdb70','#b3abff','#1d1640','hills',({a,b,path:p,spin:s,at})=>[
+      s(8,p('M-3-3L0-36 3-3Z',a))+at(0,0,1.3,gleam(p,white)),gleam(p,b)
+    ]],
+    peaceday: ['International Day of Peace','#82e1ea','#bae599','#0d2940','garden',({a,b,path:p,line:l,dot:d})=>[
+      p('M-35 7Q-11 12-16-29L0-15 8-30Q6-4 17-10Q23-17 37-4L29-2Q25 16 2 18L-25 30-20 16Z',white)+d(24,-7,1.4,'#1a424f')+l('M34-3L39 16',b,2),petal(p,b)
+    ]],
+    seollal: ['Seollal','#ff8977','#83cceb','#24142e','snow',({a,b,path:p,line:l,dot:d})=>[
+      d(0,0,32,b)+p('M-32 0A32 32 0 0 1 32 0A16 16 0 0 0 0 0A16 16 0 0 1-32 0Z',a),gleam(p,white)
+    ]],
+    goldenweek: ['Golden Week','#ff9284','#78ebf8','#10213d','alpine',({a,b,ink,path:p,line:l,dot:d})=>[
+      p('M-44 0Q-33-25 23-5L43-18 39 0 43 18 23 5Q-33 25-44 0Z',a)+d(-29,0,6,white)+d(-29,0,3,ink)+l('M-17-12V12M22-5V5',gold,2),gleam(p,b)
+    ]],
+    saints: ['All Saints’ Day','#f6bb83','#cb9cff','#201529','poppies',({a,b,path:p,line:l,at})=>[
+      p('M-13-5H13V32H-13Z',white)+at(0,-5,1.14,flame(p,a))+l('M-21 32H21',gold,4),flame(p,b)
+    ]],
+    family: ['Family Day','#ff9b72','#8de4d9','#261728','snow',({a,b,ink,path:p,line:l})=>[
+      p('M-26 25V-8L0-33 26-8V25Z',a)+p('M0 19C-34-3-9-12 0-3C9-12 34-3 0 19Z',ink)+l('M-34-5L0-35 34-5',b,3),gleam(p,a)
+    ]],
     anzac: ['Anzac Day','#ff7664','#ffc780','#27141e','poppies',({a,b,ink,path:p,line:l,dot:d,at}) => {
       const flower = poppy(p,d,a,ink);
       return [p('M-31 16H31L22 22H-22ZM-24 26H24V30H-24Z',b) +

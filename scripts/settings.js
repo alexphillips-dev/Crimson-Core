@@ -686,20 +686,27 @@
   }
   // The offline demo embeds the renderer. Installed pages load it once on
   // demand and let the user retry a failed request by reopening the preview.
+  let loginReady;
+  form.ccLoadLoginPreview = loadLoginPreview;
   function loadLoginPreview() {
-    if (!login.dataset.previewSrc || login.dataset.loading) return;
+    if (!login.dataset.previewSrc || login.dataset.loading) return loginReady;
     login.dataset.loading = '1';
     const caption = one('#crimson-core-login-caption');
     caption.textContent = t('Loading login preview…');
     one('#crimson-core-login-expand').disabled = true;
     const script = create('script');
     script.src = login.dataset.previewSrc;
-    script.onerror = () => {
-      script.remove();
-      delete login.dataset.loading;
-      caption.textContent = t('Preview could not load. Close and reopen the login preview to retry.');
-    };
+    loginReady = new Promise(resolve => {
+      script.onload = () => resolve(true);
+      script.onerror = () => {
+        script.remove();
+        delete login.dataset.loading;
+        caption.textContent = t('Preview could not load. Close and reopen the login preview to retry.');
+        resolve(false);
+      };
+    });
     document.head.append(script);
+    return loginReady;
   }
   function selectView(name) {
     const showLogin = name === 'Login' && !!loginMonitor;
@@ -974,8 +981,8 @@
     cfg => ['off','oled'].includes(cfg.ambient));
   explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
     cfg => ['off','oled','upload'].includes(cfg.ambient));
-  explain('ambientMotion', 'Floating particles and Data rain support animation.',
-    cfg => !['dust','rain'].includes(cfg.ambient));
+  explain('ambientMotion', 'Background motion follows the selected pattern.',
+    cfg => !['dust','rain','match'].includes(cfg.ambient));
   explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
   explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
   const schemeHours = one('#cc-scheme-hours');
