@@ -22,6 +22,15 @@ function storageDisplay() {
     return pct >= 0 && pct <= 100 ? pct : null;
   }
   function freeGB(text) {
+    if (limits.byteGroup != null) {
+      // Disabled scaling renders integer bytes, optionally grouped using
+      // the server's thousands separator. Reject decimals and unknown units.
+      const raw = /^(?:\d+|\d{1,3}([., ])\d{3}(?:\1\d{3})*)$/.exec(text);
+      if (raw && (!raw[1] || raw[1] === limits.byteGroup)) {
+        const bytes = Number(text.replace(/[., ]/g,''));
+        return Number.isFinite(bytes) ? bytes / 1e9 : null;
+      }
+    }
     const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
     if (!m) return null;
     const digits = m[1].replace(/[\s'’]/g,'');
@@ -147,11 +156,7 @@ function storageDisplay() {
     const dash = list.matches(dashboard);
     const extra = list.matches(ud);
     if (extra && !allowed('ud')) return;
-    const link = row.querySelector('a[href*="?name="],a[href*="&name="]');
-    const name = extra || row.matches('.tr_last') ? '' :
-      (link && new URLSearchParams(link.search).get('name')) ||
-      (row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
-      row.querySelector('[id^="dev-"]')?.id.slice(4);
+    const name = extra || row.matches('.tr_last') ? '' : driveName(row);
     if (dash) {
       if (!row.matches('.updated')) return;
       const meter = row.querySelector('td > .w18:last-child > .usage-disk.sys');

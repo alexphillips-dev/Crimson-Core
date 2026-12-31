@@ -157,6 +157,21 @@ def run(browser, origin, tmp):
     check('.toggle-disk', 'warning')  # 80 GB free on a 100 GB device.
     expect(meters.first).to_have_attribute('data-cc-pct','83%')
     expect(meters.last).to_have_attribute('data-cc-pct','17%')
+    # my_scale() omits the byte unit with Number scaling disabled.
+    display = tmp/'banner-colors.json'
+    for scale, number, label, expected in [
+        ('-1','.,','80 GB','warning'), ('-1','.,','80,000,000,000','normal'),
+        ('0','.,','80,000,000,000','warning'), (0,',.','80.000.000.000','warning'),
+        ('0',', ','85 000 000 000','warning'), ('0','.','85000000001','normal'),
+        ('0','.,','80,00','normal'), ('0','.,','80.000','normal'), ('0','.,','80 units','normal')
+    ]:
+        display.write_text(json.dumps(dict(scale=scale, number=number)))
+        install(page, origin, '/Main', devices('array_devices', disk('disk1', pair(20, '20 GB', label, 'greenbar'))))
+        check('#disk1', expected)
+        expect(meters.last).to_have_text(label)
+        if expected == 'warning':
+            expect(meters.last).to_have_attribute('title', re.compile('≤ 85 GB'))
+    display.unlink()
     main(integration=False, capUsed=False, capTint=False)
     check('#disk1', 'warning')
     expect(page.locator('.toggle-disk [data-cc-cap]')).to_have_count(0)

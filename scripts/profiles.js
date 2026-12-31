@@ -35,12 +35,18 @@
   ];
   const id = () => Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');
   const profiles = () => JSON.parse(fields.profiles.value);
+  // A look carries only the custom values it actually uses. Apply the same
+  // rule to incoming looks so older exports cannot reset inactive choices.
+  function omitInactive(look) {
+    if (look.palette!=='named') for (const k of Object.keys(look)) {
+      if (k.startsWith('palette') && k!=='palette') delete look[k];
+    }
+    if (look.palette!=='custom') delete look.custom;
+    if (!fontRoles.some(key=>look[key]==='device')) delete look.deviceFont;
+  }
   function values() {
     const cfg = editor.read();
     const patch = Object.fromEntries(Object.entries(cfg).filter(([k,v]) => Object.hasOwn(defaults,k) && defaults[k]!==v));
-    if (cfg.palette!=='named') for (const k of Object.keys(patch)) {
-      if (k.startsWith('palette') && k!=='palette') delete patch[k];
-    }
     // Save an explicit Adaptive choice even when older looks with this preset
     // would have used the display rate.
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
@@ -50,6 +56,7 @@
         return null;
       }
     }
+    omitInactive(patch);
     return patch;
   }
   const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
@@ -59,10 +66,7 @@
     if (missing) return msg(missing);
     const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], ...patch};
     if (look.apps === 'classic') look.apps = 'native';
-    // Applying an unrelated preset must not erase the saved named swatch.
-    if (look.palette!=='named') for (const k of Object.keys(look)) {
-      if (k.startsWith('palette') && k!=='palette') delete look[k];
-    }
+    omitInactive(look);
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
     editor.apply(look);
     msg(t('{name} previewed. Save to apply or undo to go back.', {name}));

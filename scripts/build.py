@@ -66,14 +66,20 @@ def sha256(data):
 
 
 def runtime_inventory(src):
-    """Pin the delivered browser code and login catalogs independently of cache keys.
+    """Verify runtime code and artwork during health and snapshot checks.
 
-    Keep other paths as presence checks. The inventory and its PHP index cannot
-    include their own digests, and Plugin Manager personalizes the README.
+    AssetVersions contains the inventory digest. The inventory cannot hash
+    itself, and Plugin Manager personalizes the README after installation.
     """
-    return {name: sha256((src / name).read_bytes()) if name.endswith(('.js', '.css', '.page'))
-            or name in ('login-palettes.json', 'login-holidays.json') else None
-            for name in sorted(REQUIRED)}
+    def digest(name):
+        # Regional calendars have their own digest list accepting LF and CRLF.
+        if name in ("lib/AssetVersions.php", "lib/runtime-files.json") or name.startswith("calendars/"):
+            return None
+        if name.endswith((".php", ".js", ".css", ".page", ".svg", ".json")):
+            return sha256((src / name).read_bytes())
+        return None
+
+    return {name: digest(name) for name in sorted(REQUIRED)}
 
 
 def checksum(data):

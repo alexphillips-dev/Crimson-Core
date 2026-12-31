@@ -23,7 +23,11 @@ if(!m||(!m[3]&&!m[2].includes('°')&&kind!=='gpu'))continue;const value=document
 paint(value,m[1]||'*',m[2]||'',kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
 }
 function cell(row){const list=row.parentElement;if(!list||!list.matches(drives)||row.matches('.tr_last,.pool_header,.header,.warn,.alert,.warning'))return;let el;if(list.matches(dashboard)){if(!row.matches('.updated'))return;el=row.querySelector('td > .w26 + .w18 + .w18');}else if(list.matches(ud)){if(!allowed('ud')||!row.matches('.toggle-disk'))return;el=row.querySelector('td.mount + td');}else el=row.cells[2];if(!el||el.colSpan>1)return;return el;}
-function renderRow(row){const el=cell(row);if(!el)return;const link=row.querySelector('a[href*="?name="],a[href*="&name="]');const name=link?new URLSearchParams(link.search).get('name'):row.querySelector('[id^="dev-"]')?.id.slice(4);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;colorText(target,solid?'ssd':'hdd',name,!!row.querySelector('.orb.grey-orb'));}
+function driveName(row){const link=row.querySelector('a[href*="?name="],a[href*="&name="]');return(link&&new URLSearchParams(link.search).get('name'))||
+(row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
+row.querySelector('[id^="dev-"]')?.id.slice(4);}
+function renderRow(row){const el=cell(row);if(!el)return;const name=driveName(row);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;const light=row.parentElement.matches(dashboard)?
+el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',name,light?.classList.contains('grey-orb'));}
 function renderSensor(el){if(el.matches('tr'))return renderRow(el);if(el.id==='temp'&&allowed('temps')){let i=0;for(const item of el.children){if(item.querySelector('.fa-thermometer-0'))colorText(item,i++?'board':'cpu');}
 } else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu');
 else if(allowed('temps')&&['cpu-temp','mb-temp'].includes(el.id))colorText(el,el.id==='mb-temp'?'board':'cpu');else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
@@ -32,7 +36,12 @@ function restore(parent){for(const span of parent.querySelectorAll(wrapper))span
 function storageDisplay(){const limits=policy.capacity;const labels=limits?.labels;const panel=document.getElementById('cc-capacity');const sample=document.getElementById('cc-cap-preview');const marker='[data-cc-cap]';const pending=new Set();const colors=new Map();const scale=[
 [0,0x64def7,0x006578],[25,0x32dcbc,0x006454],[50,0x58dd87,0x156531],[70,0xb1de5a,0x4a670a],[80,0xffce55,0x805600],[90,0xff8656,0x9d4000],[98,0xff626c,0xac2134],[100,0xff536e,0xad0030]
 ];let enabled;function width(meter){const value=meter?.firstElementChild?.style.width;const pct=value?.endsWith('%')?Number(value.slice(0,-1)):NaN;return pct>=0&&pct<=100?pct:null;}
-function freeGB(text){const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
+function freeGB(text){if(limits.byteGroup!=null){const raw = /^(?:\d+|\d{1,3}([., ])\d{3}(?:\1\d{3})*)$/.exec(text);
+if(raw&&(!raw[1]||raw[1]===limits.byteGroup)){const bytes = Number(text.replace(/[., ]/g,''));
+return Number.isFinite(bytes) ? bytes / 1e9 : null;
+}
+}
+const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
 if(!m)return null;const digits = m[1].replace(/[\s'’]/g,'');
 const n=Number(limits.decimal===','?digits.replaceAll('.','').replace(',','.'):digits.replaceAll(',',''));const power=m[2]?'KMGTPE'.indexOf(m[2].toUpperCase())+1:0;return Number.isFinite(n) ? n * (m[3] ? 1024 : 1000) ** power / 1e9 : null;
 }
@@ -60,10 +69,7 @@ return;}
 if(cfg.capPercent)meter.dataset.ccPct=fmt(pct);const text=meter.lastElementChild;if(!cfg.capMute||text.childElementCount)return;const match = /(\s+[^\s\d]+)\s*$/.exec(text.textContent);
 if(match){const unit=document.createElement('span');unit.className='cc-cap-unit';unit.textContent=match[0];text.textContent=text.textContent.slice(0,match.index);text.append(unit);}
 }
-function render(row){const list=row.parentElement;if(!list)return;const dash=list.matches(dashboard);const extra=list.matches(ud);if(extra&&!allowed('ud'))return;const link=row.querySelector('a[href*="?name="],a[href*="&name="]');const name=extra||row.matches('.tr_last')?'':
-(link&&new URLSearchParams(link.search).get('name'))||
-(row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
-row.querySelector('[id^="dev-"]')?.id.slice(4);if(dash){if(!row.matches('.updated'))return;const meter=row.querySelector('td > .w18:last-child > .usage-disk.sys');if(!meter)return;clear(meter);const pct=width(meter);if(pct===null||meter.matches('.none'))return;const info=state(pct,name,[meter.firstElementChild]);draw(meter,'dashboard',pct,info,hint(pct,info));return;}
+function render(row){const list=row.parentElement;if(!list)return;const dash=list.matches(dashboard);const extra=list.matches(ud);if(extra&&!allowed('ud'))return;const name=extra||row.matches('.tr_last')?'':driveName(row);if(dash){if(!row.matches('.updated'))return;const meter=row.querySelector('td > .w18:last-child > .usage-disk.sys');if(!meter)return;clear(meter);const pct=width(meter);if(pct===null||meter.matches('.none'))return;const info=state(pct,name,[meter.firstElementChild]);draw(meter,'dashboard',pct,info,hint(pct,info));return;}
 const n=row.cells.length;if(n<3||!extra&&!list.matches(main)||list.id==='open_devices')return;const cells=[row.cells[n-3],row.cells[n-2],row.cells[n-1]];const[used,free]=cells.slice(1).map(td=>td.querySelector(':scope > .usage-disk:not(.sys,.mm,.none)'));if(!used&&!free)return;if(used)clear(used);if(free)clear(free);if(cells.some(td=>td.colSpan!==1)||row.matches('.warn,.warning,.alert,.header'))return;const u=width(used),f=width(free);if(u===null&&f===null)return;const pct=u??100-f;const amounts=cells.map(td=>td.textContent.trim());const info=state(pct,name,[used?.firstElementChild,free?.firstElementChild],amounts[2]);const tip=hint(pct,info,amounts);if(used?.childElementCount===2&&u!==null)draw(used,'used',u,info,tip);if(free?.childElementCount===2&&f!==null)draw(free,'free',f,info,tip);}
 function previewStorage(){const table=document.createElement('div');const row=(...values)=>{for(const value of values){const cell=document.createElement('div');cell.append(value);table.append(cell);}
 };row(labels.disk,labels.used,labels.free);for(const[i,pct]of[42,85,99.2].entries()){const amounts=i===0?['100 GB','42 GB','58 GB']:
@@ -92,14 +98,14 @@ box?.addEventListener('cc-drives',previewDrives);return{previewDrives,queue(row,
 };}
 
 const devices=deviceReadings();const storage=storageDisplay();const pending=new Set();function queueRow(row){devices?.queue(row);if(active)pending.add(row);if(storage.enabled)storage.pending.add(row);}
-const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors)){if(active)pending.add(owner);}else if(owner?.parentElement?.matches(drives)){if(owner===target)queueRow(owner);else{if(record.type!=='attributes')devices?.queue(owner,target);if(active&&cell(owner)?.contains(target))pending.add(owner);if(storage.enabled&&(target.closest('.usage-disk')||
+const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors)){if(active)pending.add(owner);}else if(owner?.parentElement?.matches(drives)){if(owner===target)queueRow(owner);else{if(record.type!=='attributes')devices?.queue(owner,target);if(active&&(cell(owner)?.contains(target)||target.matches('.orb,.w26 + .w18')))pending.add(owner);if(storage.enabled&&(target.closest('.usage-disk')||
 target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load')))storage.pending.add(owner);}
 }else{devices?.changed(target);for(const node of record.addedNodes)if(node.nodeType===1)discover(node);}
 }
 flush();});const observe={childList:true,subtree:true,characterData:true};function discover(node){if(devices&&node.matches('form,table,div,tr,td'))devices.init(readings,observe,node);const found=node.querySelectorAll(anchors + ',tr');if(node.matches(anchors))attach(node);else if(node.matches('tr')&&node.parentElement?.matches(drives))queueRow(node);for(const el of found){if(el.matches('tr')){if(el.parentElement?.matches(drives))queueRow(el);}else attach(el);}
 }
-function attach(el){if(!active&&(el.matches(sensors)||el.id==='copyright'))return;if(el.matches(ud)&&!allowed('ud'))return;const options=storage.enabled&&el.matches(drives)?
-{...observe,attributeFilter:['style','class']}:observe;readings.observe(el,el.id==='copyright'?{childList:true}:options);if(el.matches(sensors))pending.add(el);}
+function attach(el){if(!active&&(el.matches(sensors)||el.id==='copyright'))return;if(el.matches(ud)&&!allowed('ud'))return;const options=el.matches(drives)?
+{...observe,attributeFilter:storage.enabled?['style','class']:['class']}:observe;readings.observe(el,el.id==='copyright'?{childList:true}:options);if(el.matches(sensors))pending.add(el);}
 function flush(){for(const item of pending)if(item.isConnected){const host=item.matches('tr')?cell(item):item;if(host?.querySelector(wrapper))restore(host);renderSensor(item);}
 pending.clear();devices?.flush();storage.flush();readings.takeRecords();}
 const mount=new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1)discover(node);flush();});function start(){devices?.init(readings,observe);for(const el of document.querySelectorAll(anchors)){attach(el);if(el.matches(drives))for(const row of el.rows)queueRow(row);}

@@ -54,7 +54,7 @@ function loginMix(string $a, string $b, float $fraction): string
     $color = '#';
     foreach ([1, 3, 5] as $i) {
         $start = hexdec(substr($a, $i, 2));
-        $color .= sprintf('%02x', round($start + (hexdec(substr($b, $i, 2)) - $start) * $fraction));
+        $color .= sprintf('%02x', floor($start + (hexdec(substr($b, $i, 2)) - $start) * $fraction + .5));
     }
     return $color;
 }
@@ -78,6 +78,53 @@ function loginAccent(string $seed, ?string $surface = null): string
     return '#ffffff';
 }
 
+// Keep the inputs used to render the sign-in accent together with its cache identity.
+function loginColors(array $config): array
+{
+    return array_intersect_key($config, array_flip([
+        'palette', 'custom', 'paletteAccent', 'colors', 'ambient', 'surface', 'tint', 'chroma',
+    ]));
+}
+
+function loginSaturation(string $hex, int $percent): string
+{
+    if ($percent === 100) return $hex;
+    [$r, $g, $b] = sscanf($hex, '#%02x%02x%02x');
+    $gray = .3 * $r + .59 * $g + .11 * $b;
+    $result = '#';
+    foreach ([$r, $g, $b] as $channel) {
+        $result .= sprintf('%02x', max(0, min(255, floor($gray + ($channel - $gray) * ($percent / 100) + .5))));
+    }
+    return $result;
+}
+
+// Mirror the pre-light-mode login-accent in scripts/design.js. Holiday colors
+// take priority over personal overrides, while surface and saturation still apply.
+function loginSceneAccent(array $colors, ?string $day): string
+{
+    $id = $colors['palette'];
+    if ($day) {
+        $data = json_decode(loginFile('login-holidays.json'), true, 8, JSON_THROW_ON_ERROR);
+        $palette = $data[$day]['colors'] ?? [];
+    } elseif ($id === 'custom' || $id === 'named') {
+        $seed = $colors[$id === 'named' ? 'paletteAccent' : 'custom'];
+        $palette = ['accent'=>loginAccent($seed), 'bg'=>loginMix('#030407', $seed, .035)];
+    } else {
+        $data = json_decode(loginFile('login-palettes.json'), true, 8, JSON_THROW_ON_ERROR);
+        $palette = $data[$id] ?? [];
+    }
+    foreach (['accent', 'bg'] as $name) {
+        if (!is_string($palette[$name] ?? null) || !preg_match('/^#[a-f0-9]{6}$/iD', $palette[$name])) {
+            throw new \RuntimeException('Invalid login palette');
+        }
+    }
+    $base = ['carbon'=>'#15171a', 'midnight'=>'#08122a', 'industrial'=>'#191c20', 'oled'=>'#000000'][$colors['surface']] ?? null;
+    $bg = $base ? loginMix($palette['bg'], $base, .66) : $palette['bg'];
+    if (!$day) $bg = json_decode($colors['colors'], true)['bg'] ?? $bg;
+    $bg = $colors['ambient'] === 'oled' || $colors['surface'] === 'oled' ? '#000000' : loginSaturation($bg, $colors['tint']);
+    return loginAccent(loginSaturation($palette['accent'], $colors['chroma']), $bg);
+}
+
 const LOGIN_LIGHT_QUERY = '@media all /*login-light*/';
 
 function loginFile(string $file): string
@@ -99,23 +146,10 @@ function loginCss(array $config, \DateTimeImmutable $date, string $dir = DIRECTO
     if (!$config || !$config['enabled'] || !$config['login']) return '';
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
     $upload = !$day && $config['loginArt'] === 'upload';
-    if ($day) {
-        $data = json_decode(loginFile('login-holidays.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = $data[$day]['colors']['accent'] ?? '';
-    } else {
-        $data = json_decode(loginFile('login-palettes.json'), true, 8, JSON_THROW_ON_ERROR);
-        $accent = match ($config['palette']) {
-            'custom' => loginAccent($config['custom']),
-            'named' => loginAccent($config['paletteAccent']),
-            default => $data[$config['palette']]['accent'] ?? '',
-        };
-    }
-    if (!is_string($accent) || !preg_match('/^#[a-f0-9]{6}$/iD', $accent)) throw new \RuntimeException('Invalid accent');
+    $accent = loginSceneAccent(loginColors($config), $day);
     if ($day) {
         $svg = loginFile("assets/login-holidays/$day.svg");
     } else {
-        $background = $config['ambient']==='oled' ? '#000000' : (json_decode($config['colors'],true)['bg'] ?? null);
-        if ($background && $accent) $accent = loginAccent($accent, $background);
         $svg = $upload ? '' : strtr(loginFile('assets/login-' . $config['loginArt'] . '.svg'), [
             '#ff4050' => $accent, '#ffadb0' => loginMix($accent, '#ffffff', .54),
             '#85182e' => loginMix('#100823', $accent, .5), '#290c20' => loginMix('#090618', $accent, .14),
@@ -201,7 +235,8 @@ function loginRenderKey(array $config, \DateTimeImmutable $date, string $dir): s
     $day = $config['holidays'] ? loginHoliday($date, $config) : null;
     // Only the resolved mode affects output. A clock tick inside the same
     // interval should not rebuild the embedded scene.
-    $parts = [$day, loginScheme($config, $date), array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'palette', 'custom', 'paletteAccent', 'holidayMotion', 'colors','ambient','idleMotion','motionRate']))];
+    $parts = [$day, loginScheme($config, $date), loginColors($config),
+        array_intersect_key($config, LOGIN_DEFAULTS + array_flip(['reduce', 'holidayMotion','idleMotion','motionRate']))];
     if ($day) {
         $assets = ['login-holidays.json', "assets/login-holidays/$day.svg"];
     } elseif ($config['loginArt'] === 'upload') {
@@ -316,3 +351,5 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         fclose($lock);
     }
 }
+
+const LOGIN_READY = true;

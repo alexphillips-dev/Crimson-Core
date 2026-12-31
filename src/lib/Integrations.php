@@ -278,3 +278,5 @@ function integrationIcon(string $icon): string
         default => 'M8 8V3M16 8V3M5 8h14v2a7 7 0 0 1-14 0zM12 17v4',
     };
 }
+
+const INTEGRATIONS_READY = true;

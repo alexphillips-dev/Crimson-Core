@@ -124,14 +124,24 @@
     if (!el || el.colSpan > 1) return;
     return el;
   }
+  // Both renderers use the same logical slot for native per-drive limits.
+  function driveName(row) {
+    const link = row.querySelector('a[href*="?name="],a[href*="&name="]');
+    return (link && new URLSearchParams(link.search).get('name')) ||
+      (row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
+      row.querySelector('[id^="dev-"]')?.id.slice(4);
+  }
   function renderRow(row) {
     const el = cell(row);
     if (!el) return;
-    const link = row.querySelector('a[href*="?name="],a[href*="&name="]');
-    const name = link ? new URLSearchParams(link.search).get('name') : row.querySelector('[id^="dev-"]')?.id.slice(4);
+    const name = driveName(row);
     const solid = policy.solid?.includes(name) || row.querySelector('.icon-nvme,.icon-ssd');
     const target = el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)') || el;
-    colorText(target,solid ? 'ssd' : 'hdd',name,!!row.querySelector('.orb.grey-orb'));
+    // update_2 nests a second light for pool member health inside the
+    // status column. Only the drive's own light indicates standby.
+    const light = row.parentElement.matches(dashboard) ?
+      el.previousElementSibling.querySelector(':scope > .orb') : row.querySelector('.orb');
+    colorText(target,solid ? 'ssd' : 'hdd',name,light?.classList.contains('grey-orb'));
   }
   function renderSensor(el) {
     if (el.matches('tr')) return renderRow(el);
@@ -172,7 +182,7 @@
         else {
           // Counter updates are independent of temperature and capacity.
           if (record.type !== 'attributes') devices?.queue(owner,target);
-          if (active && cell(owner)?.contains(target)) pending.add(owner);
+          if (active && (cell(owner)?.contains(target) || target.matches('.orb,.w26 + .w18'))) pending.add(owner);
           if (storage.enabled && (target.closest('.usage-disk') ||
             target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load'))) storage.pending.add(owner);
         }
@@ -198,8 +208,8 @@
   function attach(el) {
     if (!active && (el.matches(sensors) || el.id === 'copyright')) return;
     if (el.matches(ud) && !allowed('ud')) return;
-    const options = storage.enabled && el.matches(drives) ?
-      {...observe,attributeFilter:['style','class']} : observe;
+    const options = el.matches(drives) ?
+      {...observe,attributeFilter:storage.enabled ? ['style','class'] : ['class']} : observe;
     readings.observe(el,el.id === 'copyright' ? {childList:true} : options);
     if (el.matches(sensors)) pending.add(el);
   }

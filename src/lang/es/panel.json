@@ -225,6 +225,7 @@
   "Follow header": "Seguir la cabecera",
   "Follow system": "Seguir el sistema",
   "Font removed.": "Fuente eliminada.",
+  "Font removed. Its label could not be deleted. Check the boot device.": "Fuente eliminada. No se pudo borrar su etiqueta. Comprueba el dispositivo de arranque.",
   "Font stored on this server. Save your selection to apply.": "Fuente guardada en este servidor. Guarda la selección para aplicarla.",
   "For recovery, open": "Para recuperar el acceso, abre",
   "France": "Francia",

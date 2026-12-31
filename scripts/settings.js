@@ -604,13 +604,16 @@
   }
   // The native comparison belongs only to this tab. Keep the sample and
   // controls bound to the draft so the exit action always stays available.
-  function compare() {
-    if (busy) return;
-    if (!comparing && !root.hasAttribute('data-crimson-core')) return;
-    comparing = !comparing;
+  function setComparing(active) {
+    comparing = active;
     form.toggleAttribute('data-cc-comparing', comparing);
     compareButton.setAttribute('aria-pressed', String(comparing));
     compareButton.textContent = comparing ? t('Return to theme') : t('Compare with Unraid');
+  }
+  function compare() {
+    if (busy) return;
+    if (!comparing && !root.hasAttribute('data-crimson-core')) return;
+    setComparing(!comparing);
     if (comparing) {
       clearWebGuiTheme();
     } else if (!form.elements.enabled.disabled) {
@@ -1094,6 +1097,7 @@
         previous = null;
         toggle.disabled = true;
         toggle.setAttribute('aria-describedby', banner.id);
+        setComparing(false);
         clearWebGuiTheme();
         document.getElementById('crimson-core-state').textContent = t('Paused');
         banner.querySelector('b').textContent = data.conflicts.join(', ');

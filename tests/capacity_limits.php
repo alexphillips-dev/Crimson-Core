@@ -33,7 +33,11 @@ expectCapacity(validate(['capWarn'=>99, 'capCrit'=>100, 'capGB'=>1000000] + DEFA
 
 $default = temperatureLimits([], includeCapacity: true)['capacity'];
 expectCapacity($default['warning'] === 70 && $default['critical'] === 90 && $default['decimal'] === '.'
-    && !$default['drives'], 'Use the native Dynamix disk limits in automatic mode');
+    && $default['byteGroup'] === null && !$default['drives'], 'Use the native Dynamix disk limits in automatic mode');
+foreach ([['0','.,',','], [0,',.','.'], [0,'. ',' '], [0,',',''], ['-1','.,',null], [1,',.',null], [false,',.',null]] as [$scale,$number,$group]) {
+    $policy = temperatureLimits(compact('scale','number'), includeCapacity: true)['capacity'];
+    expectCapacity($policy['byteGroup'] === $group, 'Accept unitless bytes only for disabled scaling');
+}
 $limits = temperatureLimits(['warning'=>'72', 'critical'=>'95', 'number'=>',.'], [
     ['name'=>'disk1', 'warning'=>'0', 'critical'=>'91', 'id'=>'SERIAL', 'device'=>'DEVICE', 'fsFree'=>123456789],
     ['name'=>'disk2', 'warning'=>'78', 'critical'=>'-1'],

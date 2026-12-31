@@ -5,6 +5,8 @@ import shlex
 import shutil
 import subprocess
 
+from runtime_fixture import repin_fixture
+
 
 class LoginLifecycle:
     def test_corrupt_startup_cannot_replace_last_good(self):
@@ -183,6 +185,7 @@ class LoginLifecycle:
         line = '$config = validate($config);'
         self.assertEqual(source.count(line), 1)
         helper.write_text(source.replace(line, f"file_put_contents('{marker}', '.', FILE_APPEND); {line}"))
+        repin_fixture(self.live, 'lib/Login.php')
         self.refresh_login()
         self.assertEqual(marker.read_text(), '.')
         self.assertEqual(json.loads(status.read_text())['state'], 'active')
@@ -239,6 +242,7 @@ class LoginLifecycle:
         registry.mkdir()
         helper = self.live / 'lib/Login.php'
         helper.write_text(helper.read_text().replace("'/var/log/plugins'", repr(str(registry))))
+        repin_fixture(self.live, 'lib/Login.php')
         conflict = registry / 'aurora-theme.plg'
         conflict.symlink_to(self.settings)
         applied = self.config / 'settings.applied.json'

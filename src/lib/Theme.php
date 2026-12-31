@@ -3,10 +3,6 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
-require_once __DIR__ . '/Conflicts.php';
-require_once __DIR__ . '/Locale.php';
-require_once __DIR__ . '/Profiles.php';
-require_once __DIR__ . '/Integrations.php';
 // Modules publish a completion marker after their last declaration. A broken
 // optional file must neither leak partial output nor break a recovery POST.
 function loadModule(string $name): bool
@@ -27,6 +23,10 @@ function loadModule(string $name): bool
     }
 }
 
+foreach (['Conflicts', 'Locale', 'Profiles', 'Integrations'] as $ccDependency) {
+    if (!loadModule($ccDependency)) throw new \RuntimeException('Incomplete Crimson Core runtime');
+}
+unset($ccDependency);
 loadModule('Calendar');
 loadModule('AssetVersions');
 loadModule('Uploads');
@@ -386,6 +386,18 @@ function backupInvalidConfig(string $file): bool
     return false;
 }
 
+// Stage and verify in the target directory before publishing by rename.
+function stageDocument(string $dir, string $data, string $prefix = '.new-'): ?string
+{
+    $tmp = $dir . '/' . $prefix . bin2hex(random_bytes(10));
+    $stream = @fopen($tmp, 'xb');
+    if (!$stream) return null;
+    $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
+    if (@fclose($stream) && $ok && @file_get_contents($tmp) === $data) return $tmp;
+    @unlink($tmp);
+    return null;
+}
+
 function updateConfig(string $dir, callable $update, bool $restoring = false): bool
 {
     if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
@@ -400,7 +412,7 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
     if (!$handle) {
         return false;
     }
-    $tmp = null;
+    $tmp = $pending = null;
     try {
         if (!flock($handle, LOCK_EX)) {
             return false;
@@ -428,31 +440,32 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
             $data = json_encode(NATIVE_DEFAULTS, JSON_THROW_ON_ERROR);
         }
         if (strlen($data) < MAX_SETTINGS) $data .= "\n";
-        $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
-        $stream = @fopen($tmp, 'xb');
-        if (!$stream) {
-            $tmp = null;
-            return false;
-        }
-        $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
-        $closed = @fclose($stream);
-        // Do not displace the previous recovery point for an oversized,
-        // interrupted or incomplete write. Disabling must remain possible.
-        if (!$ok || !$closed || @file_get_contents($tmp) !== $data) return false;
+        $tmp = stageDocument($dir, $data);
+        if ($tmp === null) return false;
         // The original can fit on flash while the migrated snapshot no longer
         // fits. Keep the exact source instead of rejecting a smaller edit.
         $needsBackup = $invalid || strlen(settingsDocument($previous)) > MAX_SETTINGS;
         if (!$needsBackup && is_file($file) && loadHealth()) {
             try {
-                if (!saveSnapshot($dir, 'previous', $previous) && $config['enabled']) return false;
+                if (!stageSnapshot($dir, 'previous', $previous, $pending) && $config['enabled']) return false;
             } catch (\Throwable $failure) {
                 if ($config['enabled']) throw $failure;
             }
         }
         if (($needsBackup && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
         $tmp = null;
+        // Only rotate recovery history after the active settings commit. If
+        // flash refuses this second rename, retain both the old snapshot and
+        // the verified fallback. The active revision has already changed.
+        if ($pending !== null) {
+            if (!@rename($pending, "$dir/settings.previous.json")) {
+                error_log('Crimson Core kept the preceding settings in a .previous- backup.');
+            }
+            $pending = null;
+        }
         return true;
     } finally {
+        if ($pending !== null) @unlink($pending);
         if ($tmp !== null) {
             @unlink($tmp);
         }
@@ -466,6 +479,11 @@ function sessionPaused(): bool
     return !empty($_SESSION['unraid_user']) && ($_SESSION['crimson_core_paused'] ?? false) === true;
 }
 
+function pageRecovery(array $query): bool
+{
+    return ($query['crimson-core'] ?? '') === 'off';
+}
+
 function bypass(array $state, array $query, string $dir = DIRECTORY): string
 {
     if (in_array(strtolower((string)($state['safeMode'] ?? '')), ['yes', '1', 'true', 'on'], true)) {
@@ -474,7 +492,7 @@ function bypass(array $state, array $query, string $dir = DIRECTORY): string
     if (file_exists($dir . '/DISABLE')) {
         return 'The DISABLE file is present. Remove it to allow activation.';
     }
-    if (($query['crimson-core'] ?? '') === 'off') {
+    if (pageRecovery($query)) {
         return 'This page is using the native theme for recovery.';
     }
     return '';
@@ -748,7 +766,7 @@ function missingLoginAssets(array $config): array
     }
     if ($config['holidays'] && !array_intersect(['lib/Login.php', 'lib/LoginRecovery.php', 'lib/Calendar.php'], $missing)) {
         try {
-            require_once __DIR__ . '/Login.php';
+            if (!loadModule('Login')) throw new \RuntimeException('Incomplete login renderer');
             $day = loginHoliday(new \DateTimeImmutable(), $config);
             if ($day) $missing = array_merge($missing, missingAssets(["assets/login-holidays/$day.svg"]));
         } catch (\Throwable $e) {
@@ -765,6 +783,22 @@ function reportUnraidVersion(array $state): string
         ? $version : 'unknown';
 }
 
+// Compare rendering work without exporting artwork choices, font names,
+// library identifiers, colors, locations or saved profile details.
+function renderingWorkload(array $config, ?string $holiday): string
+{
+    $work = [$holiday, $config['art'], $config['ambient']];
+    foreach (['font','heading','numbers','code'] as $role) {
+        $work[] = validFontId($config[$role]) ? 'uploaded' : $config[$role];
+    }
+    foreach (['size','weight','density','vignette','halo','shadow','presentation','ambientScale',
+              'ambientOpacity','imageMove','imageTint','wordmark','workloadIcons','networkLabels'] as $key) {
+        $work[] = $config[$key];
+    }
+    if ($holiday) $work[] = $config['holidayMotion'];
+    return substr(hash('sha256', json_encode($work, JSON_THROW_ON_ERROR)), 0, 24);
+}
+
 function timingContext(array $build, string $unraid, array $config): array
 {
     // The same ordered allowlist is used on both legs and by the export UI.
@@ -773,11 +807,17 @@ function timingContext(array $build, string $unraid, array $config): array
     foreach (['performance','motionRate','idleMotion','animated','particles','reduce','compact',
               'integration','linkfv','linkfvpro','linkfolders','effects','glow','scan','stripes','contrast',
               'motion','ambientMotion','opacity','surface','speed','intensity'] as $name) $options[$name] = $config[$name];
-    $identity = ['schema'=>4, 'scheme'=>loginScheme($config, new \DateTimeImmutable()), 'channel'=>$build['channel'], 'version'=>$build['version'],
+    $now = new \DateTimeImmutable();
+    $holiday = $config['holidays'] ? loginHoliday($now, $config) : null;
+    $options['workload'] = renderingWorkload($config, $holiday);
+    $identity = ['schema'=>5, 'scheme'=>loginScheme($config, $now), 'channel'=>$build['channel'], 'version'=>$build['version'],
         'unraid'=>$unraid, 'options'=>$options];
     if ($config['schedule'] === 'system') {
         foreach (scheduledProfiles($config) as $slot=>$look) {
             $identity['system'][$slot] = array_intersect_key($look, $options);
+            $resolved = $look + $config;
+            if ($config['rotation'] !== 'off') $resolved['art'] = $config['art'];
+            $identity['system'][$slot]['workload'] = renderingWorkload($resolved, $holiday);
         }
     }
     return $identity;
@@ -920,8 +960,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     if ($scenes && !$target) {
         sceneScript();
     }
-    if ($containerEditor && !missingAssets(PORT_ASSETS)) {
-        require_once __DIR__ . '/Ports.php';
+    if ($containerEditor && !missingAssets(PORT_ASSETS) && loadModule('Ports')) {
         localeScript('ports');
         portHints();
     }

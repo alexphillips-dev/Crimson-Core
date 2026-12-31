@@ -48,3 +48,5 @@ function localeScript(string $group): void
     $data = json_encode((object)$strings, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     echo "<script defer data-strings='", $data, "' src=\"", asset('locale.js'), "\"></script>\n";
 }
+
+const LOCALE_READY = true;

@@ -14,6 +14,7 @@ import time
 
 from playwright.sync_api import expect, sync_playwright
 
+from runtime_fixture import repin_fixture
 from landscapes_ui import check_landscapes
 from ca_store import check_ca_store
 from performance import check_performance, await_preview_batch
@@ -89,6 +90,7 @@ def host():
                 $now = new \DateTimeImmutable($_SERVER['HTTP_X_FIXTURE_DATE']);
             }
         """ + marker))
+        repin_fixture(live, 'lib/Conflicts.php', 'lib/Companions.php', 'lib/Theme.php', 'save.php')
         if os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
             css = Path(os.environ['CRIMSON_CORE_NATIVE_CSS'])
             for sheet in ['default-color-palette', 'default-base', 'default-dynamix', 'black', 'gray', 'white', 'azure']:

@@ -47,11 +47,19 @@ def check(browser, url, offline):
             # A 409 retires the original activation state even if the draft
             # was already disabled when the other theme appeared.
             page.route('**/save.php', lambda r: r.fulfill(status=409, json=dict(conflicts=['Example'])))
+            compare = form.locator('#cc-compare')
+            compare.click()
+            expect(compare).to_have_attribute('aria-pressed', 'true')
             apply(dict(enabled=False))
             expect(rows).to_have_count(1)
             page.locator('button[value=save]').click()
             expect(form.locator('[name=enabled]')).to_be_disabled()
             expect(rows).to_have_count(0)
+            expect(compare).to_have_attribute('aria-pressed', 'false')
+            expect(compare).to_have_text('Compare with Unraid')
+            expect(compare).to_be_disabled()
+            assert form.get_attribute('data-cc-comparing') is None
+            assert page.locator('html').get_attribute('data-crimson-core') is None
     finally:
         page.close()
 

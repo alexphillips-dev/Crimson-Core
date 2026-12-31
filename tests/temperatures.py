@@ -109,6 +109,24 @@ def run(browser, origin, tmp):
     state('#cpu-temp0','normal')
     page.evaluate("document.documentElement.dataset.crimsonCoreLinkgpu='true'")
     state('.gpu-temp0','critical')
+    # update_2 adds a second, nested member health light for Btrfs and ZFS.
+    # It can be grey even when the drive is active and over our custom limit.
+    file.write_text(json.dumps(config | dict(tempLimits='custom', hddWarn=29, hddCrit=34, capEnabled=False)))
+    install(page, origin, '/Dashboard', """<table class="dashboard"><tbody id="pool_list0">
+      <tr class="updated"><td><span class="w26"><a href="?name=pool">Pool</a></span>
+      <span class="w18"><i class="orb green-orb"></i>active<br><span><i class="orb grey-orb"></i>UNKNOWN</span></span>
+      <span id="member" class="w18"><span class="green-text">35 °C</span></span>
+      <span class="w18">SMART</span><span class="w18">-</span></td></tr></tbody></table>""")
+    state('#member','critical')
+    lights = page.locator('#pool_list0 .orb')
+    lights.last.evaluate("el=>el.className='orb green-orb'")
+    state('#member','critical')
+    lights.first.evaluate("el=>el.className='orb grey-orb'")
+    state('#member','idle')
+    page.locator('#member > span').evaluate("el=>el.className='orange-text'")
+    state('#member','warning')
+    page.locator('#member > span').evaluate("el=>el.className='red-text'")
+    state('#member','critical')
     file.write_text(json.dumps(config | dict(integration=False, scheme='light')))
     install(page, origin, '/Dashboard', DASH)
     state('#cpu-temp0','normal')

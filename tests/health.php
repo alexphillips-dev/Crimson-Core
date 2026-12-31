@@ -89,6 +89,9 @@ try {
         'Do not follow a redirected snapshot');
     check(restoreNative($dir), 'Emergency disable remains possible');
 
+    $safe = healthReport(['safeMode'=>'yes'], $dir);
+    check($safe['bypassed'] && $safe['serverBypassed'] && !$safe['pageRecovery'] && !$safe['sessionPaused'],
+        'Separate server-wide safe mode from the browser and page bypass');
     $manifest = "$dir/test.plg";
     $raw = file_get_contents(__DIR__ . '/../crimson-core.plg', false, null, 0, 1024);
     file_put_contents($manifest, $raw);

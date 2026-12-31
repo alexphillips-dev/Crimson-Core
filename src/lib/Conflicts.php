@@ -100,3 +100,5 @@ function themeConflicts(): array
     static $themes;
     return $themes ??= PHP_SAPI === 'cli' ? [] : scanThemePlugins('/var/log/plugins', dirname(__DIR__, 2));
 }
+
+const CONFLICTS_READY = true;

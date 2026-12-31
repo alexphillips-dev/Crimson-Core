@@ -265,7 +265,24 @@ def check_installed(browser, origin, tmp):
     check_roles(page, ROLES)
     for slot, file in zip(IDS, FILES):
         expect(library(page).locator(f'[data-font-id="{slot}"]')).to_contain_text(file.stem)
-    remove_unused_font(page)
+    # Simulate a failing metadata unlink after the actual font is gone.
+    # Only this disposable installation overrides PHP's filesystem function.
+    uploads = tmp / 'plugins/crimson-core/lib/Uploads.php'
+    original = uploads.read_text()
+    uploads.write_text(original.replace('namespace CrimsonCore;', r"""namespace CrimsonCore;
+        function unlink(string $path): bool {
+            return !str_ends_with($path, '.name') && \unlink($path);
+        }"""))
+    try:
+        remove_unused_font(page)
+        expect(library(page).locator('[role=status]')).to_contain_text('Font removed.')
+        expect(library(page).locator('[role=status]')).to_contain_text('label')
+        assert (path.parent / (IDS[4]+'.name')).exists()
+        assert not (path.parent / (IDS[4]+'.image')).exists()
+    finally:
+        uploads.write_text(original)
+    page.reload()
+    expect(library(page).locator(f'[data-font-id="{IDS[4]}"]')).to_have_count(0)
     assert page.request.get(origin + PICTURE + IDS[4]).status == 404
     open_section(page, 'background')
     check_background(page)

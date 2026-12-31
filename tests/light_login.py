@@ -6,7 +6,44 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
-from browser import SETTINGS, SAMPLE, fresh_defaults, host, no_overflow, open_section, submit
+from browser import SETTINGS, SAMPLE, fresh_defaults, host, no_overflow, open_section, replace_server_clock, submit
+
+
+def check_login_rotation(browser, origin, tmp):
+    # Saved order works on plain-HTTP LANs as well as HTTPS. Match the native
+    # resolver through server midnight in a browser with a different timezone.
+    page = browser.new_page(timezone_id='Asia/Tokyo')
+    config = tmp / 'config/settings.json'
+    config.write_text(json.dumps(fresh_defaults() | dict(rotation='daily', rotationList='orbit,relay', rotateLogin=True)))
+    stamp, first, next_day, draft = json.loads(subprocess.check_output(['php', '-r', r'''
+        namespace CrimsonCore;
+        require 'plugins/crimson-core/lib/Login.php';
+        $date = new \DateTimeImmutable('2033-12-24 23:59:55', new \DateTimeZone('America/New_York'));
+        [$cfg] = readConfig(DIRECTORY);
+        echo json_encode([$date->getTimestamp()*1000, effectiveTheme($cfg,DIRECTORY,$date)['loginArt'],
+            effectiveTheme($cfg,DIRECTORY,$date->modify('+10 seconds'))['loginArt'],
+            effectiveTheme(['rotationList'=>'storm,ghost,orbit']+$cfg,DIRECTORY,$date->modify('+10 seconds'))['loginArt']]);
+    '''], cwd=tmp))
+    assert first != next_day
+    def server_clock(route):
+        reply = route.fetch()
+        route.fulfill(response=reply, body=replace_server_clock(reply.text(),stamp,'America/New_York'))
+    page.route('**/Settings/CrimsonCore', server_clock)
+    page.add_init_script("Object.defineProperty(crypto,'subtle',{value:undefined,configurable:true})")
+    page.clock.install()
+    page.goto(origin + SETTINGS)
+    open_section(page, 'login')
+    frame = page.locator('#crimson-core-login-preview')
+    expect(frame).to_have_attribute('data-scene', first)
+    page.clock.fast_forward(7100)
+    expect(frame).to_have_attribute('data-scene', next_day)
+    page.locator('#crimson-core-settings').evaluate("f=>f.crimsonCoreEditor.apply({rotationList:'storm,ghost'})")
+    expect(page.locator('#crimson-core-login-caption')).to_contain_text('Sample scene')
+    page.evaluate("delete crypto.subtle")
+    page.locator('#crimson-core-settings').evaluate("f=>f.crimsonCoreEditor.apply({rotationList:'storm,ghost,orbit'})")
+    expect(page.locator('#crimson-core-login-caption')).to_contain_text('Daily')
+    expect(frame).to_have_attribute('data-scene', draft)
+    page.close()
 
 
 def check_login_schemes(browser, origin, tmp):
@@ -108,6 +145,51 @@ def check_login_schemes(browser, origin, tmp):
     assert sync('12:00', **(named | dict(paletteAccent='#92dcff'))) != initial
     assert '--cc-accent:#92dcff;' in sheet.read_text()
 
+    # Compare the actual RAM stylesheet with the installed editor, including
+    # changes to only one input at a time so stale render keys cannot pass.
+    frame = page.locator('#crimson-core-login-preview')
+    sample = frame.locator('.cc-screen')
+    page.set_extra_http_headers({'X-Fixture-Date':'2033-12-25T17:00:00+00:00'})
+    previous = None
+    for changes, expected in [
+        ({}, '#ff343e'), (dict(chroma=0), '#787878'),
+        (dict(palette='emerald', chroma=50), '#6cc194'),
+        (dict(custom='#002240', palette='custom', surface='industrial'), None),
+        (dict(custom='#002240', palette='custom', surface='industrial', tint=0), None),
+        (dict(custom='#002240', palette='custom', surface='midnight', tint=0), None),
+        (named | dict(chroma=140, tint=150, colors='{"bg":"#606060"}'), None),
+        (dict(holidays=True, chroma=0, colors='{"bg":"#606060"}'), None),
+    ]:
+        key = sync('12:00', **changes)
+        assert key != previous, changes
+        previous = key
+        compiled = body.evaluate("e => getComputedStyle(e).getPropertyValue('--cc-accent').trim()")
+        assert compiled and (expected is None or compiled == expected), (changes, compiled)
+        page.goto(origin + SETTINGS)
+        open_section(page, 'login')
+        expect(frame).to_have_attribute('data-scene', 'holiday-christmas' if changes.get('holidays') else 'tower')
+        assert sample.evaluate("e => e.style.getPropertyValue('--cc-accent')") == compiled, changes
+
+    # An hourly single-scene rotation overrides the saved tower. Editor
+    # changes must update the artwork and sky without changing the base field.
+    rotation = dict(rotateLogin=True, rotation='hour', rotationList='orbit')
+    sync('12:00', **rotation)
+    assert 'var(--cc-sky-orbit,' in sheet.read_text()
+    page.goto(origin + SETTINGS)
+    open_section(page, 'login')
+    expect(frame).to_have_attribute('data-scene', 'orbit')
+    expect(page.locator('#crimson-core-login-caption')).to_contain_text('Deep orbit')
+    expect(page.locator('[name=loginArt]')).to_have_value('tower')
+    def apply(**patch):
+        page.locator('#crimson-core-settings').evaluate('(form,p) => form.crimsonCoreEditor.apply(p)', patch)
+    for patch, art in [(dict(rotateLogin=False), 'tower'), (dict(rotateLogin=True,rotation='session'), 'tower'),
+                       (dict(rotation='quarter'), 'orbit'), (dict(rotation='daily',rotationList='storm'), 'storm'),
+                       (dict(holidays=True), 'holiday-christmas'), (dict(holidays=False), 'storm')]:
+        apply(**patch)
+        expect(frame).to_have_attribute('data-scene', art)
+    expect(page.locator('[name=loginArt]')).to_have_value('tower')
+    page.set_extra_http_headers({})
+
     sync('12:00', scheme='system', palette='custom', custom='#2980ff')
     native_accent = body.evaluate("e => getComputedStyle(e).getPropertyValue('--cc-accent').trim()")
     page.goto(origin + SETTINGS)
@@ -196,4 +278,6 @@ if __name__ == '__main__':
             options = dict(executable_path=os.environ.get('CRIMSON_CORE_CHROMIUM')) if engine == 'chromium' else {}
             with host() as fixture, getattr(pw, engine).launch(**options) as browser:
                 check_login_schemes(browser, *fixture)
+                if engine == 'chromium':
+                    check_login_rotation(browser, *fixture)
                 print('PASS', engine, 'login schemes, clock sync, holiday, cleanup and preview')

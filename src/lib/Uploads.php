@@ -485,12 +485,13 @@ function addFont(string $data, string $filename, string $dir): array
     });
 }
 
-function changeImage(string $slot, ?string $data, string $dir, string $expected): string
+function changeImage(string $slot, ?string $data, string $dir, string $expected, bool &$labelPending = false): string
 {
+    $labelPending = false;
     if (!isUploadSlot($slot) || ($data !== null && str_starts_with($slot, 'font-'))) {
         throw new \InvalidArgumentException('Unknown or immutable upload slot');
     }
-    return withUploadLock($dir, static function() use ($slot, $data, $dir, $expected) {
+    return withUploadLock($dir, static function() use ($slot, $data, $dir, $expected, &$labelPending) {
         $path = "$dir/$slot.image";
         $meta = "$dir/$slot.name";
         $libraryFont = str_starts_with($slot, 'font-');
@@ -511,7 +512,9 @@ function changeImage(string $slot, ?string $data, string $dir, string $expected)
             $config = uploadPreferences($dir);
             if (isset(usedUploads($config)[$slot])) throw new MissingUpload($slot);
             if (is_file($path) && !@unlink($path)) throw new \RuntimeException();
-            if ($libraryFont && is_file($meta) && !@unlink($meta)) throw new \RuntimeException();
+            // The .image file defines library membership. Removing it commits
+            // the deletion. An orphan label gets replaced on the next upload.
+            $labelPending = $libraryFont && is_file($meta) && !@unlink($meta);
             return '';
         }
         $revision = hash('sha256', $data);
@@ -548,7 +551,8 @@ function handleUpload(): never
         }
         $expected = $_POST['imageRevision'] ?? null;
         if (!is_string($expected)) throw new StaleConfig();
-        $revision = changeImage($slot, $data, DIRECTORY, $expected);
+        $labelPending = false;
+        $revision = changeImage($slot, $data, DIRECTORY, $expected, $labelPending);
     } catch (\InvalidArgumentException) {
         reply(422,$font ? 'Use a WOFF2, WOFF, TTF or OTF font up to 1.5 MiB.' :
               'Use a still PNG, JPEG or WebP up to 1.5 MiB and 16 megapixels.');
@@ -574,6 +578,7 @@ function handleUpload(): never
     }
     $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';
     if ($font) $message = $data === null ? 'Font removed.' : 'Font stored on this server. Save your selection to apply.';
+    if ($labelPending) $message = 'Font removed. Its label could not be deleted. Check the boot device.';
     if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');
     reply(200, $message, [], $warning, $revision);
 }

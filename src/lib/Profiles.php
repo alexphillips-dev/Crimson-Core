@@ -347,7 +347,8 @@ function panelExtras(string $section, array $config, string $dir): void
         ?>
         <details><summary><?= esc(tr('Rotation selection')) ?></summary>
           <small><?= esc(tr('Leave all unchecked to rotate through every built-in scene. Holidays take priority.')) ?></small>
-          <div class="cc-rotation">
+          <div class="cc-rotation" data-default-order="<?= esc(implode(',', rotationOrder(DEFAULTS))) ?>"
+               data-saved-order="<?= esc($config['rotationList'] === '' ? '' : implode(',', rotationOrder($config))) ?>">
           <?php foreach (array_diff_key(CHOICES['art'],['none'=>1,'upload'=>1]) as $id=>$label): ?>
             <label><input type="checkbox" data-cc-rotate="<?= esc($id) ?>"> <?= esc(tr($label)) ?></label>
           <?php endforeach; ?>
@@ -402,3 +403,5 @@ function panelExtras(string $section, array $config, string $dir): void
         <?php
     }
 }
+
+const PROFILES_READY = true;

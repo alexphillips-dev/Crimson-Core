@@ -92,23 +92,31 @@ function recoveryPoint(string $dir, string $kind): array
     return [$snapshot, $description];
 }
 
-function saveSnapshot(string $dir, string $kind, array $config): bool
+function stageSnapshot(string $dir, string $kind, array $config, ?string &$tmp): bool
 {
+    $tmp = null;
     if (!in_array($kind, ['previous', 'applied'], true) || is_link($dir) || !validate($config)) return false;
     $path = "$dir/settings.$kind.json";
     if (is_link($path) || (file_exists($path) && !is_file($path))) return false;
     if (readSnapshot($dir, $kind) === $config) return true;
     $data = settingsDocument($config);
     if (strlen($data) > MAX_SETTINGS) return false;
-    $tmp = $dir . '/.new-' . bin2hex(random_bytes(10));
-    $handle = @fopen($tmp, 'xb');
-    if (!$handle) return false;
-    try {
-        $written = @fwrite($handle, $data) === strlen($data) && @fflush($handle);
-        return @fclose($handle) && $written && @file_get_contents($tmp) === $data && @rename($tmp, $path);
-    } finally {
-        if (is_file($tmp)) @unlink($tmp);
-    }
+    $tmp = stageDocument($dir, $data, ".$kind-");
+    return $tmp !== null;
+}
+
+function saveSnapshot(string $dir, string $kind, array $config): bool
+{
+    if (!stageSnapshot($dir, $kind, $config, $tmp)) return false;
+    if ($tmp === null || @rename($tmp, "$dir/settings.$kind.json")) return true;
+    @unlink($tmp);
+    return false;
+}
+
+function calendarIssue(array $config): ?string
+{
+    return loadModule('Calendar') && !empty(holidayCalendar($config['region'])['events'])
+        ? null : 'calendars/' . $config['region'] . '.json';
 }
 
 // The renderer owns the login lock. Only promote a successful render if the
@@ -122,7 +130,8 @@ function rememberApplied(string $dir, array $config): bool
     try {
         if (!flock($lock, LOCK_SH | LOCK_NB)) return false;
         clearstatcache(true);
-        return readConfig($dir) === [$config, false] && !inventoryIssues() && !artworkIssues($config, $dir)
+        return readConfig($dir) === [$config, false] && (!$config['holidays'] || !calendarIssue($config))
+            && !inventoryIssues() && !artworkIssues($config, $dir)
             && saveSnapshot($dir, 'applied', $config);
     } finally {
         fclose($lock);
@@ -197,15 +206,14 @@ function inventoryIssues(): array
         ...missingAssets([$file, 'CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$assets])];
 }
 
-function healthReport(array $state, string $dir, ?array &$timing = null): array
+function healthReport(array $state, string $dir, ?array &$timing = null, array $query = []): array
 {
     [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
     $config = effectiveTheme($config, $dir);
     [, , $essential, $optional] = runtimeAssets($config, false, true);
-    $calendar = 'calendars/' . $config['region'] . '.json';
     $extra = inventoryIssues();
-    if (empty(holidayCalendar($config['region'])['events'])) $extra[] = $calendar;
+    if ($calendar = calendarIssue($config)) $extra[] = $calendar;
     $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
     $scheduled = loadModule('LoginRecovery') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
@@ -222,13 +230,17 @@ function healthReport(array $state, string $dir, ?array &$timing = null): array
     }
     $build = releaseInfo() ?: installedBuild();
     $timing = timingContext($build, $unraid, $config);
+    $serverBypass = bypass($state, [], $dir) !== '';
+    $recovery = pageRecovery($query);
     return $build + [
         'sessionPaused' => sessionPaused(),
         'unraid' => $unraid,
         'folderView' => folderProviders(dirname(__DIR__, 2)),
         'preferences' => $invalid ? 'unreadable' : (is_file("$dir/settings.json") ? 'valid' : 'absent'),
         'conflicts' => $official, 'unlistedConflicts' => count(themeConflicts()) - count($official),
-        'bypassed' => bypass($state, [], $dir) !== '',
+        'bypassed' => $serverBypass || $recovery,
+        'serverBypassed' => $serverBypass,
+        'pageRecovery' => $recovery,
         'missingAssets' => $missing,
         'artworkIssues' => $artwork,
         'login' => in_array($login, ['active', 'paused', 'native', 'failed-layout', 'failed-style',
@@ -238,13 +250,13 @@ function healthReport(array $state, string $dir, ?array &$timing = null): array
     ];
 }
 
-function healthPanel(array $state, string $dir): void
+function healthPanel(array $state, string $dir, array $query): void
 {
     if (PHP_SAPI === 'cli') {
         echo '<p>', esc(tr('Health checks and recovery snapshots are available on the installed server.')), '</p>';
         return;
     }
-    $report = healthReport($state, $dir, $timing);
+    $report = healthReport($state, $dir, $timing, $query);
     $settings = $report['settings'];
     $expected = $settings['enabled'] && $settings['login'];
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];

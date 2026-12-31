@@ -15,11 +15,15 @@ function capacityPolicy(array $display): array
 {
     // Native defaults come from dynamix/default.cfg. Unraid has separate
     // per-device overrides. Alert percentages refer to space used.
-    $decimal = is_string($display['number'] ?? null) ? substr($display['number'], 0, 1) : '.';
+    $number = is_string($display['number'] ?? null) ? $display['number'] : '.,';
+    $group = $number[1] ?? '';
     return [
         'warning' => deviceLimit($display['warning'] ?? null, 70, 100),
         'critical' => deviceLimit($display['critical'] ?? null, 90, 100),
-        'decimal' => $decimal === ',' ? ',' : '.',
+        'decimal' => ($number[0] ?? '') === ',' ? ',' : '.',
+        // my_scale() omits units for scale=0. Null means units are required.
+        'byteGroup' => in_array($display['scale'] ?? null, [0, '0'], true)
+            ? (in_array($group, ['.', ',', ' '], true) ? $group : '') : null,
         'drives' => [],
         'labels' => [
             'disk'=>tr('Disk'), 'total'=>tr('Total'), 'capacity'=>tr('Capacity'),

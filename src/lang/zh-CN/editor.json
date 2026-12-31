@@ -263,6 +263,7 @@
   "Phone": "手机",
   "Artwork only": "仅显示插图",
   "Sample login screen": "登录页示例",
+  "Sample scene. Save this selection to see the server rotation order.": "示例场景。保存所选内容后即可查看服务器的轮换顺序。",
   "Save or discard pending changes before comparing.": "对比前请保存或放弃未保存的更改。",
   "Save or discard pending changes before repairing login styling.": "请先保存或放弃待处理的更改，然后再修复登录页样式。",
   "Save unconfirmed. Refresh and check your session.": "无法确认是否已保存。请刷新并检查登录状态。",

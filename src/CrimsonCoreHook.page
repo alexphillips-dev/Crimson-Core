@@ -5,9 +5,14 @@ Markdown="false"
 ---
 <?php
 if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '') !== 'off') {
+    $ccHookLevel = ob_get_level();
+    ob_start();
     try {
         // The runtime can disappear between page discovery and an update or removal.
         @require_once $docroot . '/plugins/crimson-core/lib/Theme.php';
+        if (!defined('CrimsonCore\\SETTINGS_READY') || ob_get_length()) {
+            throw new \RuntimeException('Incomplete Crimson Core hook');
+        }
         \CrimsonCore\head($var ?? [], $_GET,
             appsPage: ($myPage['name'] ?? '') === 'Apps',
             settingsPage: ($myPage['name'] ?? '') === 'CrimsonCore',
@@ -18,8 +23,11 @@ if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '
             devs: is_array($devs ?? null) ? $devs : [],
             display: is_array($display ?? null) ? $display : [],
             listing: isset($display['resize']) ? ($display['resize'] ? 'fixed' : 'automatic') : 'unknown');
+        ob_end_flush();
     } catch (\Throwable) {
+        while (ob_get_level() > $ccHookLevel) ob_end_clean();
         // Do not interrupt the host page. Settings provides the recovery instructions.
     }
+    unset($ccHookLevel);
 }
 ?>

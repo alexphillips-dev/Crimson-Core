@@ -134,6 +134,52 @@
       const last = parseInt(b.slice(i, i + 2), 16);
       return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
     }).join('');
+    // Use PHP's exact shuffle on installed servers, including plain HTTP LANs.
+    // Only a new, unsaved multi-scene selection needs a browser-side shuffle.
+    const rotation = form.querySelector('.cc-rotation').dataset;
+    const orders = new Map([['', rotation.defaultOrder.split(',')]]);
+    if (rotation.savedOrder) orders.set(fields.rotationList.defaultValue, rotation.savedOrder.split(','));
+    let draft, draftOrder, clockTimer, calendarDate;
+    function orderFor(list) {
+      if (orders.has(list)) return orders.get(list);
+      if (!list.includes(',')) return [list];
+      if (draft !== list) {
+        draft = list;
+        draftOrder = null;
+        if (globalThis.crypto?.subtle) {
+          const encoder = new TextEncoder();
+          Promise.all(list.split(',').map(async id => {
+            const hash = await crypto.subtle.digest('SHA-256', encoder.encode(list + id));
+            return [Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join(''), id];
+          })).then(rows => {
+            if (draft !== list) return;
+            draftOrder = rows.sort().map(([,id]) => id);
+            render();
+          }, () => {}); // Keep the labeled sample if Web Crypto is unavailable.
+        }
+      }
+      return draftOrder;
+    }
+    function rotatingScene(order, mode) {
+      const now = window.ccHoliday?.now() ?? Date.now();
+      const interval = mode === 'hour' ? 3600000 : 900000;
+      let slot = Math.floor(now / interval);
+      if (mode === 'daily') {
+        const clock = document.getElementById('crimson-core-start')?.dataset;
+        try {
+          calendarDate ??= new Intl.DateTimeFormat('en-US', {timeZone:clock?.zone, year:'numeric',month:'numeric',day:'numeric'});
+          const date = Object.fromEntries(calendarDate.formatToParts(now).map(p => [p.type,p.value]));
+          slot = Date.UTC(+date.year,date.month-1,+date.day) / 86400000;
+        } catch {
+          slot = Math.floor((now + Number(clock?.utcOffset || 0)) / 86400000);
+        }
+      }
+      if (order.length > 1) {
+        const tick = mode === 'daily' ? 60000 : interval;
+        clockTimer = setTimeout(render, tick + 10 - now % tick);
+      }
+      return order[slot % order.length];
+    }
     let serial = 0, last, lastRender, visible = true;
     function clearScene() {
       last = lastRender = null;
@@ -142,6 +188,7 @@
       for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
     }
     async function render() {
+      clearTimeout(clockTimer);
       if (!options.open || document.hidden || view.closest('[hidden]')) {
         if (!lastRender) return;
         ++serial;
@@ -150,16 +197,21 @@
       }
       const calendar = sample.dataset.crimsonCore || '';
       const holiday = calendar.startsWith('holiday-') && calendar.slice(8);
-      const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
+      const mode = fields.rotation.value;
+      const timed = !holiday && fields.rotateLogin.checked && ['daily','hour','quarter'].includes(mode);
+      const list = fields.rotationList.value;
+      const order = timed && orderFor(list);
+      const art = timed ? order ? rotatingScene(order, mode) : list.split(',')[0] : fields.loginArt.value;
+      const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + art + '.svg';
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
       const motion = visible && fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
         document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
         !(holiday && fields.holidayMotion.value==='still');
-      const uploaded = !holiday && fields.loginArt.value==='upload';
+      const uploaded = !holiday && art==='upload';
       const rate = fields.motionRate.value;
       const timeline = motion && rate === 'full';
-      const scene = rate === 'full' ? 'full' : holiday || fields.loginArt.value;
+      const scene = rate === 'full' ? 'full' : holiday || art;
       const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
@@ -170,7 +222,7 @@
       const palette = !appearance && getComputedStyle(sample);
       const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
         palette.getPropertyValue('--crimson-core-accent').trim();
-      const inputs = [file, framing, calendar, accent,
+      const inputs = [file, framing, calendar, accent, timed && mode, !!order,
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
@@ -197,7 +249,10 @@
       set('opacity', style === 'glass' ? '86%' : '100%');
       set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
       const message = !fields.login.checked ? t('Preview only. Turn on login styling to apply this design.') :
-        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') : t('Sample login screen');
+        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') :
+        timed && !order ? t('Sample scene. Save this selection to see the server rotation order.') :
+        timed ? fields.rotation.selectedOptions[0].textContent + ' · ' +
+          [...fields.loginArt.options].find(item => item.value === art).textContent : t('Sample login screen');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
       const key = uploaded ? (custom || null) : [file, accent, timeline, side === 'right'].join('/');
@@ -237,7 +292,7 @@
           .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
         if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
         set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
-        view.dataset.scene = holiday ? calendar : fields.loginArt.value;
+        view.dataset.scene = holiday ? calendar : art;
         expand.disabled = false;
       } catch {
         if (ticket !== serial) return;

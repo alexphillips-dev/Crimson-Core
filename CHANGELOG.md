@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.31.02
+
+- Protect the previous settings when a save fails and retain the last good appearance when a holiday calendar is damaged.
+- Keep custom temperature alerts on active pool drives and honor low free-space warnings when Unraid displays raw bytes.
+- Preserve inactive custom colors and device fonts across presets and omit unused preferences from exported looks.
+- Match sign-in colors and timed artwork to the preview, including server midnight and seasonal overrides.
+- Detect damaged runtime files and seasonal artwork in Theme health and keep incomplete modules from printing into Unraid pages.
+- Separate recovery and pause states in diagnostics, exclude older rendering setups from timings, and keep font removal and comparison controls in sync.
+
 ## 2026.12.31.01
 
 - Refine Smoked glass, Solid and Terminal sign-in panels with palette-aware details, clearer focus and compact layouts.

@@ -41,3 +41,5 @@ function portHints(): void
     echo '<link rel="stylesheet" href="', asset('ports.css'), '">', "\n";
     echo "<script defer data-ports='", $snapshot, "' src=\"", asset('ports.js'), "\"></script>\n";
 }
+
+const PORTS_READY = true;

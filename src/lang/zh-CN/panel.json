@@ -225,6 +225,7 @@
   "Follow header": "跟随页眉",
   "Follow system": "跟随系统",
   "Font removed.": "字体已移除。",
+  "Font removed. Its label could not be deleted. Check the boot device.": "字体已移除，但无法删除其标签。请检查启动设备。",
   "Font stored on this server. Save your selection to apply.": "字体已存储在此服务器。保存选择后生效。",
   "For recovery, open": "如需恢复，请",
   "France": "法国",

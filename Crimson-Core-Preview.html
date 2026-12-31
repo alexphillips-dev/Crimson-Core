@@ -4153,7 +4153,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         class="crimson-core-slider"><input type="range" name="tint" min="0" max="150"
         value="100"><output>100%</output></span></label><label class="crimson-core-option"><strong>Border intensity</strong><span
         class="crimson-core-slider"><input type="range" name="edge" min="0" max="150"
-        value="100"><output>100%</output></span></label>    <div id="cc-temps" data-limits="{&quot;unit&quot;:&quot;C&quot;,&quot;top&quot;:120,&quot;hdd&quot;:[45,55],&quot;ssd&quot;:[60,70],&quot;drives&quot;:[],&quot;solid&quot;:[],&quot;cpu&quot;:[75,90],&quot;board&quot;:[55,70],&quot;gpu&quot;:[75,90],&quot;capacity&quot;:{&quot;warning&quot;:70,&quot;critical&quot;:90,&quot;decimal&quot;:&quot;.&quot;,&quot;drives&quot;:[],&quot;labels&quot;:{&quot;disk&quot;:&quot;Disk&quot;,&quot;total&quot;:&quot;Total&quot;,&quot;capacity&quot;:&quot;Capacity&quot;,&quot;used&quot;:&quot;Used&quot;,&quot;free&quot;:&quot;Free&quot;,&quot;utilization&quot;:&quot;Utilization&quot;,&quot;warning&quot;:&quot;Warning&quot;,&quot;critical&quot;:&quot;Critical&quot;,&quot;healthy&quot;:&quot;Healthy&quot;,&quot;disabled&quot;:&quot;Disabled&quot;}}}"
+        value="100"><output>100%</output></span></label>    <div id="cc-temps" data-limits="{&quot;unit&quot;:&quot;C&quot;,&quot;top&quot;:120,&quot;hdd&quot;:[45,55],&quot;ssd&quot;:[60,70],&quot;drives&quot;:[],&quot;solid&quot;:[],&quot;cpu&quot;:[75,90],&quot;board&quot;:[55,70],&quot;gpu&quot;:[75,90],&quot;capacity&quot;:{&quot;warning&quot;:70,&quot;critical&quot;:90,&quot;decimal&quot;:&quot;.&quot;,&quot;byteGroup&quot;:null,&quot;drives&quot;:[],&quot;labels&quot;:{&quot;disk&quot;:&quot;Disk&quot;,&quot;total&quot;:&quot;Total&quot;,&quot;capacity&quot;:&quot;Capacity&quot;,&quot;used&quot;:&quot;Used&quot;,&quot;free&quot;:&quot;Free&quot;,&quot;utilization&quot;:&quot;Utilization&quot;,&quot;warning&quot;:&quot;Warning&quot;,&quot;critical&quot;:&quot;Critical&quot;,&quot;healthy&quot;:&quot;Healthy&quot;,&quot;disabled&quot;:&quot;Disabled&quot;}}}"
 
          >
       <h3>Temperature display</h3>
@@ -4357,7 +4357,8 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         type="checkbox" name="rotateLogin" role="switch"
                  ></label>        <details><summary>Rotation selection</summary>
           <small>Leave all unchecked to rotate through every built-in scene. Holidays take priority.</small>
-          <div class="cc-rotation">
+          <div class="cc-rotation" data-default-order="iron,grid,reactor,neon,dial,horizon,orbit,singularity,forest,relay,divide,storm,station,tower,stream,ghost"
+               data-saved-order="">
                       <label><input type="checkbox" data-cc-rotate="tower"> Signal tower</label>
                       <label><input type="checkbox" data-cc-rotate="dial"> Socket 318</label>
                       <label><input type="checkbox" data-cc-rotate="relay"> Relay array</label>
@@ -5813,7 +5814,8 @@ if(!q)beforeSearch=null;const exact=q&&matches.find(option=>labels.get(option.va
 search.addEventListener('input',filterSections);search.addEventListener('keydown',e=>{if(e.key==='Escape'&&search.value){e.preventDefault();search.value='';filterSections();}else if(e.key==='Enter'){e.preventDefault();sections.get(jump.value)?.querySelector('[role=heading]').focus({preventScroll:true});}
 });form.addEventListener('invalid',e=>{const panel=e.target.closest('[data-cc-section]');if(panel)goTo(panel.dataset.ccSection);const details=e.target.closest('details');if(details)details.open=true;},true);try{const id=sessionStorage.getItem(lastSection);if(sections.has(id))selected=id;} catch { /* Storage may be disabled. */ }
 function clearWebGuiTheme(){root.removeAttribute('data-crimson-core');root.removeAttribute('data-crimson-core-light');}
-function compare(){if(busy)return;if(!comparing&&!root.hasAttribute('data-crimson-core'))return;comparing=!comparing;form.toggleAttribute('data-cc-comparing',comparing);compareButton.setAttribute('aria-pressed',String(comparing));compareButton.textContent=comparing?t('Return to theme'):t('Compare with Unraid');if(comparing){clearWebGuiTheme();}else if(!form.elements.enabled.disabled){root.dataset.crimsonCore=sample.dataset.crimsonCore;previous=null;update();}
+function setComparing(active){comparing=active;form.toggleAttribute('data-cc-comparing',comparing);compareButton.setAttribute('aria-pressed',String(comparing));compareButton.textContent=comparing?t('Return to theme'):t('Compare with Unraid');}
+function compare(){if(busy)return;if(!comparing&&!root.hasAttribute('data-crimson-core'))return;setComparing(!comparing);if(comparing){clearWebGuiTheme();}else if(!form.elements.enabled.disabled){root.dataset.crimsonCore=sample.dataset.crimsonCore;previous=null;update();}
 }
 onClick(compareButton,compare);document.addEventListener('keydown',e=>{if(comparing&&!e.defaultPrevented&&e.key==='Escape'&&!one('dialog[open]'))compare();});if(!offline){window.addEventListener('beforeunload',e=>{if(!unsaved&&!uploading)return;e.preventDefault();e.returnValue=true;});}else{window.addEventListener('hashchange',()=>{if(comparing)compare();compareButton.disabled=!root.hasAttribute('data-crimson-core');});}
 const originalSample=Array.from(sample.children).slice(1);const resources=all('.cc-resource');const review=one('#cc-review');function compareDraft(){if(!review?.open)return;if(window.ccReview)return window.ccReview(form,JSON.parse(initial),read());if(offline||document.getElementById('cc-hm-review'))return;sectionAsset(review,'review');const script=document.getElementById('cc-hm-review');script.onload=compareDraft;script.addEventListener('error',()=>one('#cc-review-list').textContent=t('Close and reopen to retry.'));}
@@ -6269,14 +6271,14 @@ return galleryFor;};
 // Generated by scripts/scenes.py. Edit scripts/profiles.js.
 (()=>{'use strict';const create=tag=>document.createElement(tag);const byId=name=>document.getElementById('cc-' + name);const tools=byId('profile-tools');const form=tools?.closest('form');const editor=form?.crimsonCoreEditor;if(!editor)return;const{t,rates,uploads:images,fontRoles}=editor;const offline=form.getAttribute('action')==='#settings';const fields=form.elements;const omit=new Set(JSON.parse(tools.dataset.exclude));const defaults=Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k])=>!omit.has(k)));const colors=JSON.parse(tools.dataset.colors);const msg=text=>byId('profile-message').textContent=text;const button=(label,handler)=>{const b=create('button');b.type='button';b.textContent=label;b.addEventListener('click',handler);return b;};const looks=[
 ['Crimson Core','crimson','classic','tower','mono','off'],['Midnight Relay','cobalt','glass','relay','space-grotesk','aurora'],['Blackout','obsidian','classic','none','system','oled'],['Neon Genesis','violet','modern','reactor','oxanium','mesh'],['Deep Space','frost','glass','orbit','space-grotesk','stars'],['Fallout','emerald','terminal','dial','jetbrains-mono','grid'],['Solar Flare','amber','modern','horizon','oxanium','aurora'],['Blood Moon','crimson','terminal','tower','jetbrains-mono','lines'],['Cyberwave','rose','glass','orbit','oxanium','grid'],['Arctic','frost','modern','horizon','system','grain']
-];const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');const profiles=()=>JSON.parse(fields.profiles.value);function values(){const cfg=editor.read();const patch=Object.fromEntries(Object.entries(cfg).filter(([k,v])=>Object.hasOwn(defaults,k)&&defaults[k]!==v));if(cfg.palette!=='named')for(const k of Object.keys(patch)){if(k.startsWith('palette')&&k!=='palette')delete patch[k];}
-if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;for(const[key,value]of Object.entries(patch)){if(!valid(key,value)){fields[key].reportValidity();return null;}
+];const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');const profiles=()=>JSON.parse(fields.profiles.value);function omitInactive(look){if(look.palette!=='named')for(const k of Object.keys(look)){if(k.startsWith('palette')&&k!=='palette')delete look[k];}
+if(look.palette!=='custom')delete look.custom;if(!fontRoles.some(key=>look[key]==='device'))delete look.deviceFont;}
+function values(){const cfg=editor.read();const patch=Object.fromEntries(Object.entries(cfg).filter(([k,v])=>Object.hasOwn(defaults,k)&&defaults[k]!==v));if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;for(const[key,value]of Object.entries(patch)){if(!valid(key,value)){fields[key].reportValidity();return null;}
 }
-return patch;}
+omitInactive(patch);return patch;}
 const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
 if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
-function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look={...defaults,motionRate:rates[patch.performance??defaults.performance],...patch};if(look.apps==='classic')look.apps='native';if(look.palette!=='named')for(const k of Object.keys(look)){if(k.startsWith('palette')&&k!=='palette')delete look[k];}
-for(const key of['reduce','contrast'])look[key]||=fields[key].checked;editor.apply(look);msg(t('{name} previewed. Save to apply or undo to go back.',{name}));}
+function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look={...defaults,motionRate:rates[patch.performance??defaults.performance],...patch};if(look.apps==='classic')look.apps='native';omitInactive(look);for(const key of['reduce','contrast'])look[key]||=fields[key].checked;editor.apply(look);msg(t('{name} previewed. Save to apply or undo to go back.',{name}));}
 byId('presets').dataset.keywords=looks.map(([title])=>title).join(' ');for(const[title,palette,surface,art,font,ambient]of looks){const row={palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art};const label=t(title);const b=button(label,()=>preview(row,label));b.dataset.preset=palette;const sample=create('span');sample.dataset.crimsonCore=palette;sample.dataset.crimsonCoreArt=art;sample.dataset.crimsonCoreSurface=surface;sample.setAttribute('aria-hidden','true');sample.className='cc-preset-sample';b.prepend(sample);byId('presets').append(b);}
 const capture=()=>{const name=byId('name').value.trim();if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
 msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));return null;}
@@ -6493,6 +6495,52 @@ add.onclick=()=>changeFonts();})();
       const last = parseInt(b.slice(i, i + 2), 16);
       return Math.round(first + (last - first) * weight).toString(16).padStart(2, '0');
     }).join('');
+    // Use PHP's exact shuffle on installed servers, including plain HTTP LANs.
+    // Only a new, unsaved multi-scene selection needs a browser-side shuffle.
+    const rotation = form.querySelector('.cc-rotation').dataset;
+    const orders = new Map([['', rotation.defaultOrder.split(',')]]);
+    if (rotation.savedOrder) orders.set(fields.rotationList.defaultValue, rotation.savedOrder.split(','));
+    let draft, draftOrder, clockTimer, calendarDate;
+    function orderFor(list) {
+      if (orders.has(list)) return orders.get(list);
+      if (!list.includes(',')) return [list];
+      if (draft !== list) {
+        draft = list;
+        draftOrder = null;
+        if (globalThis.crypto?.subtle) {
+          const encoder = new TextEncoder();
+          Promise.all(list.split(',').map(async id => {
+            const hash = await crypto.subtle.digest('SHA-256', encoder.encode(list + id));
+            return [Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, '0')).join(''), id];
+          })).then(rows => {
+            if (draft !== list) return;
+            draftOrder = rows.sort().map(([,id]) => id);
+            render();
+          }, () => {}); // Keep the labeled sample if Web Crypto is unavailable.
+        }
+      }
+      return draftOrder;
+    }
+    function rotatingScene(order, mode) {
+      const now = window.ccHoliday?.now() ?? Date.now();
+      const interval = mode === 'hour' ? 3600000 : 900000;
+      let slot = Math.floor(now / interval);
+      if (mode === 'daily') {
+        const clock = document.getElementById('crimson-core-start')?.dataset;
+        try {
+          calendarDate ??= new Intl.DateTimeFormat('en-US', {timeZone:clock?.zone, year:'numeric',month:'numeric',day:'numeric'});
+          const date = Object.fromEntries(calendarDate.formatToParts(now).map(p => [p.type,p.value]));
+          slot = Date.UTC(+date.year,date.month-1,+date.day) / 86400000;
+        } catch {
+          slot = Math.floor((now + Number(clock?.utcOffset || 0)) / 86400000);
+        }
+      }
+      if (order.length > 1) {
+        const tick = mode === 'daily' ? 60000 : interval;
+        clockTimer = setTimeout(render, tick + 10 - now % tick);
+      }
+      return order[slot % order.length];
+    }
     let serial = 0, last, lastRender, visible = true;
     function clearScene() {
       last = lastRender = null;
@@ -6501,6 +6549,7 @@ add.onclick=()=>changeFonts();})();
       for (const name of ['image', 'sparks', 'upload-move']) screen.style.removeProperty('--cc-' + name);
     }
     async function render() {
+      clearTimeout(clockTimer);
       if (!options.open || document.hidden || view.closest('[hidden]')) {
         if (!lastRender) return;
         ++serial;
@@ -6509,16 +6558,21 @@ add.onclick=()=>changeFonts();})();
       }
       const calendar = sample.dataset.crimsonCore || '';
       const holiday = calendar.startsWith('holiday-') && calendar.slice(8);
-      const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + fields.loginArt.value + '.svg';
+      const mode = fields.rotation.value;
+      const timed = !holiday && fields.rotateLogin.checked && ['daily','hour','quarter'].includes(mode);
+      const list = fields.rotationList.value;
+      const order = timed && orderFor(list);
+      const art = timed ? order ? rotatingScene(order, mode) : list.split(',')[0] : fields.loginArt.value;
+      const file = holiday ? 'assets/login-holidays/' + holiday + '.svg' : 'assets/login-' + art + '.svg';
       const side = fields.loginLayout.value;
       const style = fields.loginStyle.value;
       const motion = visible && fields.loginMotion.checked && !fields.reduce.checked && !reduced.matches && !gallery.open &&
         document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused' &&
         !(holiday && fields.holidayMotion.value==='still');
-      const uploaded = !holiday && fields.loginArt.value==='upload';
+      const uploaded = !holiday && art==='upload';
       const rate = fields.motionRate.value;
       const timeline = motion && rate === 'full';
-      const scene = rate === 'full' ? 'full' : holiday || fields.loginArt.value;
+      const scene = rate === 'full' ? 'full' : holiday || art;
       const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
@@ -6529,7 +6583,7 @@ add.onclick=()=>changeFonts();})();
       const palette = !appearance && getComputedStyle(sample);
       const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
         palette.getPropertyValue('--crimson-core-accent').trim();
-      const inputs = [file, framing, calendar, accent,
+      const inputs = [file, framing, calendar, accent, timed && mode, !!order,
         light, side, style, motion, rate, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
@@ -6556,7 +6610,10 @@ add.onclick=()=>changeFonts();})();
       set('opacity', style === 'glass' ? '86%' : '100%');
       set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
       const message = !fields.login.checked ? t('Preview only. Turn on login styling to apply this design.') :
-        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') : t('Sample login screen');
+        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') :
+        timed && !order ? t('Sample scene. Save this selection to see the server rotation order.') :
+        timed ? fields.rotation.selectedOptions[0].textContent + ' · ' +
+          [...fields.loginArt.options].find(item => item.value === art).textContent : t('Sample login screen');
       if (caption.textContent !== message) caption.textContent = message;
       // Uploaded image framing is CSS only. Avoid decoding it again on every drag.
       const key = uploaded ? (custom || null) : [file, accent, timeline, side === 'right'].join('/');
@@ -6596,7 +6653,7 @@ add.onclick=()=>changeFonts();})();
           .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
         if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
         set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
-        view.dataset.scene = holiday ? calendar : fields.loginArt.value;
+        view.dataset.scene = holiday ? calendar : art;
         expand.disabled = false;
       } catch {
         if (ticket !== serial) return;
@@ -8099,7 +8156,11 @@ if(!m||(!m[3]&&!m[2].includes('°')&&kind!=='gpu'))continue;const value=document
 paint(value,m[1]||'*',m[2]||'',kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
 }
 function cell(row){const list=row.parentElement;if(!list||!list.matches(drives)||row.matches('.tr_last,.pool_header,.header,.warn,.alert,.warning'))return;let el;if(list.matches(dashboard)){if(!row.matches('.updated'))return;el=row.querySelector('td > .w26 + .w18 + .w18');}else if(list.matches(ud)){if(!allowed('ud')||!row.matches('.toggle-disk'))return;el=row.querySelector('td.mount + td');}else el=row.cells[2];if(!el||el.colSpan>1)return;return el;}
-function renderRow(row){const el=cell(row);if(!el)return;const link=row.querySelector('a[href*="?name="],a[href*="&name="]');const name=link?new URLSearchParams(link.search).get('name'):row.querySelector('[id^="dev-"]')?.id.slice(4);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;colorText(target,solid?'ssd':'hdd',name,!!row.querySelector('.orb.grey-orb'));}
+function driveName(row){const link=row.querySelector('a[href*="?name="],a[href*="&name="]');return(link&&new URLSearchParams(link.search).get('name'))||
+(row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
+row.querySelector('[id^="dev-"]')?.id.slice(4);}
+function renderRow(row){const el=cell(row);if(!el)return;const name=driveName(row);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;const light=row.parentElement.matches(dashboard)?
+el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',name,light?.classList.contains('grey-orb'));}
 function renderSensor(el){if(el.matches('tr'))return renderRow(el);if(el.id==='temp'&&allowed('temps')){let i=0;for(const item of el.children){if(item.querySelector('.fa-thermometer-0'))colorText(item,i++?'board':'cpu');}
 } else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu');
 else if(allowed('temps')&&['cpu-temp','mb-temp'].includes(el.id))colorText(el,el.id==='mb-temp'?'board':'cpu');else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
@@ -8108,7 +8169,12 @@ function restore(parent){for(const span of parent.querySelectorAll(wrapper))span
 function storageDisplay(){const limits=policy.capacity;const labels=limits?.labels;const panel=document.getElementById('cc-capacity');const sample=document.getElementById('cc-cap-preview');const marker='[data-cc-cap]';const pending=new Set();const colors=new Map();const scale=[
 [0,0x64def7,0x006578],[25,0x32dcbc,0x006454],[50,0x58dd87,0x156531],[70,0xb1de5a,0x4a670a],[80,0xffce55,0x805600],[90,0xff8656,0x9d4000],[98,0xff626c,0xac2134],[100,0xff536e,0xad0030]
 ];let enabled;function width(meter){const value=meter?.firstElementChild?.style.width;const pct=value?.endsWith('%')?Number(value.slice(0,-1)):NaN;return pct>=0&&pct<=100?pct:null;}
-function freeGB(text){const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
+function freeGB(text){if(limits.byteGroup!=null){const raw = /^(?:\d+|\d{1,3}([., ])\d{3}(?:\1\d{3})*)$/.exec(text);
+if(raw&&(!raw[1]||raw[1]===limits.byteGroup)){const bytes = Number(text.replace(/[., ]/g,''));
+return Number.isFinite(bytes) ? bytes / 1e9 : null;
+}
+}
+const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
 if(!m)return null;const digits = m[1].replace(/[\s'’]/g,'');
 const n=Number(limits.decimal===','?digits.replaceAll('.','').replace(',','.'):digits.replaceAll(',',''));const power=m[2]?'KMGTPE'.indexOf(m[2].toUpperCase())+1:0;return Number.isFinite(n) ? n * (m[3] ? 1024 : 1000) ** power / 1e9 : null;
 }
@@ -8136,10 +8202,7 @@ return;}
 if(cfg.capPercent)meter.dataset.ccPct=fmt(pct);const text=meter.lastElementChild;if(!cfg.capMute||text.childElementCount)return;const match = /(\s+[^\s\d]+)\s*$/.exec(text.textContent);
 if(match){const unit=document.createElement('span');unit.className='cc-cap-unit';unit.textContent=match[0];text.textContent=text.textContent.slice(0,match.index);text.append(unit);}
 }
-function render(row){const list=row.parentElement;if(!list)return;const dash=list.matches(dashboard);const extra=list.matches(ud);if(extra&&!allowed('ud'))return;const link=row.querySelector('a[href*="?name="],a[href*="&name="]');const name=extra||row.matches('.tr_last')?'':
-(link&&new URLSearchParams(link.search).get('name'))||
-(row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
-row.querySelector('[id^="dev-"]')?.id.slice(4);if(dash){if(!row.matches('.updated'))return;const meter=row.querySelector('td > .w18:last-child > .usage-disk.sys');if(!meter)return;clear(meter);const pct=width(meter);if(pct===null||meter.matches('.none'))return;const info=state(pct,name,[meter.firstElementChild]);draw(meter,'dashboard',pct,info,hint(pct,info));return;}
+function render(row){const list=row.parentElement;if(!list)return;const dash=list.matches(dashboard);const extra=list.matches(ud);if(extra&&!allowed('ud'))return;const name=extra||row.matches('.tr_last')?'':driveName(row);if(dash){if(!row.matches('.updated'))return;const meter=row.querySelector('td > .w18:last-child > .usage-disk.sys');if(!meter)return;clear(meter);const pct=width(meter);if(pct===null||meter.matches('.none'))return;const info=state(pct,name,[meter.firstElementChild]);draw(meter,'dashboard',pct,info,hint(pct,info));return;}
 const n=row.cells.length;if(n<3||!extra&&!list.matches(main)||list.id==='open_devices')return;const cells=[row.cells[n-3],row.cells[n-2],row.cells[n-1]];const[used,free]=cells.slice(1).map(td=>td.querySelector(':scope > .usage-disk:not(.sys,.mm,.none)'));if(!used&&!free)return;if(used)clear(used);if(free)clear(free);if(cells.some(td=>td.colSpan!==1)||row.matches('.warn,.warning,.alert,.header'))return;const u=width(used),f=width(free);if(u===null&&f===null)return;const pct=u??100-f;const amounts=cells.map(td=>td.textContent.trim());const info=state(pct,name,[used?.firstElementChild,free?.firstElementChild],amounts[2]);const tip=hint(pct,info,amounts);if(used?.childElementCount===2&&u!==null)draw(used,'used',u,info,tip);if(free?.childElementCount===2&&f!==null)draw(free,'free',f,info,tip);}
 function previewStorage(){const table=document.createElement('div');const row=(...values)=>{for(const value of values){const cell=document.createElement('div');cell.append(value);table.append(cell);}
 };row(labels.disk,labels.used,labels.free);for(const[i,pct]of[42,85,99.2].entries()){const amounts=i===0?['100 GB','42 GB','58 GB']:
@@ -8168,14 +8231,14 @@ box?.addEventListener('cc-drives',previewDrives);return{previewDrives,queue(row,
 };}
 
 const devices=deviceReadings();const storage=storageDisplay();const pending=new Set();function queueRow(row){devices?.queue(row);if(active)pending.add(row);if(storage.enabled)storage.pending.add(row);}
-const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors)){if(active)pending.add(owner);}else if(owner?.parentElement?.matches(drives)){if(owner===target)queueRow(owner);else{if(record.type!=='attributes')devices?.queue(owner,target);if(active&&cell(owner)?.contains(target))pending.add(owner);if(storage.enabled&&(target.closest('.usage-disk')||
+const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors)){if(active)pending.add(owner);}else if(owner?.parentElement?.matches(drives)){if(owner===target)queueRow(owner);else{if(record.type!=='attributes')devices?.queue(owner,target);if(active&&(cell(owner)?.contains(target)||target.matches('.orb,.w26 + .w18')))pending.add(owner);if(storage.enabled&&(target.closest('.usage-disk')||
 target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load')))storage.pending.add(owner);}
 }else{devices?.changed(target);for(const node of record.addedNodes)if(node.nodeType===1)discover(node);}
 }
 flush();});const observe={childList:true,subtree:true,characterData:true};function discover(node){if(devices&&node.matches('form,table,div,tr,td'))devices.init(readings,observe,node);const found=node.querySelectorAll(anchors + ',tr');if(node.matches(anchors))attach(node);else if(node.matches('tr')&&node.parentElement?.matches(drives))queueRow(node);for(const el of found){if(el.matches('tr')){if(el.parentElement?.matches(drives))queueRow(el);}else attach(el);}
 }
-function attach(el){if(!active&&(el.matches(sensors)||el.id==='copyright'))return;if(el.matches(ud)&&!allowed('ud'))return;const options=storage.enabled&&el.matches(drives)?
-{...observe,attributeFilter:['style','class']}:observe;readings.observe(el,el.id==='copyright'?{childList:true}:options);if(el.matches(sensors))pending.add(el);}
+function attach(el){if(!active&&(el.matches(sensors)||el.id==='copyright'))return;if(el.matches(ud)&&!allowed('ud'))return;const options=el.matches(drives)?
+{...observe,attributeFilter:storage.enabled?['style','class']:['class']}:observe;readings.observe(el,el.id==='copyright'?{childList:true}:options);if(el.matches(sensors))pending.add(el);}
 function flush(){for(const item of pending)if(item.isConnected){const host=item.matches('tr')?cell(item):item;if(host?.querySelector(wrapper))restore(host);renderSensor(item);}
 pending.clear();devices?.flush();storage.flush();readings.takeRecords();}
 const mount=new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1)discover(node);flush();});function start(){devices?.init(readings,observe);for(const el of document.querySelectorAll(anchors)){attach(el);if(el.matches(drives))for(const row of el.rows)queueRow(row);}

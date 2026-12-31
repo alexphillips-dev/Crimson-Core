@@ -9,6 +9,107 @@ import subprocess
 
 
 class RecoveryTests:
+    def test_damaged_modules_do_not_print_into_hook(self):
+        self.login_host()
+        theme = self.live / 'lib/Theme.php'
+        theme.write_text(theme.read_text().replace('/boot/config/plugins/crimson-core', str(self.config)))
+        code = r'''$docroot = $argv[1];
+            $button = ['name'=>'CrimsonCoreHook'];
+            $myPage = ['name'=>'AddContainer'];
+            [, $body] = explode("\n---\n", file_get_contents("$docroot/plugins/crimson-core/CrimsonCoreHook.page"), 2);
+            ob_start();
+            echo "native-start";
+            eval('?>' . $body);
+            echo "native-end";
+            echo ob_get_clean();'''
+        def hook():
+            return subprocess.check_output(['php', '-d', 'display_errors=1', '-r', code, self.plugins.parent], text=True)
+        self.assertIn('ports.js', hook())
+        for name in ('Conflicts','Locale','Profiles','Integrations','Theme','Ports'):
+            with self.subTest(name=name):
+                path = self.live / 'lib' / (name+'.php')
+                original = path.read_bytes()
+                path.write_bytes(b'unexpected-module-output')
+                output = hook()
+                self.assertNotIn('unexpected-module-output', output)
+                self.assertTrue(output.startswith('native-start') and output.endswith('native-end'))
+                self.assertNotIn('ports.js', output)
+                self.assertEqual('theme.css' in output, name == 'Ports')
+                path.write_bytes(original)
+        self.assertIn('ports.js', hook())
+
+    def test_nonempty_corrupt_runtime_files(self):
+        self.login_host()
+        code = r'''namespace CrimsonCore;
+            require $argv[1];
+            loadHealth();
+            echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+        def issues():
+            return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib/Theme.php', self.config]))
+        self.assertEqual(issues(), [])
+        for name in ('assets/login-holidays/countdown.svg','lib/Ports.php','login-sync.php'):
+            with self.subTest(name=name):
+                path = self.live / name
+                original = path.read_bytes()
+                path.write_bytes(original[:len(original)//2])
+                self.assertIn(name, issues())
+                path.write_bytes(b'x' * len(original))
+                self.assertIn(name, issues())
+                path.write_bytes(original)
+                self.assertEqual(issues(), [])
+
+    def test_failed_publish_preserves_both_recovery_points(self):
+        self.login_host()
+        code = r'''namespace CrimsonCore;
+            function rename($from, $to) {
+                return ($GLOBALS['fail'] ?? '') !== $to && \rename($from, $to);
+            }
+            require $argv[1];
+            $dir = $argv[2];
+            $base = readConfig($dir)[0];
+            if (!storeConfig(['palette'=>'cobalt'] + $base, $dir)) exit(1);
+            $GLOBALS['fail'] = "$dir/settings.json";
+            if (storeConfig(['palette'=>'emerald'] + $base, $dir) || restoreNative($dir)) exit(2);
+            if (readConfig($dir)[0]['palette'] !== 'cobalt' || readSnapshot($dir,'previous')['palette'] !== 'crimson') exit(3);
+            unset($GLOBALS['fail']);
+            if (!storeConfig(['palette'=>'emerald'] + $base, $dir) || readSnapshot($dir,'previous')['palette'] !== 'cobalt') exit(4);
+            if (glob("$dir/.previous-*")) exit(5);
+            // Failure after the active commit must leave both copies recoverable.
+            $GLOBALS['fail'] = "$dir/settings.previous.json";
+            if (!storeConfig(['palette'=>'frost'] + $base, $dir)) exit(6);'''
+        result = subprocess.run(['php', '-r', code, self.live / 'lib/Theme.php', self.config],
+                                capture_output=True, text=True, check=True)
+        self.assertIn('.previous-', result.stderr)
+        self.assertEqual(list(self.config.glob('.new-*')), [])
+        self.assertEqual(json.loads(self.settings.read_text())['palette'], 'frost')
+        self.assertEqual(json.loads((self.config / 'settings.previous.json').read_text())['palette'], 'cobalt')
+        [fallback] = self.config.glob('.previous-*')
+        self.assertEqual(json.loads(fallback.read_text())['palette'], 'emerald')
+
+    def test_calendar_failure_cannot_promote_recovery(self):
+        self.login_host()
+        code = r'''namespace CrimsonCore;
+            require $argv[1];
+            syncLogin($argv[2], [], date: new \DateTimeImmutable('2026-12-31 12:00'));
+            echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+        def tick():
+            return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib/Login.php', self.config]))
+        settings = dict(json.loads(self.settings.read_text()), holidays=True, region='us')
+        self.settings.write_text(json.dumps(settings))
+        self.assertEqual(tick(), [])
+        applied = self.config / 'settings.applied.json'
+        good = applied.read_bytes()
+        self.assertEqual(json.loads(good)['palette'], 'crimson')
+        calendar = self.live / 'calendars/us.json'
+        original = calendar.read_bytes()
+        calendar.write_text('{}')
+        self.settings.write_text(json.dumps(dict(settings, palette='emerald')))
+        self.assertIn('calendars/us.json', tick())
+        self.assertEqual(applied.read_bytes(), good)
+        calendar.write_bytes(original)
+        self.assertEqual(tick(), [])
+        self.assertEqual(json.loads(applied.read_bytes())['palette'], 'emerald')
+
     def test_historical_stable_round_trip(self):
         # Exercise the exact published package if history is available. Source
         # archives and shallow CI checkouts still run the schema fixtures.
@@ -86,7 +187,7 @@ class RecoveryTests:
         saved = self.settings.read_bytes()
         helper = self.live / 'lib/Theme.php'
         original = helper.read_text()
-        checkpoint = 'if (!$ok || !$closed || @file_get_contents($tmp) !== $data)'
+        checkpoint = 'if ($tmp === null) return false;'
         self.assertEqual(original.count(checkpoint), 1)
         helper.write_text(original.replace(checkpoint, r'echo "staged\n"; fgets(STDIN); ' + checkpoint))
         worker = r'''namespace CrimsonCore; require $argv[1]; restoreNative($argv[2]);'''

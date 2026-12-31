@@ -701,7 +701,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                     case 'advanced':
                         ?><button type="button" id="cc-factory"><?= esc(tr('Reset appearance to defaults')) ?></button>
                         <small><?= esc(tr('Keep your saved profiles and current activation state. Review the changes before saving.')) ?></small><?php
-                        if ($health) healthPanel($state, $dir);
+                        if ($health) healthPanel($state, $dir, $query);
                         break;
                 }
                 if (function_exists(__NAMESPACE__ . '\\panelExtras')) panelExtras($id, $config, $dir);

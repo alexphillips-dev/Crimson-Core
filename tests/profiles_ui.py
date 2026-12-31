@@ -380,8 +380,15 @@ def run(browser, engine, origin, tmp):
         expect(target).to_have_attribute('data-crimson-core-idle-motion','300')
     expect(field('performance')).to_have_value('balanced')
     open_section(page, 'profiles')
+    # Presets and profiles own only the preferences used by the incoming
+    # look. Changing to a built-in palette must leave the custom slots intact.
+    personal = dict(custom='#04ad9d', deviceFont='Private Family')
+    apply = lambda patch: page.locator('#crimson-core-settings').evaluate(
+        '(el, patch) => el.crimsonCoreEditor.apply(patch)', patch)
+    apply(personal)
     page.locator('[data-preset=cobalt]').click()
     assert read()['surface']=='glass'
+    assert personal.items() <= read().items()
     open_section(page, 'performance')
     rate.select_option('30')
     expect(field('performance')).to_have_value('custom')
@@ -398,7 +405,7 @@ def run(browser, engine, origin, tmp):
     page.locator('#cc-capture').click()
     expect(field('deviceFont')).to_be_visible()
     assert read()['profiles'] == '[]'
-    field('deviceFont').fill('')
+    field('deviceFont').fill(personal['deviceFont'])
     open_section(page,'profiles')
     page.locator('#cc-name').fill('Blue server')
     # The input serves three actions. Enter must not save server-wide changes.
@@ -424,6 +431,8 @@ def run(browser, engine, origin, tmp):
     submit(page,'save')
     assert read()==json.loads(config.read_text())
     saved=read()
+    assert personal.items() <= saved.items()
+    assert all(not personal.keys() & profile['values'].keys() for profile in json.loads(saved['profiles']))
     assert saved['motionRate']=='30' and saved['performance']=='custom'
     expect(root).to_have_attribute('data-crimson-core-motion-rate','30')
     assert saved['idleMotion']=='300'
@@ -452,8 +461,9 @@ def run(browser, engine, origin, tmp):
     expect(page.locator('#cc-profile-message')).to_contain_text('Invalid')
     assert read()==saved
     import_file(dict(name='overrides.json',mimeType='application/json',
-        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"light","motionRate":"30","loginMotion":true}}'))
+        buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"light","motionRate":"30","loginMotion":true,"deviceFont":"Unrelated","custom":"#abcdef"}}'))
     expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
+    assert personal.items() <= read().items()
     assert read()['performance']=='custom' and read()['motionRate']=='30' and read()['loginMotion']
     import_file(dict(name='legacy.json',mimeType='application/json',
         buffer=b'{"format":"crimson-core","version":1,"values":{"performance":"maximum"}}'))
@@ -471,12 +481,19 @@ def run(browser, engine, origin, tmp):
             page.locator('#cc-export').click()
         exported=json.loads(download.value.path().read_text())
         assert exported['values']['palette']=='cobalt' and 'enabled' not in exported['values']
+        assert not personal.keys() & exported['values'].keys()
         assert 'idleMotion' not in exported['values']
         assert exported['values']['motionRate']=='30'
         page.locator('[data-preset=rose]').click()
         import_file(download.value.path())
         expect(page.locator('#cc-profile-message')).to_contain_text('Imported')
         assert read()==saved
+        # A secondary role alone can activate the device font.
+        apply(dict(heading='device', palette='custom'))
+        with page.expect_download() as active:
+            page.locator('#cc-export').click()
+        assert personal.items() <= json.loads(active.value.path().read_text())['values'].items()
+        page.locator('button[type=reset]').click()
         open_section(page, 'typography')
         for family in MORE_FONTS:
             field('font').select_option(family)

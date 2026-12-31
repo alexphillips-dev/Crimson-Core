@@ -157,7 +157,7 @@ New installations start with **Theme the login screen** checked and **Signal lak
 
 Switch between **Desktop**, **Ultrawide** and **Phone** to check the framing. **Artwork only** hides the sample panel, and **Expand preview** opens the selected view at a larger size. These controls only affect the preview. Uploaded images keep their original orientation even when you move the sign-in panel to the right.
 
-Watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. Choose from 16 scenes, match timed header rotation or upload a still image. Use only artwork suitable for public display before sign-in. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
+Watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. Choose from 16 scenes, match timed header rotation or upload a still image. The preview follows the server clock and holiday overrides. If the browser cannot calculate a new rotation order, it shows a labeled sample until you save. Use only artwork suitable for public display before sign-in. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
 
 Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) to darken the scene by up to 75%. Turn off **Animate background** to keep a still illustration without changing header motion. Your palette and reduced motion preference carry over. The preview uses a sample form. Unraid supplies the actual controls.
 
@@ -178,7 +178,7 @@ The calendar contains selected illustrated occasions. Some future dates have lim
 - Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow).
 - Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 
-Start a fresh comparison after an update or a change to the appearance, viewport or sidebar. Earlier measurements may still be visible as history. Clear or replace the measurements and reopen the diagnostics preview before sharing it.
+Start a fresh comparison after an update or a change to the appearance, viewport or sidebar. Measurements from a different rendering setup, including a different header scene or background, are excluded from current results. Diagnostics distinguish page recovery, browser pause and server-wide bypass. Clear or replace the measurements and reopen the diagnostics preview before sharing it.
 
 Under **Advanced → Theme health → Report an issue**, preview the diagnostics and choose the matching GitHub form. Opening a form does not attach diagnostics or submit a report. Review any information you choose to share.
 

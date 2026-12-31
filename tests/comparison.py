@@ -174,6 +174,40 @@ def check_inactive(page, origin, tmp):
     assert page.evaluate("sessionStorage.getItem('cc-compare-run')") is None
 
 
+def check_recovery_and_workload(page, origin, tmp):
+    path = tmp/'config/settings.json'
+    original = path.read_bytes()
+    cfg = json.loads(original) | dict(art='none', ambient='off', holidays=False)
+    try:
+        path.write_text(json.dumps(cfg))
+        setup(tmp, 'Docker')
+        page.goto(origin+'/Docker?crimson-core-timing=1')
+        expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+        page.goto(origin+SETTINGS)
+        open_section(page, 'advanced')
+        current = report(page)
+        assert 'Docker' in current['timings'] and not current['bypassed']
+        for delta in (dict(art='tower'), dict(ambient='grid'), dict(art='tower',ambient='grid'), dict(font='inter')):
+            path.write_text(json.dumps(cfg | delta))
+            page.reload()
+            open_section(page, 'advanced')
+            expect(page.get_by_text('Historical timings',exact=False)).to_be_visible()
+            assert 'timings' not in report(page), delta
+        path.write_bytes(original)
+        page.goto(origin+SETTINGS+'?crimson-core=off&private=never-export')
+        open_section(page, 'advanced')
+        expect(page.locator('#crimson-core-state')).to_have_text('Bypassed')
+        detail = report(page)
+        assert detail['bypassed'] and detail['pageRecovery'] and not detail['serverBypassed']
+        assert not detail['sessionPaused'] and 'never-export' not in json.dumps(detail)
+        expect(page.get_by_text('Compare Docker',exact=True)).to_have_count(0)
+        page.goto(origin+SETTINGS)
+        open_section(page, 'advanced')
+        assert not report(page)['pageRecovery']
+    finally:
+        path.write_bytes(original)
+
+
 def check_build_change(page, origin, tmp):
     # Collect real samples, then exercise a repair, upgrade and channel change
     # without closing the tab (its sessionStorage survives all three).
@@ -200,7 +234,7 @@ def check_build_change(page, origin, tmp):
             data = report(page)
             assert 'Docker' in data['comparisons'] and 'Docker' in data['timings']
             context = data['timings']['Docker']['context']
-            assert context['schema']==4 and context['channel']=='dev' and context['version']==current['version']
+            assert context['schema']==5 and context['channel']=='dev' and context['version']==current['version']
             assert context['unraid']==data['unraid'] and context['options']['performance']=='balanced'
             assert data['timings']['Docker']['capturedAt'] > 0
             assert not {'paletteName','profiles','font','art'} & context['options'].keys()
@@ -407,6 +441,7 @@ def check(browser, origin, tmp):
     page.set_viewport_size(dict(width=1440, height=900))
     check_inactive(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
+        check_recovery_and_workload(page, origin, tmp)
         check_build_change(page, origin, tmp)
         check_resolved_context(page, origin, tmp)
     (tmp/'workload.html').write_text('')
