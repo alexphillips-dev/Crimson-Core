@@ -1369,8 +1369,14 @@ html[data-crimson-core] table.dashboard{--cc-dashboard-meter-size:.7rem;& > tbod
 & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl){flex-wrap:wrap;max-width:100%}
 & .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) > *{flex-shrink:0}
 & .tile-header-right .tile-ctrl{justify-content:flex-end}
-& .head_gap.network-selects{flex-wrap:wrap}
-& .network-selects > select{max-width:100%}
+& .tile-header-left:has(.network-selects){flex:1 1 0;& > .section{flex:1 1 13rem}
+& .section > span{display:flex;flex-wrap:wrap;align-items:center;gap:.25em 1em;& > br{display:none}
+}
+& h3.tile-header-main{flex:none;max-width:100%;margin:0}
+& .head_gap.network-selects{width:auto;flex:1 1 20em;min-width:0;gap:.6em;flex-wrap:wrap}
+& .network-interface{max-width:calc(100% - 2em)}
+& .network-type{flex:1 1 10em;width:auto;max-width:100%}
+}
 & tr.cpu_open > td:has(> .w26){display:grid;container-type:inline-size;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;row-gap:.25em;height:auto}
 & tr.cpu_open > td > .w26{grid-column:span 2;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
 & tr.cpu_open > td > :is(.w36,.w72){display:grid;grid-column:span 2;grid-template-columns:max-content minmax(0,1fr);align-items:center;min-width:0;max-width:none;gap:.5em;padding-inline-start:.4em}
@@ -1389,12 +1395,21 @@ html[data-crimson-core] table.dashboard{--cc-dashboard-meter-size:.7rem;& > tbod
 & td > span[data-cc-fan="missing"]{color:var(--crimson-core-muted);font-weight:400}
 & td > span[data-cc-fan="missing"]:empty::after{content:"—"}
 }
+html[data-crimson-core][data-crimson-core-linkgpu=true][data-crimson-core-widgeticons=false]
+    table.dashboard > [id^=tblGPUDash] .tile-header-left > i.icon-hardware.f32:not([onclick],[role],[tabindex]){display:none}
+html[data-crimson-core][data-crimson-core-linkgpu=true] table.dashboard > [id^=tblGPUDash]{& .tile-header-left{flex-wrap:nowrap}
+& .section > br{display:none}
+& .section > span{display:block}
+& :is(tr.header,tr.updated) > td{display:grid;grid-template-columns:repeat(2,clamp(22%,7rem,31%)) 0 1fr;height:auto;& > span:first-child:not(.w18){display:contents}
+& :is(.w44,[class^=gpu-name]){grid-column:4}
+}
+& td:has(> .w36 + :is(.w26,.w44,[id^=gpu-pcie])){display:grid;container-type:inline-size;grid-template-columns:repeat(10,minmax(0,1fr));gap:.25em .8em;align-items:center;height:auto;padding-block:.3em}
+}
 html[data-crimson-core] table.dashboard{& > :is(#array_list,[id^="pool_list"],#devs_list) > tr:is(.header,.updated) > td:has(> .w26),& tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){display:grid;height:auto;grid-template-columns:1.1fr 1fr .8fr 1fr 1fr;align-items:center;gap:.35em;line-height:1.4;& > span{min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere;hyphens:auto;overflow:visible}
 }
 & tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){grid-template-columns:1.3fr 1.65fr 1fr .85fr;& > span:last-child{text-align:end}
 }
-& > #devs_list{--cc-status-bg:transparent}
-& > :is(#array_list,[id^="pool_list"],#devs_list) > tr.updated > td{& > .w18:has(> .orb){padding-block:.2em;border-radius:var(--crimson-core-radius);background-color:var(--cc-status-bg,var(--crimson-core-raised));&:has(.grey-orb){color:var(--crimson-core-muted)}
+& > :is(#array_list,[id^="pool_list"],#devs_list) > tr.updated > td{& > .w18:has(> .orb){padding-block:.2em;border-radius:var(--crimson-core-radius);background-color:transparent;&:has(.grey-orb){color:var(--crimson-core-muted)}
 &:has(.yellow-orb,.red-orb){font-weight:700}
 &:has(.yellow-orb){box-shadow:inset 0 -2px var(--crimson-core-warning)}
 &:has(.red-orb){box-shadow:inset 0 -2px var(--crimson-core-danger)}

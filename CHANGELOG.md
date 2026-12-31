@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026.12.30.22
+
+- Align GPU Statistics headings, device details and live meters for NVIDIA cards, keeping the native controls and passthrough states.
+- Keep the Interface title together, wrap network selectors and remove gray status backgrounds from array and pool drives.
+
 ## 2026.12.30.21
 
 - Use solid Dashboard widget headers. Align the Unassigned and IPMI icons, titles and controls, remove empty lines and show the IPMI chart icon only with a reading.

@@ -28,6 +28,57 @@
     }
   }
 
+  /* GPU Statistics updates numbered panels in place. Keep VFIO visibility,
+     application icons and every meter width under the plugin's control. */
+  html[data-crimson-core][data-crimson-core-linkgpu=true] table.dashboard > [id^=tblGPUDash] {
+    & .section {
+      font: 700 1.6rem/1.25 var(--crimson-core-heading,var(--crimson-core-font));
+      color: var(--crimson-core-text);
+      letter-spacing: .05em;
+      & [class^=gpu-temp] { white-space: nowrap; }
+      & > span {
+        font: 400 1.2rem/1.4 var(--crimson-core-font);
+        letter-spacing: normal;
+        color: var(--crimson-core-muted);
+      }
+    }
+    & :is(tr.header,tr.updated) > td {
+      & :is(.w18,.w44) {
+        min-width: 0;
+        max-width: none;
+        padding-inline-end: .25em;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+    }
+    & td:has(> .w36 + :is(.w26,.w44,[id^=gpu-pcie])) {
+      & > span {
+        min-width: 0;
+        max-width: none;
+        overflow: visible;
+        white-space: normal;
+        overflow-wrap: anywhere;
+      }
+      & > .w36, & > .w44 { grid-column: 1/-1; }
+      & > .w26, & > [id^=gpu-pcie] { grid-column: span 5; }
+      @container (min-width: 34em) {
+        & > .w36 { grid-column: span 4; }
+        & > .w26, & > [id^=gpu-pcie] { grid-column: span 3; }
+        & > .w44 { grid-column: span 6; }
+      }
+      & > [id^=gpu-pcie] { font-size: .92em; }
+      & [class^=gpu-perfstate] { margin-inline-start: .5ch; }
+      & .load { width: auto; }
+      & .usage-disk.sys {
+        margin: .2em 0 0;
+        height: var(--cc-dashboard-meter-size);
+        border-radius: var(--crimson-core-radius);
+        box-shadow: none;
+        & > span:first-child { height: 100%; border-radius: inherit; background: var(--crimson-core-soft); }
+      }
+    }
+  }
+
   /* Disk Location owns the map geometry, order, colors, alarms and device
      links. A narrow column can scroll just the oversized grid, including
      the first bay when the plugin asks for centered alignment. */

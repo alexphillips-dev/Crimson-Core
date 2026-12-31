@@ -82,11 +82,97 @@ style="--fvplus-dashboard-rail-width:49px;--fvplus-dashboard-quick-rail-gutter:3
 </div></td></tr></tbody></table></html>"""
 
 
+# Match the two nested network selectors and GPU Statistics' numbered panels.
+# The latter uses a bare text title, trailing breaks and a nonbreaking space
+# between a nested vendor/driver pair and the device name.
+PANELS = FIXTURE.split('</style>')[0] + """
+table.dashboard { table-layout:auto }
+.flex,.network-selects { display:flex;align-items:center;gap:1rem }
+.network-selects,.network-type { flex:1 1 auto;width:100% }
+.network-interface { flex:none }
+.network-selects>* { min-width:0 }
+.f32 { width:32px;height:32px }
+.control { width:22px;height:18px }
+.usage-disk>span:first-child { display:block }
+</style><table class="dashboard">
+<tbody><tr><td><span class="tile-header"><span class="tile-header-left"><i class="icon-ethernet f32"></i>
+<div class="section"><span class="flex"><h3 class="tile-header-main">Interface</h3>
+<span class="head_gap flex network-selects"><i class="ups fa fa-angle-double-right"></i>
+<select class="network-select network-interface" name="port_select"><option>eth0</option><option>bond0</option></select>
+<select class="network-select network-type" name="enter_view"><option>General info</option><option>Network traffic</option></select>
+</span><br></span><span class="flex"><span class="head_info">Inbound: <span id="inbound">439.1 Kbps</span></span>
+<span>Outbound: <span id="outbound">13.1 Mbps</span></span><br></span></div></span>
+<span class="tile-header-right"><span class="tile-header-right-controls"><i class="fa fa-fw fa-cog control"></i>
+<i class="fa fa-fw fa-chevron-up control"></i></span></span></span></td></tr></tbody>
+<tbody id="tblGPUDash2"><tr><td><span class="tile-header"><span class="tile-header-left"><i class="icon-hardware f32"></i>
+<div class="section">GPU<br><span class="vfio_notinuse2"><i class="ups fa fa-line-chart"></i> Load: <span class="gpu-util2">0%</span>
+<span class="vfio_notinuse2"> Temperature: <span class="gpu-temp2">56.84 °C</span></span>
+<span class="vfio_notinuse2"> Processes: <span class="gpu-sessions2">1</span></span></span><br><br></div></span>
+<span class="tile-header-right"><span class="tile-header-right-controls"><i class="fa fa-fw fa-cog control"></i>
+<i class="fa fa-fw fa-chevron-up control"></i></span></span></span></td></tr>
+<tr class="header"><td><span class="w18">Vendor</span><span class="w18">Driver</span><span class="w44">Device</span></td></tr>
+<tr class="updated"><td><span><span class="gpu-vendor2 w18">NVIDIA</span><span class="gpu-driver2 w18">NVIDIA</span></span>&nbsp;<span class="gpu-name2 w18">GeForce RTX 3070 Ti</span></td></tr>
+<tr class="nopcie2"><td><span class="w36">PCI Bus Utilization</span><span id="gpu-pciegen2">PCIe Gen (Max): 3 (3)</span><span id="gpu-pciewidth2">Lanes (Max): 16 (16)</span></td></tr>
+<tr class="vfio_notinuse2"><td><span class="w36">Load - Memory</span><span class="w26"><span class="gpu-util2 load">0%</span><div class="usage-disk sys"><span class="gpu-utilbar2" style="width:0%"></span><span></span></div></span><span class="w26"><span class="gpu-memutil2 load">5%</span><div class="usage-disk sys"><span style="width:5%"></span><span></span></div></span></td></tr>
+<tr class="vfio_notinuse2"><td><span class="w36">GPU - Memory (MHz)</span><span class="w26"><span class="gpu-clock2 load">1770</span><div class="usage-disk sys"><span style="width:85%"></span><span></span></div></span><span class="w26"><span class="gpu-memclock2 load">9251</span><div class="usage-disk sys"><span style="width:95%"></span><span></span></div></span></td></tr>
+<tr class="vfio_notinuse2"><td colspan="2"><span class="w36">Power State - Throttling</span><span class="w44">State:<span class="gpu-perfstate2">P2</span> &emsp; Throttle: No</span></td></tr>
+<tr class="vfio_inuse2" hidden><td>GPU in use in a VM</td></tr></tbody></table></html>"""
+
+
+def check_panels(page):
+    page.set_content(PANELS)
+    for name in ('tokens', 'theme', 'views', 'views-dashboard', 'integration-dashboard'):
+        page.add_style_tag(path=SRC / (name + '.css'))
+    for width in (620, 380, 270, 220):
+        page.set_viewport_size(dict(width=width, height=900))
+        issues = page.evaluate("""() => {
+          const rect = q => document.querySelector(q).getBoundingClientRect();
+          const errors = [];
+          const title = rect('h3');
+          if (title.height > 21) errors.push('split interface title');
+          if (innerWidth >= 600 && rect('.network-type').top >= title.bottom) errors.push('stacked selectors');
+          for (const el of document.querySelectorAll('select,.section,.w36,.w44,.w26,.w18,[id^=gpu-pcie]')) {
+            const r = el.getBoundingClientRect(), controls = el.closest('td').querySelector('.tile-header-right');
+            if (el.scrollWidth > el.clientWidth + 1 || r.right > (controls ? controls.getBoundingClientRect().left : innerWidth))
+              errors.push(el.className || el.id);
+          }
+          for (const meter of document.querySelectorAll('.usage-disk')) {
+            const r = meter.getBoundingClientRect();
+            if (r.top < meter.previousElementSibling.getBoundingClientRect().bottom || r.width < 50 || r.height !== parseFloat(getComputedStyle(meter).getPropertyValue('--cc-dashboard-meter-size')))
+              errors.push('overlapping or inconsistent GPU meters');
+          }
+          if (Math.abs(rect('.header .w44').left-rect('.gpu-name2').left)>1) errors.push('unaligned device');
+          if (rect('td[colspan] .w44').left <= rect('td[colspan] .w36').right &&
+              rect('td[colspan] .w44').top < rect('td[colspan] .w36').bottom) errors.push('throttling collision');
+          return errors;
+        }""")
+        assert not issues, (width, issues)
+    page.evaluate("document.documentElement.dataset.crimsonCoreWidgeticons='false'")
+    assert not page.locator('#tblGPUDash2 .f32').is_visible()
+    assert page.locator('#tblGPUDash2 .control').first.is_visible()
+    page.locator('.network-interface').select_option('bond0')
+    page.locator('.network-type').select_option('Network traffic')
+    assert page.evaluate("""() => {
+      const fill = document.querySelector('.gpu-utilbar2');
+      fill.style.width = '75%';
+      return Math.abs(fill.offsetWidth - .75*fill.parentNode.offsetWidth) < 1;
+    }""")
+    page.evaluate("document.querySelectorAll('.vfio_notinuse2').forEach(e=>e.style.display='none')")
+    assert not page.locator('.usage-disk').first.is_visible()
+    assert not page.locator('.gpu-temp2').is_visible()
+    page.locator('.vfio_inuse2').evaluate("row=>row.hidden=false")
+    assert page.locator('.vfio_inuse2').is_visible()
+    page.evaluate("document.documentElement.dataset.crimsonCoreLinkgpu='false'")
+    assert page.locator('.header td').evaluate("e=>getComputedStyle(e).display") == 'table-cell'
+
+
 def check_dashboard_widgets(browser):
     page = browser.new_page(viewport={'width': 900, 'height': 800})
     errors = []
     page.on('pageerror', lambda error: errors.append(str(error)))
     try:
+        check_panels(page)
+        page.set_viewport_size(dict(width=900, height=800))
         page.set_content(FIXTURE)
         before = page.locator('table.dashboard > tbody > tr:first-child').count()
         for name in ('tokens', 'views-dashboard', 'integration-dashboard'):
@@ -119,6 +205,8 @@ def check_dashboard_widgets(browser):
         page.locator('#smart-disk1').click()
         page.locator('#vmusage-1').click()
         assert page.evaluate("""window.smart && window.vmMenu
+          && ['#array_list','#pool_list0'].every(q =>
+            getComputedStyle(document.querySelector(q+' .orb').parentNode).backgroundColor==='rgba(0, 0, 0, 0)')
           && getComputedStyle(document.querySelector('#pool_list0 .orb').parentNode).boxShadow !== 'none'
           && document.querySelectorAll('#vm_view_usage [id^=vmmetrics-]').length===5""")
         assert page.evaluate("""stroke(cpuchart)==='#ff343e' && stroke(netchart)!==stroke(netchart,1)
