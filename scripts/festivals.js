@@ -4,6 +4,51 @@
 (() => {
   'use strict';
   const gold = '#ffe8a6', white = '#fff7df';
+  // Only the live WebGUI has a server clock. The login SVG is generated
+  // offline, so it starts at a fixed New Year's Eve pose on every load.
+  const pose = 11*3600 + 55*60 + 15;
+  let formatter, zone;
+  globalThis.ccClockSeconds = () => {
+    const calendar = globalThis.ccHoliday;
+    if (!calendar?.now) return pose;
+    const now = calendar.now();
+    // On a normal server day the hook already supplied both boundaries.
+    // Avoid constructing Intl during first paint. Re-resolve after midnight
+    // and on days when a timezone transition changes the length of the day.
+    const day = globalThis.document?.getElementById('crimson-core-start')?.dataset;
+    if (day && calendar.zone === day.zone && day.midnight-day.dayStart === 86400000 &&
+        now >= day.dayStart && now < day.midnight) return (now-day.dayStart)%43200000/1000;
+    try {
+      if (!formatter || zone !== calendar.zone) {
+        formatter = new Intl.DateTimeFormat('en-GB', {timeZone:calendar.zone || undefined,
+          hourCycle:'h23', hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        zone = calendar.zone;
+      }
+      const parts = Object.fromEntries(formatter.formatToParts(now).map(p => [p.type, Number(p.value)]));
+      return (parts.hour%12)*3600 + parts.minute*60 + parts.second + now%1000/1000;
+    } catch {
+      return pose;
+    }
+  };
+  globalThis.ccClockFace = (login, {a,b,ink,dot:d,line:l,path:p,spin}) => {
+    const seconds = login ? pose : globalThis.ccClockSeconds();
+    function hand(period, shape) {
+      const angle = +(seconds%period*360/period).toFixed(5);
+      const motion = login ? '<animateTransform attributeName="transform" type="rotate" values="'+angle+';'+
+        (angle+360)+'" dur="'+period+'s" repeatCount="indefinite"/>' : '';
+      return '<g class="clock-hand" style="--period:'+period+'" transform="rotate('+angle+')">'+motion+shape+'</g>';
+    }
+    // The 60-dash chapter ring aligns with four diamonds and eight batons.
+    const marks = '<circle r="28.2" fill="none" stroke="'+gold+'" stroke-width="1.6" pathLength="60" stroke-dasharray=".25 .75" stroke-dashoffset=".125"/>'+
+      spin(4,p('M0-30 1.8-27 0-23.5-1.8-27Z',white)+
+        [30,60].map(n=>'<g transform="rotate('+n+')">'+l('M0-29V-25',a,2)+'</g>').join(''));
+    return '<g class="clock-face">'+d(0,0,36,ink)+d(0,0,34,gold)+d(0,0,32,ink)+
+      d(0,0,30.8,b)+d(0,0,30,ink)+marks+
+      hand(43200,p('M-1.7 1V-13L0-18 1.7-13V1Z',white))+
+      hand(3600,p('M-1.15 1V-19L0-24 1.15-19V1Z',a))+
+      hand(60,l('M0 6V-25',b,1.3)+d(0,6,1.65,b))+
+      d(0,0,2.9,gold)+d(0,0,1.1,white)+'</g>';
+  };
   const flame = (p, a) => p('M0 0C-14-7-1-15-3-27C1-24 5-17 4-13L7-16Q12-5 0 0Z',a) +
     p('M0-1Q-5-5 1-14Q6-5 0-1Z',white);
   const petal = (p, c) => p('M0 0Q-13-12 0-29Q13-12 0 0Z',c);

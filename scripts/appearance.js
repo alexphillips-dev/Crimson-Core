@@ -119,7 +119,10 @@ function setupAppearance(start, createCalendar) {
     }
   }
   function update(checkDate = false) {
-    const panel = calendar && document.getElementById('crimson-core-settings');
+    // A festival script can finish while the browser is still parsing the
+    // form. Use the saved state until the footer follows all editor fields.
+    const panel = calendar && document.getElementById('crimson-core-feedback') &&
+      document.getElementById('crimson-core-settings');
     const sample = panel && document.getElementById('crimson-core-sample');
     const controls = panel?.elements;
     const resolved = window.CrimsonProfile?.resolve?.(saved, panel);

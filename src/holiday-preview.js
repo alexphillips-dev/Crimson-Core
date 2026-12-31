@@ -141,7 +141,7 @@
     const rate = fields.motionRate.value === 'auto' ? (large.matches ? '15' : '30') : fields.motionRate.value;
     layer.dataset.rate = rate;
     layer.hidden = false;
-    if (rate !== 'full') globalThis.ccHoliday.pace?.(layer, rate);
+    if (rate !== 'full' || current.art === 'countdown') globalThis.ccHoliday.pace?.(layer, rate);
   }
   function motion() {
     if (!current || !theme) return;
@@ -171,9 +171,10 @@
     const rate = fields.motionRate.value;
     const key = !moving ? false : card.hidden ? [fields.holidayMotion.value, fields.intensity.value,
       fields.particles.checked, fields.speed.value, rate, large.matches].join('/') : rate + '/' + fields.loginLayout.value;
-    if (drawn === key) return;
+    const view = !card.hidden && fields.loginLayout.value === 'right' ? 'right/' + key : key;
+    if (drawn === view) return;
     clear();
-    drawn = key;
+    drawn = view;
     frame.toggleAttribute('data-moving', moving);
     if (card.hidden && moving) panorama();
     else {
@@ -182,7 +183,8 @@
       // into the document, including assets returned by the server.
       const svg = card.hidden ? theme.svg : moving && rate === 'full' ?
         loginImage.live.replace('<svg ', '<svg data-replay="' + restart + '" ') : loginImage.still;
-      image.src = 'data:image/svg+xml,' + encodeURIComponent(svg);
+      const right = !card.hidden && fields.loginLayout.value === 'right';
+      image.src = 'data:image/svg+xml,' + encodeURIComponent(right ? svg.replace('<svg ', '<svg class="mirrored" ') : svg);
       image.hidden = false;
       if (!card.hidden && moving) loginSky(rate);
     }

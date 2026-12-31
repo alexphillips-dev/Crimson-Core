@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.31.07
+
+- Anchor all three New Year’s Eve clock hands to one hub, add minute marks and sync the live header to server time independent of animation speed.
+- Correct holiday rotation, lighting and attachment details across headers, previews and login artwork, including right-side clock orientation.
+- Keep holiday artwork retries from reading incomplete settings while the form is loading.
+
 ## 2026.12.31.06
 
 - Reduce redundant styling work during Docker and VM list construction, including hidden advanced metrics and folder labels.

@@ -298,7 +298,7 @@ function landscape(id, theme) {
     scene.near + foreground() + scene.frame + air() + fill('url(#dusk)', 'M0 0H1920V1080H0Z');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
 <title>Crimson Core / ${name}</title>
-${style}
+${style}${id === 'countdown' ? '<style>.mirrored .clock-face{transform:scaleX(-1)}</style>' : ''}
 <defs>${defs.join('\n')}</defs>
 ${body}
 </svg>
@@ -321,7 +321,7 @@ assert.equal(days.size, 41);
 if (!check) fs.mkdirSync(output, {recursive: true});
 const catalog = {};
 for (const id of days) {
-  const theme = shared.holidayParts(id);
+  const theme = shared.holidayParts(id, mix, true);
   const svg = landscape(id, theme);
   assert.doesNotMatch(svg, /undefined|NaN|<script|<foreignObject|href="(?!#)|url\((?!#)/i);
   for (const [, ref] of svg.matchAll(/(?:href="|url\()#([\w-]+)/g)) assert(svg.includes(`id="${ref}"`));

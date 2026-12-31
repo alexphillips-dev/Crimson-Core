@@ -6,6 +6,84 @@ from browser import ROOT, SETTINGS, host, open_section, no_overflow
 from profiles_ui import seed
 
 
+def check_clock(browser, origin, path, defaults):
+    path.write_text(json.dumps(defaults | dict(holidays=True, animated=True, speed='fast',
+                                               holidayMotion='dynamic', motionRate='15')))
+    page = browser.new_page(viewport=dict(width=1650, height=810), timezone_id='Asia/Tokyo')
+    page.set_extra_http_headers({'X-Fixture-Date':'2026-12-31T18:35:21Z'})
+    page.goto(origin + '/Dashboard')
+    face = page.locator('#header .clock-face')
+    expect(face).to_be_attached()
+    # Keep the client in a different zone. On wake the current time should be read
+    # again even if the old animation had been running for less than one second.
+    assert page.evaluate("""() => {
+        ccHoliday.zone = 'America/New_York';
+        ccHoliday.now = () => Date.parse('2026-12-31T18:35:21.500Z');
+        document.dispatchEvent(new Event('crimson-core:motion'));
+        return ccClockSeconds() === 5721.5;
+    }""")
+    for rate in ['15','30','full']:
+        page.evaluate("""rate => {
+            const root = document.documentElement;
+            root.dataset.crimsonCoreMotionRate = rate;
+            root.dataset.crimsonCoreSpeed = rate === '30' ? 'slow' : 'fast';
+        }""", rate)
+        assert face.evaluate("""face => {
+            const hub = face.lastElementChild.getScreenCTM();
+            const hands = [...face.querySelectorAll('.clock-hand')];
+            if (hands.length !== 3) return false;
+            return hands.every((g,i) => {
+                const a = g.getAnimations()[0], period = [43200,3600,60][i];
+                if (a.effect.getTiming().duration !== period*1000 ||
+                    Math.abs(a.currentTime-5721500) > 1500) return false;
+                a.pause();
+                for (const time of [0,1,period/4,period/2,3*period/4,period-1,period,5721]) {
+                    a.currentTime = time*1000+500;
+                    const m = g.getScreenCTM(), angle = time*2*Math.PI/period;
+                    const scale = Math.hypot(m.a,m.b);
+                    if (Math.hypot(m.e-hub.e,m.f-hub.f) > .01 ||
+                        Math.abs(m.a/scale-Math.cos(angle)) > .0001 ||
+                        Math.abs(m.b/scale-Math.sin(angle)) > .0001) return false;
+                }
+                a.play();
+                return true;
+            });
+        }"""), rate
+    # Exercise the actual holiday stylesheet on every panorama. A wheel
+    # with an asymmetric silhouette must rotate about its local axle too.
+    assert page.evaluate("""ids => {
+        const host = document.body.appendChild(document.createElement('div'));
+        host.style.cssText = 'position:fixed;left:0;top:0;width:1320px;height:90px';
+        const shadow = host.attachShadow({mode:'open'});
+        const style = document.createElement('style');
+        style.textContent = ccHoliday.styles();
+        host.setAttribute('data-particles','');
+        try {
+            for (const id of ids) {
+                shadow.innerHTML = ccHoliday.holidayArt(id).svg;
+                shadow.prepend(style);
+                for (const g of shadow.querySelectorAll('svg [class]:not(.particles,.clock-face)')) {
+                    if (getComputedStyle(g).animationName === 'none') throw Error(id+' missing '+g.getAttribute('class'));
+                }
+                for (const g of shadow.querySelectorAll('.spin,.ring')) {
+                    const a = g.getAnimations()[0];
+                    a.pause();
+                    const origin = g.parentElement.getScreenCTM();
+                    for (const phase of [0,.25,.5,.75]) {
+                        a.currentTime = a.effect.getTiming().duration*phase;
+                        const m = g.getScreenCTM();
+                        if (Math.hypot(m.e-origin.e,m.f-origin.f) > .01) throw Error(id+' axle moved');
+                    }
+                }
+            }
+            return true;
+        } finally { host.remove(); }
+    }""", list(json.loads((ROOT/'src/login-holidays.json').read_text())))
+    page.emulate_media(reduced_motion='reduce')
+    expect(face).to_have_count(0)
+    page.close()
+
+
 def check(browser, url, file=None):
     page = browser.new_page(viewport=dict(width=1480, height=920), reduced_motion='no-preference')
     errors, requests = [], []
@@ -255,5 +333,6 @@ if __name__ == '__main__':
         check(browser, origin + SETTINGS, path)
         check(browser, (ROOT/'Crimson-Core-Preview.html').as_uri()+'#settings')
         retry_and_colors(browser,origin,path,defaults)
+        check_clock(browser,origin,path,defaults)
         browser.close()
     print('PASS installed and offline holiday previews, motion, fallback, isolation and mobile')

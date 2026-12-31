@@ -109,9 +109,15 @@
   const delays = new WeakMap();
   function pace(layer, rate) {
     const items = layer.shadowRoot.getAnimations?.() || [];
+    const clock = layer.dataset.scene === 'holiday-countdown' && globalThis.ccClockSeconds?.();
     const timings = items.map(a => a.effect.getTiming());
     items.forEach((a, i) => {
       const effect = a.effect;
+      if (typeof clock === 'number' && a.animationName === 'clockwise') {
+        // Seek all three axes together after mounting, waking or changing speed.
+        a.currentTime = clock*1000 + .01;
+        return;
+      }
       if (!effect.updateTiming) return;
       const {duration, delay} = timings[i];
       if (!delays.has(a)) delays.set(a, delay);
@@ -161,7 +167,7 @@
       if (layer.dataset.intensity !== intensity) layer.dataset.intensity = intensity;
       if (layer.dataset.speed !== speed) layer.dataset.speed = speed;
       layer.toggleAttribute('data-particles', particles);
-      if (rate !== 'full' || (previous && previous !== rate)) pace(layer, rate);
+      if (rate !== 'full' || previous && previous !== rate || layer.dataset.scene === 'holiday-countdown') pace(layer, rate);
     }
     function update() {
       const art = source.dataset.crimsonCoreArt;
@@ -215,6 +221,13 @@
       'data-crimson-core', 'data-crimson-core-art', 'data-crimson-core-animated', 'data-crimson-core-opacity',
       'data-crimson-core-reduce', 'data-crimson-core-holiday-motion', 'data-crimson-core-intensity', 'data-crimson-core-speed', 'data-crimson-core-particles'
     ]});
+    document.addEventListener('crimson-core:motion', () => {
+      if (layer?.dataset.scene === 'holiday-countdown' && canMount() &&
+          root.style.getPropertyValue('--crimson-core-play') !== 'paused') {
+        resume = true;
+        update();
+      }
+    });
     reduced.addEventListener('change', update);
     large.addEventListener('change', update);
     document.addEventListener('visibilitychange', update);

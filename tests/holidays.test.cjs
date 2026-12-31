@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const ccCalendars = Object.fromEntries(fs.readdirSync(__dirname+'/../src/calendars').map(file =>
   [file.slice(0,-5),JSON.parse(fs.readFileSync(__dirname+'/../src/calendars/'+file,'utf8'))]));
 const calendar = {ccCalendars};
-for (const file of ['../src/festivals.js', 'design.js', 'holidays.js', 'holiday-art.js']) {
+for (const file of ['../src/festivals.js', 'design.js', 'holidays.js']) {
   vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + file, 'utf8'), calendar);
 }
 const {holidayOn, holidayArt} = calendar;

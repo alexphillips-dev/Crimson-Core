@@ -4,7 +4,7 @@ function calendarController(start, offset, refresh) {
     const plan = JSON.parse(start.dataset.calendar);
     calendars[plan.region] = plan;
   }
-  globalThis.ccHoliday = {holidayPreferences,holidayDate,holidayArt,holidayDates,holidayEnabled,holidayMatch,now:()=>Date.now()+offset};
+  globalThis.ccHoliday = {holidayPreferences,holidayDate,holidayArt,holidayDates,holidayEnabled,holidayMatch,zone:start?.dataset.zone,now:()=>Date.now()+offset};
   let formatter, timer, enabled, current, theme, season, calendarKey;
   let fetching, retry, scheduled;
   let nextMidnight = 0, previousTime = 0;

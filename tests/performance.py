@@ -250,6 +250,8 @@ def check_list_startup(browser, origin, tmp, file, cfg):
     page.on('pageerror', lambda error: errors.append(str(error)))
     workload = tmp / 'workload.html'
     backup = workload.read_bytes() if workload.exists() else None
+    # The clock face must not introduce an Intl lookup on the startup path.
+    page.set_extra_http_headers({'X-Fixture-Date':'2026-12-31T12:34:56Z'})
     try:
         page.add_init_script("""
           window.clockReads=0;

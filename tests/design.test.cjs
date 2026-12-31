@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const context = {};
 vm.runInNewContext(fs.readFileSync(__dirname + '/../src/festivals.js', 'utf8'), context);
-for (const name of ['design', 'holiday-art']) {
+for (const name of ['design', 'holidays']) {
   vm.runInNewContext(fs.readFileSync(__dirname + '/../scripts/' + name + '.js', 'utf8'), context);
 }
 const {customColors, correctColors, holidayArt} = context;

@@ -1,4 +1,13 @@
 /* Local axes let nested objects move independently of placement. */
+/* Holiday mechanisms are authored around a local axle at (0,0).
+   Ordinary header spinners still rotate about their bounding boxes. */
+.spin, .clock-hand { transform-box: view-box; transform-origin: 0 0; }
+.clock-hand {
+  animation-name: clockwise;
+  animation-duration: calc(var(--period) * 1s);
+  animation-timing-function: steps(var(--period));
+}
+@keyframes clockwise { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 .glide { animation-name: glide; animation-timing-function: linear; }
 @keyframes glide {
   0% { opacity: 0; transform: translate(var(--from,-270px),var(--up,0)); }

@@ -74,6 +74,11 @@ function holidayAt(formatter, now, region, skip) {
   return holidayOn(parts.year, parts.month, parts.day, region, skip);
 }
 
+// Path construction lives in the seasonal bundle, off the ordinary startup path.
+function holidayArt(id) {
+  return globalThis.ccPanorama(id, mixHex);
+}
+
 function installHoliday(key, theme) {
   const existing = document.getElementById('crimson-core-season');
   if (existing?.dataset.key === key) return existing;

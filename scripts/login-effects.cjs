@@ -39,7 +39,7 @@ module.exports = function illustrate(id, helpers) {
       const x=582+i*51,t=(x-537)/704%1;
       return at(x,Math.round(y+(x<1241?1:-1)*swag*2*t*(1-t)),pendant || fill(i%2?a:b,'M-18 0L0 37 18 0Z'));
     });
-    return line(ink,cord,3)+drift(0,4,6,trail);
+    return drift(0,4,6,line(ink,cord,3)+trail);
   };
   const mill = at(900,694,fill(ink,'M-65 0L-32-209 0-252 32-209 65 0Z')+
     line(b,'M0-72v29M0-132v15',11)+at(0,-194,rotate(26,around(4,
@@ -121,15 +121,15 @@ module.exports = function illustrate(id, helpers) {
       main = fill(ink,'M1154 737V280L1314 59 1474 280V737Z')+
         line(a,'M1156 707V280L1314 59 1472 280V707M1170 547H1458M1170 582H1458',6)+
         repeat(5,i=>line(gold,'M'+(1203+i*56)+' 618v77',14))+
-        at(1314,352,emblem+rotate(60,line(b,'M0 4V-28',.64)),5.1)+glow(1314,62,96);
-      near = banner(71,109,at(0,7,glow(0,0,32)));
+        at(1314,352,emblem,5.1)+glow(1314,62,96);
+      near = banner(71,109,glow(0,0,32));
       break;
     case 'newyear':
       sky = sunbeams(1287,459,21)+moon(1287,459,171)+at(1287,317,drift(0,-51,14,emblem),5.6);
       main = birds(1200,374,7); near = boat(1470,873,1.23);
       break;
     case 'bastille':
-      sky = layer(.33,anim('rotate','-12 1330 623;12 1330 623;-12 1330 623',9,
+      sky = layer(.33,anim('rotate','-12 1320 627;12 1320 627;-12 1320 627',9,
         fill(a,'M1320 627L780 0H965Z')+fill(glint,'M1320 627L1231 0H1394Z')+fill(b,'M1320 627L1680 0H1862Z')));
       main = landmark('paris',1320,735,9.4)+motion('glint',glow(1320,115,44));
       near = boat(1085,857,.75);
@@ -142,8 +142,8 @@ module.exports = function illustrate(id, helpers) {
       break;
     case 'festive':
       sky = at(1361,275,rotate(67,emblem),5.2);
-      main = at(964,641,line(ink,'M-72 57L0-132 72 57',12)+rotate(32,arc(158,gold,4,'7 4')+arc(142,a,11,'2 6')+
-        around(16,line(ink,'M0 0V-145',3)+dot(b,0,-151,9))));
+      main = at(964,564,line(ink,'M-72 171L0 0 72 171',12)+rotate(32,arc(158,gold,4,'7 4')+arc(142,a,11,'2 6')+
+        around(16,line(ink,'M0 0V-145',3)+dot(b,0,-151,9)))+dot(gold,0,0,12));
       frame = banner(100,110);
       break;
     case 'carnival':

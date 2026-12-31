@@ -1,5 +1,6 @@
 """Exercise holiday preferences in both the installed and offline panels."""
 import json
+import re
 from datetime import datetime
 from playwright.sync_api import expect, sync_playwright
 from browser import ROOT, SETTINGS, host, open_section, submit
@@ -218,6 +219,16 @@ def festival_recovery(browser, origin, path, defaults):
         requests, errors = [], []
         p.on('pageerror', lambda e:errors.append(str(e)))
         p.on('request', lambda r: requests.append(r.url) if '/festivals.js' in r.url else None)
+        if case == 'preview':
+            # Force an appearance refresh between the form start and its controls.
+            def stream_editor(route):
+                response = route.fetch()
+                refresh = """<script>document.dispatchEvent(new Event('crimson-core:appearance'))</script>"""
+                body, count = re.subn(r'<form id="crimson-core-settings"[^>]*>',
+                                      lambda m: m[0] + refresh, response.text())
+                assert count == 1
+                route.fulfill(response=response, body=body)
+            p.route(origin + SETTINGS, stream_editor)
         p.route('**/festivals.js*', lambda r:r.abort(), times=3)
         p.goto(origin + ('/Dashboard' if case == 'dashboard' else SETTINGS))
         root = p.locator('html')

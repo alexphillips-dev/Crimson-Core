@@ -1,6 +1,7 @@
 // A 690-unit safe center within a continuous ultrawide landscape.
 // SVG placements sit outside animated groups so their transforms never fight.
-globalThis.ccPanorama = function(id, parts) {
+globalThis.ccPanorama = function(id, mixHex) {
+  const parts = holidayParts(id, mixHex);
   const {name,a,b,ink,emblem,motif,star,heart,flower,leaf,clover,pine,egg,bat,cabin,tent,
     path:p,line:l,dot:d,at,repeat:r,spin} = parts;
   const gold='#ffe09a', cream='#fff7da', black='#060711';
@@ -119,10 +120,9 @@ globalThis.ccPanorama = function(id, parts) {
     case 'countdown': {
       base='city'; far=city();
       above=glow(0,40,200,75)+flare(-300,38,.76,4)+flare(258,43,.65,2.3);
-      const clock=d(0,0,36,ink)+d(0,0,34,gold)+d(0,0,32,ink)+ring(0,0,1)+
-        spin(12,l('M0-25V-30',a,2))+
-        act('spin',60,l('M0 5V-28',b,2))+act('spin',720,l('M0 1V-20',cream,3),650)+d(0,0,3,a);
-      mid=at(0,43,.93,p('M-27 50V20H27V50Z',ink)+clock)+
+      mid=at(0,43,.93,p('M-29 62V22H29V62Z',ink)+
+        l('M-29 62V22H29V62M-30 45H30M-30 59H30',a,1)+
+        r(7,i=>p('M'+(i*8-26)+' 56v-6q2-4 4 0v6Z',i%2?b:gold))+ring(0,0,1)+emblem)+
         r(2,i=>at(i?144:-144,80,1,act('sweep',5,fade(.35,p('M0 0L-35-122H35Z',a)),i*5)));
       break;
     }
@@ -157,9 +157,11 @@ globalThis.ccPanorama = function(id, parts) {
       break;
     case 'labor': {
       base='city'; far=city('low'); above=sun(19,53,37);
-      const gear=save('cog',spin(10,p('M-2-18H2V-12H-2Z',black))+d(0,0,14,black)+d(0,0,10,a)+d(0,0,7,ink));
-      mid=land('mill',-58,81,1)+at(67,54,1.75,ring(0,0,.55)+act('spin',23,gear))+
-        at(110,59,1,act('spin',13,gear,0,'animation-direction:reverse'));
+      // Both gears have the same tooth pitch and move one tooth per second.
+      const gear=(n,radius)=>spin(n,p('M-2-'+(radius+2)+'h4v5h-4Z',black))+
+        d(0,0,radius-2,black)+d(0,0,radius*.63,a)+d(0,0,radius*.4,ink);
+      mid=land('mill',-58,81,1)+at(67,51,1,ring(0,0,.8)+act('spin',16,gear(16,25.6)))+
+        at(108.6,51,1,act('spin',10,gear(10,16),0,'animation-direction:reverse'));
       close=act('row',7,p('M-210 84H180L160 96H-225Z',black)+l('M-191 88H149',a,1.2));
       drift(d(0,0,2,gold),'float',.4); break;
     }
@@ -196,7 +198,7 @@ globalThis.ccPanorama = function(id, parts) {
     }
     case 'patrick': {
       base='meadow';
-      above=at(-28,88,1,fade(.52,act('pulse',8,r(5,i=>'<path d="M-'+(110-4*i)+' 0a'+(110-4*i)+' 79 0 0 1 '+(220-8*i)+' 0" stroke="'+['#ff878f',gold,a,'#7af2ea','#cab7ff'][i]+'" stroke-width="4" fill="none"/>'))));
+      above=at(-28,88,1,fade(.52,act('pulse',8,r(5,i=>'<path d="M-'+(110-4*i)+' 0a'+(110-4*i)+' '+(79-4*i)+' 0 0 1 '+(220-8*i)+' 0" stroke="'+['#ff878f',gold,a,'#7af2ea','#cab7ff'][i]+'" stroke-width="4" fill="none"/>'))));
       far=mountain(); mid=scene(act('sway',3,emblem),-4,45,.96)+scene(cabin,-154,79,.8)+
         at(78,76,1,p('M-18-18H18Q22 3 0 3Q-22 3-18-18Z',black)+act('twinkle',2,r(7,i=>d(-12+i*4,-18-i%3*2,3,gold))));
       drift(clover,'float',.38); break;
@@ -259,13 +261,13 @@ globalThis.ccPanorama = function(id, parts) {
       const wings=save('wings',bat);
       mid=land('castle',45,80,1.12)+at(-27,32,1,act('glide',14,act('flap',.8,
         scene(wings,-47,1,.8)+scene(wings,-15,-2,.46)+scene(wings,17,4,.68)),6));
-      close=scene(emblem,-66,73,.58)+scene(emblem,137,78,.38)+act('twinkle',2,l('M-79 69l5 2M-53 69l-5 2',gold,1.4));
+      close=scene(emblem,-66,73,.58)+scene(emblem,137,78,.38)+at(-66,73,.58,act('twinkle',2,l('M-23-6l8 3M23-6l-8 3',gold,1.6)));
       drift(d(0,0,1.7,a),'float'); break;
     }
     case 'thanksgiving': {
       base='field'; above=sun(-43,47,31);
       far=fade(.62,ridge(69,76,23,9,ink))+branches(leaf);
-      mid=scene(cabin,42,76,1.28)+at(58,36,1,act('steam',5,fade(.54,d(0,0,6,cream)+d(-9,-3,4,cream)),2));
+      mid=scene(cabin,42,76,1.28)+at(57,29,1,act('steam',5,fade(.54,d(0,0,6,cream)+d(-9,-3,4,cream)),2));
       close=scene(emblem,-16,70,.74)+scene(emblem,-67,79,.43)+at(73,46,1,act('toss',7,leaf,3));
       drift(leaf); break;
     }
@@ -307,8 +309,14 @@ globalThis.ccPanorama = function(id, parts) {
     case 'christmas': {
       base='snow'; above=aurora()+glow(0,41,160,68); far=woods(1.04);
       const needles=p('M0-72L15-51 8-53 23-32 14-34 32-12 20-14 42 0 8-2 6 7H-6L-8-2-42 0-20-14-32-12-14-34-23-32-8-53-15-51Z','#06251f');
-      const trim=l('M-14-50Q2-41 16-46M-22-32Q4-19 23-30M-29-13Q0-1 31-12',gold,1.3);
-      const bulbs=r(3,j=>r(8,i=>d(Math.round((i-3.5)*(4+j*2)),-46+j*18+i*7%9,1.85,[b,gold,a][(i+j)%3])));
+      const wires=[[-14,-50,2,-41,16,-46],[-22,-32,4,-19,23,-30],[-29,-13,2,-1,31,-12]];
+      const trim=l(wires.map(([x,y,u,v,h,k])=>'M'+x+' '+y+'Q'+u+' '+v+' '+h+' '+k).join(''),gold,1.3);
+      // Sample the same quadratic curves as the wires, including the outer bulbs.
+      const bulbs=wires
+        .map(([x,y,u,v,h,k],j)=>r(8,i=>{
+          const t=(i+.5)/8, q=1-t;
+          return d(Math.round(q*q*x+2*t*q*u+t*t*h),Math.round(q*q*y+2*t*q*v+t*t*k),1.85,[b,gold,a][(i+j)%3]);
+        })).join('');
       mid=at(0,82,1,needles+trim+act('twinkle',3,bulbs)+at(0,-69,1,act('beat',5,star+glow(0,0,18,18))))+
         r(4,i=>at((i%2?-1:1)*(98+i*64),78,.52+i*.14,cabin+lamp(8,-9,.9)));
       close=r(6,i=>at((i%2?-1:1)*(19+i*7),89,.56+i%3*.24,p('M-10 0V-14H10V0Z',i%2?a:b)+l('M0 0V-16M-11-12H11',gold,2)));
@@ -417,6 +425,7 @@ globalThis.ccPanorama = function(id, parts) {
       close+=band('flowers',319,75,25,r(18,i=>at(7+i*17,96-(i*7%14),.25+i%3*.16,bloom)));
     }
   }
-  return '<svg xmlns="http://www.w3.org/2000/svg" class="wide" width="100%" height="100%" viewBox="-345 0 690 100">'+
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg" class="wide" width="100%" height="100%" viewBox="-345 0 690 100">'+
     '<title>Crimson Core / '+name+'</title><defs>'+defs+'</defs>'+sky+above+far+ground+mid+close+weather+'</svg>';
+  return {name, colors:parts.colors, svg};
 };

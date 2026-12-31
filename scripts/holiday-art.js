@@ -1,6 +1,6 @@
 // Original vector panoramas. Only the current date's artwork is constructed.
 // Each row defines the UI accent, sky light, night ink and landscape.
-function holidayParts(id) {
+function holidayParts(id, mixHex, login=false) {
   const regional = globalThis.ccFestivals?.[id];
   const [name, a, b, ink, land] = regional || {
     newyear: ['New Year’s Day', '#ffd075', '#82e6ff', '#0b1028', 'city'],
@@ -89,8 +89,7 @@ function holidayParts(id) {
     eve: at(-18,28,1.25,cabin)+at(14,29,1,pine)+at(22,-22,1.17,star),
     christmas: at(0,35,1.5,pine)+at(0,-33,.83,star)+line('M-10-5Q4 3 13-4M-19 12Q0 21 19 12','#ffdf84',2)+
       [-13,0,12,-5,8].map((x,i)=>dot(x,[12,-13,12,4,1][i],2.6,i%2 ? '#ffce68':b)).join(''),
-    countdown: dot(0,0,35,ink)+dot(0,0,32,a)+dot(0,0,30,ink)+spin(12,line('M0-24V-29',a,2))+
-      line('M-9-18 0 0V-23','#fff6ca',3)+dot(0,0,3,b)
+    countdown: id === 'countdown' && globalThis.ccClockFace(login,{a,b,ink,dot,line,path,spin})
   }[id];
   const motif = side || {
     canada:leaf, valentine:heart, patrick:clover, easter:egg, mothers:flower, thanksgiving:leaf, halloween:bat,
@@ -98,10 +97,4 @@ function holidayParts(id) {
   }[id] || star;
   return {name, colors, emblem, motif, a, b, ink, land, fireworks, star, heart, flower, leaf, clover,
     pine, egg, bat, cabin, medal, tent, blaze, repeat, path, line, dot, at, spin};
-}
-
-function holidayArt(id) {
-  const parts = holidayParts(id);
-  const svg = globalThis.ccPanorama(id, parts);
-  return {name:parts.name, colors:parts.colors, svg};
 }
