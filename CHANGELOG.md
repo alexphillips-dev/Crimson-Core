@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026.12.30.19
+
+- Give Main slim Used and Free meters, readable values, independent totals and hover details. Preserve native percentages and text-only displays.
+- Preview five styles, three color modes, percentage labels and an optional low-space warning under Colors. Follow Unraid drive limits or choose custom display thresholds.
+- Style Dashboard storage and compatible Unassigned Devices meters through the same live updates as temperatures without polling.
+
 ## 2026.12.30.18
 
 - Replace the temperature column tint with a smooth thermal spectrum on Main and Dashboard. Keep power, units and native alerts intact.

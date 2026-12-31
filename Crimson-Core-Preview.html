@@ -939,7 +939,12 @@ table.dashboard tr:nth-child(2) td { padding-block: 15px 18px; vertical-align: t
 .TableContainer th, .TableContainer td { padding: 12px 16px; height: 56px; }
 .TableContainer th, .TableContainer thead td { font-size: 12px; }
 .TableContainer tr:nth-child(even) { background: var(--crimson-core-panel, var(--neutral)); }
-.TableContainer .usage-disk { width: 120px; display: inline-block; vertical-align: middle; margin: 0 7px 0 0; }
+#main .TableContainer { overflow-x: auto; }
+#main table { min-width: 680px; }
+#main tr > :nth-last-child(-n+2) { width: 18%; text-align: right; }
+#main .usage-disk:not([data-cc-cap]) { position: relative; height: auto; margin: 0; }
+#main .usage-disk:not([data-cc-cap]) > span:first-child { position: absolute; opacity: .4; }
+#main .usage-disk:not([data-cc-cap]) > span:last-child { position: relative; }
 div.title { font-size: 16px; font-weight: bold; margin: 12px 0; padding: 10px 16px; }
 #footer { border-top: 1px solid #444; color: #bbb; font-size: 12px; padding-block: 16px; }
 @media (max-width: 1080px) { .grid { grid-template-columns: repeat(2, minmax(0,1fr)); } }
@@ -1999,16 +2004,17 @@ html[data-crimson-core] #dfm_editor.ace_editor[style*="bitstream" i] {
 html[data-crimson-core] table:is(.unraid,#docker_containers,#kvm_table){font-variant-numeric: tabular-nums;background-color: var(--crimson-core-bg);}
 html[data-crimson-core] table.unraid > thead > tr:first-child > td,html[data-crimson-core] table:is(#docker_containers,#kvm_table) > thead > tr > th{color: var(--crimson-core-muted);background-color: var(--crimson-core-raised);border-bottom: 1px solid var(--crimson-core-border);font-family: var(--crimson-core-font);letter-spacing: .065em;text-transform: uppercase;font-weight: 600;}
 html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder){border-bottom: 1px solid var(--crimson-core-line);}
-html[data-crimson-core] .usage-disk:not(.none),html[data-crimson-core] .usage-bar{border-radius: 2px;background-color: var(--crimson-core-line);box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > span:first-child{border-radius: 2px;box-shadow: none;}
-html[data-crimson-core] :is(.usage-disk.sys,.usage-disk.mm):not(.none) > span:first-child:is(:not([class]),[class=""]){background: linear-gradient(90deg,var(--crimson-core-border),var(--crimson-core-soft));}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .greenbar{--crimson-core-level: var(--crimson-core-success);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .orangebar{--crimson-core-level: var(--crimson-core-warning);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .redbar{--crimson-core-level: var(--crimson-core-danger);}
-html[data-crimson-core] .usage-disk,html[data-crimson-core] .usage-bar{& > .greenbar,& > .orangebar,& > .redbar{background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));}
+html[data-crimson-core] :is(.usage-disk,.usage-bar):where(:not(
+    :is(#array_devices,[id^=pool_device],#boot_device,#array_list,[id^=pool_list],#devs_list,#disk-table-body,#remotes-table-body,#cc-cap-preview) .usage-disk)){&:not(.none){border-radius: 2px;background-color: var(--crimson-core-line);box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
+& > span:first-child{border-radius: 2px;box-shadow: none;}
+&:is(.sys,.mm):not(.none) > span:first-child:is(:not([class]),[class=""]){background: linear-gradient(90deg,var(--crimson-core-border),var(--crimson-core-soft));}
+& > .greenbar{--crimson-core-level: var(--crimson-core-success);}
+& > .orangebar{--crimson-core-level: var(--crimson-core-warning);}
+& > .redbar{--crimson-core-level: var(--crimson-core-danger);}
+& > :is(.greenbar,.orangebar,.redbar){background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));}
+&:not(.sys,.mm) > span:first-child{background: color-mix(in srgb,var(--crimson-core-level,var(--crimson-core-muted)) 33%,var(--crimson-core-bg));box-shadow: inset 0 -2px var(--crimson-core-level,var(--crimson-core-muted));color: var(--crimson-core-text);}
+&:not(.sys,.mm) > span:last-child{color: var(--crimson-core-text);font-variant-numeric: tabular-nums;}
 }
-html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:first-child,html[data-crimson-core] .usage-bar > span:first-child{background: color-mix(in srgb,var(--crimson-core-level,var(--crimson-core-muted)) 33%,var(--crimson-core-bg));box-shadow: inset 0 -2px var(--crimson-core-level,var(--crimson-core-muted));color: var(--crimson-core-text);}
-html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:last-child{color: var(--crimson-core-text);font-variant-numeric: tabular-nums;}
 html[data-crimson-core] .Panels > :is(.Panel,.user-list){border: 1px solid var(--crimson-core-border);border-radius: 4px;background: linear-gradient(155deg,var(--crimson-core-raised),var(--crimson-core-panel) 62%);}
 html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a{height: 100%;box-sizing: border-box;align-content: center;min-width: 0;}
 html[data-crimson-core] .Panels > .user-list > a{color: var(--crimson-core-text);overflow-wrap: anywhere;word-break: normal;& > img.picture{object-fit: contain;}
@@ -2073,90 +2079,107 @@ html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-redu
 }
 
 /* Generated by scripts/scenes.py. Edit scripts/views-dashboard.css. */
-@media (forced-colors: none){html[data-crimson-core] table.dashboard > tbody{border: 1px solid var(--crimson-core-border);background-color: var(--crimson-core-panel);font-variant-numeric: tabular-nums;}
-html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard{--crimson-core-pad: 5px;}
-html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard{--crimson-core-pad: 16px;}
+@media (forced-colors: none){html[data-crimson-core] table.dashboard > tbody{border:1px solid var(--crimson-core-border);background-color:var(--crimson-core-panel);font-variant-numeric:tabular-nums}
+html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard{--crimson-core-pad:5px}
+html[data-crimson-core][data-crimson-core-widgetgap="relaxed"] table.dashboard{--crimson-core-pad:16px}
 html[data-crimson-core][data-crimson-core-widgeticons="false"] table.dashboard .tile-header-left
-    > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,.icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]){display: none;}
-html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity){font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;}
-html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible{border-radius: 3px;outline-offset: 3px;}
-html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap){padding-block: var(--crimson-core-pad);background: linear-gradient(90deg,var(--crimson-core-raised),var(--crimson-core-panel));box-shadow: inset 3px 0 var(--crimson-core-accent),inset 0 -1px var(--crimson-core-border);}
-html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap){padding-top: var(--crimson-core-pad);}
-html[data-crimson-core] table.dashboard .tile-header-main{font-family: var(--crimson-core-heading,var(--crimson-core-font));overflow-wrap: anywhere;letter-spacing: .065em;line-height: 1.2;text-transform: uppercase;color: var(--crimson-core-text);}
-html[data-crimson-core] table.dashboard{--cc-dashboard-meter-size: .7rem;& .tile-header-left,& .tile-header-left > .section,& .head_info{min-width: 0;max-width: 100%;white-space: normal;overflow-wrap: anywhere;}
-& .tile-header-left > .section{flex: 1 1 9em;}
-& .tile-header-right{max-width: 50%;}
-& .tile-header-right :is(.tile-header-right-controls,.tile-ctrl){flex-wrap: wrap;max-width: 100%;}
-& .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) > *{flex-shrink: 0;}
-& .tile-header-right .tile-ctrl{justify-content: flex-end;}
-& .head_gap.network-selects{flex-wrap: wrap;}
-& .network-selects > select{max-width: 100%;}
-& tr.cpu_open > td:has(> .w26){display: grid;container-type: inline-size;grid-template-columns: repeat(6,minmax(0,1fr));align-items: center;row-gap: .25em;height: auto;}
-& tr.cpu_open > td > .w26{grid-column: span 2;min-width: 0;max-width: 100%;overflow-wrap: anywhere;white-space: normal;line-height: 1.35;}
-& tr.cpu_open > td > :is(.w36,.w72){display: grid;grid-column: span 2;grid-template-columns: max-content minmax(0,1fr);align-items: center;min-width: 0;max-width: none;gap: .5em;padding-inline-start: .4em;}
-& tr.cpu_open > td > .w72{grid-column: span 4;}
-@container (max-width: 28em){& tr.cpu_open > td > :is(.w26,.w72){grid-column: 1 / -1;}
-& tr.cpu_open > td > .w36{grid-column: span 3;}
+    > i.f32:is(.icon-performance,.icon-motherboard,.icon-cpu,.icon-ram,.icon-ethernet,.icon-vpn,.icon-ups,.icon-fan,.icon-docker,.icon-virtualization,.icon-folder,.icon-users,.icon-health,.icon-disks,.icon-disk,.icon-disc):not([onclick],[role],[tabindex],[class*="-text"]){display:none}
+html[data-crimson-core] table.dashboard :is(#inbound,#outbound,#cpu-total-power,.head_bar .load,#parity,.parity){font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums}
+html[data-crimson-core] table.dashboard .tile-header-right-controls a:focus-visible{border-radius:3px;outline-offset:3px}
+html[data-crimson-core] table.dashboard > tbody > tr:first-child > td:not(.stopgap){padding-block:var(--crimson-core-pad);background:linear-gradient(90deg,var(--crimson-core-raised),var(--crimson-core-panel));box-shadow:inset 3px 0 var(--crimson-core-accent),inset 0 -1px var(--crimson-core-border)}
+html[data-crimson-core] table.dashboard > tbody > tr:nth-child(2) > td:not(.stopgap){padding-top:var(--crimson-core-pad)}
+html[data-crimson-core] table.dashboard .tile-header-main{font-family:var(--crimson-core-heading,var(--crimson-core-font));overflow-wrap:anywhere;letter-spacing:.065em;line-height:1.2;text-transform:uppercase;color:var(--crimson-core-text)}
+html[data-crimson-core] table.dashboard{--cc-dashboard-meter-size:.7rem;& .tile-header-left,& .tile-header-left > .section,& .head_info{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+& .tile-header-left > .section{flex:1 1 9em}
+& .tile-header-right{max-width:50%}
+& .tile-header-right :is(.tile-header-right-controls,.tile-ctrl){flex-wrap:wrap;max-width:100%}
+& .tile-header-right :is(.tile-header-right-controls,.tile-ctrl) > *{flex-shrink:0}
+& .tile-header-right .tile-ctrl{justify-content:flex-end}
+& .head_gap.network-selects{flex-wrap:wrap}
+& .network-selects > select{max-width:100%}
+& tr.cpu_open > td:has(> .w26){display:grid;container-type:inline-size;grid-template-columns:repeat(6,minmax(0,1fr));align-items:center;row-gap:.25em;height:auto}
+& tr.cpu_open > td > .w26{grid-column:span 2;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal;line-height:1.35}
+& tr.cpu_open > td > :is(.w36,.w72){display:grid;grid-column:span 2;grid-template-columns:max-content minmax(0,1fr);align-items:center;min-width:0;max-width:none;gap:.5em;padding-inline-start:.4em}
+& tr.cpu_open > td > .w72{grid-column:span 4}
+@container (max-width: 28em){& tr.cpu_open > td > :is(.w26,.w72){grid-column:1 / -1}
+& tr.cpu_open > td > .w36{grid-column:span 3}
 }
-@container (max-width: 15em){& tr.cpu_open > td > .w36{grid-column: 1 / -1;}
+@container (max-width: 15em){& tr.cpu_open > td > .w36{grid-column:1 / -1}
 }
-& tr.cpu_open .load.resize{width: auto;min-width: 4ch;}
-& tr.cpu_open .usage-disk.sys{margin: 0;}
-& tr.cpu_open > td > span,& td > span[id^="fan"],& span[id^="cpu-power"]{font-variant-numeric: tabular-nums;font-family: var(--crimson-core-numbers,var(--crimson-core-font));}
-& td:has(> span.fan) > span{display: inline-block;width: 33.333%;vertical-align: top;white-space: normal;overflow-wrap: anywhere;text-align: center;}
-& td > span[id^="fan"]{font-weight: 600;}
-& td > span[data-cc-fan="zero"]{color: var(--crimson-core-soft);}
-& td > span[data-cc-fan="missing"]{color: var(--crimson-core-muted);font-weight: 400;}
-& td > span[data-cc-fan="missing"]:empty::after{content: "—";}
+& tr.cpu_open .load.resize{width:auto;min-width:4ch}
+& tr.cpu_open .usage-disk.sys{margin:0}
+& tr.cpu_open > td > span,& td > span[id^="fan"],& span[id^="cpu-power"]{font-variant-numeric:tabular-nums;font-family:var(--crimson-core-numbers,var(--crimson-core-font))}
+& td:has(> span.fan) > span{display:inline-block;width:33.333%;vertical-align:top;white-space:normal;overflow-wrap:anywhere;text-align:center}
+& td > span[id^="fan"]{font-weight:600}
+& td > span[data-cc-fan="zero"]{color:var(--crimson-core-soft)}
+& td > span[data-cc-fan="missing"]{color:var(--crimson-core-muted);font-weight:400}
+& td > span[data-cc-fan="missing"]:empty::after{content:"—"}
 }
-html[data-crimson-core] table.dashboard{& > :is(#array_list,[id^="pool_list"],#devs_list) > tr:is(.header,.updated) > td:has(> .w26),& tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){display: grid;height: auto;grid-template-columns: 1.1fr 1fr .8fr 1fr 1fr;align-items: center;gap: .35em;line-height: 1.4;& > span{min-width: 0;max-width: none;white-space: normal;overflow-wrap: anywhere;hyphens: auto;overflow: visible;}
+html[data-crimson-core] table.dashboard{& > :is(#array_list,[id^="pool_list"],#devs_list) > tr:is(.header,.updated) > td:has(> .w26),& tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){display:grid;height:auto;grid-template-columns:1.1fr 1fr .8fr 1fr 1fr;align-items:center;gap:.35em;line-height:1.4;& > span{min-width:0;max-width:none;white-space:normal;overflow-wrap:anywhere;hyphens:auto;overflow:visible}
 }
-& tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){grid-template-columns: 1.3fr 1.65fr 1fr .85fr;& > span:last-child{text-align: end;}
+& tr:is(.header,.share,.user) > td:has(> .w26 + .w44 + .w18){grid-template-columns:1.3fr 1.65fr 1fr .85fr;& > span:last-child{text-align:end}
 }
-& > :is(#array_list,[id^="pool_list"],#devs_list) > tr.updated > td{& > .w18:has(> .orb){padding-block: .2em;border-radius: var(--crimson-core-radius);background-color: var(--crimson-core-raised);&:has(.grey-orb){color: var(--crimson-core-muted);}
-&:has(.yellow-orb,.red-orb){font-weight: 700;}
-&:has(.yellow-orb){box-shadow: inset 0 -2px var(--crimson-core-warning);}
-&:has(.red-orb){box-shadow: inset 0 -2px var(--crimson-core-danger);}
+& > :is(#array_list,[id^="pool_list"],#devs_list) > tr.updated > td{& > .w18:has(> .orb){padding-block:.2em;border-radius:var(--crimson-core-radius);background-color:var(--crimson-core-raised);&:has(.grey-orb){color:var(--crimson-core-muted)}
+&:has(.yellow-orb,.red-orb){font-weight:700}
+&:has(.yellow-orb){box-shadow:inset 0 -2px var(--crimson-core-warning)}
+&:has(.red-orb){box-shadow:inset 0 -2px var(--crimson-core-danger)}
 }
-& > .w18 > .load{display: block;width: auto;line-height: 1.25;font-family: var(--crimson-core-numbers);}
-& > .w18 > .usage-disk.sys{margin: .2em 0 0;}
+& > .w18 > .load{display:block;width:auto;line-height:1.25;font-family:var(--crimson-core-numbers)}
+& > .w18 > .usage-disk.sys{margin:.2em 0 0}
 }
-& .head_bar:has(> .load + .usage-disk),& .w72:has(> .cpu.load){display: inline-grid;grid-template-columns: max-content minmax(0,1fr);gap: .5em;align-items: center;& > .load{width: auto;min-width: 4ch;}
-& > .usage-disk.sys{margin: 0;}
+& .head_bar:has(> .load + .usage-disk),& .w72:has(> .cpu.load){display:inline-grid;grid-template-columns:max-content minmax(0,1fr);gap:.5em;align-items:center;& > .load{width:auto;min-width:4ch}
+& > .usage-disk.sys{margin:0}
 }
-& .head_bar{max-width: 100%;}
-& :is(tr.cpu_open,.head_bar,.w72:has(> .cpu.load),#array_list,[id^="pool_list"],#devs_list) .usage-disk.sys:not(.none){height: var(--cc-dashboard-meter-size);border-radius: var(--crimson-core-radius);& > span:first-child{height: 100%;border-radius: inherit;}
+& .head_bar{max-width:100%}
+& :is(tr.cpu_open,.head_bar,.w72:has(> .cpu.load),#array_list,[id^="pool_list"],#devs_list) .usage-disk.sys:not(.none){height:var(--cc-dashboard-meter-size);border-radius:var(--crimson-core-radius);& > span:first-child{height:100%;border-radius:inherit}
 }
-& .tile-system-memory-body{grid-template-columns: repeat(auto-fit,minmax(min(100%,21rem),1fr));overflow-wrap: anywhere;}
-& .tile-system-memory-charts{grid-template-columns: repeat(auto-fit,minmax(min(100%,9.3rem),1fr));--dashstats-pie-after-bg-color: var(--crimson-core-panel);}
+& .tile-system-memory-body{grid-template-columns:repeat(auto-fit,minmax(min(100%,21rem),1fr));overflow-wrap:anywhere}
+& .tile-system-memory-charts{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.3rem),1fr));--dashstats-pie-after-bg-color:var(--crimson-core-panel)}
 }
-html[data-crimson-core] #vm_view_usage > tr.useupdated > td:has(> .vmsuse){display: grid;height: auto;grid-template-columns: repeat(auto-fit,minmax(min(100%,23rem),1fr));gap: .65em;& > span.outer.solid.vmsuse:not(.folder){display: grid;grid-template-columns: 3.6em minmax(0,1fr) minmax(0,calc(50% - .25em));gap: .5em;margin: 0;padding-inline: .6em;line-height: 1.4;white-space: normal;overflow-wrap: anywhere;border: 1px solid var(--crimson-core-line);border-radius: var(--crimson-core-radius);& > br{display: none;}
-& > .inner{grid-column: 2 / -1;width: auto;}
-& > [id^="vmmetrics-"]{grid-column: 1 / -1;font-family: var(--crimson-core-numbers);& .usage-disk.mm{margin-inline: 0;}
+html[data-crimson-core] #vm_view_usage > tr.useupdated > td:has(> .vmsuse){display:grid;height:auto;grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr));gap:.65em;& > span.outer.solid.vmsuse:not(.folder){display:grid;grid-template-columns:3.6em minmax(0,1fr) minmax(0,calc(50% - .25em));gap:.5em;margin:0;padding-inline:.6em;line-height:1.4;white-space:normal;overflow-wrap:anywhere;border:1px solid var(--crimson-core-line);border-radius:var(--crimson-core-radius);& > br{display:none}
+& > .inner{grid-column:2 / -1;width:auto}
+& > [id^="vmmetrics-"]{grid-column:1 / -1;font-family:var(--crimson-core-numbers);& .usage-disk.mm{margin-inline:0}
 }
-& > [id^="vmmetrics-gcpu-"]{grid-column: 1 / 3;}
-& > [id^="vmmetrics-hcpu-"]{grid-column: 3;}
+& > [id^="vmmetrics-gcpu-"]{grid-column:1 / 3}
+& > [id^="vmmetrics-hcpu-"]{grid-column:3}
 }
 }
 html[data-crimson-core][data-fvplus-theme-name="Crimson Core"]:not([data-crimson-core-linkfv="false"])
-    table.dashboard td.fv-dashboard-has-visible-quick-rail{&.fv-dashboard-layout-inline-container{padding-right: max(var(--fvplus-dashboard-quick-rail-gutter,2rem),calc(var(--fvplus-dashboard-rail-width,0px) + 6px));}
-& span.outer.solid > span.inner{max-width: calc(100% - 4.4rem);overflow: hidden;white-space: nowrap;text-overflow: ellipsis;}
+    table.dashboard td.fv-dashboard-has-visible-quick-rail{&.fv-dashboard-layout-inline-container{padding-right:max(var(--fvplus-dashboard-quick-rail-gutter,2rem),calc(var(--fvplus-dashboard-rail-width,0px) + 6px))}
+& span.outer.solid > span.inner{max-width:calc(100% - 4.4rem);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 }
-html[data-crimson-core] table.dashboard .tile-header-left > i.f32:not([class*="-text"]){color: var(--crimson-core-soft);}
-html[data-crimson-core] table.dashboard :is(.tile-header-left .section,span.info,tr.header,span.header){color: var(--crimson-core-muted);}
-html[data-crimson-core] table.dashboard .control{border-radius: 3px;box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
-html[data-crimson-core] table.dashboard .control:hover,html[data-crimson-core] table.dashboard a:focus-visible .control{color: var(--crimson-core-text);background-color: var(--crimson-core-hover);box-shadow: inset 0 0 0 1px var(--crimson-core-soft);opacity: 1;}
-html[data-crimson-core] table.dashboard :is(#cpuchart,#netchart){background-color: var(--crimson-core-bg);border-radius: 3px;box-shadow: 0 0 0 1px var(--crimson-core-line);}
+html[data-crimson-core] table.dashboard .tile-header-left > i.f32:not([class*="-text"]){color:var(--crimson-core-soft)}
+html[data-crimson-core] table.dashboard :is(.tile-header-left .section,span.info,tr.header,span.header){color:var(--crimson-core-muted)}
+html[data-crimson-core] table.dashboard .control{border-radius:3px;box-shadow:inset 0 0 0 1px var(--crimson-core-border)}
+html[data-crimson-core] table.dashboard .control:hover,html[data-crimson-core] table.dashboard a:focus-visible .control{color:var(--crimson-core-text);background-color:var(--crimson-core-hover);box-shadow:inset 0 0 0 1px var(--crimson-core-soft);opacity:1}
+html[data-crimson-core] table.dashboard :is(#cpuchart,#netchart){background-color:var(--crimson-core-bg);border-radius:3px;box-shadow:0 0 0 1px var(--crimson-core-line)}
 html[data-crimson-core]:is(.Theme--black[data-crimson-core-light],:is(.Theme--white,.Theme--azure,.Theme--gray):not([data-crimson-core-light]))
-    table.dashboard :is(#cpuchart,#netchart):not(.cc-chart){background-color: var(--crimson-core-text);}
-html[data-crimson-core] table.dashboard{& .view4.red-text{color: var(--cc-dashboard-rx,var(--crimson-core-danger));}
-& .view4.orange-text{color: var(--cc-dashboard-tx,var(--crimson-core-warning));}
-& div.pie{box-shadow: 0 0 0 1px var(--crimson-core-line);font-variant-numeric: tabular-nums;}
+    table.dashboard :is(#cpuchart,#netchart):not(.cc-chart){background-color:var(--crimson-core-text)}
+html[data-crimson-core] table.dashboard{& .view4.red-text{color:var(--cc-dashboard-rx,var(--crimson-core-danger))}
+& .view4.orange-text{color:var(--cc-dashboard-tx,var(--crimson-core-warning))}
+& div.pie{box-shadow:0 0 0 1px var(--crimson-core-line);font-variant-numeric:tabular-nums}
 }
-html[data-crimson-core] table.dashboard .inner > .state:not(.folder-state,.folder-storage *,[class*="-text"]){color: var(--crimson-core-muted);}
-html[data-crimson-core] table.dashboard span.outer.solid:is(.apps,.vms,.vmsuse):not(.folder,.folder-storage *){background-color: var(--crimson-core-panel);box-shadow: inset 0 -1px var(--crimson-core-line);padding-block: calc(var(--crimson-core-pad) * .5);}
-html[data-crimson-core] table.dashboard span.outer.solid:is(.apps,.vms,.vmsuse):not(.folder,.folder-storage *):is(:hover,:focus-within){background-color: var(--crimson-core-hover);box-shadow: inset 0 -1px var(--crimson-core-soft);}
-html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap){border-start-start-radius: var(--crimson-core-radius);border-start-end-radius: var(--crimson-core-radius);}
+html[data-crimson-core] table.dashboard .inner > .state:not(.folder-state,.folder-storage *,[class*="-text"]){color:var(--crimson-core-muted)}
+html[data-crimson-core] table.dashboard span.outer.solid:is(.apps,.vms,.vmsuse):not(.folder,.folder-storage *){background-color:var(--crimson-core-panel);box-shadow:inset 0 -1px var(--crimson-core-line);padding-block:calc(var(--crimson-core-pad) * .5)}
+html[data-crimson-core] table.dashboard span.outer.solid:is(.apps,.vms,.vmsuse):not(.folder,.folder-storage *):is(:hover,:focus-within){background-color:var(--crimson-core-hover);box-shadow:inset 0 -1px var(--crimson-core-soft)}
+html[data-crimson-core][data-crimson-core-corners]:not([data-crimson-core-corners="auto"]) table.dashboard > tbody > tr:first-child > td:not(.stopgap){border-start-start-radius:var(--crimson-core-radius);border-start-end-radius:var(--crimson-core-radius)}
+}
+@media (forced-colors: none){html[data-crimson-core] .usage-disk.sys[data-cc-cap]{--cc-ink:var(--cc-cd);height:3px !important;border-radius:8px !important;background:var(--crimson-core-line);& > span:first-child{background:var(--cc-ink);transition:none}
+&[data-cc-cap=gradient]{height:5px !important;& > span:first-child{background:linear-gradient(90deg,color-mix(in srgb,var(--cc-ink) 45%,transparent),var(--cc-ink))}
+}
+&:not([data-cc-mark~=bar]){display:none}
+}
+html[data-crimson-core-light] .usage-disk.sys[data-cc-cap]{--cc-ink:var(--cc-cl)}
+html[data-crimson-core] .load[data-cc-load=color]{color:var(--cc-cd)}
+html[data-crimson-core-light] .load[data-cc-load=color]{color:var(--cc-cl)}
+}
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-temps) [data-cc-temperature]{color:var(--cc-td) !important;font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature]{color:var(--cc-tl) !important}
+[data-cc-temperature].cc-temp-glow{text-shadow:0 0 .55em color-mix(in srgb,currentColor 40%,transparent)}
+[data-cc-temperature].cc-temp-bold{font-weight:800}
+[data-cc-temperature].cc-temp-mute > span{color:var(--crimson-core-muted) !important;font-weight:400;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature]{text-decoration:underline;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"]{text-decoration-style:double}
 }
 
 /* Generated by scripts/scenes.py. Edit scripts/views-lists.css. */
@@ -2209,6 +2232,9 @@ html[data-crimson-core] table.disk_status:has(> tbody:is(#array_devices,[id^="po
 & > thead > tr:first-child:has(> td:nth-child(10):last-child){& > td:nth-child(2){width: auto;}
 & > td:nth-last-child(-n+2){font-family: var(--crimson-core-numbers);width: 12ch;}
 }
+& > thead > tr:first-child > td:nth-last-child(-n+3),& > tbody > tr:has(> td > [data-cc-cap]) > td:nth-last-child(-n+3){text-align: right;font-variant-numeric: tabular-nums;}
+& > tbody > tr:has(> td > [data-cc-cap]) > td:nth-last-child(3){font-family: var(--crimson-core-numbers);}
+& > tbody > tr.tr_last [data-cc-cap]{font-weight: 700;}
 & > tbody > tr > td > .usage-disk:not(.sys,.mm){min-width: 0;white-space: nowrap;font-family: var(--crimson-core-numbers);& > span:last-child{padding-right: .25em;}
 }
 & > tbody > tr.pool_header{background-color: var(--crimson-core-raised);}
@@ -2249,27 +2275,43 @@ html[data-crimson-core] table.unraid.share_status > :is(#shareslist,#disk_list){
 }
 }
 
-/* Color only the measurement. Leave alternating rows, warning icons and power alone. */
-@media (forced-colors: none) {
-  :is(html[data-crimson-core],#cc-temps) [data-cc-temperature] {
-    color: var(--cc-td) !important;
-    font-family: var(--crimson-core-numbers);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  :is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature] {
-    color: var(--cc-tl) !important;
-  }
-  [data-cc-temperature].cc-temp-glow { text-shadow: 0 0 .55em color-mix(in srgb,currentColor 40%,transparent); }
-  [data-cc-temperature].cc-temp-bold { font-weight: 800; }
-  [data-cc-temperature].cc-temp-mute > span { color: var(--crimson-core-muted) !important; font-weight: 400; text-shadow: none; }
-  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature] {
-    text-decoration: underline;
-    text-shadow: none;
-  }
-  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"] {
-    text-decoration-style: double;
-  }
+/* Generated from scripts/temperatures.css and scripts/capacity.css. */
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-temps) [data-cc-temperature]{color:var(--cc-td) !important;font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature]{color:var(--cc-tl) !important}
+[data-cc-temperature].cc-temp-glow{text-shadow:0 0 .55em color-mix(in srgb,currentColor 40%,transparent)}
+[data-cc-temperature].cc-temp-bold{font-weight:800}
+[data-cc-temperature].cc-temp-mute > span{color:var(--crimson-core-muted) !important;font-weight:400;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature]{text-decoration:underline;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"]{text-decoration-style:double}
+}
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-capacity) .usage-disk[data-cc-cap]:not(.sys){--cc-ink: var(--cc-cd);--cc-line: 3px;display: block;position: relative;width: auto;margin: 0;padding: 0;height: auto;border: 0;background: none;box-shadow: none;text-align: right;white-space: nowrap;line-height: 1.2;color: var(--crimson-core-text);font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;& > span:first-child{display: none;position: absolute;inset: auto auto 0 0;height: var(--cc-line);border-radius: 6px;background: var(--cc-ink);box-shadow: none;transition: none;}
+&[data-cc-mark~=bar]{padding-bottom: calc(var(--cc-line) + 3px);&::after{content: "";position: absolute;inset: auto 0 0;height: var(--cc-line);border-radius: 6px;background: color-mix(in srgb,var(--crimson-core-muted) 18%,transparent);}
+& > span:first-child{display: block;z-index: 1;}
+}
+&[data-cc-cap=gradient]{--cc-line: 5px;& > span:first-child{background: linear-gradient(90deg,color-mix(in srgb,var(--cc-ink) 45%,transparent),var(--cc-ink));}
+}
+& > span:last-child{display: block;position: static;padding: 0;color: inherit;z-index: auto;}
+&[data-cc-pct]::before{display: block;content: attr(data-cc-pct);font-size: .85em;color: var(--crimson-core-muted);}
+&[data-cc-mark~=tint]{color: var(--cc-ink);}
+&[data-cc-mark~=bold]{font-weight: 800;}
+&[data-cc-mark~=glow]{text-shadow: 0 0 .55em color-mix(in srgb,var(--cc-ink) 45%,transparent);}
+& .cc-cap-unit{color: var(--crimson-core-muted);font-weight: 400;text-shadow: none;}
+}
+:is(html,#crimson-core-settings)[data-crimson-core-light] .usage-disk[data-cc-cap]{--cc-ink: var(--cc-cl) !important;}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast=true] [data-cc-role=free]:not([data-cc-level=normal]){text-decoration: underline;text-shadow: none !important;&[data-cc-level=critical]{text-decoration-style: double;}
+}
+}
+#cc-capacity{margin: 16px 0;border-top: 1px solid var(--crimson-core-line);& h3{margin: 18px 0 4px;}
+&:has([name=capEnabled]:not(:checked)) .cc-cap-options,&:has([name=capStyle] option[value=native]:checked) .cc-cap-rules,&:has([name=capLimits] option[value=auto]:checked) .cc-cap-limits,&:has([name=capAbsolute]:not(:checked)) .cc-cap-absolute,&:not(:has([name=capColor] option[value=spectrum]:checked)) .cc-row:has([name=capBlend]),&:has([name=capStyle] :is([value=numbers],[value=minimal]):checked) .cc-row:has(:is([name=capUsed],[name=capFree])){display: none;}
+& :is(.cc-cap-limits,.cc-cap-absolute){display: flex;flex-wrap: wrap;gap: 12px;margin: 12px 0;& label{flex: 1 1 10em;min-width: 0;}
+& input{width: 100%;min-width: 0;margin-top: 6px;}
+}
+}
+#cc-cap-preview > div{display: grid;grid-template-columns: minmax(0,.7fr) repeat(2,minmax(0,1fr));gap: 12px;align-items: center;text-align: right;padding: 14px 12px;border: 1px solid var(--crimson-core-line);border-radius: var(--crimson-core-radius);background: var(--crimson-core-bg);& > div:nth-child(3n+1){text-align: left;}
+& > div:nth-child(-n+3){font-weight: 600;overflow-wrap: anywhere;}
+& .usage-disk:not([data-cc-cap]){position: relative;height: auto;& > span:first-child{position: absolute;inset: 0 auto 0 0;height: 100%;}
+& > span:last-child{position: relative;inset: auto;}
+}
 }
 
 /* Generated by scripts/scenes.py. Edit scripts/views-plugins.css. */
@@ -4310,8 +4352,8 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
     </dialog>
   </section>
   <section id="settings" hidden aria-label="Theme settings"><form id="crimson-core-settings" lang="en" action="#settings" method="post" autocomplete="off"
-          data-defaults="{&quot;enabled&quot;:true,&quot;palette&quot;:&quot;crimson&quot;,&quot;art&quot;:&quot;tower&quot;,&quot;wordmark&quot;:false,&quot;font&quot;:&quot;mono&quot;,&quot;compact&quot;:false,&quot;glow&quot;:true,&quot;scan&quot;:true,&quot;motion&quot;:true,&quot;integration&quot;:true,&quot;holidays&quot;:false,&quot;animated&quot;:true,&quot;intensity&quot;:&quot;subtle&quot;,&quot;speed&quot;:&quot;normal&quot;,&quot;particles&quot;:true,&quot;custom&quot;:&quot;#29b3fa&quot;,&quot;surface&quot;:&quot;classic&quot;,&quot;apps&quot;:&quot;enhanced&quot;,&quot;heading&quot;:&quot;inherit&quot;,&quot;numbers&quot;:&quot;inherit&quot;,&quot;code&quot;:&quot;mono&quot;,&quot;size&quot;:&quot;regular&quot;,&quot;weight&quot;:&quot;regular&quot;,&quot;ambient&quot;:&quot;off&quot;,&quot;brightness&quot;:100,&quot;saturation&quot;:100,&quot;opacity&quot;:100,&quot;strength&quot;:100,&quot;vignette&quot;:false,&quot;halo&quot;:false,&quot;effects&quot;:true,&quot;reduce&quot;:false,&quot;login&quot;:true,&quot;loginArt&quot;:&quot;tower&quot;,&quot;loginLayout&quot;:&quot;left&quot;,&quot;loginStyle&quot;:&quot;glass&quot;,&quot;loginMotion&quot;:true,&quot;loginDim&quot;:10,&quot;linkab&quot;:true,&quot;linkmover&quot;:true,&quot;linkpreclear&quot;:true,&quot;linksmb&quot;:true,&quot;linkrecycle&quot;:true,&quot;linkvmbackup&quot;:true,&quot;linkeasy&quot;:true,&quot;linkdiskactivity&quot;:true,&quot;linkmoverdash&quot;:true,&quot;linkintegrity&quot;:true,&quot;linksv&quot;:true,&quot;linkusb&quot;:true,&quot;linkipmi&quot;:true,&quot;linkfan&quot;:true,&quot;linknut&quot;:true,&quot;linkdockerstats&quot;:true,&quot;linknetstats&quot;:true,&quot;linkplex&quot;:true,&quot;linkkuma&quot;:true,&quot;linkclients&quot;:true,&quot;linkports&quot;:true,&quot;linknetworks&quot;:true,&quot;linkfvpro&quot;:true,&quot;linkfolders&quot;:true,&quot;linktips&quot;:true,&quot;linkcache&quot;:true,&quot;linkparity&quot;:true,&quot;linkviewer&quot;:true,&quot;contrast&quot;:false,&quot;stripes&quot;:false,&quot;widgeticons&quot;:true,&quot;panelSearch&quot;:true,&quot;widgetgap&quot;:&quot;auto&quot;,&quot;corners&quot;:&quot;auto&quot;,&quot;linkfv&quot;:true,&quot;linkca&quot;:true,&quot;linkmodern&quot;:true,&quot;linkacp&quot;:true,&quot;linkig&quot;:true,&quot;linkpct&quot;:true,&quot;linkdvm&quot;:true,&quot;linkud&quot;:true,&quot;linkfcp&quot;:true,&quot;linkscripts&quot;:true,&quot;linkupdates&quot;:true,&quot;linktemps&quot;:true,&quot;linkinfo&quot;:true,&quot;linkstreams&quot;:true,&quot;linkfiles&quot;:true,&quot;linkgpu&quot;:true,&quot;linknvidia&quot;:true,&quot;linkcompose&quot;:true,&quot;linkts&quot;:true,&quot;linkconnect&quot;:true,&quot;linkzfs&quot;:true,&quot;linkdisklocation&quot;:false,&quot;paletteName&quot;:&quot;My palette&quot;,&quot;paletteBorder&quot;:&quot;#28526b&quot;,&quot;paletteAccent&quot;:&quot;#38bdf8&quot;,&quot;paletteSoft&quot;:&quot;#92dcff&quot;,&quot;deviceFont&quot;:&quot;&quot;,&quot;scheme&quot;:&quot;dark&quot;,&quot;lightStart&quot;:&quot;07:00&quot;,&quot;darkStart&quot;:&quot;19:00&quot;,&quot;performance&quot;:&quot;balanced&quot;,&quot;motionRate&quot;:&quot;auto&quot;,&quot;idleMotion&quot;:&quot;60&quot;,&quot;presentation&quot;:&quot;panorama&quot;,&quot;ambientOpacity&quot;:100,&quot;ambientScale&quot;:100,&quot;ambientMotion&quot;:true,&quot;region&quot;:&quot;us&quot;,&quot;holidaySkip&quot;:&quot;&quot;,&quot;holidayMotion&quot;:&quot;normal&quot;,&quot;profiles&quot;:&quot;[]&quot;,&quot;colors&quot;:&quot;{}&quot;,&quot;schedule&quot;:&quot;off&quot;,&quot;clockDay&quot;:&quot;07:00&quot;,&quot;clockNight&quot;:&quot;19:00&quot;,&quot;dayProfile&quot;:&quot;&quot;,&quot;nightProfile&quot;:&quot;&quot;,&quot;rotation&quot;:&quot;off&quot;,&quot;rotationList&quot;:&quot;&quot;,&quot;rotateLogin&quot;:false,&quot;imageX&quot;:50,&quot;imageY&quot;:50,&quot;mobileX&quot;:50,&quot;mobileY&quot;:50,&quot;zoom&quot;:100,&quot;imageTint&quot;:false,&quot;imageMove&quot;:false,&quot;tempEnabled&quot;:true,&quot;tempStyle&quot;:&quot;spectrum&quot;,&quot;tempLimits&quot;:&quot;auto&quot;,&quot;tempBlend&quot;:true,&quot;tempGlow&quot;:true,&quot;tempBold&quot;:true,&quot;tempMute&quot;:true,&quot;hddWarn&quot;:45,&quot;hddCrit&quot;:55,&quot;ssdWarn&quot;:60,&quot;ssdCrit&quot;:70,&quot;cpuWarn&quot;:75,&quot;cpuCrit&quot;:90,&quot;boardWarn&quot;:55,&quot;boardCrit&quot;:70,&quot;gpuWarn&quot;:75,&quot;gpuCrit&quot;:90}"
-          data-crimson-core="crimson" data-revision="6c7e77bd76bd96319431c6fc70fa0baeb45ffdd08286cece1055229613309a9c">
+          data-defaults="{&quot;enabled&quot;:true,&quot;palette&quot;:&quot;crimson&quot;,&quot;art&quot;:&quot;tower&quot;,&quot;wordmark&quot;:false,&quot;font&quot;:&quot;mono&quot;,&quot;compact&quot;:false,&quot;glow&quot;:true,&quot;scan&quot;:true,&quot;motion&quot;:true,&quot;integration&quot;:true,&quot;holidays&quot;:false,&quot;animated&quot;:true,&quot;intensity&quot;:&quot;subtle&quot;,&quot;speed&quot;:&quot;normal&quot;,&quot;particles&quot;:true,&quot;custom&quot;:&quot;#29b3fa&quot;,&quot;surface&quot;:&quot;classic&quot;,&quot;apps&quot;:&quot;enhanced&quot;,&quot;heading&quot;:&quot;inherit&quot;,&quot;numbers&quot;:&quot;inherit&quot;,&quot;code&quot;:&quot;mono&quot;,&quot;size&quot;:&quot;regular&quot;,&quot;weight&quot;:&quot;regular&quot;,&quot;ambient&quot;:&quot;off&quot;,&quot;brightness&quot;:100,&quot;saturation&quot;:100,&quot;opacity&quot;:100,&quot;strength&quot;:100,&quot;vignette&quot;:false,&quot;halo&quot;:false,&quot;effects&quot;:true,&quot;reduce&quot;:false,&quot;login&quot;:true,&quot;loginArt&quot;:&quot;tower&quot;,&quot;loginLayout&quot;:&quot;left&quot;,&quot;loginStyle&quot;:&quot;glass&quot;,&quot;loginMotion&quot;:true,&quot;loginDim&quot;:10,&quot;linkab&quot;:true,&quot;linkmover&quot;:true,&quot;linkpreclear&quot;:true,&quot;linksmb&quot;:true,&quot;linkrecycle&quot;:true,&quot;linkvmbackup&quot;:true,&quot;linkeasy&quot;:true,&quot;linkdiskactivity&quot;:true,&quot;linkmoverdash&quot;:true,&quot;linkintegrity&quot;:true,&quot;linksv&quot;:true,&quot;linkusb&quot;:true,&quot;linkipmi&quot;:true,&quot;linkfan&quot;:true,&quot;linknut&quot;:true,&quot;linkdockerstats&quot;:true,&quot;linknetstats&quot;:true,&quot;linkplex&quot;:true,&quot;linkkuma&quot;:true,&quot;linkclients&quot;:true,&quot;linkports&quot;:true,&quot;linknetworks&quot;:true,&quot;linkfvpro&quot;:true,&quot;linkfolders&quot;:true,&quot;linktips&quot;:true,&quot;linkcache&quot;:true,&quot;linkparity&quot;:true,&quot;linkviewer&quot;:true,&quot;contrast&quot;:false,&quot;stripes&quot;:false,&quot;widgeticons&quot;:true,&quot;panelSearch&quot;:true,&quot;widgetgap&quot;:&quot;auto&quot;,&quot;corners&quot;:&quot;auto&quot;,&quot;linkfv&quot;:true,&quot;linkca&quot;:true,&quot;linkmodern&quot;:true,&quot;linkacp&quot;:true,&quot;linkig&quot;:true,&quot;linkpct&quot;:true,&quot;linkdvm&quot;:true,&quot;linkud&quot;:true,&quot;linkfcp&quot;:true,&quot;linkscripts&quot;:true,&quot;linkupdates&quot;:true,&quot;linktemps&quot;:true,&quot;linkinfo&quot;:true,&quot;linkstreams&quot;:true,&quot;linkfiles&quot;:true,&quot;linkgpu&quot;:true,&quot;linknvidia&quot;:true,&quot;linkcompose&quot;:true,&quot;linkts&quot;:true,&quot;linkconnect&quot;:true,&quot;linkzfs&quot;:true,&quot;linkdisklocation&quot;:false,&quot;paletteName&quot;:&quot;My palette&quot;,&quot;paletteBorder&quot;:&quot;#28526b&quot;,&quot;paletteAccent&quot;:&quot;#38bdf8&quot;,&quot;paletteSoft&quot;:&quot;#92dcff&quot;,&quot;deviceFont&quot;:&quot;&quot;,&quot;scheme&quot;:&quot;dark&quot;,&quot;lightStart&quot;:&quot;07:00&quot;,&quot;darkStart&quot;:&quot;19:00&quot;,&quot;performance&quot;:&quot;balanced&quot;,&quot;motionRate&quot;:&quot;auto&quot;,&quot;idleMotion&quot;:&quot;60&quot;,&quot;presentation&quot;:&quot;panorama&quot;,&quot;ambientOpacity&quot;:100,&quot;ambientScale&quot;:100,&quot;ambientMotion&quot;:true,&quot;region&quot;:&quot;us&quot;,&quot;holidaySkip&quot;:&quot;&quot;,&quot;holidayMotion&quot;:&quot;normal&quot;,&quot;profiles&quot;:&quot;[]&quot;,&quot;colors&quot;:&quot;{}&quot;,&quot;schedule&quot;:&quot;off&quot;,&quot;clockDay&quot;:&quot;07:00&quot;,&quot;clockNight&quot;:&quot;19:00&quot;,&quot;dayProfile&quot;:&quot;&quot;,&quot;nightProfile&quot;:&quot;&quot;,&quot;rotation&quot;:&quot;off&quot;,&quot;rotationList&quot;:&quot;&quot;,&quot;rotateLogin&quot;:false,&quot;imageX&quot;:50,&quot;imageY&quot;:50,&quot;mobileX&quot;:50,&quot;mobileY&quot;:50,&quot;zoom&quot;:100,&quot;imageTint&quot;:false,&quot;imageMove&quot;:false,&quot;tempEnabled&quot;:true,&quot;tempStyle&quot;:&quot;spectrum&quot;,&quot;tempLimits&quot;:&quot;auto&quot;,&quot;tempBlend&quot;:true,&quot;tempGlow&quot;:true,&quot;tempBold&quot;:true,&quot;tempMute&quot;:true,&quot;hddWarn&quot;:45,&quot;hddCrit&quot;:55,&quot;ssdWarn&quot;:60,&quot;ssdCrit&quot;:70,&quot;cpuWarn&quot;:75,&quot;cpuCrit&quot;:90,&quot;boardWarn&quot;:55,&quot;boardCrit&quot;:70,&quot;gpuWarn&quot;:75,&quot;gpuCrit&quot;:90,&quot;capEnabled&quot;:true,&quot;capStyle&quot;:&quot;slim&quot;,&quot;capColor&quot;:&quot;spectrum&quot;,&quot;capLimits&quot;:&quot;auto&quot;,&quot;capWarn&quot;:80,&quot;capCrit&quot;:90,&quot;capAbsolute&quot;:false,&quot;capGB&quot;:100,&quot;capBlend&quot;:true,&quot;capUsed&quot;:true,&quot;capFree&quot;:true,&quot;capTint&quot;:true,&quot;capMute&quot;:true,&quot;capBold&quot;:true,&quot;capGlow&quot;:true,&quot;capTips&quot;:true,&quot;capPercent&quot;:false}"
+          data-crimson-core="crimson" data-revision="79d7ab1a25758314131599bd947b0d247be182e2ca8187075396ce4c4a5018d4">
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> WebGUI theme</span></div>
         <span id="crimson-core-state">Active</span>
@@ -4592,7 +4634,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="profiles" aria-label="Reset Theme profiles" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance" target="_blank" rel="noopener noreferrer" aria-label="Theme profiles guide in the wiki">Guide ↗</a>
                 </div>
-                <input type="text" hidden name="profiles" value="[]">        <div id="cc-profile-tools" data-limit="32768" data-images="{&quot;header&quot;:&quot;&quot;,&quot;login&quot;:&quot;&quot;,&quot;background&quot;:&quot;&quot;}" data-exclude="[&quot;tempEnabled&quot;,&quot;tempStyle&quot;,&quot;tempLimits&quot;,&quot;tempBlend&quot;,&quot;tempGlow&quot;,&quot;tempBold&quot;,&quot;tempMute&quot;,&quot;hddWarn&quot;,&quot;hddCrit&quot;,&quot;ssdWarn&quot;,&quot;ssdCrit&quot;,&quot;cpuWarn&quot;,&quot;cpuCrit&quot;,&quot;boardWarn&quot;,&quot;boardCrit&quot;,&quot;gpuWarn&quot;,&quot;gpuCrit&quot;,&quot;profiles&quot;,&quot;enabled&quot;,&quot;login&quot;,&quot;integration&quot;,&quot;idleMotion&quot;,&quot;panelSearch&quot;,&quot;holidays&quot;,&quot;region&quot;,&quot;holidaySkip&quot;,&quot;holidayMotion&quot;,&quot;scheme&quot;,&quot;lightStart&quot;,&quot;darkStart&quot;,&quot;schedule&quot;,&quot;clockDay&quot;,&quot;clockNight&quot;,&quot;dayProfile&quot;,&quot;nightProfile&quot;,&quot;rotation&quot;,&quot;rotationList&quot;,&quot;rotateLogin&quot;]"
+                <input type="text" hidden name="profiles" value="[]">        <div id="cc-profile-tools" data-limit="32768" data-images="{&quot;header&quot;:&quot;&quot;,&quot;login&quot;:&quot;&quot;,&quot;background&quot;:&quot;&quot;}" data-exclude="[&quot;tempEnabled&quot;,&quot;tempStyle&quot;,&quot;tempLimits&quot;,&quot;tempBlend&quot;,&quot;tempGlow&quot;,&quot;tempBold&quot;,&quot;tempMute&quot;,&quot;hddWarn&quot;,&quot;hddCrit&quot;,&quot;ssdWarn&quot;,&quot;ssdCrit&quot;,&quot;cpuWarn&quot;,&quot;cpuCrit&quot;,&quot;boardWarn&quot;,&quot;boardCrit&quot;,&quot;gpuWarn&quot;,&quot;gpuCrit&quot;,&quot;capEnabled&quot;,&quot;capStyle&quot;,&quot;capColor&quot;,&quot;capLimits&quot;,&quot;capWarn&quot;,&quot;capCrit&quot;,&quot;capAbsolute&quot;,&quot;capGB&quot;,&quot;capBlend&quot;,&quot;capUsed&quot;,&quot;capFree&quot;,&quot;capTint&quot;,&quot;capMute&quot;,&quot;capBold&quot;,&quot;capGlow&quot;,&quot;capTips&quot;,&quot;capPercent&quot;,&quot;profiles&quot;,&quot;enabled&quot;,&quot;login&quot;,&quot;integration&quot;,&quot;idleMotion&quot;,&quot;panelSearch&quot;,&quot;holidays&quot;,&quot;region&quot;,&quot;holidaySkip&quot;,&quot;holidayMotion&quot;,&quot;scheme&quot;,&quot;lightStart&quot;,&quot;darkStart&quot;,&quot;schedule&quot;,&quot;clockDay&quot;,&quot;clockNight&quot;,&quot;dayProfile&quot;,&quot;nightProfile&quot;,&quot;rotation&quot;,&quot;rotationList&quot;,&quot;rotateLogin&quot;]"
              data-motion-rates="{&quot;balanced&quot;:&quot;auto&quot;,&quot;light&quot;:&quot;15&quot;,&quot;maximum&quot;:&quot;full&quot;,&quot;custom&quot;:&quot;full&quot;}"
              data-colors="{&quot;soft&quot;:&quot;Secondary accent&quot;,&quot;bg&quot;:&quot;Background&quot;,&quot;panel&quot;:&quot;Panel&quot;,&quot;raised&quot;:&quot;Elevated surface&quot;,&quot;border&quot;:&quot;Borders&quot;,&quot;text&quot;:&quot;Text&quot;,&quot;muted&quot;:&quot;Secondary text&quot;,&quot;link&quot;:&quot;Links&quot;,&quot;tab&quot;:&quot;Active navigation&quot;,&quot;artTint&quot;:&quot;Artwork tint&quot;,&quot;light&quot;:&quot;Glow&quot;,&quot;selection&quot;:&quot;Selection&quot;,&quot;scroll&quot;:&quot;Scrollbar&quot;}">
           <small>Choose a starting point, then save changes to apply it. Profiles leave activation, scheduling and holiday preferences alone.</small>
@@ -4610,11 +4652,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
           </div>
           <small role="status" id="cc-profile-message"></small>
           <h4>Day and night</h4>
-              <label class="crimson-core-option"><strong>Switch profiles</strong>
-      <select name="schedule">
-                <option value="off" selected>Off</option><option value="time" >Server clock</option><option value="system" >Device light and dark mode</option>      </select>
-    </label>
-              <small>Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.</small>
+          <label class="crimson-core-option"><strong>Switch profiles</strong><select name="schedule"><option value="off" selected>Off</option><option value="time" >Server clock</option><option value="system" >Device light and dark mode</option></select></label>          <small>Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.</small>
           <input type="text" hidden name="dayProfile" value="">            <div class="cc-tools">
               <label>Day <input type="time" name="clockDay" value="07:00"></label>
               <select aria-label="Day profile" id="cc-dayProfile"></select>
@@ -4632,11 +4670,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="colors" aria-label="Reset Colors" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#color-palette" target="_blank" rel="noopener noreferrer" aria-label="Colors guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Appearance</strong>
-      <select name="scheme">
-                <option value="dark" selected>Dark</option><option value="light" >Light</option><option value="system" >Follow system</option><option value="time" >Scheduled</option>      </select>
-    </label>
-                                                      <label class="crimson-core-option">
+                <label class="crimson-core-option"><strong>Appearance</strong><select name="scheme"><option value="dark" selected>Dark</option><option value="light" >Light</option><option value="system" >Follow system</option><option value="time" >Scheduled</option></select></label>                                                  <label class="crimson-core-option">
                             <span><strong>Header appearance switch</strong>
                               <small>Applies immediately in this browser. Resume saved appearance to follow the server schedule.</small>
                               <small id="cc-quick-note" role="status" hidden>Cookies are disabled. This choice lasts for this page only.</small>
@@ -4654,18 +4688,14 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                                      aria-describedby="cc-scheme-hint" disabled>
                             </label>
                                                   </div>
-                        <small>Choose a palette in Live preview, then refine your colors here.</small>    <div id="cc-temps" data-limits="{&quot;unit&quot;:&quot;C&quot;,&quot;top&quot;:120,&quot;hdd&quot;:[45,55],&quot;ssd&quot;:[60,70],&quot;drives&quot;:[],&quot;solid&quot;:[],&quot;cpu&quot;:[75,90],&quot;board&quot;:[55,70],&quot;gpu&quot;:[75,90]}"
+                        <small>Choose a palette in Live preview, then refine your colors here.</small>    <div id="cc-temps" data-limits="{&quot;unit&quot;:&quot;C&quot;,&quot;top&quot;:120,&quot;hdd&quot;:[45,55],&quot;ssd&quot;:[60,70],&quot;drives&quot;:[],&quot;solid&quot;:[],&quot;cpu&quot;:[75,90],&quot;board&quot;:[55,70],&quot;gpu&quot;:[75,90],&quot;capacity&quot;:{&quot;warning&quot;:70,&quot;critical&quot;:90,&quot;decimal&quot;:&quot;.&quot;,&quot;drives&quot;:[],&quot;labels&quot;:{&quot;disk&quot;:&quot;Disk&quot;,&quot;total&quot;:&quot;Total&quot;,&quot;capacity&quot;:&quot;Capacity&quot;,&quot;used&quot;:&quot;Used&quot;,&quot;free&quot;:&quot;Free&quot;,&quot;utilization&quot;:&quot;Utilization&quot;,&quot;warning&quot;:&quot;Warning&quot;,&quot;critical&quot;:&quot;Critical&quot;,&quot;healthy&quot;:&quot;Healthy&quot;,&quot;disabled&quot;:&quot;Disabled&quot;}}}"
 
          >
       <h3>Temperature display</h3>
       <label class="crimson-core-option"><span><strong>Temperature colors</strong><small>Color the readings on Main and Dashboard. Native alerts still take priority.</small></span><input
         type="checkbox" name="tempEnabled" role="switch"
                 checked ></label>      <div class="cc-temperature-options">
-            <label class="crimson-core-option"><strong>Color style</strong>
-      <select name="tempStyle">
-                <option value="spectrum" selected>Thermal spectrum</option><option value="status" >Status only</option><option value="accent" >Theme accent</option><option value="native" >Native</option>      </select>
-    </label>
-            <div class="cc-row cc-sensor-row">
+        <label class="crimson-core-option"><strong>Color style</strong><select name="tempStyle"><option value="spectrum" selected>Thermal spectrum</option><option value="status" >Status only</option><option value="accent" >Theme accent</option><option value="native" >Native</option></select></label>        <div class="cc-row cc-sensor-row">
           <label class="crimson-core-option"><strong>Sample temperatures</strong>
             <select id="cc-temp-sensor" aria-controls="cc-temp-preview">
                               <option value="hdd">Hard drives</option>
@@ -4678,11 +4708,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         </div>
         <div id="cc-temp-preview" aria-live="polite"></div>
         <div class="cc-temperature-rules">
-              <label class="crimson-core-option"><strong>Temperature thresholds</strong>
-      <select name="tempLimits">
-                <option value="auto" selected>Unraid settings</option><option value="custom" >Custom</option>      </select>
-    </label>
-              <small>Use Unraid drive limits where available. Custom ranges only change the display, never server alerts.</small>
+          <label class="crimson-core-option"><strong>Temperature thresholds</strong><select name="tempLimits"><option value="auto" selected>Unraid settings</option><option value="custom" >Custom</option></select></label>          <small>Use Unraid drive limits where available. Custom ranges only change the display, never server alerts.</small>
           <div class="cc-temperature-limits">
             <strong>°C</strong><strong>Warning</strong><strong>Critical</strong>
                           <span>Hard drives</span>
@@ -4722,6 +4748,45 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                 checked ></label>        </div>
       </div>
     </div>
+        <div id="cc-capacity">
+      <h3>Storage capacity display</h3>
+      <label class="crimson-core-option"><span><strong>Storage capacity colors</strong><small>Style drive and pool usage on Main and Dashboard.</small></span><input
+        type="checkbox" name="capEnabled" role="switch"
+                checked ></label>      <div class="cc-cap-options">
+        <label class="crimson-core-option"><strong>Capacity style</strong><select name="capStyle"><option value="slim" selected>Slim meters</option><option value="numbers" >Numbers only</option><option value="gradient" >Gradient meters</option><option value="minimal" >Minimal</option><option value="native" >Native</option></select></label>        <div id="cc-cap-preview" aria-label="Sample storage usage" role="group"></div>
+        <div class="cc-cap-rules">
+          <label class="crimson-core-option"><strong>Capacity colors</strong><select name="capColor"><option value="spectrum" selected>Capacity spectrum</option><option value="status" >Status only</option><option value="accent" >Theme accent</option></select></label><label class="crimson-core-option"><strong>Capacity thresholds</strong><select name="capLimits"><option value="auto" selected>Unraid settings</option><option value="custom" >Custom</option></select></label>          <small>Follow Unraid’s disk limits or choose custom display thresholds. Server alerts stay unchanged.</small>
+          <div class="cc-cap-limits"><label><strong>Warning (%)</strong><input
+        name="capWarn" type="number" min="1" max="99" step="1" required
+        value="80"></label><label><strong>Critical (%)</strong><input
+        name="capCrit" type="number" min="2" max="100" step="1" required
+        value="90"></label></div>
+          <label class="crimson-core-option"><span><strong>Low free space warning</strong><small>Also highlight drives at or below a fixed amount of free space.</small></span><input
+        type="checkbox" name="capAbsolute" role="switch"
+                 ></label>          <div class="cc-cap-absolute"><label><strong>Minimum free space (GB)</strong><input
+        name="capGB" type="number" min="1" max="1000000" step="1" required
+        value="100"></label></div>
+          <label class="crimson-core-option"><span><strong>Blend capacity colors</strong><small>Use gradual color changes across the spectrum.</small></span><input
+        type="checkbox" name="capBlend" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Show Used meter</strong><small>Indicate how much storage is in use.</small></span><input
+        type="checkbox" name="capUsed" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Show Free meter</strong><small>Indicate how much storage is available.</small></span><input
+        type="checkbox" name="capFree" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Color Free values</strong><small>Use the capacity color for remaining space.</small></span><input
+        type="checkbox" name="capTint" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Muted storage units</strong><small>Keep the unit quieter than the number.</small></span><input
+        type="checkbox" name="capMute" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Bold critical capacity</strong><small>Give critical readings extra weight.</small></span><input
+        type="checkbox" name="capBold" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Critical glow</strong><small>Add a subtle glow at critical usage.</small></span><input
+        type="checkbox" name="capGlow" role="switch"
+                checked ></label><label class="crimson-core-option"><span><strong>Show percentages</strong><small>Include the percentage alongside storage values.</small></span><input
+        type="checkbox" name="capPercent" role="switch"
+                 ></label><label class="crimson-core-option"><span><strong>Capacity tooltips</strong><small>Show storage details and thresholds on hover.</small></span><input
+        type="checkbox" name="capTips" role="switch"
+                checked ></label>        </div>
+      </div>
+    </div>
     <input type="text" hidden name="colors" value="{}">        <div class="cc-tools"><button type="button" id="cc-generate">Generate matching colors</button>
         <button type="button" id="cc-clear-colors">Reset color overrides</button></div>
         <small>Surface overrides set the dark colors. Light mode derives matching tints. Text and status colors adjust for contrast.</small>
@@ -4734,11 +4799,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="layout" aria-label="Reset Layout" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#surfaces-and-layout" target="_blank" rel="noopener noreferrer" aria-label="Layout guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Surface style</strong>
-      <select name="surface">
-                <option value="classic" selected>Classic</option><option value="modern" >Modern</option><option value="glass" >Glass</option><option value="terminal" >Terminal</option>      </select>
-    </label>
-                              <label class="crimson-core-option">
+                <label class="crimson-core-option"><strong>Surface style</strong><select name="surface"><option value="classic" selected>Classic</option><option value="modern" >Modern</option><option value="glass" >Glass</option><option value="terminal" >Terminal</option></select></label>                          <label class="crimson-core-option">
                             <span><strong>Navigation</strong>
                               <small>Applies immediately in this browser. On small screens, use the menu button to open the sidebar.</small>
                               <small id="cc-nav-status" role="status"></small>
@@ -4760,15 +4821,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         type="checkbox" name="widgeticons" role="switch"
                 checked ></label><label class="crimson-core-option"><span><strong>Search native panels</strong><small>Filter Tools and Users locally. Press / to search and Escape to clear.</small></span><input
         type="checkbox" name="panelSearch" role="switch"
-                checked ></label>    <label class="crimson-core-option"><strong>Widget spacing</strong>
-      <select name="widgetgap">
-                <option value="auto" selected>Match spacing</option><option value="tight" >Compact</option><option value="relaxed" >Roomy</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Panel corners</strong>
-      <select name="corners">
-                <option value="auto" selected>Match surface</option><option value="square" >Square</option><option value="soft" >Soft</option><option value="round" >Rounded</option>      </select>
-    </label>
-                  </section>
+                checked ></label><label class="crimson-core-option"><strong>Widget spacing</strong><select name="widgetgap"><option value="auto" selected>Match spacing</option><option value="tight" >Compact</option><option value="relaxed" >Roomy</option></select></label><label class="crimson-core-option"><strong>Panel corners</strong><select name="corners"><option value="auto" selected>Match surface</option><option value="square" >Square</option><option value="soft" >Soft</option><option value="round" >Rounded</option></select></label>              </section>
                           <section role="tabpanel" data-cc-section="typography" id="cc-section-typography"
                        aria-labelledby="cc-label-typography" hidden>
                 <div class="cc-heading">
@@ -4776,13 +4829,9 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="typography" aria-label="Reset Typography" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#typography" target="_blank" rel="noopener noreferrer" aria-label="Typography guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Body typeface</strong>
-      <select name="font">
-                  <optgroup label="Uploaded fonts" hidden>
+                <label class="crimson-core-option"><strong>Body typeface</strong><select name="font">          <optgroup label="Uploaded fonts" hidden>
                       </optgroup>
-                          <option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" selected>Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option>      </select>
-    </label>
-                            <label class="crimson-core-option">
+                  <option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" selected>Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option></select></label>                        <label class="crimson-core-option">
                           <span><strong>Device font family</strong>
                             <small>Enter a family name, then choose Device font. Only the name is saved. Other devices use their system font if unavailable.</small>
                             <small id="cc-device-note" role="status"></small>
@@ -4793,33 +4842,13 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                         </label>
                         <details>
                           <summary>Advanced typography</summary>
-                              <label class="crimson-core-option"><strong>Headings</strong>
-      <select name="heading">
-                  <optgroup label="Uploaded fonts" hidden>
+                          <label class="crimson-core-option"><strong>Headings</strong><select name="heading">          <optgroup label="Uploaded fonts" hidden>
                       </optgroup>
-                          <option value="inherit" selected>Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" >Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Numbers and meters</strong>
-      <select name="numbers">
-                  <optgroup label="Uploaded fonts" hidden>
+                  <option value="inherit" selected>Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" >Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option></select></label><label class="crimson-core-option"><strong>Numbers and meters</strong><select name="numbers">          <optgroup label="Uploaded fonts" hidden>
                       </optgroup>
-                          <option value="inherit" selected>Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" >Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Code and logs</strong>
-      <select name="code">
-                  <optgroup label="Uploaded fonts" hidden>
+                  <option value="inherit" selected>Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" >Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option></select></label><label class="crimson-core-option"><strong>Code and logs</strong><select name="code">          <optgroup label="Uploaded fonts" hidden>
                       </optgroup>
-                          <option value="inherit" >Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" selected>Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Text scale</strong>
-      <select name="size">
-                <option value="small" >90%</option><option value="regular" selected>100%</option><option value="large" >110%</option><option value="larger" >120%</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Body weight</strong>
-      <select name="weight">
-                <option value="regular" selected>Regular</option><option value="medium" >Medium</option><option value="bold" >Bold</option>      </select>
-    </label>
-                              <small>Typography sets the body font. Match body follows that selection.</small>
+                  <option value="inherit" >Match body</option><option value="inter" >Inter</option><option value="ibm-plex-sans" >IBM Plex Sans</option><option value="ibm-plex-mono" >IBM Plex Mono</option><option value="fira-code" >Fira Code</option><option value="rajdhani" >Rajdhani</option><option value="orbitron" >Orbitron</option><option value="source-sans-3" >Source Sans 3</option><option value="exo-2" >Exo 2</option><option value="mono" selected>Monospace</option><option value="native" >Unraid default</option><option value="oxanium" >Oxanium</option><option value="space-grotesk" >Space Grotesk</option><option value="jetbrains-mono" >JetBrains Mono</option><option value="system" >System UI</option><option value="serif" >Serif</option><option value="device" >Device font</option></select></label><label class="crimson-core-option"><strong>Text scale</strong><select name="size"><option value="small" >90%</option><option value="regular" selected>100%</option><option value="large" >110%</option><option value="larger" >120%</option></select></label><label class="crimson-core-option"><strong>Body weight</strong><select name="weight"><option value="regular" selected>Regular</option><option value="medium" >Medium</option><option value="bold" >Bold</option></select></label>                          <small>Typography sets the body font. Match body follows that selection.</small>
                         </details>
                         <div class="cc-type-proof"><b>Storage overview</b><span>28 °C · 74% · 11.42 TB</span><code>/mnt/user/media/  [online]</code></div>        <details id="cc-font-library" open>
           <summary>Upload fonts</summary>
@@ -4839,25 +4868,13 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="header" aria-label="Reset Header artwork" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Header-Artwork" target="_blank" rel="noopener noreferrer" aria-label="Header artwork guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Header artwork</strong>
-      <select name="art">
-                <option value="tower" selected>Signal tower</option><option value="dial" >Socket 318</option><option value="relay" >Relay array</option><option value="reactor" >Core reactor</option><option value="orbit" >Deep orbit</option><option value="horizon" >Red horizon</option><option value="storm" >Stormfront</option><option value="neon" >Neon District</option><option value="singularity" >Event Horizon</option><option value="ghost" >Ghost Station</option><option value="divide" >Midnight Divide</option><option value="iron" >Iron Cathedral</option><option value="grid" >The Grid</option><option value="forest" >Silent Forest</option><option value="station" >Orbital Station</option><option value="stream" >Data Stream</option><option value="none" >Use Custom banner</option><option value="upload" >Uploaded header</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Presentation</strong>
-      <select name="presentation">
-                <option value="panorama" selected>Full panoramic</option><option value="centered" >Centered illustration</option><option value="minimal" >Minimal silhouette</option><option value="cinematic" >Cinematic</option><option value="mono" >Monochrome</option><option value="duo" >Duotone</option><option value="original" >Original colors</option>      </select>
-    </label>
-    <label class="crimson-core-option"><span><strong>Show Crimson Core title</strong><small>Display the name alongside the artwork on wide screens.</small></span><input
+                <label class="crimson-core-option"><strong>Header artwork</strong><select name="art"><option value="tower" selected>Signal tower</option><option value="dial" >Socket 318</option><option value="relay" >Relay array</option><option value="reactor" >Core reactor</option><option value="orbit" >Deep orbit</option><option value="horizon" >Red horizon</option><option value="storm" >Stormfront</option><option value="neon" >Neon District</option><option value="singularity" >Event Horizon</option><option value="ghost" >Ghost Station</option><option value="divide" >Midnight Divide</option><option value="iron" >Iron Cathedral</option><option value="grid" >The Grid</option><option value="forest" >Silent Forest</option><option value="station" >Orbital Station</option><option value="stream" >Data Stream</option><option value="none" >Use Custom banner</option><option value="upload" >Uploaded header</option></select></label><label class="crimson-core-option"><strong>Presentation</strong><select name="presentation"><option value="panorama" selected>Full panoramic</option><option value="centered" >Centered illustration</option><option value="minimal" >Minimal silhouette</option><option value="cinematic" >Cinematic</option><option value="mono" >Monochrome</option><option value="duo" >Duotone</option><option value="original" >Original colors</option></select></label><label class="crimson-core-option"><span><strong>Show Crimson Core title</strong><small>Display the name alongside the artwork on wide screens.</small></span><input
         type="checkbox" name="wordmark" role="switch"
                  ></label><label class="crimson-core-option"><span><strong>CRT scanlines</strong><small>Add fine horizontal lines to the header only.</small></span><input
         type="checkbox" name="scan" role="switch"
                 checked ></label><label class="crimson-core-option"><span><strong>Signal flicker</strong><small>Briefly pulse the header brightness independently of artwork motion.</small></span><input
         type="checkbox" name="motion" role="switch"
-                checked ></label><input type="text" hidden name="rotationList" value="">    <label class="crimson-core-option"><strong>Rotate scenes</strong>
-      <select name="rotation">
-                <option value="off" selected>Off</option><option value="daily" >Daily</option><option value="session" >Browser session</option><option value="hour" >Hourly</option><option value="quarter" >Every 15 minutes</option>      </select>
-    </label>
-    <label class="crimson-core-option"><span><strong>Match login artwork</strong><small>Timed rotation only. Sessions use this browser tab.</small></span><input
+                checked ></label><input type="text" hidden name="rotationList" value=""><label class="crimson-core-option"><strong>Rotate scenes</strong><select name="rotation"><option value="off" selected>Off</option><option value="daily" >Daily</option><option value="session" >Browser session</option><option value="hour" >Hourly</option><option value="quarter" >Every 15 minutes</option></select></label><label class="crimson-core-option"><span><strong>Match login artwork</strong><small>Timed rotation only. Sessions use this browser tab.</small></span><input
         type="checkbox" name="rotateLogin" role="switch"
                  ></label>        <details><summary>Rotation selection</summary>
           <small>Leave all unchecked to rotate through every built-in scene. Holidays take priority.</small>
@@ -4944,19 +4961,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                           <summary>Login screen options</summary>
                           <label class="crimson-core-option"><span><strong>Theme the login screen</strong><small>Applies to everyone before sign-in. Unraid keeps its native login form, SSO and password recovery.</small></span><input
         type="checkbox" name="login" role="switch"
-                checked ></label>    <label class="crimson-core-option"><strong>Login artwork</strong>
-      <select name="loginArt">
-                <option value="tower" selected>Signal lake</option><option value="relay" >Lunar relay</option><option value="orbit" >Deep orbit</option><option value="reactor" >Core reactor</option><option value="horizon" >Neon horizon</option><option value="dial" >Socket 318</option><option value="storm" >Stormfront</option><option value="neon" >Neon District</option><option value="singularity" >Event Horizon</option><option value="ghost" >Ghost Station</option><option value="divide" >Midnight Divide</option><option value="iron" >Iron Cathedral</option><option value="grid" >The Grid</option><option value="forest" >Silent Forest</option><option value="station" >Orbital Station</option><option value="stream" >Data Stream</option><option value="upload" >Uploaded login background</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Panel position</strong>
-      <select name="loginLayout">
-                <option value="left" selected>Left</option><option value="center" >Center</option><option value="right" >Right</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Panel style</strong>
-      <select name="loginStyle">
-                <option value="glass" selected>Smoked glass</option><option value="solid" >Solid</option><option value="terminal" >Terminal</option>      </select>
-    </label>
-        <label class="crimson-core-option">
+                checked ></label><label class="crimson-core-option"><strong>Login artwork</strong><select name="loginArt"><option value="tower" selected>Signal lake</option><option value="relay" >Lunar relay</option><option value="orbit" >Deep orbit</option><option value="reactor" >Core reactor</option><option value="horizon" >Neon horizon</option><option value="dial" >Socket 318</option><option value="storm" >Stormfront</option><option value="neon" >Neon District</option><option value="singularity" >Event Horizon</option><option value="ghost" >Ghost Station</option><option value="divide" >Midnight Divide</option><option value="iron" >Iron Cathedral</option><option value="grid" >The Grid</option><option value="forest" >Silent Forest</option><option value="station" >Orbital Station</option><option value="stream" >Data Stream</option><option value="upload" >Uploaded login background</option></select></label><label class="crimson-core-option"><strong>Panel position</strong><select name="loginLayout"><option value="left" selected>Left</option><option value="center" >Center</option><option value="right" >Right</option></select></label><label class="crimson-core-option"><strong>Panel style</strong><select name="loginStyle"><option value="glass" selected>Smoked glass</option><option value="solid" >Solid</option><option value="terminal" >Terminal</option></select></label>    <label class="crimson-core-option">
       <strong>Background dimming</strong>
       <span class="crimson-core-slider">
         <input type="range" name="loginDim" min="0" max="75" value="10">
@@ -4985,11 +4990,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="background" aria-label="Reset Background" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#surfaces-and-layout" target="_blank" rel="noopener noreferrer" aria-label="Background guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Background</strong>
-      <select name="ambient">
-                <option value="off" selected>Plain</option><option value="aurora" >Radial light</option><option value="grid" >Technical grid</option><option value="grain" >Film grain</option><option value="dust" >Floating particles</option><option value="lines" >Scanlines</option><option value="shade" >Vignette</option><option value="oled" >OLED black</option><option value="blueprint" >Blueprint</option><option value="circuit" >Circuit board</option><option value="terrain" >Topography</option><option value="hex" >Hexagons</option><option value="carbon" >Carbon fiber</option><option value="stars" >Starfield</option><option value="mesh" >Gradient mesh</option><option value="rain" >Data rain</option><option value="upload" >Uploaded background</option>      </select>
-    </label>
-        <label class="crimson-core-option">
+                <label class="crimson-core-option"><strong>Background</strong><select name="ambient"><option value="off" selected>Plain</option><option value="aurora" >Radial light</option><option value="grid" >Technical grid</option><option value="grain" >Film grain</option><option value="dust" >Floating particles</option><option value="lines" >Scanlines</option><option value="shade" >Vignette</option><option value="oled" >OLED black</option><option value="blueprint" >Blueprint</option><option value="circuit" >Circuit board</option><option value="terrain" >Topography</option><option value="hex" >Hexagons</option><option value="carbon" >Carbon fiber</option><option value="stars" >Starfield</option><option value="mesh" >Gradient mesh</option><option value="rain" >Data rain</option><option value="upload" >Uploaded background</option></select></label>    <label class="crimson-core-option">
       <strong>Background opacity</strong>
       <span class="crimson-core-slider">
         <input type="range" name="ambientOpacity" min="0" max="100" value="100">
@@ -5070,15 +5071,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         type="checkbox" name="animated" role="switch"
                 checked ></label><label class="crimson-core-option"><span><strong>Atmospheric particles</strong><small>Add drifting dust, sparks or shooting stars.</small></span><input
         type="checkbox" name="particles" role="switch"
-                checked ></label>    <label class="crimson-core-option"><strong>Animation intensity</strong>
-      <select name="intensity">
-                <option value="subtle" selected>Subtle</option><option value="cinematic" >Cinematic</option><option value="dynamic" >Dynamic</option>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Animation speed</strong>
-      <select name="speed">
-                <option value="slow" >Slow</option><option value="normal" selected>Normal</option><option value="fast" >Fast</option>      </select>
-    </label>
-                              <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
+                checked ></label><label class="crimson-core-option"><strong>Animation intensity</strong><select name="intensity"><option value="subtle" selected>Subtle</option><option value="cinematic" >Cinematic</option><option value="dynamic" >Dynamic</option></select></label><label class="crimson-core-option"><strong>Animation speed</strong><select name="speed"><option value="slow" >Slow</option><option value="normal" selected>Normal</option><option value="fast" >Fast</option></select></label>                          <small class="crimson-core-reduced">Your system’s reduced motion setting pauses animations and flicker.</small>
                         </fieldset>
                                       </section>
                           <section role="tabpanel" data-cc-section="holidays" id="cc-section-holidays"
@@ -5090,15 +5083,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                 </div>
                 <label class="crimson-core-option"><span><strong>Holidays</strong><small>Use seasonal colors and artwork on the server’s local holiday dates.</small></span><input
         type="checkbox" name="holidays" role="switch"
-                 ></label>    <label class="crimson-core-option"><strong>Holiday calendar</strong>
-      <select name="region">
-                <option value="international" >International</option><optgroup label="North America"><option value="ca" >Canada</option><option value="mx" >Mexico</option><option value="us" selected>United States</option></optgroup><optgroup label="South America"><option value="ar" >Argentina</option><option value="br" >Brazil</option></optgroup><optgroup label="Europe"><option value="at" >Austria</option><option value="be" >Belgium</option><option value="dk" >Denmark</option><option value="fi" >Finland</option><option value="fr" >France</option><option value="de" >Germany</option><option value="ie" >Ireland</option><option value="it" >Italy</option><option value="nl" >Netherlands</option><option value="no" >Norway</option><option value="pl" >Poland</option><option value="pt" >Portugal</option><option value="es" >Spain</option><option value="se" >Sweden</option><option value="ch" >Switzerland</option><option value="gb" >United Kingdom</option></optgroup><optgroup label="Africa"><option value="za" >South Africa</option></optgroup><optgroup label="Asia"><option value="cn" >China</option><option value="in" >India</option><option value="jp" >Japan</option><option value="ph" >Philippines</option><option value="sg" >Singapore</option><option value="kr" >South Korea</option><option value="tw" >Taiwan</option></optgroup><optgroup label="Oceania"><option value="au" >Australia</option><option value="nz" >New Zealand</option></optgroup>      </select>
-    </label>
-        <label class="crimson-core-option"><strong>Holiday motion</strong>
-      <select name="holidayMotion">
-                <option value="normal" selected>Follow header</option><option value="still" >Still</option><option value="subtle" >Subtle</option><option value="cinematic" >Cinematic</option><option value="dynamic" >Dynamic</option>      </select>
-    </label>
-                                <input type="text" hidden name="holidaySkip" value="">
+                 ></label><label class="crimson-core-option"><strong>Holiday calendar</strong><select name="region"><option value="international" >International</option><optgroup label="North America"><option value="ca" >Canada</option><option value="mx" >Mexico</option><option value="us" selected>United States</option></optgroup><optgroup label="South America"><option value="ar" >Argentina</option><option value="br" >Brazil</option></optgroup><optgroup label="Europe"><option value="at" >Austria</option><option value="be" >Belgium</option><option value="dk" >Denmark</option><option value="fi" >Finland</option><option value="fr" >France</option><option value="de" >Germany</option><option value="ie" >Ireland</option><option value="it" >Italy</option><option value="nl" >Netherlands</option><option value="no" >Norway</option><option value="pl" >Poland</option><option value="pt" >Portugal</option><option value="es" >Spain</option><option value="se" >Sweden</option><option value="ch" >Switzerland</option><option value="gb" >United Kingdom</option></optgroup><optgroup label="Africa"><option value="za" >South Africa</option></optgroup><optgroup label="Asia"><option value="cn" >China</option><option value="in" >India</option><option value="jp" >Japan</option><option value="ph" >Philippines</option><option value="sg" >Singapore</option><option value="kr" >South Korea</option><option value="tw" >Taiwan</option></optgroup><optgroup label="Oceania"><option value="au" >Australia</option><option value="nz" >New Zealand</option></optgroup></select></label><label class="crimson-core-option"><strong>Holiday motion</strong><select name="holidayMotion"><option value="normal" selected>Follow header</option><option value="still" >Still</option><option value="subtle" >Subtle</option><option value="cinematic" >Cinematic</option><option value="dynamic" >Dynamic</option></select></label>                            <input type="text" hidden name="holidaySkip" value="">
                             <div id="cc-holiday-manager" data-version="a1b543e090a1ea98" data-legacy="{&quot;newyear,king,valentine,presidents,patrick,easter,mothers,memorial,fathers,juneteenth,fourth,labor,october,halloween,veterans,thanksgiving,eve,christmas,countdown&quot;:[&quot;us&quot;],&quot;newyear,valentine,patrick,easter,halloween,eve,christmas,countdown&quot;:[&quot;international&quot;,&quot;gb&quot;,&quot;ie&quot;,&quot;de&quot;,&quot;fr&quot;,&quot;be&quot;,&quot;ch&quot;,&quot;at&quot;,&quot;es&quot;,&quot;pt&quot;,&quot;it&quot;,&quot;pl&quot;,&quot;se&quot;,&quot;no&quot;,&quot;dk&quot;,&quot;fi&quot;,&quot;mx&quot;,&quot;nz&quot;,&quot;jp&quot;,&quot;kr&quot;,&quot;cn&quot;,&quot;tw&quot;,&quot;sg&quot;,&quot;in&quot;,&quot;ph&quot;,&quot;br&quot;,&quot;ar&quot;,&quot;za&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,labor,halloween,thanksgiving,eve,christmas,countdown,canada&quot;:[&quot;ca&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,halloween,eve,christmas,countdown,australia&quot;:[&quot;au&quot;],&quot;newyear,valentine,patrick,easter,mothers,fathers,halloween,eve,christmas,countdown&quot;:[&quot;nl&quot;]}"
                                  data-integrity="{&quot;us&quot;:&quot;sha256-3p1u0OGvpTDT8p6qBoujWW0mQRnf2A1yLko0IOjSb2M= sha256-xjRNTz85E8EkY9fNfs6OhbJFys3s0GRDwZZ8MylM+9U= sha256-VCMN1mJjhxZFQHG0Zr2eqTYg8woaWoNW4qK7jaNRcjs=&quot;,&quot;international&quot;:&quot;sha256-YZwPzx5L7cFwc1+72ZWQgkqzL5qk7BOLS/J+hPlTuHg= sha256-24xBgWwrL/fFZFvwVkZV1kM0xJzO79fwkzS/PWFJbus= sha256-VOeP7zA+SSM0mbLx8HpZjACxtewevlNCD5aIoKTR1uE=&quot;,&quot;ca&quot;:&quot;sha256-YSE6XnMtanz5TzWcMmjdGDGi2hFFkYq/DsgTU/axdVE= sha256-HtDQFYS4YpR3eN2HGfuNmTqp6JceSrCfwNoRZWGxusg= sha256-io2ikqsw04S+ITU4cECyU9pimsZ+jkDFtg+uHxoRMyo=&quot;,&quot;au&quot;:&quot;sha256-H6tukCTUYwjwJbaPc/+GswvM7WiSRbs+VZ2e7mXDG7c= sha256-GVZ2yxRBCwdFxUPzQJrcz5SaEu6ZStQ/esuQeYpDbMw= sha256-F6dAs2rhP9Ebnef+mTY+ooWZNdhnSzJplChmGQ6srN0=&quot;,&quot;gb&quot;:&quot;sha256-N7F08Dkc97kwDftz3cSLx0PxC3f6mtSOgrZEJh91NvU= sha256-v3x5s7fQM4fp8OE6LE2FG1SQCKo+yyXAWkJb/4lGLoo= sha256-0XaGxjpstRHxFlivu/4s3pJrHQspnDDvCjmxjerUgNk=&quot;,&quot;ie&quot;:&quot;sha256-U2065Vx0/ZcxltfolpbZkfymd6yf64KnDeA0niWXd5Y= sha256-ueTohc9IgGuipG2pSldgMJXKfBOwLuyvWn06LRJi9zI= sha256-2m0sGStec9s146uU83hqt3f5WKxYlCSm7fKiEtzjkzM=&quot;,&quot;de&quot;:&quot;sha256-DoC5bg46k6cL3FNDqSHmaelbG6cXYkSQY/a07f0tXA0= sha256-Wis6orrvZq99I9Mei0bMd2ZKvWahZC64mNH9LTvq5iA= sha256-4I5ppBB6nnZPXNZNQH10nb2/u6aemB2o/VclvKVonNA=&quot;,&quot;fr&quot;:&quot;sha256-kyqfbrGkndZI4RcQfscUjyWG150QGsy8oP5ufvuRCCE= sha256-cB4jirQOvyvLYTjRJao29bZdgqGJTfF2jjC6BlVQE2U= sha256-QfvdFqvQxDOs7mYC37raT7q3+BmAmL0Hz2tISSJ9LJg=&quot;,&quot;nl&quot;:&quot;sha256-FHwN5bvEhOchsktdiLsJ+Hqwjf/MujVI9O+nt8mOF5I= sha256-k2t+k/YQ2MUDQyrf9y0l2+fJFxef8slSnUYOq+zWRKg= sha256-T/aQfcePtSSqJeYXsMi+Q0XP81HN2NkdvKhSEV7LLU4=&quot;,&quot;be&quot;:&quot;sha256-hbDQT/ZuKbCQAIsY5PKMo7R7h6uKDhbm4eVn9q6GOEU= sha256-ci0jxjixG8X8XjpFuS/7oTH9K2hh/pi1qKpm0mkxGoY= sha256-FwT8z+owfq/3SUkuSilJ5cPdBJf6pBjxquOPrzxUSBg=&quot;,&quot;ch&quot;:&quot;sha256-4RsEqD5c4UVvUQq5erPXIAtjSil6jAk+sAaCPsM1YLQ= sha256-QyhdT+o9pEnvVvJhNA/GdVGoZqyzR7NsNmvhcDKFDr8= sha256-4CuK0Scmdxaub+hjWGoFQzmUOYZl8BSESRrHr89OxkA=&quot;,&quot;at&quot;:&quot;sha256-/8lAL3hwpqrLnH6xpNafgIIrdShDNxwVCv2NE6j6tP4= sha256-GV3gPBtew78eceSGjvhuzelZplwsKobnkArrkqRwsKI= sha256-OVocYavQrayyViUuXYfONIXL86sdjjq9p7b90Yo34Hw=&quot;,&quot;es&quot;:&quot;sha256-hAcOO+gGO928jpSodVef8XYVbnJ0Rde72pminD9VQe4= sha256-apnNGA6IKxgi9mM5byNLZQmrDTWqOnMAu4PaaCh/O8U= sha256-9D/5/DN6acX/qbOk1GhlwYYXieWlS0eWVhFwbYZWqmo=&quot;,&quot;pt&quot;:&quot;sha256-8CKjCAlekrtefPcInpUIy5jxHv3mWikuvzdJmuUJB3o= sha256-L32VmFrT6aZizqNib0kAc2Zoi82DUTYVL5ivA4Q4fTI= sha256-QGxsuT7iyD/iuMK2sk6yHO61BJ2sIg6oHruL90Jj/TM=&quot;,&quot;it&quot;:&quot;sha256-xvOsArj1knU5xQGkJfsFUvSIxeI7nHekjkoHKnkMmrg= sha256-xwyvnjBzKIJLCZQj8DWuIbpYE8IJAINflzRQUuaAQZY= sha256-X+8+GQU4QB4sbo8AG5z584oIkOUpQr7oEDD/x1/vWJA=&quot;,&quot;pl&quot;:&quot;sha256-uy4WFBlip7EaefaYbAzFBJLDn6l23tQxqQJAx9FXDsc= sha256-aOGJ3YqfjJyWPmZ99LLKVXeAJdmI4NHmHFyUPU7BHA8= sha256-a8M6BXU9q9zeIbswr4YRFzaF2ngu8Hy33cj08JwCw6g=&quot;,&quot;se&quot;:&quot;sha256-s0wIZd+yjHb+QAJ0fp+8QjIMcL81lC4p4tOB55H2/sU= sha256-QtFHDidBvLS0CRmfJeNt9pLa9shoSJdZpLIYdrljPWk= sha256-15No7vaQ7WWYYJ8iXN33Kv3eDrgDdyjODm1NCvB+iRs=&quot;,&quot;no&quot;:&quot;sha256-+Lnc1mzB06XFQK4oYQWQQjZ6kW8ifS/CxWuduDe3jVM= sha256-uFPJ8L04YrwcwXAKyt0AV9DNelvkeL3QlkNlE7+BfEA= sha256-m/e/KMm6YseS8MhNEsyRml/hGP5A6YQgCxep9JVTk34=&quot;,&quot;dk&quot;:&quot;sha256-y2EcR7uIZB+03dxdscgDa3HG3ZRQEyXlyvIr+VkC/20= sha256-lmM8iU+YAXOEZfZewlrKICdxvoYRkPBzkqQI+snEjR8= sha256-6MUXTPGlu8RLynI8EHc8Rp9EGHcMJjVsbKrkvIob7N4=&quot;,&quot;fi&quot;:&quot;sha256-Qc1dgtOXMylgf0uS3x4bsExCK6NiFH+BuseerZQEmPE= sha256-TsKVhzdpPn+Mj576nio2257uEhJQ52hyqUJzMDFrNZE= sha256-KUcN1rJP6zp/TRrZtl7QVhNkuFOnFmH4QvcYXdAlWUI=&quot;,&quot;mx&quot;:&quot;sha256-LteRCvrFYS2qs38iQUM5EfMODdTerkIF9fX4V43ogY4= sha256-w9FTCJIxvCpupmSHLgDAJLiSeuJaqXWE2xzGpG9rFKE= sha256-qGrEsg+qPFGJzXRSbJCsit0UXlSt0UGWzpp0FyMZQCc=&quot;,&quot;nz&quot;:&quot;sha256-nfxYFqVMpAum42ccy76/brjHj2ffw+M78BFOh4KqlXE= sha256-cIZojFylScvPUvmEmpgBGD2lCJW061oq+X9pme+1Jsc= sha256-hNXZC4So6B6f9SsGpr+YicJ7Hb11gZKj0mdV9ZlmZyo=&quot;,&quot;jp&quot;:&quot;sha256-LdkVA5xqMHJUPG0vUgQXKzVuXUbQxtSy8Mihuc7DDHA= sha256-do/a5beHpH4TXo+yIyIorZaZcLjyTKGofKfnDl9JovU= sha256-hRomBdLdG9svzdLMsS5ILuvlcolsk3+qFJgvc+WY6hs=&quot;,&quot;kr&quot;:&quot;sha256-p9a4DdI0RLaFJiZG8IbVR98kUemI/X5Cq8cdx8iI4ic= sha256-De4MYBZk0+5m1ZTJKX0Ud6BvTbR7MO83d3CV8cOwPaU= sha256-7d8eDHpk0zQcuFJNrKg27Q4RmBrmVRA+9tlIWlViz7U=&quot;,&quot;cn&quot;:&quot;sha256-8tftpdiESA2FEAUIjFU+Sl99+gC5n6JPgjEdZ+8kup0= sha256-A3zus6O1TUbILVUeqKE0FRDFccl6dROftxmSZYvk+D4= sha256-AqP0ulROb3AZCNyOgkUzfg/8qo9uEe6jGlcryIVGhsg=&quot;,&quot;tw&quot;:&quot;sha256-jDYD5rQYS4/pZUu7Qj+8yKEPi3RAYz5UVlkFXsSiOiw= sha256-Tw54hdyJaSKlts+PzObRlGVBXcr0CrNY4DtbI4QjJ4s= sha256-uqH6vaYhymLtllJEgBK68L98jmkEzothufqd2pwOXlQ=&quot;,&quot;sg&quot;:&quot;sha256-ltEINQCdl6/z/1hVFqzgaSO7RWSWuM1lwhHb3lFOjGc= sha256-p3atMDgdSu/UHgmIKfnddEoGpUW8mDpC8lCwUXzTpE0= sha256-VdqOSPniQ6R82a7aHpcWXbhL5UbiF9m19qMDJPl57Z8=&quot;,&quot;in&quot;:&quot;sha256-KOdWE304Cv7UhiCk0ZiAz5dKr6u5/8q3rrJIkYkJULY= sha256-QvjIrCTXANO5QsiTakW68Ufd7BZrSPRMyjY2Rb+F6YQ= sha256-CWYK6HSm8GMGLA7HMZ3Vmi6CGDZzMzpDnq5naD/UMsQ=&quot;,&quot;ph&quot;:&quot;sha256-DXJoEf9YpssyM5np1qi1hlWfE+Z2vWVgcUfCq/R3elo= sha256-ptJavdIyBKrfd23P3tihOPvbNpdJqqISGDsQ43dy/fg= sha256-tQcQ9CdHPlVw48cjmIP2+ijc8RMdW+PrQYvoyBGQPPQ=&quot;,&quot;br&quot;:&quot;sha256-j/rkVzlrA+73ISg/2qNQLs0jQd2QQaAe2T+wYjinviE= sha256-krI5xu9SWzqwBbzGws6LlK3fM9s2iwLxqh+htM+Zv4Y= sha256-chwzJ4R1n5SGqd50jkSw09I47XNLb5dSqb8UERQ/WsA=&quot;,&quot;ar&quot;:&quot;sha256-BIx7OYTgEd/fFrb8U0o69JXclCdEcvYJIK8EcLNEN5k= sha256-VwR3Mgs06c9bibDffJVohXZA9UdvimuHSG6hRaxQCGU= sha256-EZgNMJL3MO/APJAL5pU6EWM4G7Akbe+wNFFJp5hVm0A=&quot;,&quot;za&quot;:&quot;sha256-Hp59KOnmcl/4/pSMClx4qMVcRiRTTJnASEr0GAtY2bo= sha256-c0qgY0jcLdu/Y6pQz3nPbL1nf+IuRV12E5VkL1wm7s0= sha256-lqQqMCyomx2Kb3WFmZsBJjp+wJVmc/4mQtDJn/ObZAg=&quot;}"
                                  data-art="anzac,australia,bastille,bonfire,canada,carnival,christmas,countdown,diwali,easter,eve,fathers,festive,fourth,halloween,harvest,heritage,juneteenth,king,kingsday,labor,lanterns,lights,lunar,matariki,memorial,midautumn,midsummer,mothers,muertos,newyear,october,patrick,presidents,remember,spring,thanksgiving,valentine,veterans,winter"
@@ -5114,11 +5099,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                 </div>
                 <label class="crimson-core-option"><span><strong>Plugin integration</strong><small>Identify the theme to FolderView Plus and style compatible plugins. Native colors still apply when off.</small></span><input
         type="checkbox" name="integration" role="switch"
-                checked ></label>    <label class="crimson-core-option"><strong>App Store cards</strong>
-      <select name="apps">
-                <option value="enhanced" selected>Enhanced</option><option value="compact" >Compact</option><option value="glass" >Glass</option><option value="minimal" >Minimal</option><option value="terminal" >Terminal</option><option value="native" >Native</option>      </select>
-    </label>
-    <fieldset id="cc-integration-options"><legend>Companion plugins</legend>    <div class="cc-plugin-filters" role="group" aria-label="Show integrations">
+                checked ></label><label class="crimson-core-option"><strong>App Store cards</strong><select name="apps"><option value="enhanced" selected>Enhanced</option><option value="compact" >Compact</option><option value="glass" >Glass</option><option value="minimal" >Minimal</option><option value="terminal" >Terminal</option><option value="native" >Native</option></select></label><fieldset id="cc-integration-options"><legend>Companion plugins</legend>    <div class="cc-plugin-filters" role="group" aria-label="Show integrations">
               <button type="button" data-cc-filter="installed" aria-pressed="false">
           Installed <span>1</span>
         </button>
@@ -5571,21 +5552,9 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button" data-cc-reset-section="performance" aria-label="Reset Performance" hidden>Reset</button>
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance" target="_blank" rel="noopener noreferrer" aria-label="Performance guide in the wiki">Guide ↗</a>
                 </div>
-                    <label class="crimson-core-option"><strong>Effects preset</strong>
-      <select name="performance">
-                <option value="maximum" >Maximum</option><option value="balanced" selected>Balanced</option><option value="light" >Lightweight</option><option value="custom" >Custom</option>      </select>
-    </label>
-            <small>Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.</small>
-            <label class="crimson-core-option"><strong>Artwork frame rate</strong>
-      <select name="motionRate">
-                <option value="auto" selected>Adaptive</option><option value="15" >15 fps</option><option value="30" >30 fps</option><option value="full" >Display rate</option>      </select>
-    </label>
-            <small>Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.</small>
-            <label class="crimson-core-option"><strong>Pause motion when idle</strong>
-      <select name="idleMotion">
-                <option value="30" >30 seconds</option><option value="60" selected>1 minute</option><option value="300" >5 minutes</option><option value="900" >15 minutes</option><option value="off" >Never</option>      </select>
-    </label>
-            <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.</small>
+                <label class="crimson-core-option"><strong>Effects preset</strong><select name="performance"><option value="maximum" >Maximum</option><option value="balanced" selected>Balanced</option><option value="light" >Lightweight</option><option value="custom" >Custom</option></select></label>        <small>Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.</small>
+        <label class="crimson-core-option"><strong>Artwork frame rate</strong><select name="motionRate"><option value="auto" selected>Adaptive</option><option value="15" >15 fps</option><option value="30" >30 fps</option><option value="full" >Display rate</option></select></label>        <small>Adaptive targets 30 fps or 15 fps on large and high-density screens. Limited rates use lighter login effects. Choose Display rate for the full animated login scenes.</small>
+        <label class="crimson-core-option"><strong>Pause motion when idle</strong><select name="idleMotion"><option value="30" >30 seconds</option><option value="60" selected>1 minute</option><option value="300" >5 minutes</option><option value="900" >15 minutes</option><option value="off" >Never</option></select></label>        <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork. On the login screen, the timer starts on page load and restarts on a click or tap.</small>
         <h4>This browser only</h4>
         <small>Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.</small>
         <div class="cc-tools">
@@ -5685,9 +5654,9 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
   const items = apps.map(row => '<div class="demo-app">' + appIcon(row) + '<span>' + row[0] +
     '</span><span class="green-text">● Running</span></div>').join('');
   const disks = [
-    ['Disk 1', '10 TB', 64, 31, 'green'], ['Disk 2', '10 TB', 72, 33, 'green'],
-    ['Disk 3', '10 TB', 83, 36, 'orange'], ['Disk 4', '10 TB', 53, 30, 'green'],
-    ['Disk 5', '10 TB', 52, 30, 'green'], ['Disk 6', '10 TB', 48, 32, 'green']
+    ['Disk 1', '10 TB', 64, 31, 'green'], ['Disk 2', '10 TB', 72, 33, 'orange'],
+    ['Disk 3', '10 TB', 98.4, 36, 'red'], ['Disk 4', '10 TB', 53, 30, 'green'],
+    ['Disk 5', '10 TB', 52, 30, 'green'], ['Disk 6', '10 TB', 32.6, 32, 'green']
   ];
   const pools = [['cache_apps', '1 TB', 34], ['cache_data', '2 TB', 58], ['cache', '1 TB', 23]];
   const demo = [
@@ -5705,7 +5674,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
     tile('disk', 'Array', '04 / 06',
       '<div class="demo-values"><div class="demo-stat">62% <small>used</small></div><div><b>37.2 TB</b><small>of 60 TB</small></div></div>' +
       meter(62) + line('Data disks', '6 online') + line('Parity', '<span class="green-text">✓ Valid</span>') +
-      line('Free space', '22.8 TB') + line('Highest utilization', '<span class="orange-text">▲ Disk 3 · 83%</span>') +
+      line('Free space', '22.8 TB') + line('Highest utilization', '<span class="red-text">▲ Disk 3 · 98.4%</span>') +
       '<a class="demo-link" href="#main">View disks →</a>'),
     tile('docker', 'Docker', '05 / 06', items + '<a class="demo-link" href="#docker">View containers →</a>'),
     tile('pool', 'Cache pools', '06 / 06',
@@ -5722,9 +5691,18 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
   }
   const row = (values, cls) => '<tr class="sortable">' + values.map((v, i) =>
     '<td' + (i === 0 ? ' class="' + cls + '"' : '') + '>' + v + '</td>').join('') + '</tr>';
-  $('main').innerHTML = table('Array devices', ['Device', 'File system', 'Temperature', 'Capacity', 'Utilization', 'Errors'],
-    disks.map(([name, cap, used, temp, level]) => row(['<span class="green-text">●</span> ' + name, 'XFS', temp + ' °C', cap, meter(used, level) + used + '%', 0], 'device')),
-    'class="unraid disk_status"', 'array_devices');
+  function storage(pct, size, level) {
+    const amount = pct * size / 100;
+    const label = amount < 1 ? Math.round(amount*1000)+' GB' : Number(amount.toFixed(2))+' TB';
+    return '<div class="usage-disk"><span style="width:'+pct+'%" class="'+level+'bar"></span><span>'+label+'</span></div>';
+  }
+  const deviceRows = disks.map(([name,cap,used,temp,level]) => row([
+    '<span class="green-text">●</span> '+name,'XFS',temp+' °C',cap,storage(used,10,level),storage(100-used,10,level)
+  ],'device'));
+  deviceRows.push('<tr class="tr_last"><td>Total</td><td></td><td></td><td>60 TB</td><td>'+
+    storage(62,60,'green')+'</td><td>'+storage(38,60,'green')+'</td></tr>');
+  $('main').innerHTML = table('Array devices', ['Device','File system','Temperature','Size','Used','Free'],
+    deviceRows,'class="unraid disk_status"', 'array_devices');
   $('docker').innerHTML = table('Docker containers', ['Name', 'Status', 'Network', 'Port', 'Memory', 'CPU'],
     apps.map(app => row(['<span class="demo-app">' + appIcon(app) + '<span class="appname">' + app[0] +
       '</span></span>', '<span class="green-text">● Running</span>', ...app.slice(3)], 'ct-name')),
@@ -8796,12 +8774,12 @@ add.onclick=()=>changeFonts();})();
   watchDay();
 })();
 
-// Generated by scripts/scenes.py. Edit scripts/temperatures.js.
-(()=>{'use strict';const script=document.currentScript;const root=document.documentElement;const box=document.getElementById('cc-temps');const form=box?.closest('form');const demo=form?.getAttribute('action')==='#settings';const data=script?.dataset.thermal;if(!data&&!box)return;const policy=JSON.parse(data||box.dataset.limits);const forced=matchMedia('(forced-colors: active)');const cache=new Map();const stops=[
+// Generated by scripts/scenes.py from temperatures.js and capacity.js.
+(()=>{'use strict';const script=document.currentScript;const root=document.documentElement;const box=document.getElementById('cc-temps');const form=box?.closest('form');const demo=form?.getAttribute('action')==='#settings';const data=script?.dataset.thermal;if(!data&&!box)return;const policy=JSON.parse(data||box.dataset.limits);const forced=matchMedia('(forced-colors: active)');const cache=new Map();const thermalScale=[
 [0,0x67e8f9,0x006574],[25,0x38bdf8,0x005e98],[30,0x4ade80,0x007039],[35,0xa3e635,0x466607],[40,0xfacc15,0x815600],[45,0xfb923c,0x9e4500],[50,0xff7771,0xb02e22],[55,0xff526e,0xb30032]
-];let cfg,active,last;function tone(x,light){const index=light?2:1;const next=stops.findIndex(stop=>x<stop[0]);const a=stops[next<0?stops.length - 1:next - 1];const b=stops[next];if(!b||!cfg.tempBlend)return '#' + a[index].toString(16).padStart(6,'0');const t = (x-a[0])/(b[0]-a[0]);
+];let cfg,active,last;function tone(x,light,blend=cfg.tempBlend,stops=thermalScale){const index=light?2:1;const next=stops.findIndex(stop=>x<stop[0]);const a=stops[next<0?stops.length - 1:next - 1];const b=stops[next];if(!b||!blend)return '#' + a[index].toString(16).padStart(6,'0');const t = (x-a[0])/(b[0]-a[0]);
 return 'rgb(' +[16,8,0].map(shift=>{const start=(a[index]>>shift)&255;return Math.round(start + t *(((b[index]>>shift)&255)- start));}).join(',')+ ')';}
-function limits(kind,name){if(cfg.tempLimits==='auto'){if(policy.drives&&Object.hasOwn(policy.drives,name))return policy.drives[name];if(policy[kind])return policy[kind];}
+function limits(kind,name){if(cfg.tempLimits==='auto'){if(Array.isArray(policy.drives?.[name]))return policy.drives[name];if(policy[kind])return policy[kind];}
 return[cfg[kind+'Warn'],cfg[kind+'Crit']];}
 function paint(wrap,text,unit,kind,name,native,asleep){const n=Number(text.replace(',','.'));let c = /F/i.test(unit) ? (n-32)*5/9 : n;
 const drive=kind==='hdd'||kind==='ssd';if (drive && /F/i.test(unit) && Number.isInteger(n)) c = Math.round(c);
@@ -8815,7 +8793,7 @@ const point=level==='critical'?55:level==='warning'?45 + 9*Math.max(0,Math.min(f
 start ? Math.max(0,Math.min(44,45*c/start)) : 30;
 colors=[tone(point,false),tone(point,true)];}else colors=[semantic,semantic];if(cache.size>=256)cache.clear();cache.set(key,colors);}
 wrap.style.setProperty('--cc-td',colors[0]);wrap.style.setProperty('--cc-tl',colors[1]);}
-const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,name='',asleep=false){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
+const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,name='',asleep=false){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
 el.matches('.green-text')?'normal':'';for(const node of[...el.childNodes]){if(node.nodeType!==3)continue;const m = /(?<![\d.,])([+\-]?\d{1,3}(?:[.,]\d+)?)((?:\s*°\s*|\s*)[CF])(?=\s*(?:$|\/))|(\*|N\/A|[–—-])(?=\s*(?:$|\/))/i.exec(node.data);
 if(!m||(!m[3]&&!m[2].includes('°')&&kind!=='gpu'))continue;const value=document.createElement('span');value.textContent=m[1]||m[3];if(m[2]){const unit=document.createElement('span');unit.textContent=m[2];value.append(unit);}
 paint(value,m[1]||'*',m[2]||'',kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
@@ -8827,13 +8805,63 @@ function renderSensor(el){if(el.matches('tr'))return renderRow(el);if(el.id==='t
 else if(allowed('temps')&&['cpu-temp','mb-temp'].includes(el.id))colorText(el,el.id==='mb-temp'?'board':'cpu');else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
 }
 function restore(parent){for(const span of parent.querySelectorAll(wrapper))span.replaceWith(span.textContent);parent.normalize();}
-const pending=new Set();const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors))pending.add(owner);else if(owner?.parentElement?.matches(drives)){if(owner===target||cell(owner)?.contains(target))pending.add(owner);}else for(const node of record.addedNodes)if(node.nodeType===1)discover(node);}
-flush();});const observe={childList:true,subtree:true,characterData:true};function discover(node){const found=node.querySelectorAll(anchors + ',tr');if(node.matches(anchors))attach(node);else if(node.matches('tr'))pending.add(node);for(const el of found){if(el.matches('tr')){if(el.parentElement?.matches(drives))pending.add(el);}else attach(el);}
+function storageDisplay(){const limits=policy.capacity;const labels=limits?.labels;const panel=document.getElementById('cc-capacity');const sample=document.getElementById('cc-cap-preview');const marker='[data-cc-cap]';const pending=new Set();const colors=new Map();const scale=[
+[0,0x64def7,0x006578],[25,0x32dcbc,0x006454],[50,0x58dd87,0x156531],[70,0xb1de5a,0x4a670a],[80,0xffce55,0x805600],[90,0xff8656,0x9d4000],[98,0xff626c,0xac2134],[100,0xff536e,0xad0030]
+];let enabled;function width(meter){const value=meter?.firstElementChild?.style.width;const pct=value?.endsWith('%')?Number(value.slice(0,-1)):NaN;return pct>=0&&pct<=100?pct:null;}
+function freeGB(text){const m = /^([\d\s.,'’]+?)\s*([KMGTPE]?)(i?)B$/i.exec(text);
+if(!m)return null;const digits = m[1].replace(/[\s'’]/g,'');
+const n=Number(limits.decimal===','?digits.replaceAll('.','').replace(',','.'):digits.replaceAll(',',''));const power=m[2]?'KMGTPE'.indexOf(m[2].toUpperCase())+1:0;return Number.isFinite(n) ? n * (m[3] ? 1024 : 1000) ** power / 1e9 : null;
 }
-function attach(el){readings.observe(el,el.id==='copyright'?{childList:true}:observe);if(el.matches(sensors))pending.add(el);}
+const fmt = n => String(Math.round(n*10)/10).replace('.',limits.decimal) + '%';
+function state(pct,name,bars,free){const auto=cfg.capLimits==='auto';const thresholds=Array.isArray(limits.drives[name])?limits.drives[name]:[limits.warning,limits.critical];const[warn,crit]=auto?thresholds:[cfg.capWarn,cfg.capCrit];const native=auto&&bars.find(el=>el?.matches('.redbar,.orangebar,.greenbar'));const gb=cfg.capAbsolute&&free?freeGB(free):null;const low=gb!==null&&gb<=cfg.capGB;const danger=native?native.matches('.redbar'):crit>0&&pct>=crit;const caution=native?native.matches('.orangebar'):warn>0&&pct>=warn;const level=danger?'critical':caution||low?'warning':'normal';const key = [level,Math.round(pct*10),warn,crit].join('/');
+let ink=colors.get(key);if(!ink){const token=danger?'danger':level==='warning'?'warning':
+cfg.capStyle==='minimal'?'muted':cfg.capColor==='accent'?'soft':'success';const semantic='var(--crimson-core-' + token + ')';if(cfg.capColor==='spectrum'&&(level!=='normal'||cfg.capStyle!=='minimal')){const start=warn||(crit?crit*.88:100);const point = danger ? 90+10*Math.max(0,pct-crit)/Math.max(1,100-crit) :
+level === 'warning' ? 80+9*Math.max(0,Math.min(1,(pct-start)/Math.max(1,(crit || 100)-start))) :
+Math.min(77,pct*80/start);
+ink=[tone(point,false,cfg.capBlend,scale),tone(point,true,cfg.capBlend,scale)];}else ink=[semantic,semantic];if(colors.size>=256)colors.clear();colors.set(key,ink);}
+return{level,ink,warn,crit,low};}
+function hint(pct,info,amounts){if(!cfg.capTips)return '';const lines=[labels[info.level==='normal'?'healthy':info.level]];if(amounts)for(const[i,k]of['capacity','used','free'].entries()){if(amounts[i])lines.push(labels[k]+ '  ' + amounts[i]);}
+lines.push(labels.utilization+'  '+fmt(pct));for(const k of['warning','critical']){const n=info[k==='warning'?'warn':'crit'];lines.push(labels[k]+ '  ' +(n?fmt(n):labels.disabled));}
+if(info.low)lines.push(labels.free+' ≤ '+cfg.capGB+' GB');return lines.join('\n');}
+function clear(meter){if(!meter.hasAttribute('data-cc-cap'))return;const unit=meter.querySelector('.cc-cap-unit');if(unit){const parent=unit.parentNode;unit.replaceWith(unit.textContent);parent.normalize();}
+if(meter.hasAttribute('data-cc-tip'))meter.removeAttribute('title');if(meter.dataset.ccRole==='dashboard'){const label=meter.previousElementSibling;if(label?.hasAttribute('data-cc-load')){if(label.hasAttribute('data-cc-tip'))label.removeAttribute('title');label.removeAttribute('data-cc-tip');label.removeAttribute('data-cc-load');label.style.removeProperty('--cc-cd');label.style.removeProperty('--cc-cl');}
+}
+for(const a of['cap','level','pct','tip','role','mark'])meter.removeAttribute('data-cc-'+a);for(const p of['--cc-cd','--cc-cl'])meter.style.removeProperty(p);}
+function draw(meter,role,pct,info,tip){const dash=role==='dashboard';const free=role==='free';const minimal=cfg.capStyle==='minimal';const tint=free&&cfg.capTint&&(!minimal||info.level!=='normal');const marks=[
+(free?cfg.capFree:cfg.capUsed)&&cfg.capStyle!=='numbers'&&!minimal&&'bar',tint&&'tint',free&&info.level==='critical'&&cfg.capBold&&'bold',free&&info.level==='critical'&&cfg.capGlow&&'glow'
+].filter(Boolean);meter.dataset.ccCap=cfg.capStyle;meter.dataset.ccLevel=info.level;meter.dataset.ccRole=role;meter.dataset.ccMark=marks.join(' ');meter.style.setProperty('--cc-cd',info.ink[0]);meter.style.setProperty('--cc-cl',info.ink[1]);if(tip&&!meter.hasAttribute('title')){meter.title=tip;meter.dataset.ccTip='';}
+if(dash){const label=meter.previousElementSibling;if(label?.matches('.load')){label.dataset.ccLoad=!minimal||info.level!=='normal'?'color':'quiet';label.style.setProperty('--cc-cd',info.ink[0]);label.style.setProperty('--cc-cl',info.ink[1]);if(tip&&!label.hasAttribute('title')){label.title=tip;label.dataset.ccTip='';}
+}
+return;}
+if(cfg.capPercent)meter.dataset.ccPct=fmt(pct);const text=meter.lastElementChild;if(!cfg.capMute||text.childElementCount)return;const match = /(\s+[^\s\d]+)\s*$/.exec(text.textContent);
+if(match){const unit=document.createElement('span');unit.className='cc-cap-unit';unit.textContent=match[0];text.textContent=text.textContent.slice(0,match.index);text.append(unit);}
+}
+function render(row){const list=row.parentElement;if(!list)return;const dash=list.matches(dashboard);const extra=list.matches(ud);if(extra&&!allowed('ud'))return;const link=row.querySelector('a[href*="?name="],a[href*="&name="]');const name=extra||row.matches('.tr_last')?'':
+(link&&new URLSearchParams(link.search).get('name'))||
+(row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
+row.querySelector('[id^="dev-"]')?.id.slice(4);if(dash){if(!row.matches('.updated'))return;const meter=row.querySelector('td > .w18:last-child > .usage-disk.sys');if(!meter)return;clear(meter);const pct=width(meter);if(pct===null||meter.matches('.none'))return;const info=state(pct,name,[meter.firstElementChild]);draw(meter,'dashboard',pct,info,hint(pct,info));return;}
+const n=row.cells.length;if(n<3||!extra&&!list.matches(main)||list.id==='open_devices')return;const cells=[row.cells[n-3],row.cells[n-2],row.cells[n-1]];const[used,free]=cells.slice(1).map(td=>td.querySelector(':scope > .usage-disk:not(.sys,.mm,.none)'));if(!used&&!free)return;if(used)clear(used);if(free)clear(free);if(cells.some(td=>td.colSpan!==1)||row.matches('.warn,.warning,.alert,.header'))return;const u=width(used),f=width(free);if(u===null&&f===null)return;const pct=u??100-f;const amounts=cells.map(td=>td.textContent.trim());const info=state(pct,name,[used?.firstElementChild,free?.firstElementChild],amounts[2]);const tip=hint(pct,info,amounts);if(used?.childElementCount===2&&u!==null)draw(used,'used',u,info,tip);if(free?.childElementCount===2&&f!==null)draw(free,'free',f,info,tip);}
+function previewStorage(){const table=document.createElement('div');const row=(...values)=>{for(const value of values){const cell=document.createElement('div');cell.append(value);table.append(cell);}
+};row(labels.disk,labels.used,labels.free);for(const[i,pct]of[42,85,99.2].entries()){const amounts=i===0?['100 GB','42 GB','58 GB']:
+['10 TB',String(Number((pct/10).toFixed(2))).replace('.',limits.decimal)+' TB',
+pct>90 ? '80 GB' : String((100-pct)/10).replace('.',limits.decimal)+' TB'];
+const info=state(pct,'',[],amounts[2]);const tip=hint(pct,info,amounts);const meter=(role,n,value)=>{const el=document.createElement('div');el.className='usage-disk';const fill=document.createElement('span');fill.style.width=n+'%';const label=document.createElement('span');label.textContent=value;el.append(fill,label);if(enabled)draw(el,role,n,info,tip);return el;};row(String(i+1),meter('used',pct,amounts[1]),meter('free',100-pct,amounts[2]));}
+sample.replaceChildren(table);}
+if(panel)for(const input of panel.querySelectorAll('input[type=number]')){input.addEventListener('change',()=>{if(!input.validity.valid||!Number.isInteger(input.valueAsNumber))input.value=input.defaultValue;const{capWarn:low,capCrit:high}=form.elements;if(+low.value>=+high.value)input.value=input===low?+high.value-1:+low.value+1;});}
+return{get enabled(){return enabled;},pending,refresh(){colors.clear();enabled=limits&&cfg.capEnabled&&cfg.capStyle!=='native'&&!forced.matches;if(sample&&limits)previewStorage();},flush(){for(const row of pending)if(row.isConnected)render(row);pending.clear();},reset(){for(const meter of document.querySelectorAll(marker))if(!sample?.contains(meter))clear(meter);}
+};}
+
+const storage=storageDisplay();const pending=new Set();function queueRow(row){if(active)pending.add(row);if(storage.enabled)storage.pending.add(row);}
+const readings=new MutationObserver(records=>{for(const record of records){const target=record.target.nodeType===3?record.target.parentElement:record.target;if(!target?.isConnected)continue;const owner=target.closest(sensors + ',tr');if(owner?.matches(sensors)){if(active)pending.add(owner);}else if(owner?.parentElement?.matches(drives)){if(owner===target)queueRow(owner);else{if(active&&cell(owner)?.contains(target))pending.add(owner);if(storage.enabled&&(target.closest('.usage-disk')||
+target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load')))storage.pending.add(owner);}
+}else for(const node of record.addedNodes)if(node.nodeType===1)discover(node);}
+flush();});const observe={childList:true,subtree:true,characterData:true};function discover(node){const found=node.querySelectorAll(anchors + ',tr');if(node.matches(anchors))attach(node);else if(node.matches('tr')&&node.parentElement?.matches(drives))queueRow(node);for(const el of found){if(el.matches('tr')){if(el.parentElement?.matches(drives))queueRow(el);}else attach(el);}
+}
+function attach(el){if(!active&&(el.matches(sensors)||el.id==='copyright'))return;if(el.matches(ud)&&!allowed('ud'))return;const options=storage.enabled&&el.matches(drives)?
+{...observe,attributeFilter:['style','class']}:observe;readings.observe(el,el.id==='copyright'?{childList:true}:options);if(el.matches(sensors))pending.add(el);}
 function flush(){for(const item of pending)if(item.isConnected){const host=item.matches('tr')?cell(item):item;if(host?.querySelector(wrapper))restore(host);renderSensor(item);}
-pending.clear();readings.takeRecords();}
-const mount=new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1)discover(node);flush();});function start(){for(const el of document.querySelectorAll(anchors)){attach(el);if(el.matches(drives))for(const row of el.rows)pending.add(row);}
+pending.clear();storage.flush();readings.takeRecords();}
+const mount=new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1)discover(node);flush();});function start(){for(const el of document.querySelectorAll(anchors)){attach(el);if(el.matches(drives))for(const row of el.rows)queueRow(row);}
 flush();for(const el of document.querySelectorAll('#displaybox > .content,.TableContainer,table.disk_status,table.dashboard')){mount.observe(el,{childList:true});}
 }
 function preview(){const strip=box.querySelector('#cc-temp-preview');const values=[23,28,31,37,42,48,57];strip.replaceChildren();const kind=box.querySelector('#cc-temp-sensor').value;const[warn,crit]=limits(kind);if(warn&&crit&&(warn!==45||crit!==55)){values.splice(0,7,...[.52,.62,.69,.82,.93].map(f=>Math.round(f*warn)),Math.round((warn+crit)/2),crit+1);
@@ -8841,9 +8869,9 @@ function preview(){const strip=box.querySelector('#cc-temp-preview');const value
 for(const n of values){const sample=document.createElement('span');sample.textContent = (policy.unit === 'F' ? Math.round(9*n/5)+32 : n) + ' °' + policy.unit;
 if(active)colorText(sample,kind);strip.append(sample);}
 }
-function sync(){cfg=form?form.crimsonCoreEditor.read():policy;const next=[forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit].join('/');
-if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';if(box)preview();if(box&&!demo)return;readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}
-if(active&&root.hasAttribute('data-crimson-core'))start();}
+function sync(){cfg=form?form.crimsonCoreEditor.read():policy;const next=[forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit,...Object.keys(cfg).filter(key=>key.startsWith('cap')).map(key=>cfg[key])].join('/');
+if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';storage.refresh();if(box)preview();if(box&&!demo)return;readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}
+storage.reset();if((active||storage.enabled)&&root.hasAttribute('data-crimson-core'))start();}
 if(box){box.querySelector('#cc-temp-sensor').addEventListener('change',preview);for(const input of box.querySelectorAll('input[type=number]')){input.addEventListener('focus',()=>{box.querySelector('#cc-temp-sensor').value = input.name.replace(/Warn|Crit/,'');
 preview();});input.addEventListener('change',()=>{const group = input.name.replace(/Warn|Crit/,'');
 const low=form.elements[group+'Warn'];const high=form.elements[group+'Crit'];const warning=input===low;const value=input.valueAsNumber;if(!Number.isInteger(value)||value<1||value>150)input.value=input.defaultValue;if(+low.value>=+high.value)input.value=warning?+high.value-1:+low.value+1;});}

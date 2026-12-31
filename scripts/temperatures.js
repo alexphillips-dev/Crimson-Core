@@ -15,18 +15,18 @@
   // The visual scale is relative to the effective warning and critical limits.
   // Colors are paired for dark and light surfaces. Actual status uses native
   // comparisons, never the hue of the interpolated sample.
-  const stops = [
+  const thermalScale = [
     [0,0x67e8f9,0x006574], [25,0x38bdf8,0x005e98], [30,0x4ade80,0x007039],
     [35,0xa3e635,0x466607], [40,0xfacc15,0x815600], [45,0xfb923c,0x9e4500],
     [50,0xff7771,0xb02e22], [55,0xff526e,0xb30032]
   ];
   let cfg, active, last;
-  function tone(x, light) {
+  function tone(x, light, blend=cfg.tempBlend, stops=thermalScale) {
     const index = light ? 2 : 1;
     const next = stops.findIndex(stop => x < stop[0]);
     const a = stops[next < 0 ? stops.length - 1 : next - 1];
     const b = stops[next];
-    if (!b || !cfg.tempBlend) return '#' + a[index].toString(16).padStart(6,'0');
+    if (!b || !blend) return '#' + a[index].toString(16).padStart(6,'0');
     const t = (x-a[0])/(b[0]-a[0]);
     return 'rgb(' + [16,8,0].map(shift => {
       const start = (a[index] >> shift) & 255;
@@ -36,7 +36,7 @@
 
   function limits(kind, name) {
     if (cfg.tempLimits === 'auto') {
-      if (policy.drives && Object.hasOwn(policy.drives,name)) return policy.drives[name];
+      if (Array.isArray(policy.drives?.[name])) return policy.drives[name];
       if (policy[kind]) return policy[kind];
     }
     return [cfg[kind+'Warn'],cfg[kind+'Crit']];
@@ -81,7 +81,7 @@
 
   const main = 'tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';
   const dashboard = 'tbody:is(#array_list,[id^="pool_list"],#devs_list)';
-  const ud = '#usb_devices_list #disk-table-body';
+  const ud = '#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';
   const drives = main + ',' + dashboard + ',' + ud;
   const sensors = '[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';
   const anchors = drives + ',' + sensors + ',#usb_devices_list,#copyright';
@@ -151,16 +151,28 @@
 
   // Native updates replace rows or text. Batch affected rows only, never scan the
   // entire document on each update. Ignore our own synchronous text wrapping.
+  /*CAPACITY*/
+  const storage = storageDisplay();
   const pending = new Set();
+  function queueRow(row) {
+    if (active) pending.add(row);
+    if (storage.enabled) storage.pending.add(row);
+  }
   const readings = new MutationObserver(records => {
     for (const record of records) {
       const target = record.target.nodeType === 3 ? record.target.parentElement : record.target;
       if (!target?.isConnected) continue;
       const owner = target.closest(sensors + ',tr');
-      if (owner?.matches(sensors)) pending.add(owner);
-      else if (owner?.parentElement?.matches(drives)) {
-        // I/O counters and SMART menus change more often than temperatures.
-        if (owner === target || cell(owner)?.contains(target)) pending.add(owner);
+      if (owner?.matches(sensors)) {
+        if (active) pending.add(owner);
+      } else if (owner?.parentElement?.matches(drives)) {
+        if (owner === target) queueRow(owner);
+        else {
+          // Ignore SMART menus and frequent I/O counter updates.
+          if (active && cell(owner)?.contains(target)) pending.add(owner);
+          if (storage.enabled && (target.closest('.usage-disk') ||
+            target.matches('td:nth-last-child(-n+3),.w18:last-child,.w18:last-child > .load'))) storage.pending.add(owner);
+        }
       } else for (const node of record.addedNodes) if (node.nodeType === 1) discover(node);
     }
     flush();
@@ -169,15 +181,19 @@
   function discover(node) {
     const found = node.querySelectorAll(anchors + ',tr');
     if (node.matches(anchors)) attach(node);
-    else if (node.matches('tr')) pending.add(node);
+    else if (node.matches('tr') && node.parentElement?.matches(drives)) queueRow(node);
     for (const el of found) {
       if (el.matches('tr')) {
-        if (el.parentElement?.matches(drives)) pending.add(el);
+        if (el.parentElement?.matches(drives)) queueRow(el);
       } else attach(el);
     }
   }
   function attach(el) {
-    readings.observe(el,el.id === 'copyright' ? {childList:true} : observe);
+    if (!active && (el.matches(sensors) || el.id === 'copyright')) return;
+    if (el.matches(ud) && !allowed('ud')) return;
+    const options = storage.enabled && el.matches(drives) ?
+      {...observe,attributeFilter:['style','class']} : observe;
+    readings.observe(el,el.id === 'copyright' ? {childList:true} : options);
     if (el.matches(sensors)) pending.add(el);
   }
   function flush() {
@@ -187,6 +203,7 @@
       renderSensor(item);
     }
     pending.clear();
+    storage.flush();
     readings.takeRecords();
   }
   const mount = new MutationObserver(records=>{
@@ -196,7 +213,7 @@
   function start() {
     for (const el of document.querySelectorAll(anchors)) {
       attach(el);
-      if (el.matches(drives)) for (const row of el.rows) pending.add(row);
+      if (el.matches(drives)) for (const row of el.rows) queueRow(row);
     }
     flush();
     // Some pages insert complete tables after the hook runs.
@@ -224,11 +241,13 @@
     cfg = form ? form.crimsonCoreEditor.read() : policy;
     const next = [forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),
       cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,
-      cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit].join('/');
+      cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit,
+      ...Object.keys(cfg).filter(key=>key.startsWith('cap')).map(key=>cfg[key])].join('/');
     if (next === last) return;
     last = next;
     cache.clear();
     active = !forced.matches && cfg.tempEnabled && cfg.tempStyle !== 'native';
+    storage.refresh();
     if (box) preview();
     if (box && !demo) return;
     readings.disconnect();
@@ -238,7 +257,8 @@
       el.replaceWith(el.textContent);
       host.normalize();
     }
-    if (active && root.hasAttribute('data-crimson-core')) start();
+    storage.reset();
+    if ((active || storage.enabled) && root.hasAttribute('data-crimson-core')) start();
   }
   if (box) {
     box.querySelector('#cc-temp-sensor').addEventListener('change',preview);

@@ -47,9 +47,9 @@
   const items = apps.map(row => '<div class="demo-app">' + appIcon(row) + '<span>' + row[0] +
     '</span><span class="green-text">● Running</span></div>').join('');
   const disks = [
-    ['Disk 1', '10 TB', 64, 31, 'green'], ['Disk 2', '10 TB', 72, 33, 'green'],
-    ['Disk 3', '10 TB', 83, 36, 'orange'], ['Disk 4', '10 TB', 53, 30, 'green'],
-    ['Disk 5', '10 TB', 52, 30, 'green'], ['Disk 6', '10 TB', 48, 32, 'green']
+    ['Disk 1', '10 TB', 64, 31, 'green'], ['Disk 2', '10 TB', 72, 33, 'orange'],
+    ['Disk 3', '10 TB', 98.4, 36, 'red'], ['Disk 4', '10 TB', 53, 30, 'green'],
+    ['Disk 5', '10 TB', 52, 30, 'green'], ['Disk 6', '10 TB', 32.6, 32, 'green']
   ];
   const pools = [['cache_apps', '1 TB', 34], ['cache_data', '2 TB', 58], ['cache', '1 TB', 23]];
   const demo = [
@@ -67,7 +67,7 @@
     tile('disk', 'Array', '04 / 06',
       '<div class="demo-values"><div class="demo-stat">62% <small>used</small></div><div><b>37.2 TB</b><small>of 60 TB</small></div></div>' +
       meter(62) + line('Data disks', '6 online') + line('Parity', '<span class="green-text">✓ Valid</span>') +
-      line('Free space', '22.8 TB') + line('Highest utilization', '<span class="orange-text">▲ Disk 3 · 83%</span>') +
+      line('Free space', '22.8 TB') + line('Highest utilization', '<span class="red-text">▲ Disk 3 · 98.4%</span>') +
       '<a class="demo-link" href="#main">View disks →</a>'),
     tile('docker', 'Docker', '05 / 06', items + '<a class="demo-link" href="#docker">View containers →</a>'),
     tile('pool', 'Cache pools', '06 / 06',
@@ -84,9 +84,18 @@
   }
   const row = (values, cls) => '<tr class="sortable">' + values.map((v, i) =>
     '<td' + (i === 0 ? ' class="' + cls + '"' : '') + '>' + v + '</td>').join('') + '</tr>';
-  $('main').innerHTML = table('Array devices', ['Device', 'File system', 'Temperature', 'Capacity', 'Utilization', 'Errors'],
-    disks.map(([name, cap, used, temp, level]) => row(['<span class="green-text">●</span> ' + name, 'XFS', temp + ' °C', cap, meter(used, level) + used + '%', 0], 'device')),
-    'class="unraid disk_status"', 'array_devices');
+  function storage(pct, size, level) {
+    const amount = pct * size / 100;
+    const label = amount < 1 ? Math.round(amount*1000)+' GB' : Number(amount.toFixed(2))+' TB';
+    return '<div class="usage-disk"><span style="width:'+pct+'%" class="'+level+'bar"></span><span>'+label+'</span></div>';
+  }
+  const deviceRows = disks.map(([name,cap,used,temp,level]) => row([
+    '<span class="green-text">●</span> '+name,'XFS',temp+' °C',cap,storage(used,10,level),storage(100-used,10,level)
+  ],'device'));
+  deviceRows.push('<tr class="tr_last"><td>Total</td><td></td><td></td><td>60 TB</td><td>'+
+    storage(62,60,'green')+'</td><td>'+storage(38,60,'green')+'</td></tr>');
+  $('main').innerHTML = table('Array devices', ['Device','File system','Temperature','Size','Used','Free'],
+    deviceRows,'class="unraid disk_status"', 'array_devices');
   $('docker').innerHTML = table('Docker containers', ['Name', 'Status', 'Network', 'Port', 'Memory', 'CPU'],
     apps.map(app => row(['<span class="demo-app">' + appIcon(app) + '<span class="appname">' + app[0] +
       '</span></span>', '<span class="green-text">● Running</span>', ...app.slice(3)], 'ct-name')),

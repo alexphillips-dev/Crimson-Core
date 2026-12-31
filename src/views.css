@@ -3,16 +3,17 @@
 html[data-crimson-core] table:is(.unraid,#docker_containers,#kvm_table){font-variant-numeric: tabular-nums;background-color: var(--crimson-core-bg);}
 html[data-crimson-core] table.unraid > thead > tr:first-child > td,html[data-crimson-core] table:is(#docker_containers,#kvm_table) > thead > tr > th{color: var(--crimson-core-muted);background-color: var(--crimson-core-raised);border-bottom: 1px solid var(--crimson-core-border);font-family: var(--crimson-core-font);letter-spacing: .065em;text-transform: uppercase;font-weight: 600;}
 html[data-crimson-core] table.unraid.disk_status > tbody > tr:not(.tr_last),html[data-crimson-core] :is(#docker_list,#kvm_list) > tr.sortable:not(.folder){border-bottom: 1px solid var(--crimson-core-line);}
-html[data-crimson-core] .usage-disk:not(.none),html[data-crimson-core] .usage-bar{border-radius: 2px;background-color: var(--crimson-core-line);box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > span:first-child{border-radius: 2px;box-shadow: none;}
-html[data-crimson-core] :is(.usage-disk.sys,.usage-disk.mm):not(.none) > span:first-child:is(:not([class]),[class=""]){background: linear-gradient(90deg,var(--crimson-core-border),var(--crimson-core-soft));}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .greenbar{--crimson-core-level: var(--crimson-core-success);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .orangebar{--crimson-core-level: var(--crimson-core-warning);}
-html[data-crimson-core] :is(.usage-disk,.usage-bar) > .redbar{--crimson-core-level: var(--crimson-core-danger);}
-html[data-crimson-core] .usage-disk,html[data-crimson-core] .usage-bar{& > .greenbar,& > .orangebar,& > .redbar{background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));}
+html[data-crimson-core] :is(.usage-disk,.usage-bar):where(:not(
+    :is(#array_devices,[id^=pool_device],#boot_device,#array_list,[id^=pool_list],#devs_list,#disk-table-body,#remotes-table-body,#cc-cap-preview) .usage-disk)){&:not(.none){border-radius: 2px;background-color: var(--crimson-core-line);box-shadow: inset 0 0 0 1px var(--crimson-core-border);}
+& > span:first-child{border-radius: 2px;box-shadow: none;}
+&:is(.sys,.mm):not(.none) > span:first-child:is(:not([class]),[class=""]){background: linear-gradient(90deg,var(--crimson-core-border),var(--crimson-core-soft));}
+& > .greenbar{--crimson-core-level: var(--crimson-core-success);}
+& > .orangebar{--crimson-core-level: var(--crimson-core-warning);}
+& > .redbar{--crimson-core-level: var(--crimson-core-danger);}
+& > :is(.greenbar,.orangebar,.redbar){background: linear-gradient(90deg,color-mix(in srgb,var(--crimson-core-level) 54%,var(--crimson-core-bg)),var(--crimson-core-level));}
+&:not(.sys,.mm) > span:first-child{background: color-mix(in srgb,var(--crimson-core-level,var(--crimson-core-muted)) 33%,var(--crimson-core-bg));box-shadow: inset 0 -2px var(--crimson-core-level,var(--crimson-core-muted));color: var(--crimson-core-text);}
+&:not(.sys,.mm) > span:last-child{color: var(--crimson-core-text);font-variant-numeric: tabular-nums;}
 }
-html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:first-child,html[data-crimson-core] .usage-bar > span:first-child{background: color-mix(in srgb,var(--crimson-core-level,var(--crimson-core-muted)) 33%,var(--crimson-core-bg));box-shadow: inset 0 -2px var(--crimson-core-level,var(--crimson-core-muted));color: var(--crimson-core-text);}
-html[data-crimson-core] .usage-disk:not(.sys,.mm) > span:last-child{color: var(--crimson-core-text);font-variant-numeric: tabular-nums;}
 html[data-crimson-core] .Panels > :is(.Panel,.user-list){border: 1px solid var(--crimson-core-border);border-radius: 4px;background: linear-gradient(155deg,var(--crimson-core-raised),var(--crimson-core-panel) 62%);}
 html[data-crimson-core] .Panels > :is(.Panel,.user-list) > a{height: 100%;box-sizing: border-box;align-content: center;min-width: 0;}
 html[data-crimson-core] .Panels > .user-list > a{color: var(--crimson-core-text);overflow-wrap: anywhere;word-break: normal;& > img.picture{object-fit: contain;}

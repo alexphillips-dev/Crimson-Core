@@ -124,6 +124,9 @@ def run(browser, origin, tmp):
     for off in [dict(tempEnabled=False),dict(tempStyle='native')]:
         file.write_text(json.dumps(config | off))
         install(page, origin, '/Main', MAIN)
+        expect(page.locator(NUMBER)).to_have_count(0)
+        file.write_text(json.dumps(config | off | dict(capEnabled=False)))
+        install(page, origin, '/Main', MAIN)
         expect(page.locator('script[data-thermal],link[href*="temperatures.css"],'+NUMBER)).to_have_count(0)
     file.write_text(json.dumps(config))
     page.goto(origin+SETTINGS)

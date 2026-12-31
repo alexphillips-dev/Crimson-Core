@@ -287,3 +287,22 @@
     border-start-end-radius: var(--crimson-core-radius);
   }
 }
+
+/* update_2 supplies one utilization percentage, never absolute free bytes. */
+@media (forced-colors: none) {
+  html[data-crimson-core] .usage-disk.sys[data-cc-cap] {
+    --cc-ink: var(--cc-cd);
+    height: 3px !important;
+    border-radius: 8px !important;
+    background: var(--crimson-core-line);
+    & > span:first-child { background: var(--cc-ink); transition: none; }
+    &[data-cc-cap=gradient] {
+      height: 5px !important;
+      & > span:first-child { background: linear-gradient(90deg,color-mix(in srgb,var(--cc-ink) 45%,transparent),var(--cc-ink)); }
+    }
+    &:not([data-cc-mark~=bar]) { display: none; }
+  }
+  html[data-crimson-core-light] .usage-disk.sys[data-cc-cap] { --cc-ink: var(--cc-cl); }
+  html[data-crimson-core] .load[data-cc-load=color] { color: var(--cc-cd); }
+  html[data-crimson-core-light] .load[data-cc-load=color] { color: var(--cc-cl); }
+}

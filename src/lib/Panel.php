@@ -38,10 +38,10 @@ function toggle(array $config, string $name, string $title, string $help, bool $
 
 function dropdown(array $config, string $name, string $title, ?array $fonts = null): void
 {
-    ?>
-    <label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong>
-      <select name="<?= esc($name) ?>">
-        <?php if ($fonts !== null): ?>
+    ?><label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?=
+        esc(tr($title))
+    ?></strong><select name="<?= esc($name) ?>"><?php
+        if ($fonts !== null): ?>
           <optgroup label="<?= esc(tr('Uploaded fonts')) ?>" <?= $fonts ? '' : 'hidden' ?>>
             <?php foreach ($fonts as $id => $font): ?>
               <option value="<?= esc($id) ?>"<?= $name === 'font' ? ' data-revision="' . esc($font['revision']) . '"' : '' ?>
@@ -51,8 +51,7 @@ function dropdown(array $config, string $name, string $title, ?array $fonts = nu
           <?php if (validFontId($config[$name]) && !isset($fonts[$config[$name]])): ?>
             <option selected disabled value="<?= esc($config[$name]) ?>"><?= esc(tr('Missing uploaded font')) ?></option>
           <?php endif; ?>
-        <?php endif; ?>
-        <?php
+        <?php endif;
         $groups = $name === 'region' ? [
             ''=>'international', 'North America'=>'ca mx us', 'South America'=>'ar br',
             'Europe'=>'at be dk fi fr de ie it nl no pl pt es se ch gb', 'Africa'=>'za',
@@ -71,15 +70,13 @@ function dropdown(array $config, string $name, string $title, ?array $fonts = nu
                 ?></option><?php
             endforeach;
             if ($group): ?></optgroup><?php endif;
-        endforeach; ?>
-      </select>
-    </label>
-    <?php
+        endforeach;
+    ?></select></label><?php
 }
 
 function temperatureControls(array $config, array $display, array $optional): void
 {
-    $limits = loadModule('Temperatures') ? temperatureLimits($display) : [];
+    $limits = loadModule('Temperatures') ? temperatureLimits($display, includeCapacity: true) : [];
     ?>
     <div id="cc-temps" data-limits="<?= esc(json_encode($limits)) ?>"
          <?php if (!array_intersect(TEMPERATURE_ASSETS, $optional)): ?>
@@ -117,6 +114,52 @@ function temperatureControls(array $config, array $display, array $optional): vo
             toggle($config, 'tempGlow', 'Warning glow', 'Highlight warm and critical readings with a subtle glow.');
             toggle($config, 'tempBold', 'Bold critical temperatures', 'Give critical readings extra weight.');
             toggle($config, 'tempMute', 'Muted temperature units', 'Keep the unit quieter than the number.');
+          ?>
+        </div>
+      </div>
+    </div>
+    <?php
+}
+
+function capacityNumber(array $config, string $name, string $label, string $unit): void
+{
+    [$min, $max] = CAPACITY_RANGES[$name];
+    ?><label<?= searchLabel($label) ?>><strong><?= esc(tr($label)) ?> (<?= $unit ?>)</strong><input
+        name="<?= $name ?>" type="number" min="<?= $min ?>" max="<?= $max ?>" step="1" required
+        value="<?= $config[$name] ?>"></label><?php
+}
+
+function capacityControls(array $config): void
+{
+    ?>
+    <div id="cc-capacity">
+      <h3><?= esc(tr('Storage capacity display')) ?></h3>
+      <?php toggle($config, 'capEnabled', 'Storage capacity colors', 'Style drive and pool usage on Main and Dashboard.'); ?>
+      <div class="cc-cap-options">
+        <?php dropdown($config, 'capStyle', 'Capacity style'); ?>
+        <div id="cc-cap-preview" aria-label="<?= esc(tr('Sample storage usage')) ?>" role="group"></div>
+        <div class="cc-cap-rules">
+          <?php
+            dropdown($config, 'capColor', 'Capacity colors');
+            dropdown($config, 'capLimits', 'Capacity thresholds');
+          ?>
+          <small><?= esc(tr('Follow Unraid’s disk limits or choose custom display thresholds. Server alerts stay unchanged.')) ?></small>
+          <div class="cc-cap-limits"><?php
+            capacityNumber($config, 'capWarn', 'Warning', '%');
+            capacityNumber($config, 'capCrit', 'Critical', '%');
+          ?></div>
+          <?php toggle($config, 'capAbsolute', 'Low free space warning', 'Also highlight drives at or below a fixed amount of free space.'); ?>
+          <div class="cc-cap-absolute"><?php capacityNumber($config, 'capGB', 'Minimum free space', 'GB'); ?></div>
+          <?php
+            toggle($config, 'capBlend', 'Blend capacity colors', 'Use gradual color changes across the spectrum.');
+            toggle($config, 'capUsed', 'Show Used meter', 'Indicate how much storage is in use.');
+            toggle($config, 'capFree', 'Show Free meter', 'Indicate how much storage is available.');
+            toggle($config, 'capTint', 'Color Free values', 'Use the capacity color for remaining space.');
+            toggle($config, 'capMute', 'Muted storage units', 'Keep the unit quieter than the number.');
+            toggle($config, 'capBold', 'Bold critical capacity', 'Give critical readings extra weight.');
+            toggle($config, 'capGlow', 'Critical glow', 'Add a subtle glow at critical usage.');
+            toggle($config, 'capPercent', 'Show percentages', 'Include the percentage alongside storage values.');
+            toggle($config, 'capTips', 'Capacity tooltips', 'Show storage details and thresholds on hover.');
           ?>
         </div>
       </div>
@@ -456,6 +499,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         </div>
                         <small><?= esc(tr('Choose a palette in Live preview, then refine your colors here.')) ?></small><?php
                         temperatureControls($config, $display, $optional);
+                        capacityControls($config);
                         break;
                     case 'layout':
                         dropdown($config, 'surface', 'Surface style');

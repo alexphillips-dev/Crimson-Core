@@ -1,22 +1,38 @@
-/* Color only the measurement. Leave alternating rows, warning icons and power alone. */
-@media (forced-colors: none) {
-  :is(html[data-crimson-core],#cc-temps) [data-cc-temperature] {
-    color: var(--cc-td) !important;
-    font-family: var(--crimson-core-numbers);
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-  }
-  :is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature] {
-    color: var(--cc-tl) !important;
-  }
-  [data-cc-temperature].cc-temp-glow { text-shadow: 0 0 .55em color-mix(in srgb,currentColor 40%,transparent); }
-  [data-cc-temperature].cc-temp-bold { font-weight: 800; }
-  [data-cc-temperature].cc-temp-mute > span { color: var(--crimson-core-muted) !important; font-weight: 400; text-shadow: none; }
-  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature] {
-    text-decoration: underline;
-    text-shadow: none;
-  }
-  :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"] {
-    text-decoration-style: double;
-  }
+/* Generated from scripts/temperatures.css and scripts/capacity.css. */
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-temps) [data-cc-temperature]{color:var(--cc-td) !important;font-family:var(--crimson-core-numbers);font-variant-numeric:tabular-nums;white-space:nowrap}
+:is(html,#crimson-core-settings)[data-crimson-core-light] [data-cc-temperature]{color:var(--cc-tl) !important}
+[data-cc-temperature].cc-temp-glow{text-shadow:0 0 .55em color-mix(in srgb,currentColor 40%,transparent)}
+[data-cc-temperature].cc-temp-bold{font-weight:800}
+[data-cc-temperature].cc-temp-mute > span{color:var(--crimson-core-muted) !important;font-weight:400;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature]{text-decoration:underline;text-shadow:none}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"]{text-decoration-style:double}
+}
+@media (forced-colors: none){:is(html[data-crimson-core],#cc-capacity) .usage-disk[data-cc-cap]:not(.sys){--cc-ink: var(--cc-cd);--cc-line: 3px;display: block;position: relative;width: auto;margin: 0;padding: 0;height: auto;border: 0;background: none;box-shadow: none;text-align: right;white-space: nowrap;line-height: 1.2;color: var(--crimson-core-text);font-family: var(--crimson-core-numbers);font-variant-numeric: tabular-nums;& > span:first-child{display: none;position: absolute;inset: auto auto 0 0;height: var(--cc-line);border-radius: 6px;background: var(--cc-ink);box-shadow: none;transition: none;}
+&[data-cc-mark~=bar]{padding-bottom: calc(var(--cc-line) + 3px);&::after{content: "";position: absolute;inset: auto 0 0;height: var(--cc-line);border-radius: 6px;background: color-mix(in srgb,var(--crimson-core-muted) 18%,transparent);}
+& > span:first-child{display: block;z-index: 1;}
+}
+&[data-cc-cap=gradient]{--cc-line: 5px;& > span:first-child{background: linear-gradient(90deg,color-mix(in srgb,var(--cc-ink) 45%,transparent),var(--cc-ink));}
+}
+& > span:last-child{display: block;position: static;padding: 0;color: inherit;z-index: auto;}
+&[data-cc-pct]::before{display: block;content: attr(data-cc-pct);font-size: .85em;color: var(--crimson-core-muted);}
+&[data-cc-mark~=tint]{color: var(--cc-ink);}
+&[data-cc-mark~=bold]{font-weight: 800;}
+&[data-cc-mark~=glow]{text-shadow: 0 0 .55em color-mix(in srgb,var(--cc-ink) 45%,transparent);}
+& .cc-cap-unit{color: var(--crimson-core-muted);font-weight: 400;text-shadow: none;}
+}
+:is(html,#crimson-core-settings)[data-crimson-core-light] .usage-disk[data-cc-cap]{--cc-ink: var(--cc-cl) !important;}
+:is(html,#crimson-core-settings)[data-crimson-core-contrast=true] [data-cc-role=free]:not([data-cc-level=normal]){text-decoration: underline;text-shadow: none !important;&[data-cc-level=critical]{text-decoration-style: double;}
+}
+}
+#cc-capacity{margin: 16px 0;border-top: 1px solid var(--crimson-core-line);& h3{margin: 18px 0 4px;}
+&:has([name=capEnabled]:not(:checked)) .cc-cap-options,&:has([name=capStyle] option[value=native]:checked) .cc-cap-rules,&:has([name=capLimits] option[value=auto]:checked) .cc-cap-limits,&:has([name=capAbsolute]:not(:checked)) .cc-cap-absolute,&:not(:has([name=capColor] option[value=spectrum]:checked)) .cc-row:has([name=capBlend]),&:has([name=capStyle] :is([value=numbers],[value=minimal]):checked) .cc-row:has(:is([name=capUsed],[name=capFree])){display: none;}
+& :is(.cc-cap-limits,.cc-cap-absolute){display: flex;flex-wrap: wrap;gap: 12px;margin: 12px 0;& label{flex: 1 1 10em;min-width: 0;}
+& input{width: 100%;min-width: 0;margin-top: 6px;}
+}
+}
+#cc-cap-preview > div{display: grid;grid-template-columns: minmax(0,.7fr) repeat(2,minmax(0,1fr));gap: 12px;align-items: center;text-align: right;padding: 14px 12px;border: 1px solid var(--crimson-core-line);border-radius: var(--crimson-core-radius);background: var(--crimson-core-bg);& > div:nth-child(3n+1){text-align: left;}
+& > div:nth-child(-n+3){font-weight: 600;overflow-wrap: anywhere;}
+& .usage-disk:not([data-cc-cap]){position: relative;height: auto;& > span:first-child{position: absolute;inset: 0 auto 0 0;height: 100%;}
+& > span:last-child{position: relative;inset: auto;}
+}
 }

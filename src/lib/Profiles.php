@@ -41,7 +41,14 @@ const EXTRA_RANGES = ['ambientOpacity'=>[0,100], 'ambientScale'=>[50,200], 'zoom
 const COLOR_LABELS = ['soft'=>'Secondary accent','bg'=>'Background','panel'=>'Panel','raised'=>'Elevated surface',
     'border'=>'Borders','text'=>'Text','muted'=>'Secondary text','link'=>'Links','tab'=>'Active navigation',
     'artTint'=>'Artwork tint','light'=>'Glow','selection'=>'Selection','scroll'=>'Scrollbar'];
-// Temperature preferences belong to the server, independent of visual profiles.
+// Sensor and storage thresholds belong to the server, independent of visual profiles.
+const CAPACITY_DEFAULTS = [
+    'capEnabled'=>true, 'capStyle'=>'slim', 'capColor'=>'spectrum', 'capLimits'=>'auto',
+    'capWarn'=>80, 'capCrit'=>90, 'capAbsolute'=>false, 'capGB'=>100,
+    'capBlend'=>true, 'capUsed'=>true, 'capFree'=>true, 'capTint'=>true, 'capMute'=>true,
+    'capBold'=>true, 'capGlow'=>true, 'capTips'=>true, 'capPercent'=>false,
+];
+const CAPACITY_RANGES = ['capWarn'=>[1,99], 'capCrit'=>[2,100], 'capGB'=>[1,1000000]];
 const TEMP_DEFAULTS = [
     'tempEnabled'=>true, 'tempStyle'=>'spectrum', 'tempLimits'=>'auto',
     'tempBlend'=>true, 'tempGlow'=>true, 'tempBold'=>true, 'tempMute'=>true,
@@ -51,6 +58,8 @@ const TEMP_DEFAULTS = [
 const TEMP_SENSORS = ['hdd'=>'Hard drives','ssd'=>'SSD / NVMe','cpu'=>'CPU','board'=>'Motherboard','gpu'=>'GPU'];
 const PROFILE_EXCLUDE = ['tempEnabled','tempStyle','tempLimits','tempBlend','tempGlow','tempBold','tempMute',
     'hddWarn','hddCrit','ssdWarn','ssdCrit','cpuWarn','cpuCrit','boardWarn','boardCrit','gpuWarn','gpuCrit',
+    'capEnabled','capStyle','capColor','capLimits','capWarn','capCrit','capAbsolute','capGB',
+    'capBlend','capUsed','capFree','capTint','capMute','capBold','capGlow','capTips','capPercent',
     'profiles','enabled','login','integration','idleMotion','panelSearch','holidays','region','holidaySkip','holidayMotion',
     'scheme','lightStart','darkStart','schedule','clockDay','clockNight','dayProfile','nightProfile','rotation','rotationList','rotateLogin'];
 

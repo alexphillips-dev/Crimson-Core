@@ -110,6 +110,10 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                         tempBlend=True, tempGlow=True, tempBold=True, tempMute=True,
                         hddWarn=45, hddCrit=55, ssdWarn=60, ssdCrit=70,
                         cpuWarn=75, cpuCrit=90, boardWarn=55, boardCrit=70, gpuWarn=75, gpuCrit=90)
+        expected.update(capEnabled=True, capStyle='slim', capColor='spectrum', capLimits='auto',
+                        capWarn=80, capCrit=90, capAbsolute=False, capGB=100,
+                        capBlend=True, capUsed=True, capFree=True, capTint=True, capMute=True,
+                        capBold=True, capGlow=True, capTips=True, capPercent=False)
         expected.update(scheme='dark', lightStart='07:00', darkStart='19:00')
         expected.update({'link' + plugin: True for plugin in (
             'fv', 'ca', 'modern', 'acp', 'ig', 'pct', 'dvm', 'ud', 'fcp', 'scripts', 'updates', 'temps',

@@ -28,6 +28,15 @@
         width: 12ch;
       }
     }
+    & > thead > tr:first-child > td:nth-last-child(-n+3),
+    & > tbody > tr:has(> td > [data-cc-cap]) > td:nth-last-child(-n+3) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    & > tbody > tr:has(> td > [data-cc-cap]) > td:nth-last-child(3) {
+      font-family: var(--crimson-core-numbers);
+    }
+    & > tbody > tr.tr_last [data-cc-cap] { font-weight: 700; }
     & > tbody > tr > td > .usage-disk:not(.sys,.mm) {
       min-width: 0;
       white-space: nowrap;
