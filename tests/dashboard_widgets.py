@@ -46,7 +46,10 @@ canvas { width:100% }
 <button onclick="window.clicked=true">⚙</button><button>±</button></span></span></span>
 </td></tr><tr><td><span class="head_bar"><span class="cpu_ load">75%</span><div class="usage-disk sys"><span id="cpu_" style="width:75%"></span><span></span></div></span>
 <span class="head_bar"><span class="sys0_ load">75%</span><div class="usage-disk sys"><span id="sys0_"></span><span></span></div></span></td></tr><tr><td><canvas id="cpuchart"></canvas></td></tr></tbody>
-<tbody id="cores" style="display:none"></tbody>
+<tbody id="cores" style="display:none"><tr><td>
+<span class="cpu0 load resize">4%</span><div class="usage-disk sys"><span id="cpu0"></span></div>
+<span class="cpu16 load resize">0%</span><div class="usage-disk sys"><span id="cpu16"></span></div>
+</td></tr></tbody>
 <tbody id="array_list"><tr><td>Array</td></tr>
 <tr class="header"><td><span class="w26">Device</span><span class="w18">Status</span>
  <span class="w18">Temp</span><span class="w18">SMART</span><span class="w18">Utilization</span></td></tr>
@@ -223,12 +226,17 @@ def check_dashboard_widgets(browser):
         assert page.evaluate("""stroke(netchart)==='#53dcff' && stroke(netchart,1)==='#65eca1'
           && cpuchart.seriesSet[0].options.fillStyle instanceof CanvasGradient
           && reading('.cpu_')==='cpu' && reading('.sys0_')==='hot' && !reading('#array_list .load')
-          && getComputedStyle(document.querySelector('#cpu_')).backgroundColor===color('.cpu_')""")
+          && ['cpu_', 'cpu0', 'cpu16'].every(key => color('.'+key)==='rgb(107, 227, 164)'
+            && getComputedStyle(document.getElementById(key)).backgroundColor===color('.'+key))""")
         page.evaluate("""() => {
           document.querySelector('.cpu_').textContent='76%';
           document.querySelector('.sys0_').textContent='N/A';
         }""")
-        assert page.evaluate("reading('.cpu_')==='warm' && !reading('.sys0_')")
+        assert page.evaluate("reading('.cpu_')==='warm' && color('.cpu_')==='rgb(255, 205, 105)' && !reading('.sys0_')")
+        page.evaluate("document.querySelector('.cpu16').textContent='90%'")
+        assert page.evaluate("reading('.cpu16')==='hot' && color('.cpu16')==='rgb(255, 99, 94)'")
+        page.evaluate("document.querySelector('.cpu16').textContent='2%'")
+        assert page.evaluate("color('.cpu16')==='rgb(107, 227, 164)'")
         page.evaluate("root.dataset.crimsonCoreWidgetAlerts='false'")
         assert page.evaluate("!reading('.cpu_')")
         page.evaluate("root.dataset.crimsonCoreWidgetAlerts='true'")

@@ -1476,13 +1476,13 @@ html[data-crimson-core-light] .load[data-cc-load=color]{color:var(--cc-cl)}
 :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature]{text-decoration:underline;text-shadow:none}
 :is(html,#crimson-core-settings)[data-crimson-core-contrast="true"] [data-cc-temperature="critical"]{text-decoration-style:double}
 }
-@media (forced-colors: none){html[data-crimson-core] table.dashboard{--cc-cpu:#53dcff;--cc-ram:#c7a7ff;--cc-dashboard-meter-size:5px;& [data-cc-meter],& [data-cc-meter] + .usage-disk{--cc-fill:var(--cc-cpu);color:var(--cc-fill) !important}
+@media (forced-colors: none){html[data-crimson-core] table.dashboard{--cc-cpu:var(--crimson-core-success);--cc-ram:#c7a7ff;--cc-dashboard-meter-size:5px;& [data-cc-meter],& [data-cc-meter] + .usage-disk{--cc-fill:var(--cc-cpu);color:var(--cc-fill) !important}
 & [data-cc-meter=ram],& [data-cc-meter=ram] + .usage-disk{--cc-fill:var(--cc-ram)}
 & [data-cc-meter=warm],& [data-cc-meter=warm] + .usage-disk{--cc-fill:var(--crimson-core-warning)}
 & [data-cc-meter=hot],& [data-cc-meter=hot] + .usage-disk{--cc-fill:var(--crimson-core-danger)}
 & [data-cc-meter] + .usage-disk.sys > span:first-child{background:var(--cc-fill) !important}
 }
-html[data-crimson-core-light] table.dashboard{--cc-cpu:#006781;--cc-ram:#6437a8}
+html[data-crimson-core-light] table.dashboard{--cc-ram:#6437a8}
 html[data-crimson-core-graph=mono] table.dashboard{--cc-cpu:var(--crimson-core-soft);--cc-ram:var(--crimson-core-soft)}
 }
 
@@ -3126,15 +3126,15 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 &[data-crimson-core-widgetgap=relaxed]{--crimson-core-pad:16px}
 }
 & .cc-metrics{display:grid;grid-template-columns:1fr 1fr;gap:1em;padding:10px 14px;font:12px var(--crimson-core-numbers);& svg{width:100%;height:100%;background:repeating-linear-gradient(0deg,var(--grid,var(--crimson-core-line)) 0 1px,transparent 1px 25%)}
-& #cc-net-rx{color:var(--cpu)}
+& #cc-net-rx{color:var(--rx)}
 & #cc-net-tx{color:var(--tx)}
 & path{stroke:currentColor;stroke-width:1.6;vector-effect:non-scaling-stroke}
-& path:first-of-type{color:var(--cpu)}
+& path:first-of-type{color:var(--rx)}
 & path:last-child{color:var(--tx)}
 }
---cpu:#53dcff;--ram:#c7a7ff;--tx:#65eca1;&[data-crimson-core-light]{--cpu:#006781;--ram:#6437a8;--tx:#007046}
+--cpu:var(--crimson-core-success);--rx:#53dcff;--ram:#c7a7ff;--tx:#65eca1;&[data-crimson-core-light]{--rx:#006781;--ram:#6437a8;--tx:#007046}
 &[data-crimson-core-graph=classic]{--grid:var(--crimson-core-border)}
-&[data-crimson-core-graph=mono]{--cpu:var(--crimson-core-soft);--ram:var(--crimson-core-soft)}
+&[data-crimson-core-graph=mono]{--cpu:var(--crimson-core-soft);--rx:var(--crimson-core-soft);--ram:var(--crimson-core-soft)}
 &[data-crimson-core-graph=minimal] .cc-metrics svg{background:none}
 &:is(:not([data-crimson-core-graph=gradient]),[data-crimson-core-contrast=true]) path.cc-trace{fill:none}
 &[data-crimson-core-graph=classic] path.cc-trace:last-child{color:var(--crimson-core-net-alt)}

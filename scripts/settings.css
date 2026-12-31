@@ -1022,18 +1022,19 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
       height:100%;
       background: repeating-linear-gradient(0deg,var(--grid,var(--crimson-core-line)) 0 1px,transparent 1px 25%);
     }
-    & #cc-net-rx {color:var(--cpu);}
+    & #cc-net-rx {color:var(--rx);}
     & #cc-net-tx {color:var(--tx);}
     & path { stroke: currentColor; stroke-width: 1.6; vector-effect:non-scaling-stroke; }
-    & path:first-of-type { color:var(--cpu); }
+    & path:first-of-type { color:var(--rx); }
     & path:last-child { color:var(--tx); }
   }
-  --cpu:#53dcff;
+  --cpu:var(--crimson-core-success);
+  --rx:#53dcff;
   --ram:#c7a7ff;
   --tx:#65eca1;
-  &[data-crimson-core-light] { --cpu:#006781; --ram:#6437a8; --tx:#007046; }
+  &[data-crimson-core-light] { --rx:#006781; --ram:#6437a8; --tx:#007046; }
   &[data-crimson-core-graph=classic] {--grid:var(--crimson-core-border);}
-  &[data-crimson-core-graph=mono] {--cpu:var(--crimson-core-soft);--ram:var(--crimson-core-soft);}
+  &[data-crimson-core-graph=mono] {--cpu:var(--crimson-core-soft);--rx:var(--crimson-core-soft);--ram:var(--crimson-core-soft);}
   &[data-crimson-core-graph=minimal] .cc-metrics svg { background:none; }
   &:is(:not([data-crimson-core-graph=gradient]),[data-crimson-core-contrast=true]) path.cc-trace {fill:none;}
   &[data-crimson-core-graph=classic] path.cc-trace:last-child {color:var(--crimson-core-net-alt);}

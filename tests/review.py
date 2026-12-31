@@ -90,7 +90,11 @@ def preview(browser, url, offline):
         change(graph='minimal',contrast=False)
         expect(sample.locator('.cc-trace').first).to_have_css('fill','none')
         expect(sample.locator('.cc-metrics svg')).to_have_css('background-image','none')
-        change(graph='mono',ramHot=95,ramWarm=85,cpuWarm=70,cpuHot=95)
+        change(graph='gradient',scheme='dark',ramHot=95,ramWarm=85,cpuWarm=70,cpuHot=95)
+        expect(sample.locator('[data-resource=cpu]')).to_have_css('color','rgb(107, 227, 164)')
+        expect(sample.locator('[data-resource=ram]')).to_have_css('color','rgb(199, 167, 255)')
+        expect(sample.locator('.cc-trace').first).to_have_css('color','rgb(83, 220, 255)')
+        change(graph='mono')
         assert sample.locator('.cc-resource').evaluate_all("els=>new Set(els.map(e=>getComputedStyle(e).color)).size") == 1
         change(graph='classic',scheme='dark',palette='crimson')
         expect(sample.locator('.cc-trace').last).to_have_css('color','rgb(137, 207, 255)')

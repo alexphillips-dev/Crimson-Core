@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.31.05
+
+- Show healthy CPU load in green on the Dashboard and in the settings preview. Keep warning and critical thresholds, network colors and monochrome mode intact.
+
 ## 2026.12.31.04
 
 - Separate Docker and VM response-to-frame time from total load time. Compare paired runs, timing spread and forced layout by stage.
