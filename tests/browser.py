@@ -73,7 +73,7 @@ def host():
         # Change paths in the test copy only. Never expose path overrides in a plugin.
         for rel, old, new in [('lib/Conflicts.php', '/var/log/plugins', tmp / 'registry'),
                               ('lib/Companions.php', '/var/log/plugins', tmp / 'registry'),
-                              ('lib/Theme.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
+                              ('lib/Recovery.php', '/boot/config/plugins/crimson-core', tmp / 'config'),
                               ('save.php', '/var/local/emhttp/var.ini', tmp / 'var.ini')]:
             filename = live / rel
             contents = filename.read_text()
@@ -90,7 +90,7 @@ def host():
                 $now = new \DateTimeImmutable($_SERVER['HTTP_X_FIXTURE_DATE']);
             }
         """ + marker))
-        repin_fixture(live, 'lib/Conflicts.php', 'lib/Companions.php', 'lib/Theme.php', 'save.php')
+        repin_fixture(live, 'lib/Conflicts.php', 'lib/Companions.php', 'lib/Theme.php', 'lib/Recovery.php', 'save.php')
         if os.environ.get('CRIMSON_CORE_NATIVE_CSS'):
             css = Path(os.environ['CRIMSON_CORE_NATIVE_CSS'])
             for sheet in ['default-color-palette', 'default-base', 'default-dynamix', 'black', 'gray', 'white', 'azure']:
@@ -892,6 +892,45 @@ def check_runtime_recovery(browser, origin, tmp):
     errors = []
     p.on('pageerror', lambda error: errors.append(str(error)))
     try:
+        style = tmp / 'plugins/dynamix/styles/default-cases.css'
+        job = tmp / 'config/login.cron'
+        original_style = style.read_bytes()
+        original_job = job.read_bytes() if job.exists() else None
+        for module in ('Conflicts','Profiles','CalendarIndex','Integrations','Locale','Theme','Recovery'):
+            asset = tmp / 'plugins/crimson-core/lib' / (module+'.php')
+            before = asset.read_bytes()
+            try:
+                file.write_text(json.dumps(active))
+                p.goto(origin + SETTINGS)
+                post = dict(csrf_token=TOKEN, crimson_core_csrf=TOKEN)
+                asset.write_bytes(b'SENTINEL')
+                blocked = p.request.post(origin+SAVE, form=dict(post, action='save'))
+                assert blocked.status == 503 and not blocked.json()['ok'], module
+                denied = p.request.post(origin+SAVE, form=dict(post, action='restore', crimson_core_csrf='bad'))
+                assert denied.status == 403 and not denied.json()['ok']
+                assert json.loads(file.read_text()) == active
+                if module == 'Recovery':
+                    continue
+                style.write_text('native\n/* crimson-core:login:start */\ncss\n/* crimson-core:login:end */\n')
+                job.write_text('* * * * * /usr/bin/php /usr/local/emhttp/plugins/crimson-core/login-sync.php\n')
+                latest = active | dict(palette='violet')
+                file.write_text(json.dumps(latest))
+                submit(p, 'restore')
+                assert json.loads(file.read_text()) == latest | dict(enabled=False), module
+                assert style.read_text() == 'native' and not job.exists()
+                expect(p.locator('button[value=restore]')).to_be_visible()
+                assert 'SENTINEL' not in p.content()
+                file.write_text(json.dumps(active))
+                with p.expect_navigation():
+                    p.locator('button[value=restore]').click()
+                assert json.loads(file.read_text()) == active | dict(enabled=False)
+            finally:
+                asset.write_bytes(before)
+                style.write_bytes(original_style)
+                if original_job is None:
+                    job.unlink(missing_ok=True)
+                else:
+                    job.write_bytes(original_job)
         optional = ('dashboard.js', 'scenes.js', 'integration.js', 'integration.css', 'apps.css', 'apps.js', 'appearance-base.js', 'extras.css', 'artwork.css',
                     'profiles.js', 'picture.php', 'lib/Uploads.php', 'health.js', 'lib/Health.php')
         for name in ('lib/Companions.php', 'lib/LoginRecovery.php', 'lib/AssetVersions.php',
@@ -1044,6 +1083,30 @@ def check_login_recovery(browser, origin, tmp):
                     assert not job.exists()
             finally:
                 asset.write_bytes(contents)
+
+        # The renderer can break between opening Settings and saving a change.
+        # A successful response must still be parseable and advance the revision.
+        renderer = plugin / 'lib/Login.php'
+        contents = renderer.read_bytes()
+        file.write_text(json.dumps(cfg))
+        subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
+        p.goto(origin + SETTINGS)
+        form = p.locator('#crimson-core-settings')
+        revision = form.get_attribute('data-revision')
+        open_section(p, 'layout')
+        p.locator('[name=compact]').check()
+        try:
+            renderer.write_bytes(b'non-PHP renderer output')
+            submit(p, 'save')
+            assert 'crimson-core-login=warning' in p.url
+            expect(warning).to_contain_text('Preferences saved')
+            assert form.get_attribute('data-revision') != revision
+            assert json.loads(file.read_text()) == cfg | dict(compact=True)
+            assert (tmp / 'plugins/dynamix/styles/default-cases.css').read_bytes() == b'/* case styles */\n'
+            assert (file.parent / 'login.cron').is_file()
+        finally:
+            renderer.write_bytes(contents)
+            subprocess.run(['php', plugin / 'login-sync.php', file.parent], check=True)
 
         # The appearance save commits even when the native login layout is unsupported.
         # The second save must operate on the committed revision, including after reload.

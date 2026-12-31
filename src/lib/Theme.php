@@ -3,25 +3,7 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
-// Modules publish a completion marker after their last declaration. A broken
-// optional file must neither leak partial output nor break a recovery POST.
-function loadModule(string $name): bool
-{
-    static $loaded = [];
-    if (isset($loaded[$name])) return $loaded[$name];
-    $loaded[$name] = false;
-    $path = __DIR__ . '/' . $name . '.php';
-    if (!is_file($path) || is_link($path)) return false;
-    ob_start();
-    try {
-        @require_once $path;
-        return $loaded[$name] = defined(__NAMESPACE__ . '\\' . strtoupper($name) . '_READY');
-    } catch (\Throwable) {
-        return false;
-    } finally {
-        ob_end_clean();
-    }
-}
+require_once __DIR__ . '/Recovery.php';
 
 foreach (['Conflicts', 'Locale', 'Profiles', 'Integrations'] as $ccDependency) {
     if (!loadModule($ccDependency)) throw new \RuntimeException('Incomplete Crimson Core runtime');
@@ -31,8 +13,6 @@ loadModule('Calendar');
 loadModule('AssetVersions');
 loadModule('Uploads');
 
-const DIRECTORY = '/boot/config/plugins/crimson-core';
-const URL = '/plugins/crimson-core/';
 const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
@@ -315,18 +295,6 @@ function settingsFit(array $config): bool
     return strlen(settingsDocument($config)) <= MAX_SETTINGS - (int)$config['enabled'];
 }
 
-// No JS, editor or optional modules are needed to opt out.
-function nativeRecoveryForm(string $token): void
-{
-    $token = htmlspecialchars($token, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    $label = htmlspecialchars(tr('Restore native theme'), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-    echo '<form action="', URL, 'save.php" method="post">',
-        '<input type="hidden" name="csrf_token" value="', $token, '">',
-        '<input type="hidden" name="crimson_core_csrf" value="', $token, '">',
-        '<input type="hidden" name="recovery" value="1">',
-        '<button type="submit" name="action" value="restore">', $label, '</button></form>';
-}
-
 function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null,
                      ?array $images = null): bool
 {
@@ -363,114 +331,63 @@ function restoreNative(string $dir = DIRECTORY): bool
     }, restoring: true);
 }
 
-// Retain the exact original on flash before replacing unsupported settings.
-// A failed read, copy or verification must leave the only good copy intact.
-function backupInvalidConfig(string $file): bool
-{
-    if (is_link($file) || !is_file($file)) return false;
-    $backup = $file . '.' . bin2hex(random_bytes(10)) . '.bak';
-    $source = @fopen($file, 'rb');
-    if (!$source) return false;
-    $target = @fopen($backup, 'xb');
-    if (!$target) {
-        fclose($source);
-        return false;
-    }
-    $size = @filesize($file);
-    $ok = $size !== false && @stream_copy_to_stream($source, $target) === $size && @fflush($target);
-    fclose($source);
-    $closed = @fclose($target);
-    $digest = $ok && $closed ? @hash_file('sha256', $backup) : false;
-    if ($digest !== false && @hash_file('sha256', $file) === $digest) return true;
-    @unlink($backup);
-    return false;
-}
-
-// Stage and verify in the target directory before publishing by rename.
-function stageDocument(string $dir, string $data, string $prefix = '.new-'): ?string
-{
-    $tmp = $dir . '/' . $prefix . bin2hex(random_bytes(10));
-    $stream = @fopen($tmp, 'xb');
-    if (!$stream) return null;
-    $ok = @fwrite($stream, $data) === strlen($data) && @fflush($stream);
-    if (@fclose($stream) && $ok && @file_get_contents($tmp) === $data) return $tmp;
-    @unlink($tmp);
-    return null;
-}
-
 function updateConfig(string $dir, callable $update, bool $restoring = false): bool
 {
-    if (is_link($dir) || (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir))) {
-        return false;
-    }
     $file = $dir . '/settings.json';
-    $lock = $dir . '/.settings.lock';
-    if (is_link($file) || is_link($lock)) {
-        return false;
-    }
-    $handle = @fopen($lock, 'c');
-    if (!$handle) {
-        return false;
-    }
-    $tmp = $pending = null;
-    try {
-        if (!flock($handle, LOCK_EX)) {
-            return false;
-        }
-        // A competing settings or upload write may have finished while we waited.
-        clearstatcache(true);
-        if (is_link($dir) || is_link($file)) return false;
-        [$previous, $invalid] = readConfig($dir);
-        $config = validate($update($previous, $invalid));
-        if ($config === null || ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight'])) {
-            return false;
-        }
-        if ($config['enabled'] && ($slot = missingUpload($config, $dir)) !== null) {
-            throw new MissingUpload($slot);
-        }
-        if (!$invalid && $previous === $config && (!$restoring || is_file($file))) {
-            return true; // Avoid an unnecessary flash write.
-        }
-        $data = settingsDocument($config);
-        if (strlen($data) > MAX_SETTINGS - (int)$config['enabled']) {
-            if (!$restoring) return false;
-            // A previous schema can fit on disk but exceed the limit after
-            // migration. Use the verified backup path before falling back.
-            $invalid = true;
-            $data = json_encode(NATIVE_DEFAULTS, JSON_THROW_ON_ERROR);
-        }
-        if (strlen($data) < MAX_SETTINGS) $data .= "\n";
-        $tmp = stageDocument($dir, $data);
-        if ($tmp === null) return false;
-        // The original can fit on flash while the migrated snapshot no longer
-        // fits. Keep the exact source instead of rejecting a smaller edit.
-        $needsBackup = $invalid || strlen(settingsDocument($previous)) > MAX_SETTINGS;
-        if (!$needsBackup && is_file($file) && loadHealth()) {
-            try {
-                if (!stageSnapshot($dir, 'previous', $previous, $pending) && $config['enabled']) return false;
-            } catch (\Throwable $failure) {
-                if ($config['enabled']) throw $failure;
+    return withSettingsLock($dir, static function () use ($dir, $file, $update, $restoring): bool {
+        $tmp = $pending = null;
+        try {
+            [$previous, $invalid] = readConfig($dir);
+            $config = validate($update($previous, $invalid));
+            if ($config === null || ($config['schedule'] === 'time' && $config['clockDay'] === $config['clockNight'])) {
+                return false;
+            }
+            if ($config['enabled'] && ($slot = missingUpload($config, $dir)) !== null) {
+                throw new MissingUpload($slot);
+            }
+            if (!$invalid && $previous === $config && (!$restoring || is_file($file))) {
+                return true; // Avoid an unnecessary flash write.
+            }
+            $data = settingsDocument($config);
+            if (strlen($data) > MAX_SETTINGS - (int)$config['enabled']) {
+                if (!$restoring) return false;
+                // A previous schema can fit on disk but exceed the limit after
+                // migration. Use the verified backup path before falling back.
+                $invalid = true;
+                $data = json_encode(NATIVE_DEFAULTS, JSON_THROW_ON_ERROR);
+            }
+            if (strlen($data) < MAX_SETTINGS) $data .= "\n";
+            $tmp = stageDocument($dir, $data);
+            if ($tmp === null) return false;
+            // The original can fit on flash while the migrated snapshot no longer
+            // fits. Keep the exact source instead of rejecting a smaller edit.
+            $needsBackup = $invalid || strlen(settingsDocument($previous)) > MAX_SETTINGS;
+            if (!$needsBackup && is_file($file) && loadHealth()) {
+                try {
+                    if (!stageSnapshot($dir, 'previous', $previous, $pending) && $config['enabled']) return false;
+                } catch (\Throwable $failure) {
+                    if ($config['enabled']) throw $failure;
+                }
+            }
+            if (($needsBackup && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
+            $tmp = null;
+            // Only rotate recovery history after the active settings commit. If
+            // flash refuses this second rename, retain both the old snapshot and
+            // the verified fallback. The active revision has already changed.
+            if ($pending !== null) {
+                if (!@rename($pending, "$dir/settings.previous.json")) {
+                    error_log('Crimson Core kept the preceding settings in a .previous- backup.');
+                }
+                $pending = null;
+            }
+            return true;
+        } finally {
+            if ($pending !== null) @unlink($pending);
+            if ($tmp !== null) {
+                @unlink($tmp);
             }
         }
-        if (($needsBackup && !backupInvalidConfig($file)) || !@rename($tmp, $file)) return false;
-        $tmp = null;
-        // Only rotate recovery history after the active settings commit. If
-        // flash refuses this second rename, retain both the old snapshot and
-        // the verified fallback. The active revision has already changed.
-        if ($pending !== null) {
-            if (!@rename($pending, "$dir/settings.previous.json")) {
-                error_log('Crimson Core kept the preceding settings in a .previous- backup.');
-            }
-            $pending = null;
-        }
-        return true;
-    } finally {
-        if ($pending !== null) @unlink($pending);
-        if ($tmp !== null) {
-            @unlink($tmp);
-        }
-        fclose($handle);
-    }
+    });
 }
 
 // Browser-only recovery never participates in login sync or server preferences.
@@ -799,7 +716,19 @@ function renderingWorkload(array $config, ?string $holiday): string
     return substr(hash('sha256', json_encode($work, JSON_THROW_ON_ERROR)), 0, 24);
 }
 
-function timingContext(array $build, string $unraid, array $config): array
+// Session choices are tab-local. The browser selects one digest before
+// storing a sample. Neither the order nor the chosen name belongs in it.
+function timingWorkload(array $config, ?string $holiday): string|array
+{
+    if ($config['rotation'] !== 'session') return renderingWorkload($config, $holiday);
+    $variants = [];
+    foreach (rotationOrder($config) as $id) {
+        $variants[$id] = renderingWorkload(['art'=>$id] + $config, $holiday);
+    }
+    return $variants;
+}
+
+function timingContext(array $build, string $unraid, array $config, array $display, array $looks): array
 {
     // The same ordered allowlist is used on both legs and by the export UI.
     // Preserve only validated switches and option IDs, never names or uploads.
@@ -809,21 +738,18 @@ function timingContext(array $build, string $unraid, array $config): array
               'motion','ambientMotion','opacity','surface','speed','intensity'] as $name) $options[$name] = $config[$name];
     $now = new \DateTimeImmutable();
     $holiday = $config['holidays'] ? loginHoliday($now, $config) : null;
-    $options['workload'] = renderingWorkload($config, $holiday);
+    $options['workload'] = timingWorkload($config, $holiday);
     $identity = ['schema'=>5, 'scheme'=>loginScheme($config, $now), 'channel'=>$build['channel'], 'version'=>$build['version'],
-        'unraid'=>$unraid, 'options'=>$options];
-    if ($config['schedule'] === 'system') {
-        foreach (scheduledProfiles($config) as $slot=>$look) {
-            $identity['system'][$slot] = array_intersect_key($look, $options);
-            $resolved = $look + $config;
-            if ($config['rotation'] !== 'off') $resolved['art'] = $config['art'];
-            $identity['system'][$slot]['workload'] = renderingWorkload($resolved, $holiday);
-        }
+        'unraid'=>$unraid, 'listing'=>isset($display['resize']) ? ($display['resize'] ? 'fixed' : 'automatic') : 'unknown',
+        'options'=>$options];
+    foreach ($looks as $slot=>$look) {
+        $identity['system'][$slot] = array_intersect_key($look, $options);
+        $identity['system'][$slot]['workload'] = timingWorkload($look, $holiday);
     }
     return $identity;
 }
 
-function measureList(string $page, string $listing, string $comparison, array $clock, array $state, array $config): void
+function measureList(string $page, array $display, string $comparison, array $clock, array $state, array $config): void
 {
     localeScript('timing');
     // Monotonic deltas only. Never expose paths, settings or server timestamps.
@@ -833,12 +759,12 @@ function measureList(string $page, string $listing, string $comparison, array $c
     // Qualify these tab-local measurements by the build that collected them.
     $build = loadHealth() && function_exists(__NAMESPACE__ . '\\releaseInfo') && function_exists(__NAMESPACE__ . '\\installedBuild')
         ? (releaseInfo() ?: installedBuild()) : ['channel'=>'unknown', 'version'=>'unknown'];
-    $context = timingContext($build, reportUnraidVersion($state), $config);
+    $context = timingContext($build, reportUnraidVersion($state), $config, $display, browserLooks($config));
     $identity = htmlspecialchars(json_encode($context, JSON_THROW_ON_ERROR), ENT_QUOTES, 'UTF-8');
     if ($comparison !== '') {
         echo '<script defer src="', asset('compare.js'), '"></script>', "\n";
     }
-    echo '<script defer data-context="', $identity, '" data-list="', $page, '" data-listing="', htmlspecialchars($listing, ENT_QUOTES, 'UTF-8'),
+    echo '<script defer data-context="', $identity, '" data-list="', $page, '" data-listing="', $context['listing'],
         '" data-comparison="', $comparison, '" data-hook-us="', $us, '" src="', asset('timing.js'), '"></script>', "\n";
 }
 
@@ -858,7 +784,7 @@ function bannerColors(array $display): void
 
 function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPage = false,
               bool $settingsPage = false, bool $containerEditor = false, string $pageName = '', array $subpages = [],
-              string $listing = 'unknown', array $display = [], array $disks = [], array $devs = []): void
+              array $display = [], array $disks = [], array $devs = []): void
 {
     $listPage = in_array($pageName, ['Docker', 'VMs'], true);
     $comparison = $query['crimson-core-compare'] ?? '';
@@ -889,7 +815,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
     // Only the two measuring scripts participate in the native leg. Never
     // change stored settings, the global hook or the normal recovery bypass.
     if ($comparison === 'native') {
-        measureList($pageName, $listing, $comparison, $clock, $state, $config);
+        measureList($pageName, $display, $comparison, $clock, $state, $config);
         return;
     }
     $attributes = ['crimsonCore' => $config['palette'], 'crimsonCoreArt' => $config['art'], 'crimsonCoreFont' => $config['font']];
@@ -965,7 +891,7 @@ function head(array $state, array $query, string $dir = DIRECTORY, bool $appsPag
         portHints();
     }
     if ($timed) {
-        measureList($pageName, $listing, $comparison, $clock, $state, $config);
+        measureList($pageName, $display, $comparison, $clock, $state, $config);
     }
 }
 

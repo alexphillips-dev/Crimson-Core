@@ -230,7 +230,12 @@
   } catch { /* Browser storage can be disabled. */ }
   }
   loadDevice();
-  form.addEventListener('reset',()=>{
+  // A draft replacement (including Undo/Redo) supersedes the last action.
+  // Profile actions set their own feedback after editor.apply returns.
+  form.addEventListener('change',event=>{ if (event.target===form) msg(''); });
+  form.addEventListener('reset',event=>{
+    if (event.defaultPrevented) return;
+    msg('');
     colorState = scheduleState = rotationState = undefined;
     setTimeout(()=>{loadDevice(); refreshColors();renderProfiles();},0);
   });
@@ -535,7 +540,7 @@
     const cancel=button(t('Cancel upload'),()=>controller.abort());
     add.after(cancel);
     status.textContent=t('Updating font…');
-    const failures=[];
+    const notices=[];
     let interrupted=false;
     try {
       if (remove) {
@@ -553,7 +558,7 @@
           if (!file.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
           bytes=await file.arrayBuffer();
           face=await new FontFace('Crimson Pending',bytes,{weight:'100 900'}).load();
-        } catch { failures.push(file.name+' — '+invalid); continue; }
+        } catch { notices.push(file.name+' — '+invalid); continue; }
         if (controller.signal.aborted) break;
         let id;
         if (offline) {
@@ -563,7 +568,8 @@
           register(id,file.name.replace(/\.[^.]+$/,''),rev,face);
         } else {
           const result=await transfer('font',file,controller,true);
-          if (!result.ok) { failures.push(file.name+' — '+result.message); continue; }
+          if (!result.ok || result.fontWarning) notices.push(file.name+' — '+result.message);
+          if (!result.ok) continue;
           id=result.fontId;
           register(id,result.fontName,result.imageRevision,face);
         }
@@ -578,7 +584,7 @@
       status.textContent=error.message || t('Upload failed.');
     } finally {
       choice.stop();
-      if (failures.length) status.textContent=(interrupted?status.textContent+' ':'')+failures.join(' · ');
+      if (notices.length) status.textContent=(interrupted?status.textContent+' ':'')+notices.join(' · ');
       cancel.remove();
       if (!remove) input.value='';
       input.disabled=add.disabled=false;

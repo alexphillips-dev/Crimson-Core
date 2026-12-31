@@ -427,6 +427,24 @@ done >active
                 self.assertFalse(self.job.exists())
                 self.assertEqual(json.loads(status.read_text())['state'], 'native')
 
+    def test_renderer_output_is_isolated_during_scheduled_refresh(self):
+        self.login_host()
+        for name, marker in (('Recovery.php', None), ('Theme.php', None), ('Login.php', None),
+                             ('Login.php', b'const LOGIN_READY')):
+            with self.subTest(module=name, truncated=bool(marker)):
+                helper = self.live / 'lib' / name
+                source = helper.read_bytes()
+                helper.write_bytes(source.split(marker)[0] if marker else b'unexpected renderer output')
+                tick = subprocess.run(['php', self.live / 'login-sync.php', self.config],
+                                      capture_output=True, timeout=10)
+                self.assertNotEqual(tick.returncode, 0)
+                self.assertEqual(tick.stdout, b'')
+                self.assertEqual(self.style.read_bytes(), self.native)
+                self.assertTrue(self.job.exists())
+                helper.write_bytes(source)
+                self.refresh_login()
+                self.assertNotEqual(self.style.read_bytes(), self.native)
+
     def test_damaged_renderer_cannot_block_emergency_cleanup(self):
         self.login_host()
         disable = self.config / 'DISABLE'
@@ -518,6 +536,41 @@ done >active
         self.settings.write_text(json.dumps(json.loads(saved) | {'login': False}))
         self.refresh_login()
         self.assertFalse(self.job.exists())
+
+    def test_incomplete_cleanup_cannot_commit_removal(self):
+        self.login_host()
+        helper = self.live / 'lib/LoginRecovery.php'
+        sync = self.live / 'login-sync.php'
+        themed, job = self.style.read_bytes(), self.job.read_bytes()
+        self.pending.parent.mkdir()
+        self.pending.write_bytes(self.dev)
+        helper.unlink()
+        sync.write_bytes(b'not PHP')
+        failure = self.execute('remove', success=False)
+        self.assertIn('Missing login cleanup helper', failure.stderr)
+        self.assertEqual(self.style.read_bytes(), themed)
+        self.assertEqual(self.job.read_bytes(), job)
+        self.assertEqual(self.pending.read_bytes(), self.dev)
+        self.assertTrue(self.live.is_dir())
+        # A stub may even return success. Check each residual independently.
+        helper.write_text(r'<?php namespace CrimsonCore; function recoverLogin(...$args) {}')
+        for style, schedule in ((themed, None), (self.native, job), (self.native, job.rstrip() + b'\r\n')):
+            with self.subTest(schedule=schedule):
+                self.style.write_bytes(style)
+                self.job.unlink(missing_ok=True)
+                if schedule:
+                    self.job.write_bytes(schedule)
+                failure = self.execute('remove', success=False)
+                self.assertIn('Incomplete login cleanup', failure.stderr)
+                self.assertTrue(self.live.is_dir())
+                self.assertEqual(self.pending.read_bytes(), self.dev)
+                self.assertEqual(self.style.read_bytes(), style)
+                self.assertEqual(self.job.read_bytes() if self.job.exists() else None, schedule)
+        self.execute()
+        self.execute('remove')
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.style.read_bytes(), self.native)
 
     def test_failed_removal_restores_login_and_schedule(self):
         self.login_host()

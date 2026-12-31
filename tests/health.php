@@ -72,6 +72,10 @@ try {
         'Ignore device-only profile login media when checking health');
     check(artworkIssues(['schedule'=>'time'] + $device, $dir) === ['uploaded header image','uploaded login image'],
         'Check both scheduled media slots when using the server clock');
+    $paused = ['enabled'=>false, 'ambient'=>'upload', 'font'=>'font1'] + $device;
+    check(!\CrimsonCore\usedUploads($paused) &&
+        artworkIssues($paused, $dir) === ['uploaded header image','uploaded background image','Uploaded font'],
+        'Report missing dormant media without protecting it against deletion');
     copy(__DIR__ . '/../src/crimson-core.png', "$dir/login.image");
     try {
         storeConfig($night, $dir);

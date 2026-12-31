@@ -407,9 +407,11 @@ def run(browser, origin, tmp):
             "const folderEvents = null; Object.defineProperty(PerformanceResourceTiming.prototype, 'requestStart', {get:()=>0});"))
         cache = tmp/'cache-assets'
         cache.touch()
+        display = tmp/'banner-colors.json'
+        display.write_text(json.dumps(dict(resize='1')))
         try:
             for _ in range(2):
-                page.goto(origin + '/VMs?crimson-core-timing=1&resize=1')
+                page.goto(origin + '/VMs?crimson-core-timing=1')
                 expect(page.locator('#cc-list-result')).to_contain_text('List wait unavailable')
             page.get_by_text('Return to Crimson Core', exact=True).click()
             sample = report(page)['timings']['VMs']
@@ -418,6 +420,7 @@ def run(browser, origin, tmp):
             assert 'listWaitMs' not in sample and 'listQueueMs' not in sample and sample['listFirstByteMs']
         finally:
             cache.unlink()
+            display.unlink()
     assert not errors, errors
     print('PASS', browser.browser_type.name, 'opt-in list timing and private data filtering')
     page.close()

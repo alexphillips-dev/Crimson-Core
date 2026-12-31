@@ -434,6 +434,23 @@ def check_media_recovery(browser, origin, tmp):
     expect(page.locator('[name=ambient]')).to_have_value('upload')
     page.locator('button[type=reset]').click()
 
+    # Remove a previously active background after disabling the theme.
+    # A reload keeps the dormant preference and must flag its missing file.
+    open_section(page, 'background')
+    page.locator('[name=ambient]').select_option('upload')
+    submit(page, 'save')
+    open_section(page, 'overview')
+    page.locator('[name=enabled]').uncheck()
+    submit(page, 'save')
+    open_section(page, 'background')
+    box.locator('[data-clear]').click()
+    expect(box.locator('[role=status]')).to_contain_text('Image removed')
+    page.reload()
+    open_section(page, 'advanced')
+    expect(page.locator('#crimson-core-health')).to_contain_text('Missing or damaged uploaded background image')
+    assert json.loads(path.read_text())['ambient'] == 'upload' and not image.exists()
+    path.write_text(json.dumps(defaults))
+
     # A snapshot carries the login master switch and may legitimately
     # reference a removed dormant scene. Its active counterpart stays blocked.
     native = defaults | dict(login=False,loginArt='upload',palette='teal')
@@ -454,6 +471,7 @@ def check_media_recovery(browser, origin, tmp):
             box.locator('button[data-upload]').click()
         assert response.value.ok, response.value.text()
         expect(box.locator('button[data-upload]')).to_be_enabled()
+        return response.value.json()
 
     # A second library entry would win native form reset if the placeholder's
     # defaultSelected were lost when repairing a missing saved font.
@@ -475,6 +493,29 @@ def check_media_recovery(browser, origin, tmp):
     assert font.read_bytes() == FILES[0].read_bytes()
     expect(row).to_have_count(1)
     check_font(page, '#crimson-core-sample', IDS[0])
+    # A label-write failure follows the committed repair. Keep the preexisting
+    # label, register the repaired face immediately and refresh Remove's digest.
+    meta = font.with_suffix('.name')
+    label = meta.read_bytes()
+    font.write_bytes(font.read_bytes()[:60])
+    page.reload()
+    uploads = tmp / 'plugins/crimson-core/lib/Uploads.php'
+    source = uploads.read_text()
+    uploads.write_text(source.replace('namespace CrimsonCore;', r"""namespace CrimsonCore;
+        function rename(string $from, string $to): bool {
+            return !str_ends_with($to, '.name') && \rename($from, $to);
+        }"""))
+    try:
+        repaired = add(FILES[0])
+        assert repaired['ok'] and repaired['fontWarning'] and repaired['fontId'] == IDS[0]
+        assert repaired['imageRevision'] == hashlib.sha256(FILES[0].read_bytes()).hexdigest()
+        expect(library(page).locator('[role=status]')).to_contain_text('Font restored.')
+        assert font.read_bytes() == FILES[0].read_bytes() and meta.read_bytes() == label
+        expect(row).to_have_count(1)
+        expect(page.locator('[name=font] option:checked')).to_have_attribute('data-revision',repaired['imageRevision'])
+        check_font(page, '#crimson-core-sample', IDS[0])
+    finally:
+        uploads.write_text(source)
     row.locator('[data-clear]').click()
     expect(library(page).locator('[role=status]')).to_contain_text('in use')
     path.write_text(json.dumps(defaults))

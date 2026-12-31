@@ -2,8 +2,8 @@
 @media (forced-colors: none){html[data-crimson-core]{&[data-crimson-core-widget-line=top]{--cc-widget-edge:0 3px}
 &[data-crimson-core-widget-line=bottom]{--cc-widget-edge:0 -3px}
 &[data-crimson-core-widget-line=none]{--cc-widget-edge:0 0}
-&:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody{&:has(> tr.updated > td > .w18 > .yellow-orb,> tr > td > .vms > .inner > .fa-warning){--cc-widget-alert:var(--crimson-core-warning)}
-&:has(> tr.updated > td > .w18 > .red-orb){--cc-widget-alert:var(--crimson-core-danger)}
+&:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody{&:is(:has(> tr.updated > td > .w18 > .yellow-orb,> tr > td > .vms > .inner > .fa-warning),[id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.yellow-orb)){--cc-widget-alert:var(--crimson-core-warning)}
+&:is(:has(> tr.updated > td > .w18 > .red-orb),[id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.red-orb)){--cc-widget-alert:var(--crimson-core-danger)}
 }
 }
 html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard{--crimson-core-pad:5px}

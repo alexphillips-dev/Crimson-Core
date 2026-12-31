@@ -51,9 +51,10 @@ forced.addEventListener('change',sync);document.addEventListener('crimson-core:c
 return 'rgb(' +[16,8,0].map(shift=>{const start=(a[index]>>shift)&255;return Math.round(start + t *(((b[index]>>shift)&255)- start));}).join(',')+ ')';}
 function limits(kind,name){if(cfg.tempLimits==='auto'){if(Array.isArray(policy.drives?.[name]))return policy.drives[name];if(policy[kind])return policy[kind];}
 return[cfg[kind+'Warn'],cfg[kind+'Crit']];}
-function paint(wrap,text,unit,kind,name,native,asleep){const n=Number(text.replace(',','.'));let c = /F/i.test(unit) ? (n-32)*5/9 : n;
-const drive=kind==='hdd'||kind==='ssd';if (drive && /F/i.test(unit) && Number.isInteger(n)) c = Math.round(c);
-const[warn,crit]=limits(kind,name);const automatic=cfg.tempLimits==='auto';const known=automatic&&native==='normal';const valid=Number.isFinite(c)&&(!drive||c<=(policy.top??120));const level=native==='critical'||native==='warning'?native:
+function celsius(text,unit,whole){const n=Number(text.replace(',','.'));if (!/F/i.test(unit)) return n;
+const c = (n-32)*5/9;
+return whole&&Number.isInteger(n)?Math.round(c):c;}
+function paint(wrap,c,kind,name,native,asleep){const drive=kind==='hdd'||kind==='ssd';const[warn,crit]=limits(kind,name);const automatic=cfg.tempLimits==='auto';const known=automatic&&native==='normal';const valid=Number.isFinite(c)&&(!drive||c<=(policy.top??120));const level=native==='critical'||native==='warning'?native:
 asleep||!valid?'idle':
 !known&&((crit>0&&c>crit)||(drive&&c<0))?'critical':
 !known&&warn>0&&c>warn?'warning':'normal';wrap.dataset.ccTemperature=level;const alert=level==='critical'||level==='warning';wrap.classList.toggle('cc-temp-bold',cfg.tempBold&&level==='critical');wrap.classList.toggle('cc-temp-glow',cfg.tempGlow&&alert);wrap.classList.toggle('cc-temp-mute',cfg.tempMute);const key = [c,warn,crit,level].join('/');
@@ -63,19 +64,19 @@ const point=level==='critical'?55:level==='warning'?45 + 9*Math.max(0,Math.min(f
 start ? Math.max(0,Math.min(44,45*c/start)) : 30;
 colors=[tone(point,false),tone(point,true)];}else colors=[semantic,semantic];if(cache.size>=256)cache.clear();cache.set(key,colors);}
 wrap.style.setProperty('--cc-td',colors[0]);wrap.style.setProperty('--cc-tl',colors[1]);}
-const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,name='',asleep=false){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
+const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,{name='',asleep=false,whole=false}={}){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
 el.matches('.green-text')?'normal':'';for(const node of[...el.childNodes]){if(node.nodeType!==3)continue;const m = /(?<![\d.,])([+\-]?\d{1,3}(?:[.,]\d+)?)((?:\s*°\s*|\s*)[CF])(?=\s*(?:$|\/))|(\*|N\/A|[–—-])(?=\s*(?:$|\/))/i.exec(node.data);
 if(!m||(!m[3]&&!m[2].includes('°')&&kind!=='gpu'))continue;const value=document.createElement('span');value.textContent=m[1]||m[3];if(m[2]){const unit=document.createElement('span');unit.textContent=m[2];value.append(unit);}
-paint(value,m[1]||'*',m[2]||'',kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
+paint(value,celsius(m[1]||'*',m[2]||'',whole),kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
 }
 function cell(row){const list=row.parentElement;if(!list||!list.matches(drives)||row.matches('.tr_last,.pool_header,.header,.warn,.alert,.warning'))return;let el;if(list.matches(dashboard)){if(!row.matches('.updated'))return;el=row.querySelector('td > .w26 + .w18 + .w18');}else if(list.matches(ud)){if(!allowed('ud')||!row.matches('.toggle-disk'))return;el=row.querySelector('td.mount + td');}else el=row.cells[2];if(!el||el.colSpan>1)return;return el;}
 function driveName(row){const link=row.querySelector('a[href*="?name="],a[href*="&name="]');return(link&&new URLSearchParams(link.search).get('name'))||
 (row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
 row.querySelector('[id^="dev-"]')?.id.slice(4);}
 function renderRow(row){const el=cell(row);if(!el)return;const name=driveName(row);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;const light=row.parentElement.matches(dashboard)?
-el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',name,light?.classList.contains('grey-orb'));}
+el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',{name,asleep:light?.classList.contains('grey-orb'),whole:true});}
 function renderSensor(el){if(el.matches('tr'))return renderRow(el);if(el.id==='temp'&&allowed('temps')){let i=0;for(const item of el.children){if(item.querySelector('.fa-thermometer-0'))colorText(item,i++?'board':'cpu');}
-} else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu');
+} else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu',{whole:true});
 else if(allowed('temps')&&['cpu-temp','mb-temp'].includes(el.id))colorText(el,el.id==='mb-temp'?'board':'cpu');else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
 }
 function restore(parent){for(const span of parent.querySelectorAll(wrapper))span.replaceWith(span.textContent);parent.normalize();}
@@ -144,7 +145,7 @@ flush();for(const el of document.querySelectorAll('#displaybox > .content,.Table
 function preview(){const strip=box.querySelector('#cc-temp-preview');const values=[23,28,31,37,42,48,57];strip.replaceChildren();const kind=box.querySelector('#cc-temp-sensor').value;const[warn,crit]=limits(kind);if(warn&&crit&&(warn!==45||crit!==55)){values.splice(0,7,...[.52,.62,.69,.82,.93].map(f=>Math.round(f*warn)),Math.round((warn+crit)/2),crit+1);
 }
 for(const n of values){const sample=document.createElement('span');sample.textContent = (policy.unit === 'F' ? Math.round(9*n/5)+32 : n) + ' °' + policy.unit;
-if(active)colorText(sample,kind);strip.append(sample);}
+if(active)colorText(sample,kind,{whole:true});strip.append(sample);}
 }
 function sync(){cfg=form?form.crimsonCoreEditor.read():policy;const next=[forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit,...Object.keys(cfg).filter(key=>key.startsWith('cap')).map(key=>cfg[key])].join('/');
 if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';storage.refresh();if(box)preview();if(box&&!demo)return devices?.previewDrives();readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}

@@ -4,7 +4,7 @@ from statistics import median
 from urllib.parse import urlsplit, parse_qs
 
 from playwright.sync_api import expect, sync_playwright
-from browser import host, SETTINGS, open_section
+from browser import host, SETTINGS, open_section, submit
 from profiles_ui import seed
 from page_timing import report
 
@@ -208,6 +208,76 @@ def check_recovery_and_workload(page, origin, tmp):
         path.write_bytes(original)
 
 
+def check_browser_appearance(page, origin, tmp):
+    config, display = tmp/'config/settings.json', tmp/'banner-colors.json'
+    original = config.read_bytes()
+    setup(tmp, 'Docker')
+    def visit(cfg, scene):
+        config.write_text(json.dumps(cfg))
+        page.goto(origin+'/Docker?crimson-core-timing=1')
+        expect(page.locator('#cc-list-result')).to_contain_text('List frame')
+        expect(page.locator('html')).to_have_attribute('data-crimson-core-art', scene)
+        page.goto(origin+SETTINGS)
+        open_section(page, 'advanced')
+        data = report(page)
+        assert data['settings']['art'] == scene
+        return data['timings']['Docker']
+    def historical():
+        page.reload()
+        open_section(page, 'advanced')
+        expect(page.get_by_text('Historical timings',exact=False)).to_be_visible()
+        assert 'timings' not in report(page)
+    try:
+        cfg = json.loads(original) | dict(holidays=False, rotation='session', rotationList='tower')
+        first = visit(cfg, 'tower')
+        cfg['rotationList'] = 'orbit'
+        config.write_text(json.dumps(cfg))
+        historical()
+        second = visit(cfg, 'orbit')
+        assert first['context']['options']['workload'] != second['context']['options']['workload']
+        assert 'orbit' not in json.dumps(second['context'])
+        display.write_text(json.dumps(dict(resize='1')))
+        historical()
+        fixed = visit(cfg, 'orbit')
+        assert second['listingFixed'] == 0 and fixed['listingFixed'] == 1
+        assert second['context'] != fixed['context']
+
+        # Match an active system look through a full comparison including native visits.
+        look = dict(art='orbit',ambient='grid',palette='cobalt',font='inter',animated=False,linkfv=False,
+                    loginArt='orbit', deviceFont='Private Font')
+        profile = dict(id='1234567890abcdef',name='Private Look',values=look)
+        cfg.update(rotation='off', schedule='system',dayProfile=profile['id'],profiles=json.dumps([profile]))
+        page.emulate_media(color_scheme='light')
+        measured = visit(cfg, 'orbit')
+        data = report(page)
+        for key in ('art','ambient','palette','font','animated','linkfv'):
+            assert data['settings'][key] == look[key], (key,data)
+        assert data['settings']['loginArt'] == data['serverSettings']['loginArt'] == cfg['loginArt']
+        assert data['serverSettings']['art'] == cfg['art']
+        assert 'Private' not in json.dumps(data) and profile['id'] not in json.dumps(data)
+        page.emulate_media(color_scheme='dark')
+        assert report(page)['settings']['art'] == cfg['art']
+        page.emulate_media(color_scheme='light')
+        cfg.update(rotation='session',rotationList='storm,forest')
+        config.write_text(json.dumps(cfg))
+        page.reload()
+        open_section(page, 'advanced')
+        selected = report(page)['settings']['art']
+        assert selected in ('storm','forest')
+        page.get_by_text('Compare Docker',exact=True).click()
+        page.wait_for_url(origin+SETTINGS+'#cc-timings-Docker',timeout=40000)
+        data = report(page)
+        assert data['settings']['art'] == selected
+        pair = data['comparisons']['Docker']
+        assert not any(word in json.dumps(pair) for word in ('Private', 'storm', 'forest', 'orbit', 'cobalt', profile['id']))
+        assert all(item['context']['options']['workload'] != measured['context']['options']['workload']
+                   for mode in pair.values() for item in mode['samples'])
+    finally:
+        config.write_bytes(original)
+        display.unlink(missing_ok=True)
+        page.emulate_media(color_scheme='light')
+
+
 def check_build_change(page, origin, tmp):
     # Collect real samples, then exercise a repair, upgrade and channel change
     # without closing the tab (its sessionStorage survives all three).
@@ -386,6 +456,22 @@ def check(browser, origin, tmp):
             assert ('integrationUs' in pair[mode]['median']) == (mode == 'theme')
             for metric in ('renderMs','listStartMs','frameMs','folderBuildMs','phpConfigUs','phpConflictsUs','phpAssetsUs','phpHookUs'):
                 assert pair[mode]['median'][metric] == median(s[metric] for s in samples)
+        # Returning from either real comparison leaves a hash on Settings.
+        # A successful POST must replace the busy editor and its stale revision.
+        editor = page.locator('#crimson-core-settings')
+        old = editor.get_attribute('data-revision')
+        if name == 'Docker':
+            editor.evaluate('form=>form.crimsonCoreEditor.apply({compact:true})')
+            submit(page, 'save')
+            assert json.loads(config.read_text())['compact']
+        else:
+            submit(page, 'restore')
+            assert not json.loads(config.read_text())['enabled']
+        expect(editor).not_to_have_attribute('data-revision', old)
+        expect(page.locator('#crimson-core-controls')).to_be_enabled()
+        config.write_bytes(initial)
+        page.reload()
+        open_section(page, 'advanced')
     expect(page.locator('.cc-medians')).to_have_count(2)
     if browser.browser_type.name == 'chromium':
         setup(tmp,'Docker',700000)
@@ -442,6 +528,7 @@ def check(browser, origin, tmp):
     check_inactive(page, origin, tmp)
     if browser.browser_type.name == 'chromium':
         check_recovery_and_workload(page, origin, tmp)
+        check_browser_appearance(page, origin, tmp)
         check_build_change(page, origin, tmp)
         check_resolved_context(page, origin, tmp)
     (tmp/'workload.html').write_text('')

@@ -460,7 +460,13 @@ function addFont(string $data, string $filename, string $dir): array
                 uploadPreferences($dir);
                 publishUpload($path, $data, $revision);
                 $entry['revision'] = $revision;
-                storeFontRecord($meta, $entry + ['size'=>strlen($data)]);
+                // Repair committed above. The old label already identifies
+                // this digest, so a failed cache refresh can safely warn.
+                try {
+                    storeFontRecord($meta, $entry + ['size'=>strlen($data)]);
+                } catch (\Throwable) {
+                    $entry['fontWarning'] = true;
+                }
             }
             return ['id'=>$id] + $entry;
         }
@@ -542,8 +548,10 @@ function handleUpload(): never
             $bytes = @file_get_contents($file['tmp_name'],false,null,0,IMAGE_LIMIT+1);
             if ($adding) {
                 $entry = addFont($bytes ?: '', $file['name'], DIRECTORY);
-                reply(200, 'Font stored on this server. Save your selection to apply.',
-                    imageRevision:$entry['revision'], fontId:$entry['id'], fontName:$entry['name']);
+                $warning = $entry['fontWarning'] ?? false;
+                reply(200, $warning ? 'Font restored. Could not refresh its label. Check the boot device.' :
+                    'Font stored on this server. Save your selection to apply.',
+                    imageRevision:$entry['revision'], fontId:$entry['id'], fontName:$entry['name'], fontWarning:$warning);
             }
             $fileData = $bytes ? ($font ? validatedFont($bytes) : sanitizedImage($bytes)) : null;
             if (!$fileData) throw new \InvalidArgumentException();

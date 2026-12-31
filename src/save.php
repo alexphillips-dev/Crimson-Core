@@ -3,17 +3,18 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
-require_once __DIR__ . '/lib/Theme.php';
 header('Content-Type: application/json; charset=UTF-8');
 header('Cache-Control: no-store');
 
 function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false,
-               ?string $imageRevision = null, ?string $fontId = null, ?string $fontName = null): never
+               ?string $imageRevision = null, ?string $fontId = null, ?string $fontName = null,
+               bool $fontWarning = false): never
 {
     http_response_code($code);
-    echo json_encode(['ok' => $code === 200, 'message' => tr($message), 'conflicts' => $conflicts,
+    echo json_encode(['ok' => $code === 200, 'message' => defined(__NAMESPACE__ . '\\RECOVERY_READY') ? recoveryText($message) : $message, 'conflicts' => $conflicts,
                       'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision])
-                     + ($fontId === null ? [] : ['fontId'=>$fontId, 'fontName'=>$fontName]));
+                     + ($fontId === null ? [] : ['fontId'=>$fontId, 'fontName'=>$fontName])
+                     + ($fontWarning ? ['fontWarning'=>true] : []));
     exit;
 }
 
@@ -43,6 +44,27 @@ if ($sessionAction) {
     if (!session_write_close()) reply(503, 'Could not update the browser session.');
     header('Location: /Settings/CrimsonCore', true, 303);
     exit;
+}
+// Authenticate even when a partial deployment cannot start the editor.
+ob_start();
+try {
+    @require_once __DIR__ . '/lib/Recovery.php';
+} catch (\Throwable) {
+    // The readiness marker below covers missing and incomplete bootstraps.
+} finally {
+    ob_end_clean();
+}
+if (!defined(__NAMESPACE__ . '\\RECOVERY_READY')) reply(503, 'Reinstall Crimson Core to restore settings.');
+if (!loadModule('Theme')) {
+    if ($action !== 'restore') reply(503, 'Reinstall Crimson Core to restore settings.');
+    $loginWarning = false;
+    try {
+        $ok = emergencyRestore(DIRECTORY, $loginWarning);
+    } catch (\Throwable) {
+        $ok = false;
+    }
+    if (!$ok) reply(500, 'Could not write settings. Check the boot device and free space.');
+    saved($action, $loginWarning);
 }
 if ($action === 'upload') {
     if (!loadModule('Uploads')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
@@ -123,12 +145,17 @@ try {
     // even when the optional login refresh could not complete.
     $loginWarning = true;
 }
-if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
-    // The native recovery form still works if settings.js is missing.
-    header('Location: /Settings/CrimsonCore' . ($loginWarning ? '?crimson-core-login=warning' : ''), true, 303);
-    exit;
+saved($action, $loginWarning);
+
+function saved(string $action, bool $loginWarning): never
+{
+    if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
+        // The native recovery form still works if settings.js is missing.
+        header('Location: /Settings/CrimsonCore' . ($loginWarning ? '?crimson-core-login=warning' : ''), true, 303);
+        exit;
+    }
+    if ($loginWarning) {
+        reply(200, 'Preferences saved, but login styling could not be refreshed.', loginWarning: true);
+    }
+    reply(200, 'Preferences saved.');
 }
-if ($loginWarning) {
-    reply(200, 'Preferences saved, but login styling could not be refreshed.', loginWarning: true);
-}
-reply(200, 'Preferences saved.');

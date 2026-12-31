@@ -71,6 +71,34 @@ def short_headers(page):
     page.evaluate("delete cfg.crimsonCoreWidgeticons; document.querySelectorAll('#devs_list,#tblIPMIDash').forEach(el=>el.remove())")
 
 
+def pool_alerts(page):
+    # update_2 can report an active drive with a degraded or failed pool member.
+    page.evaluate("""() => {
+      const pool = document.querySelector('table.dashboard').createTBody();
+      pool.id = 'pool_list0';
+      pool.append(document.querySelector('#array_list tr').cloneNode(true));
+      pool.insertAdjacentHTML('beforeend', '<tr class="updated"><td><span class="w26">Cache</span>'
+        + '<span class="w18"><i class="orb green-orb"></i>active<br>'
+        + '<span><i class="fa fa-circle orb grey-orb middle"></i>UNKNOWN</span></span>'
+        + '<span class="w18"><span><i class="orb red-orb"></i></span></span></td></tr>');
+    }""")
+    member = page.locator('#pool_list0 .middle')
+    primary = page.locator('#pool_list0 .w26 + .w18 > .orb')
+    for drive, level, token in [('green','yellow','warning'), ('green','red','danger'),
+                                ('red','yellow','danger'), ('yellow','red','danger'),
+                                ('green','green',''), ('green','grey','')]:
+        primary.evaluate("(e,v)=>e.className='orb '+v+'-orb'",drive)
+        member.evaluate("(e,v)=>e.className='fa fa-circle orb '+v+'-orb middle'",level)
+        assert page.evaluate("""token => tone('#pool_list0') === (token ?
+          getComputedStyle(document.documentElement).getPropertyValue('--crimson-core-'+token).trim() : '')""", token),(drive,level)
+    page.evaluate("""() => {
+      document.querySelector('#pool_list0 .middle').classList.replace('grey-orb','red-orb');
+      cfg.crimsonCoreWidgetAlerts=false;
+    }""")
+    assert page.evaluate("!tone('#pool_list0')")
+    page.evaluate("delete cfg.crimsonCoreWidgetAlerts; document.querySelector('#pool_list0').remove()")
+
+
 def run(browser):
     page = browser.new_page(viewport=dict(width=380, height=620))
     try:
@@ -93,6 +121,7 @@ def run(browser):
         }""")
         assert page.evaluate("accent().includes('3px 0px') && css('.stopgap','boxShadow')==='none'")
         short_headers(page)
+        pool_alerts(page)
         for side, xy in [('top', '0px 3px'), ('bottom', '0px -3px'), ('none', '0px 0px'), ('left', '3px 0px')]:
             page.evaluate("s=>cfg.crimsonCoreWidgetLine=s", side)
             assert page.evaluate("xy=>accent().includes(xy+' 0px 0px inset')", xy), side

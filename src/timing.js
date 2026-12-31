@@ -9,17 +9,48 @@
     try { return JSON.parse(localStorage.getItem(localKey)) || {}; }
     catch { return {}; }
   }
+
+  // All three consumers choose once per tab, including a native comparison leg
+  // that runs before the first themed visit. Ignore unrecognized storage values.
+  function sessionScene(order) {
+    const key = 'cc-rotation-' + order.join('-');
+    try {
+      const current = sessionStorage.getItem(key);
+      if (order.includes(current)) return current;
+      const last = localStorage.getItem('cc-last-art');
+      const choices = order.filter(id => id !== last || order.length < 2);
+      const selected = choices[Math.floor(Math.random()*choices.length)];
+      sessionStorage.setItem(key,selected);
+      try { localStorage.setItem('cc-last-art',selected); } catch { /* Tab selection still applies. */ }
+      return selected;
+    } catch { return order[0]; }
+  }
   // The native visit has no theme scripts. Resolve the same performance flags
   // there, on themed pages and in Health, without retaining either profile.
   function timingIdentity(element) {
-    const {system, ...base} = JSON.parse(element.dataset.context);
+    const {system, looks, ...base} = JSON.parse(element.dataset.context);
     const dark = matchMedia('(prefers-color-scheme: dark)');
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    function read() {
-      const options = {...base.options, ...system?.[dark.matches ? 'nightProfile' : 'dayProfile']};
+    const slot = () => dark.matches ? 'nightProfile' : 'dayProfile';
+    const art = typeof base.options.workload === 'object' && sessionScene(Object.keys(base.options.workload));
+    function resolve(values, overrides) {
+      const options = {...values, ...overrides?.[slot()]};
       const device = readDevice();
       if (device.still) options.reduce = true;
       if (device.compact) options.compact = true;
+      return options;
+    }
+    function settings(server) {
+      const look = resolve(server, looks);
+      if (art) look.art = art;
+      const choice = readDevice().palette;
+      const presets = document.getElementById('cc-device-palette')?.options || [];
+      if (choice && Array.from(presets).some(option => option.value === choice)) look.palette = choice;
+      return look;
+    }
+    function read() {
+      const options = resolve(base.options, system);
+      if (art) options.workload = options.workload[art];
       // Native visits deliberately have no Crimson Core UI. Read only the two
       // allowlisted browser preferences, never the raw cookie or a device name.
       let cookies = '';
@@ -57,7 +88,7 @@
         for (const [target,type] of events) target.removeEventListener(type, refresh);
       };
     }
-    return {read, watch};
+    return {read, watch, settings};
   }
   const identity = timingIdentity(document.currentScript);
   const context = identity.read();

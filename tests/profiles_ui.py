@@ -320,6 +320,27 @@ def run(browser, engine, origin, tmp):
         chooser.value.set_files(source)
     expect(page.locator('[data-preset]')).to_have_count(10)
     assert read() == defaults, [(k,read().get(k),v) for k,v in defaults.items() if read().get(k)!=v]
+    open_section(page, 'profiles')
+    feedback = page.locator('#cc-profile-message')
+    saved_rows = page.locator('#cc-saved .cc-tools')
+    for action in ['#cc-undo', 'button[type=reset]']:
+        page.locator('#cc-name').fill('Demo')
+        page.locator('#cc-capture').click()
+        expect(feedback).to_contain_text('Profile list changed')
+        page.locator(action).click()
+        expect(saved_rows).to_have_count(0)
+        expect(feedback).to_be_empty()
+        assert read() == defaults
+        if action == '#cc-undo':
+            page.locator('#cc-redo').click()
+            expect(saved_rows).to_have_count(1)
+            expect(feedback).to_be_empty()
+            page.locator('#cc-undo').click()
+    page.locator('[data-preset=cobalt]').click()
+    expect(feedback).to_contain_text('previewed')
+    page.locator('#cc-undo').click()
+    expect(feedback).to_be_empty()
+    assert read() == defaults
     # Opening Settings should not mount the login sample or construct every
     # override picker. Searching an unmounted control must still find it.
     expect(page.locator('#cc-colors input')).to_have_count(0)

@@ -21,8 +21,7 @@ if (($button['name'] ?? '') === 'CrimsonCoreHook' && ($_GET['crimson-core'] ?? '
             subpages: array_column($pages ?? [], 'name'),
             disks: is_array($disks ?? null) ? $disks : [],
             devs: is_array($devs ?? null) ? $devs : [],
-            display: is_array($display ?? null) ? $display : [],
-            listing: isset($display['resize']) ? ($display['resize'] ? 'fixed' : 'automatic') : 'unknown');
+            display: is_array($display ?? null) ? $display : []);
         ob_end_flush();
     } catch (\Throwable) {
         while (ob_get_level() > $ccHookLevel) ob_end_clean();

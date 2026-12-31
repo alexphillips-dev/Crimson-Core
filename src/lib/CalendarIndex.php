@@ -139,3 +139,4 @@ const HOLIDAY_EVENTS = [
     'ar' => 'newyear,valentine,patrick,easter,halloween,eve,christmas,countdown,revolution,independence,carnival,earthday,peaceday',
     'za' => 'newyear,valentine,patrick,easter,halloween,eve,christmas,countdown,freedom,heritage,family,earthday,peaceday',
 ];
+const CALENDARINDEX_READY = true;

@@ -272,30 +272,32 @@
               '@container (min-width: 2560px) or (min-height: 1440px)')
             .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
           '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
-        if (uploaded) {
-          const image=new Image();
-          image.src=custom;
-          await image.decode();
-          if (ticket!==serial) return;
-          set('image','url("'+custom+'")');
-          view.dataset.scene='upload';
-          expand.disabled=false;
-          return;
+        let url = custom;
+        if (!uploaded) {
+          if (!svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw new Error('Incomplete login artwork');
+          if (!holiday) {
+            const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
+              '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
+            svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
+          }
+          // Match loginCss() for SVG timelines as well as CSS keyframes.
+          if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+            .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
+          if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
+          url = 'data:image/svg+xml,' + encodeURIComponent(svg);
         }
-        if (!holiday) {
-          const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
-            '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
-          svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
-        }
-        // Match loginCss() for SVG timelines as well as CSS keyframes.
-        if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
-          .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
-        if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
-        set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+        // Decode the final image, including palette and timeline edits. A
+        // slower previous selection must never publish over a newer one.
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (ticket !== serial) return;
+        set('image', 'url("' + url + '")');
         view.dataset.scene = holiday ? calendar : art;
         expand.disabled = false;
       } catch {
         if (ticket !== serial) return;
+        if (!uploaded) cache.delete(file);
         clearScene();
         caption.textContent = t('Preview unavailable. Reload and check the installed artwork.');
       }

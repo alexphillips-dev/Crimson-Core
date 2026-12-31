@@ -77,6 +77,7 @@ def compile_calendars():
     index += 'const HOLIDAY_LABELS = ' + php_map(labels) + ';\n'
     index += 'const HOLIDAY_AREAS = ' + php_map(area_index) + ';\n'
     index += 'const HOLIDAY_EVENTS = ' + php_map(event_index) + ';\n'
+    index += 'const CALENDARINDEX_READY = true;\n'
     emit(ROOT/'src/lib/CalendarIndex.php',index)
 
 

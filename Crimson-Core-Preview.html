@@ -1337,8 +1337,8 @@ html[data-crimson-core][data-crimson-core-effects="true"][data-crimson-core-redu
 @media (forced-colors: none){html[data-crimson-core]{&[data-crimson-core-widget-line=top]{--cc-widget-edge:0 3px}
 &[data-crimson-core-widget-line=bottom]{--cc-widget-edge:0 -3px}
 &[data-crimson-core-widget-line=none]{--cc-widget-edge:0 0}
-&:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody{&:has(> tr.updated > td > .w18 > .yellow-orb,> tr > td > .vms > .inner > .fa-warning){--cc-widget-alert:var(--crimson-core-warning)}
-&:has(> tr.updated > td > .w18 > .red-orb){--cc-widget-alert:var(--crimson-core-danger)}
+&:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody{&:is(:has(> tr.updated > td > .w18 > .yellow-orb,> tr > td > .vms > .inner > .fa-warning),[id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.yellow-orb)){--cc-widget-alert:var(--crimson-core-warning)}
+&:is(:has(> tr.updated > td > .w18 > .red-orb),[id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.red-orb)){--cc-widget-alert:var(--crimson-core-danger)}
 }
 }
 html[data-crimson-core][data-crimson-core-widgetgap="tight"] table.dashboard{--crimson-core-pad:5px}
@@ -5882,16 +5882,16 @@ openGallery??=window.crimsonCoreGallery({one,form,onClick,makeButton,t,span,appC
 const localKey='crimson-core-device-1';function readDevice(){try{return JSON.parse(localStorage.getItem(localKey))||{};}
 catch{return{};}
 }
+function sessionScene(order){const key='cc-rotation-' + order.join('-');try{const current=sessionStorage.getItem(key);if(order.includes(current))return current;const last=localStorage.getItem('cc-last-art');const choices=order.filter(id=>id!==last||order.length<2);const selected=choices[Math.floor(Math.random()*choices.length)];sessionStorage.setItem(key,selected);try { localStorage.setItem('cc-last-art',selected); } catch { /* Tab selection still applies. */ }
+return selected;}catch{return order[0];}
+}
 
 function setupProfiles(start,saved,offset){if(!saved||saved.crimsonCoreEditor)return;const source={...saved};const rotation=source.crimsonCoreRotation,schedule=source.crimsonCoreSchedule;const fixed=schedule==='off'&&rotation==='off';const options=fixed?{}:
-JSON.parse(document.getElementById('cc-schedule')?.textContent||'{}');const dark=schedule==='system'&&matchMedia('(prefers-color-scheme: dark)');const flags=['animated','compact','glow','motion','wordmark','particles','scan'];const dispatch=()=>document.dispatchEvent(new Event('crimson-core:appearance'));let timer,format,session,last;function sessionScene(order){if(session)return session;try{const key='cc-rotation-' + order.join('-');session=sessionStorage.getItem(key);if(!order.includes(session)){const last=localStorage.getItem('cc-last-art');const choices=order.filter(id=>id!==last||order.length<2);session=choices[Math.floor(Math.random()*choices.length)];sessionStorage.setItem(key,session);localStorage.setItem('cc-last-art',session);}
-}catch{session=order[0];}
-return session;}
-function period(){const now=Date.now()+offset;let date,time;if(schedule==='time'||rotation==='daily'){try{format??=new Intl.DateTimeFormat('en-US',{timeZone:start.dataset.zone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});const parts=Object.fromEntries(format.formatToParts(now).map(p=>[p.type,p.value]));date=Date.UTC(+parts.year,parts.month-1,+parts.day);time=parts.hour+':'+parts.minute;}catch{}
+JSON.parse(document.getElementById('cc-schedule')?.textContent||'{}');const dark=schedule==='system'&&matchMedia('(prefers-color-scheme: dark)');const flags=['animated','compact','glow','motion','wordmark','particles','scan'];const dispatch=()=>document.dispatchEvent(new Event('crimson-core:appearance'));const session=rotation==='session'&&options.order?.length&&sessionScene(options.order);let timer,format,last;function period(){const now=Date.now()+offset;let date,time;if(schedule==='time'||rotation==='daily'){try{format??=new Intl.DateTimeFormat('en-US',{timeZone:start.dataset.zone,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});const parts=Object.fromEntries(format.formatToParts(now).map(p=>[p.type,p.value]));date=Date.UTC(+parts.year,parts.month-1,+parts.day);time=parts.hour+':'+parts.minute;}catch{}
 }
 const a=source.crimsonCoreClockDay,b=source.crimsonCoreClockNight;const day=dark?!dark.matches:a<b?time>=a&&time<b:time>=a||time<b;const profile=(dark||time)&&options[day?'dayProfile':'nightProfile'];const order=options.order;const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
 const art=rotation!=='off'&&order?.length&&(rotation==='session'?
-sessionScene(order):Number.isFinite(slot)&&order[slot%order.length]);if(!document.hidden&&(schedule==='time'||['hour','quarter','daily'].includes(rotation))){clearTimeout(timer);timer=setTimeout(()=>{const next=period();if(next.art!==art||next.profile!==profile)dispatch();},60010-now%60000);}
+session:Number.isFinite(slot)&&order[slot%order.length]);if(!document.hidden&&(schedule==='time'||['hour','quarter','daily'].includes(rotation))){clearTimeout(timer);timer=setTimeout(()=>{const next=period();if(next.art!==art||next.profile!==profile)dispatch();},60010-now%60000);}
 return{profile,art};}
 window.CrimsonProfile={resolve(saved,panel){if(panel||!saved)return null;const root=document.documentElement;const d={...source};const{profile,art}=fixed?{}:period();if(profile){for(const[k,v]of Object.entries(profile)){if(k.startsWith('login'))continue;const name=k==='palette'?'crimsonCore':'crimsonCore'+k[0].toUpperCase()+k.slice(1);if(!flags.includes(k))d[name]=v;else if(v)d[name]='on';else delete d[name];}
 }
@@ -6309,7 +6309,7 @@ byId('import').onclick=()=>byId('file').click();byId('file').onchange=async e=>{
 !Object.entries(doc.values).every(([k,v])=>valid(k,v)))throw Error();preview(doc.values,t('Imported theme'));}catch{msg(t('Invalid or unsupported appearance file. Your settings are unchanged.'));}
 };const device='crimson-core-device-1';function loadDevice(){try{const prefs=JSON.parse(localStorage.getItem(device)||'{}');byId('device-palette').value=prefs.palette||'';byId('device-compact').checked=!!prefs.compact;byId('device-still').checked=!!prefs.still;} catch { /* Browser storage can be disabled. */ }
 }
-loadDevice();form.addEventListener('reset',()=>{colorState=scheduleState=rotationState=undefined;setTimeout(()=>{loadDevice();refreshColors();renderProfiles();},0);});byId('device-save').onclick=()=>{const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};try{localStorage.setItem(device,JSON.stringify(prefs));window.dispatchEvent(new Event('crimson-core:device'));byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');}catch{byId('device-status').textContent=t('This browser has disabled local storage.');}
+loadDevice();form.addEventListener('change',event=>{if(event.target===form)msg('');});form.addEventListener('reset',event=>{if(event.defaultPrevented)return;msg('');colorState=scheduleState=rotationState=undefined;setTimeout(()=>{loadDevice();refreshColors();renderProfiles();},0);});byId('device-save').onclick=()=>{const prefs={palette:byId('device-palette').value,compact:byId('device-compact').checked,still:byId('device-still').checked};try{localStorage.setItem(device,JSON.stringify(prefs));window.dispatchEvent(new Event('crimson-core:device'));byId('device-status').textContent=t('Saved in this browser. Open another WebGUI page to see it.');}catch{byId('device-status').textContent=t('This browser has disabled local storage.');}
 };const inputs={};const colorPanel=byId('colors').closest('[data-cc-section]');const sample=document.getElementById('crimson-core-sample');byId('colors').dataset.keywords=Object.values(colors).flatMap(title=>[title,t(title)]).join(' ');const namedField=key=>fields.palette.value==='named'&&({border:'paletteBorder',soft:'paletteSoft'})[key];function buildColors(){const rows=document.createDocumentFragment();for(const[key,title]of Object.entries(colors)){const row=create('div'),label=create('label'),picker=create('input');label.textContent=t(title);picker.type='color';picker.onchange=()=>{const color=picker.value;if(namedField(key))return editor.apply({[namedField(key)]:color});if(surfaceKey(key)&&Math.max(...channels(color))>112){picker.value='#'+channels(color).map(c=>Math.min(c,112).toString(16).padStart(2,'0')).join('');}
 editor.apply({colors:JSON.stringify({...JSON.parse(fields.colors.value),[key]:picker.value})});};label.append(picker);const reset=button(t('Reset'),()=>{if(namedField(key))return editor.apply({[namedField(key)]:defaults[namedField(key)]});const map=JSON.parse(fields.colors.value);delete map[key];editor.apply({colors:JSON.stringify(map)});});reset.setAttribute('aria-label',t('Reset {title}',{title:label.textContent}));row.append(label,reset);inputs[key]=picker;rows.append(row);}
 byId('colors').append(rows);}
@@ -6348,15 +6348,14 @@ function unregister(id){const patch={};for(const key of fontRoles)if(fields[key]
 option.remove();group.hidden=!group.childElementCount;}
 editor.forgetUpload(fontRoles,id);editor.apply(patch);}
 async function changeFonts(remove){if(add.disabled||form.getAttribute('aria-busy')==='true')return;const files=Array.from(input.files);const invalid=t('Choose a valid WOFF2, WOFF, TTF or OTF up to 1.5 MiB.');if(!remove&&!files.length){status.textContent=invalid;return;}
-input.disabled=add.disabled=true;form.classList.add('cc-font-uploading');busy(1);const choice=trackChoice(fields.font);const controller=new AbortController();const cancel=button(t('Cancel upload'),()=>controller.abort());add.after(cancel);status.textContent=t('Updating font…');const failures=[];let interrupted=false;try{if(remove){const result=offline?{ok:true,message:t('Preview only. No font was uploaded.')}:await transfer(remove,null,controller,true);status.textContent=result.message;if(result.ok)unregister(remove);return;}
+input.disabled=add.disabled=true;form.classList.add('cc-font-uploading');busy(1);const choice=trackChoice(fields.font);const controller=new AbortController();const cancel=button(t('Cancel upload'),()=>controller.abort());add.after(cancel);status.textContent=t('Updating font…');const notices=[];let interrupted=false;try{if(remove){const result=offline?{ok:true,message:t('Preview only. No font was uploaded.')}:await transfer(remove,null,controller,true);status.textContent=result.message;if(result.ok)unregister(remove);return;}
 let first;for(const file of files){if(controller.signal.aborted)break;status.textContent=t('Updating font…')+' '+file.name;let face,bytes;try{if (!file.size || file.size>1572864 || !/\.(woff2?|ttf|otf)$/i.test(file.name)) throw Error();
-bytes=await file.arrayBuffer();face=await new FontFace('Crimson Pending',bytes,{weight:'100 900'}).load();}catch{failures.push(file.name+' — '+invalid);continue;}
+bytes=await file.arrayBuffer();face=await new FontFace('Crimson Pending',bytes,{weight:'100 900'}).load();}catch{notices.push(file.name+' — '+invalid);continue;}
 if(controller.signal.aborted)break;let id;if(offline){const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));const rev=Array.from(hash,x=>x.toString(16).padStart(2,'0')).join('');id='font-'+rev.slice(0,32);register(id,file.name.replace(/\.[^.]+$/,''),rev,face);
-}else{const result=await transfer('font',file,controller,true);if(!result.ok){failures.push(file.name+' — '+result.message);continue;}
-id=result.fontId;register(id,result.fontName,result.imageRevision,face);}
+}else{const result=await transfer('font',file,controller,true);if(!result.ok||result.fontWarning)notices.push(file.name+' — '+result.message);if(!result.ok)continue;id=result.fontId;register(id,result.fontName,result.imageRevision,face);}
 if(!first&&choice.unchanged()&&!fontId(fields.font.value))editor.apply({font:id});first=id;}
 interrupted=controller.signal.aborted;status.textContent=interrupted?t('Upload cancelled.'):
-offline?t('Preview only. No font was uploaded.'):t('Fonts stored on this server. Save your selection to apply.');}catch(error){interrupted=true;status.textContent=error.message||t('Upload failed.');}finally{choice.stop();if(failures.length)status.textContent=(interrupted?status.textContent+' ':'')+failures.join(' · ');cancel.remove();if(!remove)input.value='';input.disabled=add.disabled=false;form.classList.remove('cc-font-uploading');busy(-1);}
+offline?t('Preview only. No font was uploaded.'):t('Fonts stored on this server. Save your selection to apply.');}catch(error){interrupted=true;status.textContent=error.message||t('Upload failed.');}finally{choice.stop();if(notices.length)status.textContent=(interrupted?status.textContent+' ':'')+notices.join(' · ');cancel.remove();if(!remove)input.value='';input.disabled=add.disabled=false;form.classList.remove('cc-font-uploading');busy(-1);}
 }
 add.onclick=()=>changeFonts();})();
 // Settings only. The real sign-in page receives CSS and one embedded illustration.
@@ -6633,30 +6632,32 @@ add.onclick=()=>changeFonts();})();
               '@container (min-width: 2560px) or (min-height: 1440px)')
             .replace(/(\d)s?v([wh])\b/g, '$1cq$2') +
           '@media(min-resolution:2dppx){.cc-screen{--cc-fps-auto:15}}';
-        if (uploaded) {
-          const image=new Image();
-          image.src=custom;
-          await image.decode();
-          if (ticket!==serial) return;
-          set('image','url("'+custom+'")');
-          view.dataset.scene='upload';
-          expand.disabled=false;
-          return;
+        let url = custom;
+        if (!uploaded) {
+          if (!svg.includes('<svg ') || !svg.trimEnd().endsWith('</svg>')) throw new Error('Incomplete login artwork');
+          if (!holiday) {
+            const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
+              '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
+            svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
+          }
+          // Match loginCss() for SVG timelines as well as CSS keyframes.
+          if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
+            .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
+          if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
+          url = 'data:image/svg+xml,' + encodeURIComponent(svg);
         }
-        if (!holiday) {
-          const colors = {'#ff4050':accent, '#ffadb0':mix(accent,'#ffffff',.54),
-            '#85182e':mix('#100823',accent,.5), '#290c20':mix('#090618',accent,.14)};
-          svg = svg.replace(/#ff4050|#ffadb0|#85182e|#290c20/g, value => colors[value]);
-        }
-        // Match loginCss() for SVG timelines as well as CSS keyframes.
-        if (!timeline) svg = svg.replace(/<animate(?:Transform)?\b[^>]*\/>/g, '')
-          .replace('</svg>', '<style>*{animation:none!important}</style></svg>');
-        if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
-        set('image', 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")');
+        // Decode the final image, including palette and timeline edits. A
+        // slower previous selection must never publish over a newer one.
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        if (ticket !== serial) return;
+        set('image', 'url("' + url + '")');
         view.dataset.scene = holiday ? calendar : art;
         expand.disabled = false;
       } catch {
         if (ticket !== serial) return;
+        if (!uploaded) cache.delete(file);
         clearScene();
         caption.textContent = t('Preview unavailable. Reload and check the installed artwork.');
       }
@@ -8138,9 +8139,10 @@ add.onclick=()=>changeFonts();})();
 return 'rgb(' +[16,8,0].map(shift=>{const start=(a[index]>>shift)&255;return Math.round(start + t *(((b[index]>>shift)&255)- start));}).join(',')+ ')';}
 function limits(kind,name){if(cfg.tempLimits==='auto'){if(Array.isArray(policy.drives?.[name]))return policy.drives[name];if(policy[kind])return policy[kind];}
 return[cfg[kind+'Warn'],cfg[kind+'Crit']];}
-function paint(wrap,text,unit,kind,name,native,asleep){const n=Number(text.replace(',','.'));let c = /F/i.test(unit) ? (n-32)*5/9 : n;
-const drive=kind==='hdd'||kind==='ssd';if (drive && /F/i.test(unit) && Number.isInteger(n)) c = Math.round(c);
-const[warn,crit]=limits(kind,name);const automatic=cfg.tempLimits==='auto';const known=automatic&&native==='normal';const valid=Number.isFinite(c)&&(!drive||c<=(policy.top??120));const level=native==='critical'||native==='warning'?native:
+function celsius(text,unit,whole){const n=Number(text.replace(',','.'));if (!/F/i.test(unit)) return n;
+const c = (n-32)*5/9;
+return whole&&Number.isInteger(n)?Math.round(c):c;}
+function paint(wrap,c,kind,name,native,asleep){const drive=kind==='hdd'||kind==='ssd';const[warn,crit]=limits(kind,name);const automatic=cfg.tempLimits==='auto';const known=automatic&&native==='normal';const valid=Number.isFinite(c)&&(!drive||c<=(policy.top??120));const level=native==='critical'||native==='warning'?native:
 asleep||!valid?'idle':
 !known&&((crit>0&&c>crit)||(drive&&c<0))?'critical':
 !known&&warn>0&&c>warn?'warning':'normal';wrap.dataset.ccTemperature=level;const alert=level==='critical'||level==='warning';wrap.classList.toggle('cc-temp-bold',cfg.tempBold&&level==='critical');wrap.classList.toggle('cc-temp-glow',cfg.tempGlow&&alert);wrap.classList.toggle('cc-temp-mute',cfg.tempMute);const key = [c,warn,crit,level].join('/');
@@ -8150,19 +8152,19 @@ const point=level==='critical'?55:level==='warning'?45 + 9*Math.max(0,Math.min(f
 start ? Math.max(0,Math.min(44,45*c/start)) : 30;
 colors=[tone(point,false),tone(point,true)];}else colors=[semantic,semantic];if(cache.size>=256)cache.clear();cache.set(key,colors);}
 wrap.style.setProperty('--cc-td',colors[0]);wrap.style.setProperty('--cc-tl',colors[1]);}
-const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,name='',asleep=false){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
+const main='tbody:is(#array_devices,[id^="pool_device"],#boot_device,#open_devices)';const dashboard='tbody:is(#array_list,[id^="pool_list"],#devs_list)';const ud='#usb_devices_list #disk-table-body,table.samba_mounts #remotes-table-body';const drives=main + ',' + dashboard + ',' + ud;const sensors='[id^="cpu-temp"],#mb-temp,span[class*="gpu-temp"],#copyright #temp';const anchors=drives + ',' + sensors + ',#usb_devices_list,#copyright';const wrapper='[data-cc-temperature]';const allowed=key=>cfg.integration&&(form?cfg['link'+key]:root.getAttribute('data-crimson-core-link'+key)!=='false');function colorText(el,kind,{name='',asleep=false,whole=false}={}){if(!el)return;const native=el.matches('.red-text,.critical')?'critical':el.matches('.orange-text,.warning')?'warning':
 el.matches('.green-text')?'normal':'';for(const node of[...el.childNodes]){if(node.nodeType!==3)continue;const m = /(?<![\d.,])([+\-]?\d{1,3}(?:[.,]\d+)?)((?:\s*°\s*|\s*)[CF])(?=\s*(?:$|\/))|(\*|N\/A|[–—-])(?=\s*(?:$|\/))/i.exec(node.data);
 if(!m||(!m[3]&&!m[2].includes('°')&&kind!=='gpu'))continue;const value=document.createElement('span');value.textContent=m[1]||m[3];if(m[2]){const unit=document.createElement('span');unit.textContent=m[2];value.append(unit);}
-paint(value,m[1]||'*',m[2]||'',kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
+paint(value,celsius(m[1]||'*',m[2]||'',whole),kind,name,native,asleep);const before=node.data.slice(0,m.index);const after=node.data.slice(m.index+m[0].length);node.replaceWith(...(before?[before]:[]),value,...(after?[after]:[]));return;}
 }
 function cell(row){const list=row.parentElement;if(!list||!list.matches(drives)||row.matches('.tr_last,.pool_header,.header,.warn,.alert,.warning'))return;let el;if(list.matches(dashboard)){if(!row.matches('.updated'))return;el=row.querySelector('td > .w26 + .w18 + .w18');}else if(list.matches(ud)){if(!allowed('ud')||!row.matches('.toggle-disk'))return;el=row.querySelector('td.mount + td');}else el=row.cells[2];if(!el||el.colSpan>1)return;return el;}
 function driveName(row){const link=row.querySelector('a[href*="?name="],a[href*="&name="]');return(link&&new URLSearchParams(link.search).get('name'))||
 (row.matches('.pool_header') && row.id.replace(/^pool_(?:boot_)?/,'')) ||
 row.querySelector('[id^="dev-"]')?.id.slice(4);}
 function renderRow(row){const el=cell(row);if(!el)return;const name=driveName(row);const solid=policy.solid?.includes(name)||row.querySelector('.icon-nvme,.icon-ssd');const target=el.querySelector(':scope > :is(.green-text,.orange-text,.red-text)')||el;const light=row.parentElement.matches(dashboard)?
-el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',name,light?.classList.contains('grey-orb'));}
+el.previousElementSibling.querySelector(':scope > .orb'):row.querySelector('.orb');colorText(target,solid?'ssd':'hdd',{name,asleep:light?.classList.contains('grey-orb'),whole:true});}
 function renderSensor(el){if(el.matches('tr'))return renderRow(el);if(el.id==='temp'&&allowed('temps')){let i=0;for(const item of el.children){if(item.querySelector('.fa-thermometer-0'))colorText(item,i++?'board':'cpu');}
-} else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu');
+} else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu',{whole:true});
 else if(allowed('temps')&&['cpu-temp','mb-temp'].includes(el.id))colorText(el,el.id==='mb-temp'?'board':'cpu');else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
 }
 function restore(parent){for(const span of parent.querySelectorAll(wrapper))span.replaceWith(span.textContent);parent.normalize();}
@@ -8247,7 +8249,7 @@ flush();for(const el of document.querySelectorAll('#displaybox > .content,.Table
 function preview(){const strip=box.querySelector('#cc-temp-preview');const values=[23,28,31,37,42,48,57];strip.replaceChildren();const kind=box.querySelector('#cc-temp-sensor').value;const[warn,crit]=limits(kind);if(warn&&crit&&(warn!==45||crit!==55)){values.splice(0,7,...[.52,.62,.69,.82,.93].map(f=>Math.round(f*warn)),Math.round((warn+crit)/2),crit+1);
 }
 for(const n of values){const sample=document.createElement('span');sample.textContent = (policy.unit === 'F' ? Math.round(9*n/5)+32 : n) + ' °' + policy.unit;
-if(active)colorText(sample,kind);strip.append(sample);}
+if(active)colorText(sample,kind,{whole:true});strip.append(sample);}
 }
 function sync(){cfg=form?form.crimsonCoreEditor.read():policy;const next=[forced.matches,root.hasAttribute('data-crimson-core'),allowed('ud'),allowed('temps'),allowed('gpu'),cfg.tempEnabled,cfg.tempStyle,cfg.tempLimits,cfg.tempBlend,cfg.tempGlow,cfg.tempBold,cfg.tempMute,cfg.hddWarn,cfg.hddCrit,cfg.ssdWarn,cfg.ssdCrit,cfg.cpuWarn,cfg.cpuCrit,cfg.boardWarn,cfg.boardCrit,cfg.gpuWarn,cfg.gpuCrit,...Object.keys(cfg).filter(key=>key.startsWith('cap')).map(key=>cfg[key])].join('/');
 if(next===last)return;last=next;cache.clear();active=!forced.matches&&cfg.tempEnabled&&cfg.tempStyle!=='native';storage.refresh();if(box)preview();if(box&&!demo)return devices?.previewDrives();readings.disconnect();mount.disconnect();for(const el of document.querySelectorAll(wrapper))if(!box?.contains(el)){const host=el.parentElement;el.replaceWith(el.textContent);host.normalize();}

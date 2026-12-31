@@ -292,6 +292,23 @@ def check_login(browser, origin, tmp, submit, shots=False):
         return base64.b64decode(re.search('base64,([a-zA-Z0-9+/=]+)', cases.read_text())[1]).decode()
 
     try:
+        # Nonempty HTTP 200 responses can be truncated or malformed XML.
+        url = '**/assets/login-tower.svg*'
+        for broken in ['<svg xmlns="http://www.w3.org/2000/svg">', '<svg xmlns="http://www.w3.org/2000/svg"><g></svg>']:
+            p.route(url, lambda route: route.fulfill(status=200, body=broken))
+            p.goto(origin + '/Settings/CrimsonCore')
+            open_section(p, 'login')
+            expect(p.locator('#crimson-core-login-caption')).to_contain_text('Preview unavailable')
+            expect(p.locator('#crimson-core-login-expand')).to_be_disabled()
+            assert screen.get_attribute('data-scene') is None
+            p.locator('[name=login]').check()
+            expect(p.locator('#crimson-core-login-caption')).to_contain_text('Preview unavailable')
+            p.unroute(url)
+            pick.select_option('orbit')
+            expect(screen).to_have_attribute('data-scene', 'orbit')
+            expect(p.locator('#crimson-core-login-expand')).to_be_enabled()
+            pick.select_option('tower')
+            expect(screen).to_have_attribute('data-scene', 'tower')
         p.goto(origin + '/Settings/CrimsonCore')
         open_section(p, 'login')
         expect(p.locator('[name=login]')).not_to_be_checked()

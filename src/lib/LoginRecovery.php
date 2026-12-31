@@ -152,8 +152,20 @@ function refreshLogin(string $dir, array $state, bool $installer = false, bool $
 {
     $settingsLoaded = function_exists(__NAMESPACE__ . '\\readConfig');
     try {
-        @require_once __DIR__ . '/Login.php';
-        if (!function_exists(__NAMESPACE__ . '\\syncLogin')) {
+        // Scheduled workers start with only this dependency-free cleanup
+        // helper. Bootstrap the same guarded loader used by settings saves.
+        if (!defined(__NAMESPACE__ . '\\RECOVERY_READY')) {
+            $bootstrap = __DIR__ . '/Recovery.php';
+            if (!is_file($bootstrap) || is_link($bootstrap)) throw new \RuntimeException('Missing module loader');
+            ob_start();
+            try {
+                @require_once $bootstrap;
+            } finally {
+                ob_end_clean();
+            }
+        }
+        if (!defined(__NAMESPACE__ . '\\RECOVERY_READY') || !loadModule('Theme') || !loadModule('Login') ||
+            !function_exists(__NAMESPACE__ . '\\syncLogin')) {
             throw new \RuntimeException('Incomplete login renderer');
         }
     } catch (\Throwable $failure) {

@@ -9,22 +9,8 @@ function setupProfiles(start, saved, offset) {
   const dark = schedule === 'system' && matchMedia('(prefers-color-scheme: dark)');
   const flags = ['animated','compact','glow','motion','wordmark','particles','scan'];
   const dispatch = () => document.dispatchEvent(new Event('crimson-core:appearance'));
-  let timer, format, session, last;
-  function sessionScene(order) {
-    if (session) return session;
-    try {
-      const key = 'cc-rotation-' + order.join('-');
-      session = sessionStorage.getItem(key);
-      if (!order.includes(session)) {
-        const last = localStorage.getItem('cc-last-art');
-        const choices = order.filter(id => id !== last || order.length < 2);
-        session = choices[Math.floor(Math.random()*choices.length)];
-        sessionStorage.setItem(key,session);
-        localStorage.setItem('cc-last-art',session);
-      }
-    } catch { session = order[0]; }
-    return session;
-  }
+  const session = rotation==='session' && options.order?.length && sessionScene(options.order);
+  let timer, format, last;
   function period() {
     const now = Date.now()+offset;
     let date, time;
@@ -45,7 +31,7 @@ function setupProfiles(start, saved, offset) {
     const order = options.order;
     const slot = rotation==='daily' ? date/86400000 : Math.floor(now/(rotation==='hour'?3600000:900000));
     const art = rotation !== 'off' && order?.length && (rotation==='session' ?
-      sessionScene(order) : Number.isFinite(slot) && order[slot%order.length]);
+      session : Number.isFinite(slot) && order[slot%order.length]);
     if (!document.hidden && (schedule==='time' || ['hour','quarter','daily'].includes(rotation))) {
       clearTimeout(timer);
       timer=setTimeout(() => {

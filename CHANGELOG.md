@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026.12.31.03
+
+- Refresh Settings after comparisons and keep native theme recovery available when core modules are damaged.
+- Keep CPU alerts consistent across Celsius and Fahrenheit and show failed or degraded pool members in widget headers.
+- Match diagnostics to session artwork, system profiles and browser overrides. Retire old timings when artwork or listing height changes.
+- Verify selected artwork and recovery copies, reject broken login previews and protect settings responses from damaged login code.
+- Verify login stylesheet and schedule cleanup before removal. Preserve the installation when cleanup fails.
+- Report missing media while disabled, keep repaired fonts available after a label warning and clear outdated profile feedback.
+
 ## 2026.12.31.02
 
 - Protect the previous settings when a save fails and retain the last good appearance when a holiday calendar is damaged.

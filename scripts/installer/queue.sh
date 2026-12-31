@@ -102,6 +102,7 @@ queued_files_valid() {
                     (file == "lib/Temperatures.php" || file == "temperatures.js" || file == "temperatures.css")) continue
                 if (version >= "2026.12.30.02" && version < "2026.12.30.20" && file == "gallery.js") continue
                 if (version >= "2026.12.30.02" && version < "2026.12.30.24" && file == "review.js") continue
+                if (version >= "2026.12.30.02" && version < "2026.12.31.03" && file == "lib/Recovery.php") continue
                 if (!seen[file]) exit 1
             }
         }'

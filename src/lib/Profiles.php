@@ -4,8 +4,8 @@ declare(strict_types=1);
 namespace CrimsonCore;
 
 require_once __DIR__ . '/CalendarIndex.php';
+if (!defined(__NAMESPACE__ . '\\CALENDARINDEX_READY')) throw new \RuntimeException('Incomplete calendar index');
 
-const MAX_SETTINGS = 32768;
 const NEW_ART = ['storm'=>'Stormfront', 'neon'=>'Neon District', 'singularity'=>'Event Horizon',
     'ghost'=>'Ghost Station', 'divide'=>'Midnight Divide', 'iron'=>'Iron Cathedral', 'grid'=>'The Grid',
     'forest'=>'Silent Forest', 'station'=>'Orbital Station', 'stream'=>'Data Stream'];
@@ -151,10 +151,15 @@ function mediaLooks(array $config): array
     return $selected;
 }
 
-function usedUploads(array $config, ?array $selected = null): array
+// A disabled theme releases the files but keeps its selections. Settings
+// can still warn about missing references before the next activation.
+function usedUploads(array $config): array
 {
-    if (!$config['enabled']) return [];
-    $selected ??= mediaLooks($config);
+    return $config['enabled'] ? referencedUploads($config, mediaLooks($config)) : [];
+}
+
+function referencedUploads(array $config, array $selected): array
+{
     $used = [];
     if (in_array('upload', array_column($selected, 'art'), true)) $used['header'] = true;
     if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
@@ -245,6 +250,20 @@ function scheduledProfiles(array $normal): array
         }
     }
     return $slots;
+}
+
+// The browser applies scheduled WebGUI values before rotating the header.
+// Device schedules never replace the server-side login configuration.
+function browserLooks(array $config): array
+{
+    if ($config['schedule'] !== 'system') return [];
+    $looks = [];
+    foreach (scheduledProfiles($config) as $slot=>$profile) {
+        $look = array_diff_key($profile, LOGIN_DEFAULTS) + $config;
+        if ($config['rotation'] !== 'off') $look['art'] = $config['art'];
+        $looks[$slot] = $look;
+    }
+    return $looks;
 }
 
 function extraHead(array $cfg, string $dir, array $normal, bool $editor = false, array $mounted = []): void

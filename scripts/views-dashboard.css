@@ -7,10 +7,16 @@
     /* Red text also labels stopped VMs and inbound traffic. Only follow
        explicit device indicators and DashboardApps.php start warnings. */
     &:not([data-crimson-core-widget-alerts=false]) table.dashboard > tbody {
-      &:has(> tr.updated > td > .w18 > .yellow-orb, > tr > td > .vms > .inner > .fa-warning) {
+      /* update_2 nests member health under the pool drive status. Keep
+         matching specificity so a failure wins over any warning. */
+      &:is(:has(> tr.updated > td > .w18 > .yellow-orb, > tr > td > .vms > .inner > .fa-warning),
+          [id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.yellow-orb)) {
         --cc-widget-alert: var(--crimson-core-warning);
       }
-      &:has(> tr.updated > td > .w18 > .red-orb) { --cc-widget-alert: var(--crimson-core-danger); }
+      &:is(:has(> tr.updated > td > .w18 > .red-orb),
+          [id^=pool_list]:has(> tr.updated > td > .w26 + .w18 > span > .orb.red-orb)) {
+        --cc-widget-alert: var(--crimson-core-danger);
+      }
     }
   }
 

@@ -41,11 +41,16 @@
     }
     return [cfg[kind+'Warn'],cfg[kind+'Crit']];
   }
-  function paint(wrap, text, unit, kind, name, native, asleep) {
+  // DashStats and drive rows convert whole Celsius readings to rounded
+  // Fahrenheit. Recover their original precision before comparing limits.
+  function celsius(text, unit, whole) {
     const n = Number(text.replace(',','.'));
-    let c = /F/i.test(unit) ? (n-32)*5/9 : n;
+    if (!/F/i.test(unit)) return n;
+    const c = (n-32)*5/9;
+    return whole && Number.isInteger(n) ? Math.round(c) : c;
+  }
+  function paint(wrap, c, kind, name, native, asleep) {
     const drive = kind === 'hdd' || kind === 'ssd';
-    if (drive && /F/i.test(unit) && Number.isInteger(n)) c = Math.round(c);
     const [warn,crit] = limits(kind,name);
     const automatic = cfg.tempLimits === 'auto';
     const known = automatic && native === 'normal';
@@ -87,7 +92,7 @@
   const anchors = drives + ',' + sensors + ',#usb_devices_list,#copyright';
   const wrapper = '[data-cc-temperature]';
   const allowed = key => cfg.integration && (form ? cfg['link'+key] : root.getAttribute('data-crimson-core-link'+key) !== 'false');
-  function colorText(el, kind, name='', asleep=false) {
+  function colorText(el, kind, {name='', asleep=false, whole=false}={}) {
     if (!el) return;
     const native = el.matches('.red-text,.critical') ? 'critical' : el.matches('.orange-text,.warning') ? 'warning' :
       el.matches('.green-text') ? 'normal' : '';
@@ -103,7 +108,7 @@
         unit.textContent = m[2];
         value.append(unit);
       }
-      paint(value,m[1] || '*',m[2] || '',kind,name,native,asleep);
+      paint(value,celsius(m[1] || '*',m[2] || '',whole),kind,name,native,asleep);
       const before = node.data.slice(0,m.index);
       const after = node.data.slice(m.index+m[0].length);
       node.replaceWith(...(before ? [before] : []),value,...(after ? [after] : []));
@@ -141,7 +146,7 @@
     // status column. Only the drive's own light indicates standby.
     const light = row.parentElement.matches(dashboard) ?
       el.previousElementSibling.querySelector(':scope > .orb') : row.querySelector('.orb');
-    colorText(target,solid ? 'ssd' : 'hdd',name,light?.classList.contains('grey-orb'));
+    colorText(target,solid ? 'ssd' : 'hdd',{name,asleep:light?.classList.contains('grey-orb'),whole:true});
   }
   function renderSensor(el) {
     if (el.matches('tr')) return renderRow(el);
@@ -150,7 +155,7 @@
       for (const item of el.children) {
         if (item.querySelector('.fa-thermometer-0')) colorText(item,i++ ? 'board' : 'cpu');
       }
-    } else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu');
+    } else if (/^cpu-temp\d+$/.test(el.id)) colorText(el,'cpu',{whole:true});
     else if (allowed('temps') && ['cpu-temp','mb-temp'].includes(el.id)) colorText(el,el.id === 'mb-temp' ? 'board' : 'cpu');
     else if (allowed('gpu') && [...el.classList].some(k=>/^gpu-temp\d*$/.test(k))) colorText(el,'gpu');
   }
@@ -252,7 +257,7 @@
     for (const n of values) {
       const sample = document.createElement('span');
       sample.textContent = (policy.unit === 'F' ? Math.round(9*n/5)+32 : n) + ' °' + policy.unit;
-      if (active) colorText(sample,kind);
+      if (active) colorText(sample,kind,{whole:true});
       strip.append(sample);
     }
   }

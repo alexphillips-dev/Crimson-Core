@@ -27,7 +27,7 @@ function artworkIssues(array $config, string $dir): array
 {
     $issues = [];
     $looks = mediaLooks($config);
-    foreach (usedUploads($config, $looks) as $slot => $_) {
+    foreach (referencedUploads($config, $looks) as $slot => $_) {
         if (!function_exists(__NAMESPACE__ . '\\readUpload') || !readUpload($slot, $dir)) {
             $issues[] = validFontId($slot) ? 'Uploaded font' : "uploaded $slot image";
         }
@@ -59,18 +59,16 @@ function artworkIssues(array $config, string $dir): array
         if ($pattern === 'grain') $files[] = 'grain';
         if (in_array($pattern, ['circuit', 'hex', 'rain', 'terrain'], true)) $files[] = "texture-$pattern";
     }
+    // Share the verified inventory scan across Health and both snapshots.
+    // Damage to an unrelated scene must not disable an otherwise usable look.
+    $damaged = inventoryIssues();
     foreach ($files as $file) {
-        if (!validArtwork("$file.svg")) $issues[] = "$file.svg";
+        if (in_array("assets/$file.svg", $damaged, true)) $issues[] = "$file.svg";
+    }
+    if ($files && !verifiedInventory()) {
+        $issues[] = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH') ? 'lib/runtime-files.json' : 'lib/AssetVersions.php';
     }
     return $issues;
-}
-
-function validArtwork(string $file): bool
-{
-    $path = dirname(__DIR__) . '/assets/' . $file;
-    if (is_link($path) || !is_file($path) || !is_readable($path)) return false;
-    $svg = @file_get_contents($path, false, null, 0, 1048576);
-    return $svg && str_contains($svg, '<svg ') && str_ends_with(rtrim($svg), '</svg>');
 }
 
 function recoveryPoint(string $dir, string $kind): array
@@ -182,16 +180,23 @@ function folderProviders(string $plugins): array
 
 // Only installation, Settings and promotion of a changed recovery point
 // pay for hashing. Never trust file names from a damaged inventory.
+function verifiedInventory(): array
+{
+    static $files;
+    if (isset($files)) return $files;
+    $file = 'lib/runtime-files.json';
+    $raw = !missingAssets([$file])
+        ? @file_get_contents(dirname(__DIR__) . '/' . $file, false, null, 0, 65536) : false;
+    if (!defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH') || !is_string($raw) ||
+        !hash_equals(RUNTIME_FILES_HASH, hash('sha256', $raw))) return $files = [];
+    return $files = json_decode($raw, true, 2, JSON_THROW_ON_ERROR);
+}
+
 function inventoryIssues(): array
 {
     static $issues;
     if (isset($issues)) return $issues;
-    $file = 'lib/runtime-files.json';
-    $raw = !missingAssets([$file])
-        ? @file_get_contents(dirname(__DIR__) . '/' . $file, false, null, 0, 65536) : false;
-    $indexed = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH');
-    if ($indexed && is_string($raw) && hash_equals(RUNTIME_FILES_HASH, hash('sha256', $raw))) {
-        $files = json_decode($raw, true, 2, JSON_THROW_ON_ERROR);
+    if ($files = verifiedInventory()) {
         $issues = [];
         foreach ($files as $name => $hash) {
             $path = dirname(__DIR__) . '/' . $name;
@@ -201,12 +206,28 @@ function inventoryIssues(): array
         return $issues;
     }
     // Retain the independent page and script checks during repairs.
+    $file = 'lib/runtime-files.json';
+    $indexed = defined(__NAMESPACE__ . '\\RUNTIME_FILES_HASH');
     $assets = defined(__NAMESPACE__ . '\\ASSET_VERSIONS') ? array_keys(ASSET_VERSIONS) : [];
     return $issues = [$indexed ? $file : 'lib/AssetVersions.php',
         ...missingAssets([$file, 'CrimsonCore.page', 'CrimsonCoreHook.page', ...PORT_ASSETS, ...$assets])];
 }
 
-function healthReport(array $state, string $dir, ?array &$timing = null, array $query = []): array
+function healthSettings(array $config): array
+{
+    $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
+        'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
+        'apps', 'integration', 'login', 'loginArt',
+        'loginLayout', 'loginStyle', 'loginMotion']));
+    // Content-derived font IDs and library labels are private to the server.
+    if (validFontId($settings['font'])) $settings['font'] = 'uploaded';
+    foreach (INTEGRATION_DEFAULTS as $name => $_) {
+        if (is_bool($config[$name])) $settings[$name] = $config[$name];
+    }
+    return $settings;
+}
+
+function healthReport(array $state, string $dir, ?array &$timing = null, array $query = [], array $display = []): array
 {
     [$config, $invalid] = pageConfig($dir);
     $artwork = $invalid ? [] : artworkIssues($config, $dir);
@@ -219,17 +240,12 @@ function healthReport(array $state, string $dir, ?array &$timing = null, array $
     $login = loginStatus()['state'] ?? '';
     $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
     $unraid = reportUnraidVersion($state);
-    $settings = array_intersect_key($config, array_flip(['enabled', 'scheme', 'palette', 'surface', 'font', 'art', 'ambient',
-        'animated', 'particles', 'reduce', 'performance', 'motionRate', 'idleMotion', 'compact', 'holidays',
-        'apps', 'integration', 'login', 'loginArt',
-        'loginLayout', 'loginStyle', 'loginMotion']));
-    // Content-derived font IDs and library labels are private to the server.
-    if (validFontId($settings['font'])) $settings['font'] = 'uploaded';
-    foreach (INTEGRATION_DEFAULTS as $name => $_) {
-        if (is_bool($config[$name])) $settings[$name] = $config[$name];
-    }
+    $settings = healthSettings($config);
     $build = releaseInfo() ?: installedBuild();
-    $timing = timingContext($build, $unraid, $config);
+    $looks = browserLooks($config);
+    $timing = timingContext($build, $unraid, $config, $display, $looks);
+    // Only the local Health UI gets sanitized WebGUI choices for each OS mode.
+    foreach ($looks as $slot=>$look) $timing['looks'][$slot] = healthSettings($look);
     $serverBypass = bypass($state, [], $dir) !== '';
     $recovery = pageRecovery($query);
     return $build + [
@@ -250,13 +266,13 @@ function healthReport(array $state, string $dir, ?array &$timing = null, array $
     ];
 }
 
-function healthPanel(array $state, string $dir, array $query): void
+function healthPanel(array $state, string $dir, array $query, array $display): void
 {
     if (PHP_SAPI === 'cli') {
         echo '<p>', esc(tr('Health checks and recovery snapshots are available on the installed server.')), '</p>';
         return;
     }
-    $report = healthReport($state, $dir, $timing, $query);
+    $report = healthReport($state, $dir, $timing, $query, $display);
     $settings = $report['settings'];
     $expected = $settings['enabled'] && $settings['login'];
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];

@@ -1,14 +1,29 @@
 // The native visit has no theme scripts. Resolve the same performance flags
 // there, on themed pages and in Health, without retaining either profile.
 function timingIdentity(element) {
-  const {system, ...base} = JSON.parse(element.dataset.context);
+  const {system, looks, ...base} = JSON.parse(element.dataset.context);
   const dark = matchMedia('(prefers-color-scheme: dark)');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
-  function read() {
-    const options = {...base.options, ...system?.[dark.matches ? 'nightProfile' : 'dayProfile']};
+  const slot = () => dark.matches ? 'nightProfile' : 'dayProfile';
+  const art = typeof base.options.workload === 'object' && sessionScene(Object.keys(base.options.workload));
+  function resolve(values, overrides) {
+    const options = {...values, ...overrides?.[slot()]};
     const device = readDevice();
     if (device.still) options.reduce = true;
     if (device.compact) options.compact = true;
+    return options;
+  }
+  function settings(server) {
+    const look = resolve(server, looks);
+    if (art) look.art = art;
+    const choice = readDevice().palette;
+    const presets = document.getElementById('cc-device-palette')?.options || [];
+    if (choice && Array.from(presets).some(option => option.value === choice)) look.palette = choice;
+    return look;
+  }
+  function read() {
+    const options = resolve(base.options, system);
+    if (art) options.workload = options.workload[art];
     // Native visits deliberately have no Crimson Core UI. Read only the two
     // allowlisted browser preferences, never the raw cookie or a device name.
     let cookies = '';
@@ -46,5 +61,5 @@ function timingIdentity(element) {
       for (const [target,type] of events) target.removeEventListener(type, refresh);
     };
   }
-  return {read, watch};
+  return {read, watch, settings};
 }

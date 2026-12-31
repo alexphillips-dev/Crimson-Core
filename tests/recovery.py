@@ -11,7 +11,7 @@ import subprocess
 class RecoveryTests:
     def test_damaged_modules_do_not_print_into_hook(self):
         self.login_host()
-        theme = self.live / 'lib/Theme.php'
+        theme = self.live / 'lib/Recovery.php'
         theme.write_text(theme.read_text().replace('/boot/config/plugins/crimson-core', str(self.config)))
         code = r'''$docroot = $argv[1];
             $button = ['name'=>'CrimsonCoreHook'];
@@ -57,6 +57,28 @@ class RecoveryTests:
                 self.assertIn(name, issues())
                 path.write_bytes(original)
                 self.assertEqual(issues(), [])
+
+    def test_recovery_requires_exact_referenced_artwork(self):
+        self.login_host()
+        code = r'''namespace CrimsonCore;
+            require $argv[1];
+            loadHealth();
+            $dir = $argv[2];
+            $report = healthReport([], $dir);
+            echo json_encode([$report['artworkIssues'], recoveryPoint($dir,'applied')[0] !== null,
+                              recoveryPoint($dir,'previous')[0] !== null]);'''
+        def check():
+            return json.loads(subprocess.check_output(['php','-r',code,self.live/'lib/Theme.php',self.config]))
+        current = json.loads(self.settings.read_bytes())
+        (self.config/'settings.applied.json').write_text(json.dumps(current))
+        (self.config/'settings.previous.json').write_text(json.dumps(dict(current,art='orbit')))
+        path = self.live/'assets/signal-tower.svg'
+        original = path.read_bytes()
+        self.assertEqual(check(), [[],True,True])
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
+        self.assertEqual(check(), [['signal-tower.svg'],False,True])
+        path.write_bytes(original)
+        self.assertEqual(check(), [[],True,True])
 
     def test_failed_publish_preserves_both_recovery_points(self):
         self.login_host()

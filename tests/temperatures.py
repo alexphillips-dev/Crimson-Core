@@ -109,6 +109,22 @@ def run(browser, origin, tmp):
     state('#cpu-temp0','normal')
     page.evaluate("document.documentElement.dataset.crimsonCoreLinkgpu='true'")
     state('.gpu-temp0','critical')
+    # DashStats rounds to whole Celsius first, even when displaying Fahrenheit.
+    file.write_text(json.dumps(config | dict(tempLimits='custom', cpuWarn=70, cpuCrit=81)))
+    install(page, origin, '/Dashboard', DASH + '<span id="cpu-temp">178 °F</span>')
+    for degrees, status in [(70,'normal'), (71,'warning'), (81,'warning'), (82,'critical')]:
+        for unit, value in [('C',degrees), ('F',round(degrees*9/5)+32)]:
+            page.locator('#cpu-temp0').evaluate('(el,v)=>el.textContent=v', f'{value} °{unit}')
+            state('#cpu-temp0',status)
+            color = reading('#cpu-temp0').evaluate('el=>getComputedStyle(el).color')
+            if unit == 'C':
+                reference = color
+            else:
+                assert color == reference, (value, color, reference)
+    # The system temperature plugin is independent of the indexed core sensors.
+    state('#cpu-temp','critical')
+    page.locator('#cpu-temp').evaluate("el=>el.textContent='177.9 °F'")
+    state('#cpu-temp','critical')
     # update_2 adds a second, nested member health light for Btrfs and ZFS.
     # It can be grey even when the drive is active and over our custom limit.
     file.write_text(json.dumps(config | dict(tempLimits='custom', hddWarn=29, hddCrit=34, capEnabled=False)))

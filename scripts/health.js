@@ -323,6 +323,11 @@
       return;
     }
     const report = JSON.parse(panel.dataset.report);
+    const effective = identity.settings(report.settings);
+    if (Object.keys(effective).some(key => effective[key] !== report.settings[key])) {
+      report.serverSettings = report.settings;
+      report.settings = effective;
+    }
     const samples = readResults();
     if (Object.keys(samples.timings).length) report.timings = samples.timings;
     if (Object.keys(samples.comparisons).length) report.comparisons = samples.comparisons;

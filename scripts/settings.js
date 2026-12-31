@@ -1113,7 +1113,10 @@
       next.searchParams.delete('crimson-core');
       if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
       else next.searchParams.delete('crimson-core-login');
-      location.replace(next.href);
+      // Returning from a comparison leaves a fragment. A fragment-only
+      // navigation keeps the busy editor and its old revision alive.
+      if (next.href === location.href) location.reload();
+      else location.replace(next.href);
     } catch (error) {
       busy = false;
       controls.disabled = false;
