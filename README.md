@@ -37,13 +37,25 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-cor
 
 ### Development (Dev)
 
-To test changes ahead of stable releases, use this URL in **Plugins → Install Plugin**.
+Paste each URL separately into **Plugins → Install Plugin**. If you’re upgrading from the combined plugin, **update Core first**. This restores Unraid’s native sign-in page and preserves your previous login design for the optional companion.
+
+**Crimson Core · Dev** — Themes the signed-in WebGUI.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-The Plugins row shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files. Use **Plugins → Check for Updates** to follow the installed channel. Install one channel at a time. Both use the same settings. See [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels. If an older build cannot read newer preferences, it leaves the file in place and uses the native theme. Reinstall a compatible build to resume those preferences.
+**Crimson Core Login · Dev (optional)** — Adds [animated sign-in artwork](#login-screen) and holiday scenes. It also works on its own.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
+```
+
+Use Dev for both plugins while testing them together. The current Main release already includes login styling. Remove the companion before returning to a combined release. See the [migration steps](docs/INSTALL.md#login-styling).
+
+### Updates and recovery
+
+Core and Login have separate settings and update independently through **Plugins → Check for Updates**. The Plugins page shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. Both Core channels share the same saved preferences. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files and [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels. If an older build cannot read newer preferences, it leaves the file in place and uses the native theme. Reinstall a compatible build to resume those preferences.
 
 Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing and Enhanced Apps cards. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
@@ -152,15 +164,7 @@ When adding or editing a container from Docker or Apps, look for a green check b
 
 ## Login screen
 
-The split build restores native sign-in when you upgrade from the combined plugin. To keep login artwork, **update Core first**. Then open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, choose **Copy URL**, paste it into **Plugins → Install Plugin** and select **Install**. Reload Settings afterward. Core never installs the companion automatically.
-
-**Crimson Core Login · Dev** is a manual install. It also works without Core.
-
-```text
-https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
-```
-
-Use Dev for both plugins while testing the split. [Check the migration steps](docs/INSTALL.md#login-styling) before switching to or from a combined version.
+Core never installs the companion automatically. Use the [Dev installer links](#development-dev) above or open **Settings → User Utilities → Crimson Core (Theme) → Login screen** and choose **Copy URL**. Paste the URL into **Plugins → Install Plugin** and select **Install**. Reload Settings to open the companion editor in the same tab.
 
 **Settings → User Utilities → Crimson Core Login** opens the same editor as the installed Login screen tab. The companion imports previous login choices and a valid uploaded image on first install. New designs start with Signal lake. Select **Save login settings** to apply changes, or **Restore native login** to disable styling independently of the WebGUI. Keep your signed-in tab open while checking sign-in in a private window.
 
