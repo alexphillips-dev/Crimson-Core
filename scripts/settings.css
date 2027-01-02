@@ -562,6 +562,19 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #cc-section-login .cc-companion-title strong { font-size: 16px; }
 #cc-section-login .cc-companion-title span { color: var(--crimson-core-soft); font: 12px var(--crimson-core-mono); }
 #cc-section-login .cc-companion a { color: var(--crimson-core-soft); text-decoration: underline; }
+#cc-section-login .cc-login-features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap: 12px;
+}
+#cc-section-login .cc-login-features div {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--crimson-core-accent);
+}
+#cc-section-login .cc-companion ol { margin: 0; padding-inline-start: 20px; list-style: decimal; }
+#cc-section-login .cc-companion li::marker { color: var(--crimson-core-soft); }
+#cc-section-login .cc-companion details small + small { margin-top: 8px; }
+#cc-section-login .cc-companion small a { white-space: nowrap; }
 #crimson-core-settings #cc-companion-url {
   height: auto;
   resize: vertical;

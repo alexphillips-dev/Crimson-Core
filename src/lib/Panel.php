@@ -241,35 +241,60 @@ function loginCompanion(array $release): void
 {
     $root = dirname(__DIR__, 2) . '/crimson-core-login';
     $channel = $release['channel'] ?? '';
+    $repair = is_dir($root);
     ?>
     <div class="cc-companion">
         <div class="cc-companion-title">
           <strong>Crimson Core Login</strong>
-          <span><?= esc(tr(is_dir($root) ? 'Repair needed' : 'Not installed')) ?></span>
+          <span><?= esc(tr($repair ? 'Repair needed' : 'Not installed')) ?></span>
         </div>
-        <?php if (is_dir($root)): ?>
+        <?php if ($repair): ?>
           <span><?= esc(tr('Update both plugins and reload Settings. If the problem persists, check the login preferences.')) ?></span>
           <?php if (is_file("$root/panel.php")): ?>
             <a href="/plugins/crimson-core-login/panel.php?recovery=1"><?= esc(tr('Login recovery')) ?></a>
           <?php endif; ?>
         <?php else: ?>
-        <span><?= esc(tr('Install the optional companion for animated backgrounds, holiday scenes and custom sign-in panel styles.')) ?></span>
-        <small>
-          <?= esc(tr('Community Applications requires Crimson Core to leave Unraid’s login page unchanged so new sign-in options stay accessible.')) ?>
-          <a href="https://github.com/alexphillips-dev/Crimson-Core/issues/11#issuecomment-8273817030" target="_blank" rel="noopener noreferrer"><?= esc(tr('Read the CA requirement ↗')) ?></a>
-        </small>
+          <span><?= esc(tr('This optional plugin changes the sign-in page for everyone on this server. Unraid still handles authentication.')) ?></span>
+          <div class="cc-login-features">
+            <div>
+              <strong><?= esc(tr('16 animated scenes')) ?></strong>
+              <small><?= esc(tr('Choose a background or upload your own. Preview the panel position, style and dimming on desktop and phone.')) ?></small>
+            </div>
+            <div>
+              <strong><?= esc(tr('57 holiday scenes')) ?></strong>
+              <small><?= esc(tr('Enable Holidays to follow your Core calendar and skipped dates. Your usual scene returns when the holiday ends.')) ?></small>
+            </div>
+          </div>
+          <div>
+            <strong><?= esc(tr('Why a separate plugin?')) ?></strong>
+            <small>
+              <?= esc(tr('Community Applications requires Core to leave Unraid’s sign-in page unchanged. A custom layout could hide new sign-in options after an update. Login is a separate, manual install.')) ?>
+              <a href="https://github.com/alexphillips-dev/Crimson-Core/issues/11#issuecomment-8273817030" target="_blank" rel="noopener noreferrer"><?= esc(tr('Read the CA requirement ↗')) ?></a>
+            </small>
+          </div>
         <?php endif; ?>
         <?php if (in_array($channel, ['main', 'dev'], true)): ?>
-          <label for="cc-companion-url"><?= esc(tr('Installer URL')) ?> · <?= esc(ucfirst($channel)) ?></label>
+          <label for="cc-companion-url"><strong><?= esc(tr('Installer URL')) ?> · <?= esc(ucfirst($channel)) ?></strong></label>
           <textarea id="cc-companion-url" readonly rows="3" spellcheck="false" dir="ltr">https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/<?= $channel ?>/crimson-core-login.plg</textarea>
           <div class="cc-companion-actions">
             <button type="button" id="cc-copy-companion"><?= esc(tr('Copy URL')) ?></button>
             <a href="/Plugins/PluginInstall" target="_blank" rel="noopener noreferrer"><?= esc(tr('Open Plugin Installer ↗')) ?></a>
           </div>
           <small id="cc-copy-result" role="status"></small>
-          <small><?= esc(tr('Paste the URL into Plugins → Install Plugin, select Install, then reload this page.')) ?></small>
+          <ol>
+            <li><?= esc(tr('Copy the URL, open Plugin Installer, paste the URL and select Install.')) ?></li>
+            <li><?= esc(tr('Reload this tab to preview your design and select Save changes.')) ?></li>
+          </ol>
         <?php else: ?>
           <small><?= esc(tr('Reinstall Crimson Core to restore your update channel and installer link.')) ?></small>
+        <?php endif; ?>
+        <?php if (!$repair): ?>
+          <details>
+            <summary><?= esc(tr('First use, testing and recovery')) ?></summary>
+            <small><?= esc(tr('A fresh install starts with Signal lake. If you used the combined plugin, Login imports compatible settings and your saved image.')) ?></small>
+            <small><?= esc(tr('Anyone who can reach the sign-in page can see your image. Keep this tab open and test sign-in in a private window.')) ?></small>
+            <small><?= esc(tr('Choose Restore native login in this tab to turn off styling. Removing Core also restores native sign-in. Login keeps your preferences until Core returns.')) ?></small>
+          </details>
         <?php endif; ?>
     </div>
     <?php

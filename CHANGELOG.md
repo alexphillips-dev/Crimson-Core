@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027.01.01.04
+
+- Explain what Crimson Core Login adds, how it uses the holiday calendar and why it installs separately. Show installation, first-use and recovery guidance in the Login screen tab.
+
 ## 2027.01.01.03
 
 - Manage Login directly in Crimson Core with one live preview and shared Save, Discard and Undo controls. Update both plugins and reload Settings.
