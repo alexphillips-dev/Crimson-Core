@@ -28,8 +28,14 @@ from recovery import RecoveryTests
 class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.dev = build.build(ROOT, "dev")
-        cls.main = build.build(ROOT, "main")
+        cls.packages = {}
+        cls.manifests = {}
+        for plugin in build.PLUGINS:
+            for branch in build.CHANNELS:
+                data = build.payload(ROOT, branch, plugin)
+                cls.packages[build.sha256(data)] = data
+                cls.manifests[plugin, branch] = build.manifest(ROOT, data, branch, plugin)
+        cls.dev, cls.main = (cls.manifests[build.CORE, b] for b in ("dev", "main"))
 
     def setUp(self):
         tmp = TemporaryDirectory(prefix="crimson-core-pkg-")
@@ -47,6 +53,12 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
 
     def execute(self, method="install", *, package=None, success=True, env=None):
         xml = ET.fromstring(package or self.dev)
+        # Model Plugin Manager's first FILE step, including the flash cache.
+        if method == 'install' and xml.find('./FILE/URL') is not None and not self.config.is_symlink():
+            self.config.mkdir(exist_ok=True)
+            info = xml.find('./FILE[@Name]')
+            archive = self.config / Path(info.get('Name')).name
+            archive.write_bytes(self.packages[info.findtext('SHA256')])
         entry = xml.find(f"./FILE[@Method='{method}']")
         self.assertEqual(entry.get("Run"), "/bin/bash")
         script = entry.findtext("INLINE")
@@ -57,6 +69,8 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
                               ("runtime", "/var/run", self.runtime)):
             self.assertEqual(script.count(key + "=" + old + "\n"), 1)
             script = script.replace(key + "=" + old + "\n", key + "=" + shlex.quote(str(new)) + "\n")
+        script = script.replace('[[ "$flash" == /boot/config ]] || scheduler=', 'scheduler="${CC_CRON_SHIM:-}"')
+        script = script.replace('"$flash" != /boot/config', '-z "${CC_CRON_SHIM:-}"')
         self.assertNotRegex(script, r"(/usr/local/emhttp/|/boot/config/|/var/run/)")
         shell = self.base / "inline.sh"
         shell.write_text(script, encoding="utf8")
@@ -83,7 +97,9 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
             self.assertEqual(xml.findtext("CHANGES").strip().splitlines()[0], f"### {xml.get('version')} · {title}")
             with self.assertRaises(ValueError):
                 build.check(ROOT, data, "dev" if branch == "main" else "main")
-            self.assertEqual(xml.findall(".//URL"), [])
+            self.assertNotIn(b"base64 --decode", data)
+            self.assertEqual([x.text for x in xml.findall(".//URL")],
+                             [build.package_url(build.CORE, xml.get("version"), branch)])
         with self.assertRaises(ValueError):
             build.check(ROOT, self.dev.replace(b"min=", b"minimum="), "dev")
 
@@ -127,6 +143,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
             'ab', 'mover', 'preclear', 'smb', 'recycle', 'vmbackup', 'easy', 'diskactivity', 'moverdash', 'integrity',
             'sv', 'usb', 'ipmi', 'fan', 'nut', 'dockerstats', 'netstats', 'plex', 'kuma', 'clients', 'ports',
             'networks', 'fvpro', 'folders', 'tips', 'cache', 'parity', 'viewer')})
+        expected = {k:v for k,v in expected.items() if not k.startswith('login') and k != 'rotateLogin'}
         for package in (self.dev, self.main):
             self.execute(package=package)
             self.assertEqual(json.loads(self.settings.read_text()), expected)
@@ -141,6 +158,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
 
     def test_legacy_empty_config_stays_native(self):
         self.config.mkdir()
+        (self.flash / "plugins/crimson-core.plg").write_bytes(self.dev)
         self.execute()
         self.assertFalse(self.settings.exists())
         (self.config / 'DISABLE').touch()
@@ -179,6 +197,12 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
             helper.write_bytes(source)
 
     def login_host(self, package=None):
+        if package is None:
+            self.dev, self.main = (self.manifests[build.LOGIN, b] for b in ("dev", "main"))
+            self.live = self.plugins / build.LOGIN
+            self.config = self.flash / "plugins" / build.LOGIN
+            self.settings = self.config / "settings.json"
+            self.pending = self.pending.with_name("crimson-core-login.plg")
         dynamix = self.plugins / "dynamix"
         self.template = dynamix / "include/.login.php"
         self.style = dynamix / "styles/default-cases.css"
@@ -194,7 +218,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.style.chmod(0o640)
         self.assertNotIn('Login styling is unavailable', self.execute(package=package).stdout)
         self.assertTrue(self.style.read_bytes().startswith(self.native))
-        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.assertIn(b'/* crimson-core:login:start */' if package else b'/* crimson-core-login:login:start */', self.style.read_bytes())
         self.assertTrue(self.job.is_file())
         settings = json.loads(self.settings.read_text())
         self.assertTrue(settings["login"])
@@ -216,8 +240,8 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.refresh_login()
         themed = self.style.read_bytes()
         self.assertTrue(themed.startswith(self.native))
-        self.assertEqual(themed.count(b"/* crimson-core:login:start */"), 1)
-        self.assertEqual(themed.count(b"/* crimson-core:login:end */"), 1)
+        self.assertEqual(themed.count(b"/* crimson-core-login:login:start */"), 1)
+        self.assertEqual(themed.count(b"/* crimson-core-login:login:end */"), 1)
         self.assertIn(b'form[action="/login"]', themed)
         image = re.search(rb'data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)', themed)
         self.assertIsNotNone(image)
@@ -225,7 +249,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.assertEqual(svg.get("class"), "mirrored")
         self.assertIn("Socket 318", svg.findtext("{http://www.w3.org/2000/svg}title"))
         self.assertEqual(self.style.stat().st_mode & 0o777, 0o640)
-        self.assertIn("/usr/local/emhttp/plugins/crimson-core/login-sync.php", self.job.read_text())
+        self.assertIn("/usr/local/emhttp/plugins/crimson-core-login/login-sync.php", self.job.read_text())
         version = self.style.stat().st_mtime
         job_time = self.job.stat().st_mtime_ns
         self.refresh_login()
@@ -300,9 +324,9 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
 
         convert()
         self.refresh_login()
-        self.assertEqual(self.style.read_bytes().count(b"/* crimson-core:login:start */"), 1)
+        self.assertEqual(self.style.read_bytes().count(b"/* crimson-core-login:login:start */"), 1)
         self.assertTrue(self.style.read_bytes().startswith(self.native + suffix))
-        self.style.write_bytes(self.style.read_bytes().replace(b"\n/* crimson-core:login:", b"\r\n/* crimson-core:login:"))
+        self.style.write_bytes(self.style.read_bytes().replace(b"\n/* crimson-core-login:login:", b"\r\n/* crimson-core-login:login:"))
         self.execute("remove")
         self.assertEqual(self.style.read_bytes(), self.native + suffix)
 
@@ -316,7 +340,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.assertTrue(self.style.is_symlink())
         self.assertEqual(other.read_bytes(), self.native)
         self.style.unlink()
-        damaged = self.native + b"\n/* crimson-core:login:start */\n.keep { color: red }"
+        damaged = self.native + b"\n/* crimson-core-login:login:start */\n.keep { color: red }"
         self.style.write_bytes(damaged)
         self.refresh_login(success=False)
         self.assertEqual(self.style.read_bytes(), damaged)
@@ -354,10 +378,10 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         self.execute()
         (self.live / "login-sync.php").unlink()
         (self.live / "lib/LoginRecovery.php").unlink()
-        failure = self.execute("remove", success=False)
-        self.assertIn("Missing login cleanup helper", failure.stderr)
-        self.assertTrue(self.live.is_dir())
-        self.assertTrue(self.job.is_file())
+        self.execute("remove")
+        self.assertFalse(self.live.exists())
+        self.assertFalse(self.job.exists())
+        self.assertEqual(self.style.read_bytes(), self.native)
         self.execute()
         self.job.write_bytes(b"# replacement schedule\n")
         self.execute("remove")
@@ -373,7 +397,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"])
         failure = self.execute(success=False, env=env)
         self.assertIn("Could not save first-install preferences", failure.stderr)
-        self.assertFalse(self.config.exists())
+        self.assertFalse(self.settings.exists())
         self.assertFalse(self.live.exists())
         self.execute()
         self.assertTrue(json.loads(self.settings.read_text())["enabled"])
@@ -383,8 +407,7 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
         shim = self.base / "mv"
         shim.write_text('''#!/bin/bash
 set -e
-if [[ "${!#}" == "$CONFIG_PATH" ]]; then
-    mkdir "$CONFIG_PATH"
+if [[ "${!#}" == "$CONFIG_PATH/settings.json" ]]; then
     echo '{"enabled":false}' > "$CONFIG_PATH/settings.json"
     touch "$CONFIG_PATH/DISABLE"
 fi
@@ -402,21 +425,20 @@ exec /bin/mv "$@"
         self.execute()
         self.assertTrue(self.settings.is_file())
         source = ROOT / "src"
-        expected = {p.relative_to(source) for p in source.rglob("*") if p.is_file()}
+        contents = build.assemble(ROOT, build.REQUIRED, build.CORE)
+        expected = set(map(Path, contents))
         actual = {p.relative_to(self.live) for p in self.live.rglob("*") if p.is_file()}
-        self.assertEqual(actual, expected | {Path(".crimson-core"), Path(".login-status"), Path("release.json")})
+        self.assertEqual(actual, expected | {Path(".crimson-core"), Path("release.json")})
         self.assertEqual((self.live / "release.json").read_bytes(), build.release_info(ROOT, "dev"))
-        # This fixture omits the native login template. The failure must be
-        # reported without storing raw exceptions or disabling the WebGUI.
-        self.assertEqual(json.loads((self.live / ".login-status").read_text()), {"state": "failed-layout"})
+        self.assertFalse((self.live / ".login-status").exists())
         self.assertEqual((self.live / ".crimson-core").read_text(), "Crimson Core\n")
         page = (self.live / "CrimsonCore.page").read_text()
         self.assertEqual(re.findall(r'^Menu=(.*)$', page, re.MULTILINE), ['"Utilities"'])
         self.assertEqual(re.findall(r'^Title=(.*)$', page, re.MULTILINE), ['"Crimson Core (Theme)"'])
         for rel in expected:
-            content = (source / rel).read_bytes()
+            content = contents[rel.as_posix()]
             if rel == Path("README.md"):
-                self.assertEqual(content, b"<div>Style Unraid with light or dark colors, animated headers and login scenes, "
+                self.assertEqual(content, b"<div>Style Unraid with light or dark colors, animated headers, "
                                           b"scheduled profiles, 15 fonts and matching App Store cards.</div>\n")
                 content = b"#### Crimson Core - Dev\n\n" + content
             self.assertEqual((self.live / rel).read_bytes(), content)
@@ -527,19 +549,24 @@ exec /bin/mv "$@"
         self.pending.parent.mkdir()
         version = ET.fromstring(self.dev).get("version").encode()
         for problem in ("only pages", "lib/Theme.php", "release.json", "empty css", "assets/fonts/inter.woff2",
-                        "assets/login-holidays/arborday.svg", "apps-preview.css", "list.js", "review.js", "gallery.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
+                        "assets/signal-tower.svg", "apps-preview.css", "list.js", "review.js", "gallery.js", "temperatures.js", "temperatures.css", "lib/Temperatures.php"):
             with self.subTest(problem=problem):
                 # Preserve a valid XZ stream, checksum and both page entries.
                 # These cases exercise the runtime inventory itself.
                 out = BytesIO()
                 with tarfile.open(fileobj=out, mode="w") as tar:
-                    for path in (*build.REQUIRED, "release.json"):
+                    for path in (*build.runtime_names(build.REQUIRED,build.CORE), "release.json"):
                         if path == problem or (problem == "only pages" and not path.endswith(".page")):
                             continue
                         info = tarfile.TarInfo(path)
                         info.size = int(not (problem == "empty css" and path == "theme.css"))
                         tar.addfile(info, BytesIO(b"x"))
-                broken = build.manifest(ROOT, lzma.compress(out.getvalue()), "dev")
+                compressed = lzma.compress(out.getvalue())
+                self.packages[build.sha256(compressed)] = compressed
+                broken = build.manifest(ROOT, compressed, "dev")
+                cache = self.pending.parent / build.CORE
+                cache.mkdir(exist_ok=True)
+                (cache / "crimson-core-2099.01.01.01.tar.xz").write_bytes(compressed)
                 broken = broken.replace(version, b"2099.01.01.01")
                 marker.touch()
                 failure = self.execute(package=broken, success=False)
@@ -573,7 +600,7 @@ exec /bin/mv "$@"
         replacement = self.base / "download"
         replacement.write_bytes(self.main)
         shim.write_text('#!/bin/bash\n/usr/bin/cmp "$@" || exit 1\n'
-                        'exec /bin/mv -T -- "$DOWNLOAD" "$QUEUE"\n')
+                        '[[ ! -e "$DOWNLOAD" ]] || exec /bin/mv -T -- "$DOWNLOAD" "$QUEUE"\n')
         damaged = self.dev[:len(self.dev)//2]
         self.pending.write_bytes(damaged)
         self.execute("remove", env=dict(env, QUEUE=str(self.pending), DOWNLOAD=str(replacement)))
@@ -594,8 +621,8 @@ exec /bin/mv "$@"
         self.execute()
         self.assertEqual(self.pending.read_bytes(), newer)
         header = newer.split(b"<CHANGES>")[0] + b"</PLUGIN>"
-        payload = re.search(rb"<<'CRIMSON_CORE_PAYLOAD'\n([\w+/=\n]+)\nCRIMSON_CORE_PAYLOAD", newer)[1]
-        broken = payload[:20] + (b"A" if payload[20] != 65 else b"B") + payload[21:]
+        payload = ET.fromstring(newer).findtext("FILE/SHA256").encode()
+        broken = payload[:20] + (b"a" if payload[20] != 97 else b"b") + payload[21:]
         for problem, queued in {
             "non-leap date": newer.replace(b"2096.02.29.01", b"2100.02.29.01"),
             "impossible month": newer.replace(b"2096.02.29.01", b"2024.13.01.01"),
@@ -603,12 +630,17 @@ exec /bin/mv "$@"
             "header only": header,
             "truncated installer": newer[:len(newer) // 2],
             "no install action": newer.replace(b'Method="install"', b'Method="other"'),
-            "checksum mismatch": newer.replace(payload, broken),
-            "invalid base64": newer.replace(payload, b"!"),
+            "checksum mismatch": newer.replace(payload, broken, 1),
+            "invalid sha256": newer.replace(payload, b"!"),
             "invalid archive": build.manifest(ROOT, lzma.compress(b"not a tar"), "main"),
             "empty archive": build.manifest(ROOT, lzma.compress(bytes(1024)), "dev"),
         }.items():
             with self.subTest(problem=problem):
+                if problem in ("invalid archive", "empty archive"):
+                    cache = self.pending.parent / build.CORE
+                    cache.mkdir(exist_ok=True)
+                    (cache / Path(ET.fromstring(queued).find("FILE").get("Name")).name).write_bytes(
+                        lzma.compress(b"not a tar" if problem == "invalid archive" else bytes(1024)))
                 marker.touch()
                 self.pending.write_bytes(queued)
                 before = set(self.config.glob(".queued.*"))
@@ -642,7 +674,7 @@ exec /bin/mv "$@"
     def test_interrupted_promotion_restores_old_runtime_and_registration(self):
         hooks = self.plugins / "dynamix.plugin.manager/post-hooks"
         hooks.mkdir(parents=True)
-        hook = hooks / "crimson-core-login"
+        hook = hooks / "crimson-core-login-sync"
         self.login_host()
         hook.write_bytes(hook.read_bytes() + b"# previous hook\n")
         self.pending.parent.mkdir()
@@ -674,7 +706,7 @@ exec /bin/mv "$@"
         self.pending.parent.mkdir()
         self.pending.write_bytes(self.dev)
         previous = {path: path.read_bytes() for path in
-                    (self.live / "release.json", hooks / "crimson-core-login",
+                    (self.live / "release.json", hooks / "crimson-core-login-sync",
                      self.style, self.job, self.settings, self.pending)}
         inode = self.live.stat().st_ino
         shim = self.base / "rm"
@@ -702,7 +734,7 @@ exec /bin/mv "$@"
         other = self.base / "replacement"
         other.write_bytes(self.main)
         shim = self.base / "php"
-        shim.write_text('#!/bin/bash\nif [[ "$3" == */lib/LoginRecovery.php ]]; then\n'
+        shim.write_text('#!/bin/bash\nif [[ "$3" == */default-cases.css ]]; then\n'
                         '  mv -T -- "$DOWNLOAD" "$QUEUE"\n  exit 1\nfi\n'
                         'exec ' + shlex.quote(shutil.which("php")) + ' "$@"\n')
         shim.chmod(0o755)
@@ -740,7 +772,7 @@ exec /bin/mv "$@"
         shim = self.base / "cmp"
         # Complete another download after the final comparison has succeeded.
         shim.write_text('#!/bin/bash\n/usr/bin/cmp "$@" || exit 1\n'
-                        'exec /bin/mv -T -- "$DOWNLOAD" "$QUEUE"\n')
+                        '[[ ! -e "$DOWNLOAD" ]] || exec /bin/mv -T -- "$DOWNLOAD" "$QUEUE"\n')
         shim.chmod(0o755)
         env = dict(os.environ, PATH=str(self.base) + ":" + os.environ["PATH"],
                    QUEUE=str(self.pending), DOWNLOAD=str(replacement))
@@ -785,6 +817,7 @@ exec /bin/mv "$@"
         self.execute("remove", success=False)
         self.assertTrue(self.live.is_dir())
         self.live.rmdir()
+        shutil.rmtree(self.config)
         self.config.symlink_to(elsewhere)
         self.execute(success=False)
         self.assertFalse(self.live.exists())

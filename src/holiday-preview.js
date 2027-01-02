@@ -43,10 +43,10 @@
   const sample = node('div', 'sample');
   const modes = node('div', 'tools');
   const header = button('header', t('Header'));
-  const login = button('login', t('Login'));
+  /* CC_COMBINED_ONLY */ const login = button('login', t('Login')); /* CC_END_COMBINED */
   const pause = button('pause', t('Pause motion'));
   const replay = button('replay', t('Replay'), '↻');
-  modes.append(header, login, pause, replay);
+  modes.append(header, /* CC_COMBINED_ONLY */ login,  /* CC_END_COMBINED */pause, replay);
   const frame = node('div', 'frame');
   const layer = node('span', 'panorama');
   layer.setAttribute('aria-hidden', 'true');
@@ -58,7 +58,7 @@
   image.alt = '';
   const card = node('div', 'card');
   // Deliberately inert. Never mount a second sign-in form.
-  card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login')));
+  /* CC_COMBINED_ONLY */ card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login'))); /* CC_END_COMBINED */
   frame.append(image, layer, sky, card);
   const dashboard = node('div', 'dashboard');
   dashboard.append(node('b','',t('Array')), node('span','',t('Sample data')),
@@ -89,6 +89,7 @@
     layer.hidden = image.hidden = sky.hidden = true;
     image.removeAttribute('src');
   }
+/* CC_COMBINED_ONLY */
   // Match the login page's lightweight sky layer at limited rates. Load its
   // stylesheet only on demand, scoped to a scaled, inert 16:9 preview.
   function loginSky(plan) {
@@ -129,6 +130,7 @@
     css.setProperty('--cc-sky-path',plan.particles ? 'var(--cc-path-' + scene + ',cc-login-drift)' : 'none');
     sky.hidden = false;
   }
+/* CC_END_COMBINED */
   function panorama() {
     // Only trusted markup constructed by holidayArt() is inserted into this
     // isolated tree. Its animation rules and pacing match the live header.
@@ -153,7 +155,7 @@
       swatches = palette;
       for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
     }
-    const plan = form.ccLoginPlan(true);
+    const plan = form.ccLoginPlan?.(true);
     const allowed = (card.hidden ? !!globalThis.ccHoliday.styles && Number(fields.opacity.value) > 0 : !!loginImage) &&
       !reduced.matches && !fields.reduce.checked &&
       fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : plan.enabled);
@@ -191,7 +193,7 @@
       const right = !card.hidden && fields.loginLayout.value === 'right';
       image.src = 'data:image/svg+xml,' + encodeURIComponent(right ? svg.replace('<svg ', '<svg class="mirrored" ') : svg);
       image.hidden = false;
-      if (!card.hidden && moving) loginSky(plan);
+      /* CC_COMBINED_ONLY */ if (!card.hidden && moving) loginSky(plan); /* CC_END_COMBINED */
     }
     note.textContent = t('Preview only. Your settings stay unchanged.');
   }
@@ -210,9 +212,10 @@
     card.hidden = !showLogin;
     dashboard.hidden = showLogin;
     header.setAttribute('aria-pressed', String(!showLogin));
-    login.setAttribute('aria-pressed', String(showLogin));
+    /* CC_COMBINED_ONLY */ login.setAttribute('aria-pressed', String(showLogin)); /* CC_END_COMBINED */
     motion();
     if (!current || !theme) return fallback();
+/* CC_COMBINED_ONLY */
     if (!showLogin || loginImage) return;
     const job = request = new AbortController();
     try {
@@ -236,6 +239,7 @@
     } finally {
       if (request === job) request = null;
     }
+/* CC_END_COMBINED */
   }
   function label() {
     title.textContent = current ? [t(current.name), current.caption + ' ' + year, !current.input.checked && t('Skipped')].filter(Boolean).join(' · ') : t('Today');
@@ -273,7 +277,7 @@
   today.onclick = () => choose(null);
   scheduled.onclick = () => choose(upcoming);
   header.onclick = () => render(false);
-  login.onclick = () => render(true);
+  /* CC_COMBINED_ONLY */ login.onclick = () => render(true); /* CC_END_COMBINED */
   pause.onclick = () => { playing = !playing; motion(); };
   replay.onclick = () => {
     playing = true;

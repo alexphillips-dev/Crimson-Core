@@ -17,6 +17,7 @@ def run(*args, **kwargs):
 
 def main():
     src = ROOT / 'src'
+    login = ROOT / 'companion'
     from build import detect_branch, sync_template, release_notes
     sync_template(ROOT, detect_branch(ROOT), release_notes(ROOT)[0], True)
     ca = ElementTree.parse(ROOT / "ca/crimson-core.xml").getroot()
@@ -29,14 +30,14 @@ def main():
     icon = (src / 'crimson-core.png').read_bytes()
     assert icon.startswith(b'\x89PNG\r\n\x1a\n') and icon[16:24] == (128).to_bytes(4, 'big') * 2
     assert (src / 'LICENSE.txt').read_bytes() == (ROOT / "LICENSE").read_bytes()
-    for php in sorted([*src.rglob("*.php"), *ROOT.glob('tests/*.php')]):
+    for php in sorted([*src.rglob("*.php"), *login.rglob("*.php"), *ROOT.glob('tests/*.php')]):
         run("php", "-l", php)
-    for page in sorted(src.glob('*.page')):
+    for page in sorted([*src.glob('*.page'), *login.glob('*.page')]):
         header, body = page.read_text(encoding="utf-8").split('\n---\n')
-        if not header.startswith('Menu=') or '<?php' not in body:
+        if not header.startswith('Menu=') or not ('<?php' in body or (page.parent == login and '<iframe ' in body)):
             raise SystemExit(f"Invalid page {page}")
         run("php", "-l", input=body, text=True)
-    for js in [*src.glob('*.js'), *ROOT.glob('scripts/*.js'), ROOT / 'preview/demo.js']:
+    for js in [*src.glob('*.js'), *login.glob('*.js'), *ROOT.glob('scripts/*.js'), ROOT / 'preview/demo.js']:
         run("node", "--check", js)
     for asset in (src / "assets").rglob("*.svg"):
         svg = ElementTree.parse(asset)
@@ -87,6 +88,9 @@ def main():
     run(sys.executable, 'tests/references.py')
     run(sys.executable, 'tests/companions.py')
     run(sys.executable, 'tests/browser.py')
+    run(sys.executable, 'tests/split_ui.py')
+    run(sys.executable, 'tests/split_login.py')
+    run(sys.executable, 'tests/split_installer.py')
     run(sys.executable, 'tests/temperatures.py')
     run(sys.executable, 'tests/capacity.py')
     run(sys.executable, 'tests/ports.py')

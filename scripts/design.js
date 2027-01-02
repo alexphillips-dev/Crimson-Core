@@ -37,8 +37,9 @@ function hsl(hex) {
   const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
   return [(h * 60 + 360) % 360, s * 100, l * 100].map((n, i) => n.toFixed(2) + (i ? '%' : '')).join(' ');
 }
+const surfaces = ['bg', 'panel', 'raised', 'hover'];
 function correctColors(colors, map = {}) {
-  const surface = ['bg', 'panel', 'raised', 'hover'].map(k => colors[k])
+  const surface = surfaces.map(k => colors[k])
     .reduce((a,b) => luminance(a) > luminance(b) ? a : b);
   for (const name of ['text','muted','soft','success','warning','danger','info']) {
     colors[name] = readable(colors[name], surface);
@@ -67,7 +68,7 @@ function setupDesign(scheme) {
     return sheet.cssRules[sheet.insertRule(selector + '{}', sheet.cssRules.length)].style;
   }
   const shared = ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
-    'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');
+    'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');
   const art = ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand,#cc-holiday-preview .cc-hp-frame');
   const cache = new Map();
   let lastVars, lastSeed, swatch;
@@ -94,7 +95,7 @@ function setupDesign(scheme) {
       const map = JSON.parse(overrides);
       const base = {carbon:'#15171a',midnight:'#08122a',industrial:'#191c20',oled:'#000000'}[surface];
       if (base) {
-        for (const k of ['bg','panel','raised','hover']) colors[k] = mixHex(colors[k],base,.66);
+        for (const k of surfaces) colors[k] = mixHex(colors[k],base,.66);
       }
       if (named) {
         map.border = d.crimsonCorePaletteBorder;
@@ -107,14 +108,14 @@ function setupDesign(scheme) {
         const [r,g,b] = rgb(hex), gray = .3*r + .59*g + .11*b;
         return '#' + [r,g,b].map(v => Math.max(0, Math.min(255, Math.round(gray+(v-gray)*amount))).toString(16).padStart(2,'0')).join('');
       }
-      if (tint !== 1) for (const k of ['bg','panel','raised','hover']) colors[k] = saturate(colors[k],tint);
+      if (tint !== 1) for (const k of surfaces) colors[k] = saturate(colors[k],tint);
       if (chroma !== 1) for (const k of ['accent','soft']) colors[k] = saturate(colors[k],chroma);
       if (oled) colors.bg = '#000000';
       vars = correctColors(colors, map);
       vars.artTint = map.artTint || colors.accent;
       vars.beacon = map.light || colors.accent;
       vars.selection = readable(map.selection || colors.accent,colors.bg);
-      vars['login-accent'] = vars.accent;
+      /* CC_COMBINED_ONLY */ vars['login-accent'] = vars.accent; /* CC_END_COMBINED */
       day?.(vars, map, id, saturate, tint, chroma, base);
       if (edge !== 1 && d.crimsonCoreContrast !== 'true') {
         for (const k of ['line','border']) vars[k] = edge < 1 ? mixHex(vars.panel,vars[k],edge) : mixHex(vars[k],vars.text,edge-1);

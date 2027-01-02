@@ -32,15 +32,15 @@ function artworkIssues(array $config, string $dir): array
             $issues[] = validFontId($slot) ? 'Uploaded font' : "uploaded $slot image";
         }
     }
-    $headers = array_column($looks, 'art');
-    $login = $config['login'] ? array_column($looks, 'loginArt') : [];
+    $headers = LOGIN_COMPANION ? [] : array_column($looks, 'art');
+/* CC_COMBINED_ONLY */    $login = $config['login'] ? array_column($looks, 'loginArt') : [];/* CC_END_COMBINED */
     if ($config['rotation'] !== 'off') {
         $order = rotationOrder($config);
-        array_push($headers, ...$order);
-        if ($config['login'] && $config['rotateLogin'] && $config['rotation'] !== 'session') {
+        if (!LOGIN_COMPANION) array_push($headers, ...$order);
+/* CC_COMBINED_ONLY */        if ($config['login'] && $config['rotateLogin'] && $config['rotation'] !== 'session') {
             array_push($login, ...$order);
         }
-    }
+/* CC_END_COMBINED */    }
     $files = [];
     foreach (array_unique($headers) as $art) {
         if ($art === 'none' || $art === 'upload') continue;
@@ -51,11 +51,11 @@ function artworkIssues(array $config, string $dir): array
             if (!isset(NEW_ART[$art])) $files[] = $art;
         }
     }
-    foreach (array_unique($login) as $art) {
+/* CC_COMBINED_ONLY */    foreach (array_unique($login) as $art) {
         if ($art !== 'upload') $files[] = "login-$art";
     }
-    if (in_array(true, array_column($looks, 'wordmark'), true)) $files[] = 'wordmark';
-    foreach (array_unique(array_column($looks, 'ambient')) as $pattern) {
+/* CC_END_COMBINED */    if (!LOGIN_COMPANION && in_array(true, array_column($looks, 'wordmark'), true)) $files[] = 'wordmark';
+    foreach (LOGIN_COMPANION ? [] : array_unique(array_column($looks, 'ambient')) as $pattern) {
         if ($pattern === 'grain') $files[] = 'grain';
         if (in_array($pattern, ['circuit', 'hex', 'rain', 'terrain'], true)) $files[] = "texture-$pattern";
     }
@@ -79,8 +79,8 @@ function recoveryPoint(string $dir, string $kind): array
         return [null, $exists ? tr('Unreadable or incompatible copy. It cannot be restored.') : tr('No copy saved yet.')];
     }
     $description = date('Y-m-d H:i:s T', $stamp) . ' · ' . ($snapshot['palette'] === 'named' ? $snapshot['paletteName'] : tr(CHOICES['palette'][$snapshot['palette']]))
-        . ' · ' . tr(CHOICES['art'][$snapshot['art']]) . ' · '
-        . ($snapshot['login'] ? tr('{art} login', ['art' => tr(CHOICES['loginArt'][$snapshot['loginArt']])]) : tr('Native login'));
+        . ' · ' . tr(CHOICES['art'][$snapshot['art']])/* CC_COMBINED_ONLY */ . ' · '
+        . ($snapshot['login'] ? tr('{art} login', ['art' => tr(CHOICES['loginArt'][$snapshot['loginArt']])]) : tr('Native login'))/* CC_END_COMBINED */;
     // Keep profile references with their current list, including unsaved edits.
     unset($snapshot['enabled'], $snapshot['profiles'], $snapshot['schedule'], $snapshot['clockDay'],
           $snapshot['clockNight'], $snapshot['dayProfile'], $snapshot['nightProfile']);
@@ -136,18 +136,21 @@ function rememberApplied(string $dir, array $config): bool
     }
 }
 
-function loginHealthWarning(string $dir): bool
+/* CC_COMBINED_ONLY */function loginHealthWarning(string $dir): bool
 {
     return str_starts_with(loginStatus()['state'] ?? '', 'failed-');
 }
 
-// Optional, bounded installer metadata. Never render changelog text as markup.
+/* CC_END_COMBINED */// Optional, bounded installer metadata. Never render changelog text as markup.
 function releaseInfo(): array
 {
     static $cache;
     if (isset($cache)) return $cache;
-    $cache = [];
-    $file = dirname(__DIR__) . '/release.json';
+    return $cache = readRelease(dirname(__DIR__) . '/release.json');
+}
+
+function readRelease(string $file): array
+{
     if (is_link($file) || !is_file($file)) return [];
     $raw = (string)@file_get_contents($file, false, null, 0, 1025);
     if (strlen($raw) > 1024) return [];
@@ -156,7 +159,7 @@ function releaseInfo(): array
     $channel = $info['channel'] ?? null;
     if (!is_string($version) || !preg_match('/^\d{4}\.\d\d\.\d\d(?:\.\d\d)?$/D', $version)
         || !in_array($channel, ['dev', 'main'], true)) return [];
-    return $cache = ['version'=>$version, 'channel'=>$channel];
+    return ['version'=>$version, 'channel'=>$channel];
 }
 
 function installedBuild(string $file = '/var/log/plugins/crimson-core.plg'): array
@@ -235,10 +238,10 @@ function healthReport(array $state, string $dir, ?array &$timing = null, array $
     [, , $essential, $optional] = runtimeAssets($config, false, true);
     $extra = inventoryIssues();
     if ($calendar = calendarIssue($config)) $extra[] = $calendar;
-    $missing = array_values(array_unique(array_merge($essential, $optional, missingLoginAssets($config), $extra)));
-    $scheduled = loadModule('LoginRecovery') && loginSchedulePresent($dir);
+    $missing = array_values(array_unique(array_merge($essential, $optional, /* CC_COMBINED_ONLY */missingLoginAssets($config), /* CC_END_COMBINED */$extra)));
+/* CC_COMBINED_ONLY */    $scheduled = loadModule('LoginRecovery') && loginSchedulePresent($dir);
     $login = loginStatus()['state'] ?? '';
-    $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
+/* CC_END_COMBINED */    $official = array_values(array_intersect(themeConflicts(), THEME_PLUGINS));
     $unraid = reportUnraidVersion($state);
     $settings = healthSettings($config);
     $build = releaseInfo() ?: installedBuild();
@@ -259,10 +262,10 @@ function healthReport(array $state, string $dir, ?array &$timing = null, array $
         'pageRecovery' => $recovery,
         'missingAssets' => $missing,
         'artworkIssues' => $artwork,
-        'login' => in_array($login, ['active', 'paused', 'native', 'failed-layout', 'failed-style',
+/* CC_COMBINED_ONLY */        'login' => in_array($login, ['active', 'paused', 'native', 'failed-layout', 'failed-style',
             'failed-render', 'failed-schedule', 'failed-settings'], true) ? $login : 'unchecked',
         'scheduleFile' => $scheduled,
-        'settings' => $settings,
+/* CC_END_COMBINED */        'settings' => $settings,
     ];
 }
 
@@ -274,12 +277,12 @@ function healthPanel(array $state, string $dir, array $query, array $display): v
     }
     $report = healthReport($state, $dir, $timing, $query, $display);
     $settings = $report['settings'];
-    $expected = $settings['enabled'] && $settings['login'];
+/* CC_COMBINED_ONLY */    $expected = $settings['enabled'] && $settings['login'];/* CC_END_COMBINED */
     $conflicts = count($report['conflicts']) + $report['unlistedConflicts'];
-    $loginFailed = str_starts_with($report['login'], 'failed-');
+/* CC_COMBINED_ONLY */    $loginFailed = str_starts_with($report['login'], 'failed-');
     $canRepair = ($expected || $loginFailed) && $report['preferences'] === 'valid'
         && !array_intersect(['save.php', 'lib/Login.php', 'lib/LoginRecovery.php', 'login-sync.php', 'health.js'], $report['missingAssets']);
-    $rows = [
+/* CC_END_COMBINED */    $rows = [
         'Plugin' => $report['version'] . ' · ' . $report['channel'],
         'Browser session' => $report['sessionPaused'] ? tr('Paused until sign-out') : tr('Using server settings'),
         'Preferences' => tr(ucfirst($report['preferences'])),
@@ -289,9 +292,9 @@ function healthPanel(array $state, string $dir, array $query, array $display): v
         'Selected artwork' => $report['preferences'] !== 'valid' ? tr('Unchecked') :
             ($report['artworkIssues'] ? tr('Missing or damaged {files}',
                 ['files' => implode(', ', array_map(__NAMESPACE__ . '\\tr', $report['artworkIssues']))]) : tr('Available')),
-        'Last login sync' => tr(ucfirst(str_replace('-', ' ', $report['login']))),
+/* CC_COMBINED_ONLY */        'Last login sync' => tr(ucfirst(str_replace('-', ' ', $report['login']))),
         'Login schedule file' => $report['scheduleFile'] ? tr('Present') : ($expected ? tr('Missing') : tr('Not needed')),
-        'Plugin integration' => $settings['integration'] ? tr('Enabled') : tr('Disabled'),
+/* CC_END_COMBINED */        'Plugin integration' => $settings['integration'] ? tr('Enabled') : tr('Disabled'),
     ];
     if (loadModule('Companions')) {
         $catalog = integrationCatalog();
@@ -324,16 +327,16 @@ function healthPanel(array $state, string $dir, array $query, array $display): v
       <?php if ($report['missingAssets']): ?>
         <p><?= esc(tr('Reinstall Crimson Core from Plugins to replace missing files.')) ?></p>
       <?php endif; ?>
-      <?php if ($canRepair && ($loginFailed || !$report['scheduleFile'])): ?>
+      <?php /* CC_COMBINED_ONLY */if ($canRepair && ($loginFailed || !$report['scheduleFile'])): ?>
         <p><?= esc(tr('Check the login artwork, then choose Repair login styling. Turn off login styling to use Unraid’s sign-in page.')) ?></p>
-      <?php endif; ?>
+      <?php endif; /* CC_END_COMBINED */ ?>
       <?php if (missingAssets(['health.js'])): ?>
         <p><?= esc(tr('Reinstall to restore the diagnostic and recovery controls.')) ?></p>
       <?php else: ?>
         <div data-health-src="<?= asset('health.js') ?>" inert>
-        <?php if ($canRepair): ?>
+        <?php /* CC_COMBINED_ONLY */if ($canRepair): ?>
           <button type="button" data-repair-login><?= esc(tr('Repair login styling')) ?></button>
-        <?php endif; ?>
+        <?php endif; /* CC_END_COMBINED */ ?>
         <?php if ($settings['enabled'] && !$conflicts && !$report['bypassed'] && !$report['sessionPaused']
             && !array_intersect([...WEBGUI_STYLES, ...WEBGUI_SCRIPTS, 'CrimsonCoreHook.page', 'timing.js'], $report['missingAssets'])): ?>
           <h3><?= esc(tr('Page load timing')) ?></h3>
@@ -382,8 +385,10 @@ function healthPanel(array $state, string $dir, array $query, array $display): v
             </small>
           </div>
         <?php endforeach; ?>
+        <?php /* CC_COMBINED_ONLY */ ?>
         <button type="button" data-snapshot="<?= $json(['login' => false]) ?>"><?= esc(tr('Use native login')) ?></button>
         <button type="button" data-snapshot="<?= $json(LOGIN_DEFAULTS) ?>"><?= esc(tr('Reset login design')) ?></button>
+        <?php /* CC_END_COMBINED */ ?>
         <small><?= esc(tr('Times use the server’s time zone. Copies reference the current uploaded images and fonts. Replace missing uploads or reinstall missing bundled artwork, then reload Settings.')) ?></small>
         <p role="status" id="crimson-core-health-message"></p>
         </div>

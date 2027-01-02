@@ -803,5 +803,20 @@
   "Adaptive targets 30 fps, or 15 fps on large or high-density displays. Login artwork has its own frame rate under Login screen.": "自适应模式以 30 fps 为目标，在大屏或高像素密度屏幕上为 15 fps。可在登录界面单独设置登录插画的帧率。",
   "Move the pointer, scroll, tap or press a key to resume WebGUI artwork. Login screen has a separate idle timer.": "移动指针、滚动、轻触屏幕或按键可恢复 WebGUI 动画。登录界面有独立的空闲计时器。",
   "Subtle runs only environmental motion and particles at 15 fps. Cinematic, Dynamic and Maximum increase the pace. At these intensities, Display rate also plays the original animation.": "轻微模式以 15 fps 仅显示环境动态和粒子效果。电影风格、动感和最高模式的节奏依次加快。在这三种强度下选择显示器刷新率还会播放原始动画。",
-  "At 15 fps, extra reflections and special events pause. Uploaded photos use their own pan setting.": "在 15 fps 下，附加反光和特殊事件会暂停。上传的照片使用单独的平移设置。"
+  "At 15 fps, extra reflections and special events pause. Uploaded photos use their own pan setting.": "在 15 fps 下，附加反光和特殊事件会暂停。上传的照片使用单独的平移设置。",
+  "Not installed": "未安装",
+  "Save login changes separately in the companion below.": "请在下方的配套插件中单独保存登录界面设置。",
+  "Your companion and WebGUI theme use different update channels.": "配套插件与 WebGUI 主题使用不同的更新渠道。",
+  "Open separately ↗": "单独打开 ↗",
+  "Open Plugin Installer ↗": "打开插件安装程序 ↗",
+  "Copy URL": "复制网址",
+  "Paste the URL into Plugins → Install Plugin, select Install, then reload this page.": "将网址粘贴到「插件 → 安装插件」，选择「安装」，然后重新加载此页面。",
+  "Reinstall Crimson Core to restore your update channel and installer link.": "请重新安装 Crimson Core，以恢复更新渠道和安装链接。",
+  "The optional companion changes the appearance of Unraid’s sign-in page. It installs separately and is not required for the WebGUI theme.": "这个可选的配套插件可以更改 Unraid 登录页面的外观。它需要单独安装，WebGUI 主题无需此插件也可正常使用。",
+  "Installer URL": "安装网址",
+  "Adjust the framing of the uploaded header.": "调整已上传的页眉图片的取景范围。",
+  "Server time follows Unraid. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.": "服务器时间与 Unraid 同步。设备模式在登录后跟随浏览器。此处始终编辑基础外观。",
+  "PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.": "支持 PNG、JPEG 或 WebP，最大 1.5 MiB、1600 万像素。上传后立即替换服务器上的图片，并移除嵌入的注释和相机元数据。请预览并检查方向。删除使用中的图片前，请先选择并保存其他场景。离线演示仅提供预览。",
+  "Adaptive targets 30 fps, or 15 fps on large or high-density displays.": "自适应模式以 30 fps 为目标，在大屏或高像素密度屏幕上为 15 fps。",
+  "Move the pointer, scroll, tap or press a key to resume WebGUI artwork.": "移动指针、滚动、轻触屏幕或按键可恢复 WebGUI 动画。"
 }

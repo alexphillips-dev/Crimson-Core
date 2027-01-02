@@ -81,7 +81,7 @@ function scanThemePlugins(string $registry, string $plugins): array
         }
         $base = preg_replace('/[._-](?:dev|beta|stable|main|v?\d+(?:\.\d+)*(?:-beta\d*)?)$/iD', '', $name);
         $id = strtolower(str_replace(['.', '_', '-'], '', $base));
-        if ($id === 'crimsoncore') {
+        if (in_array($id, ['crimsoncore', 'crimsoncorelogin'], true)) {
             continue;
         }
         $title = THEME_PLUGINS[$id] ?? null;

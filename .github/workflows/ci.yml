@@ -13,7 +13,7 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -87,14 +87,19 @@ jobs:
         run: |
           python3 scripts/release.py check-tag --require-ci
           python3 scripts/package.py verify-remote --branch main
-          sha256sum crimson-core.plg > SHA256SUMS
-          sha256sum --check SHA256SUMS
-      - name: Attest installer and checksum
+          python3 scripts/build.py --release
+          python3 scripts/build.py --release --check
+          cmp crimson-core.plg dist/crimson-core.plg
+          cmp crimson-core-login.plg dist/crimson-core-login.plg
+          (cd dist && sha256sum --check SHA256SUMS)
+      - name: Attest installers, runtime archives and checksum list
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
-            crimson-core.plg
-            SHA256SUMS
+            dist/crimson-core.plg
+            dist/crimson-core-login.plg
+            dist/*.tar.xz
+            dist/SHA256SUMS
       - name: Publish a newer stable installer
         env:
           GH_TOKEN: ${{ github.token }}
@@ -115,7 +120,8 @@ jobs:
             notes="$RUNNER_TEMP/release-notes.md"
             python3 -B scripts/release.py notes --previous "$latest" > "$notes"
           fi
-          gh release create "$GITHUB_REF_NAME" crimson-core.plg SHA256SUMS \
+          gh release create "$GITHUB_REF_NAME" dist/crimson-core.plg dist/crimson-core-login.plg \
+            dist/crimson-core-"${GITHUB_REF_NAME#v}".tar.xz dist/crimson-core-login-"${GITHUB_REF_NAME#v}".tar.xz dist/SHA256SUMS \
             --verify-tag --latest --notes-file "$notes" --title "${GITHUB_REF_NAME#v}"
       - name: Verify public assets, checksums and provenance
         env:

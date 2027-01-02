@@ -10,7 +10,7 @@ import subprocess
 
 class RecoveryTests:
     def test_damaged_modules_do_not_print_into_hook(self):
-        self.login_host()
+        self.execute()
         theme = self.live / 'lib/Recovery.php'
         theme.write_text(theme.read_text().replace('/boot/config/plugins/crimson-core', str(self.config)))
         code = r'''$docroot = $argv[1];
@@ -39,15 +39,15 @@ class RecoveryTests:
         self.assertIn('ports.js', hook())
 
     def test_nonempty_corrupt_runtime_files(self):
-        self.login_host()
+        self.execute()
         code = r'''namespace CrimsonCore;
             require $argv[1];
             loadHealth();
-            echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+            echo json_encode(inventoryIssues());'''
         def issues():
             return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib/Theme.php', self.config]))
         self.assertEqual(issues(), [])
-        for name in ('assets/login-holidays/countdown.svg','lib/Ports.php','login-sync.php'):
+        for name in ('assets/signal-tower.svg','lib/Ports.php','CrimsonCoreHook.page'):
             with self.subTest(name=name):
                 path = self.live / name
                 original = path.read_bytes()
@@ -59,7 +59,7 @@ class RecoveryTests:
                 self.assertEqual(issues(), [])
 
     def test_recovery_requires_exact_referenced_artwork(self):
-        self.login_host()
+        self.execute()
         code = r'''namespace CrimsonCore;
             require $argv[1];
             loadHealth();
@@ -81,7 +81,7 @@ class RecoveryTests:
         self.assertEqual(check(), [[],True,True])
 
     def test_failed_publish_preserves_both_recovery_points(self):
-        self.login_host()
+        self.execute()
         code = r'''namespace CrimsonCore;
             function rename($from, $to) {
                 return ($GLOBALS['fail'] ?? '') !== $to && \rename($from, $to);
@@ -113,7 +113,7 @@ class RecoveryTests:
         code = r'''namespace CrimsonCore;
             require $argv[1];
             syncLogin($argv[2], [], date: new \DateTimeImmutable('2026-12-31 12:00'));
-            echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+            echo json_encode(inventoryIssues());'''
         def tick():
             return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib/Login.php', self.config]))
         settings = dict(json.loads(self.settings.read_text()), holidays=True, region='us')
@@ -149,14 +149,14 @@ class RecoveryTests:
         self.assertNotIn('profiles', json.loads(original))
         self.execute()
         self.assertEqual(self.settings.read_bytes(), original)
-        self.assertNotEqual(self.style.read_bytes(), self.native)
+        self.assertEqual(self.style.read_bytes(), self.native)
         edit = r'''namespace CrimsonCore; require $argv[1];
             [$config, $invalid] = readConfig($argv[2]);
-            if ($invalid || $config['loginArt'] !== 'dial' || $config['profiles'] !== '[]') exit(1);
+            if ($invalid || isset($config['loginArt']) || $config['profiles'] !== '[]') exit(1);
             $config['art'] = 'storm'; $config['font'] = 'inter';
             exit(storeConfig($config, $argv[2]) ? 0 : 1);'''
         subprocess.run(['php', '-r', edit, self.live / 'lib/Theme.php', self.config], check=True)
-        self.refresh_login()
+        self.assertEqual((self.config/'settings.combined.json').read_bytes(), original)
         dev = self.settings.read_bytes()
         self.assertEqual(json.loads(dev)['art'], 'storm')
         self.execute(package=stable)
@@ -169,8 +169,8 @@ class RecoveryTests:
         subprocess.run(['php', '-r', check, self.live / 'lib/Theme.php', self.config], check=True)
         self.execute()
         self.assertEqual(self.settings.read_bytes(), dev)
-        self.assertNotEqual(self.style.read_bytes(), self.native)
-        self.assertEqual(json.loads((self.config / 'settings.applied.json').read_text()), json.loads(dev))
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertNotIn('login', json.loads(dev))
         self.assertEqual(list(self.config.glob('settings.json.*.bak')), [])
 
     def test_simultaneous_settings_saves(self):

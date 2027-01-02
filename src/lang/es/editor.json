@@ -422,5 +422,8 @@
   "Use as header": "Usar como cabecera",
   "Use on login screen": "Usar en el inicio de sesión",
   "Enable login styling and Animate background to adjust login motion.": "Activa el tema de inicio de sesión y Animar el fondo para ajustar la animación.",
-  "Enable login animation and select a built-in or holiday scene to adjust effects.": "Activa la animación de inicio y elige una escena integrada o festiva para ajustar los efectos."
+  "Enable login animation and select a built-in or holiday scene to adjust effects.": "Activa la animación de inicio y elige una escena integrada o festiva para ajustar los efectos.",
+  "URL copied.": "URL copiada.",
+  "URL selected. Use your device’s Copy command.": "URL seleccionada. Usa la opción Copiar de tu dispositivo.",
+  "This look needs a stored image. Upload the matching header first.": "Este estilo necesita una imagen guardada. Sube primero la cabecera correspondiente."
 }

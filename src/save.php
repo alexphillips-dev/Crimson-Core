@@ -70,7 +70,7 @@ if ($action === 'upload') {
     if (!loadModule('Uploads')) reply(503, 'Reinstall Crimson Core to restore image uploads.');
     handleUpload();
 }
-if ($action === 'repair-login') {
+/* CC_COMBINED_ONLY */if ($action === 'repair-login') {
     // Repair the persisted appearance without saving the browser's draft or
     // creating another settings revision. All requests use the checks above.
     try {
@@ -87,7 +87,7 @@ if ($action === 'repair-login') {
     }
     reply(200, 'Login styling refreshed.');
 }
-if ($action === 'save') {
+/* CC_END_COMBINED */if ($action === 'save') {
     $json = $_POST['settings'] ?? null;
     if (is_string($json) && strlen($json) > MAX_SETTINGS) reply(422, CAPACITY_MESSAGE);
     $config = is_string($json) ? validate(json_decode($json, true, 8)) : null;
@@ -135,7 +135,7 @@ if (!$ok) {
     reply(500, 'Could not write settings. Check the boot device and free space.');
 }
 $loginWarning = false;
-try {
+/* CC_COMBINED_ONLY */try {
     if (!loadModule('LoginRecovery')) throw new \RuntimeException('Incomplete login recovery');
     // The scheduler handles a changed, missing or failed job itself. A normal
     // appearance save must not reload the machine's unrelated cron entries.
@@ -144,6 +144,18 @@ try {
     // The preferences were committed. Reload the saved state and its revision
     // even when the optional login refresh could not complete.
     $loginWarning = true;
+}
+/* CC_END_COMBINED */if (!LOGIN_DEFAULTS && $action === 'save' && loadHealth()) {
+    // Previously a renderer tick promoted the last working appearance.
+    // Never let a snapshot error reverse a successful WebGUI commit.
+    try {
+        [$applied, $invalid] = readConfig();
+        if (!$invalid && $applied['enabled'] && !runtimeAssets($applied, false, false)[2]) {
+            rememberApplied(DIRECTORY, $applied);
+        }
+    } catch (\Throwable) {
+        error_log('Crimson Core could not update the applied snapshot.');
+    }
 }
 saved($action, $loginWarning);
 

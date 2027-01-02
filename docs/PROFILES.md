@@ -56,7 +56,7 @@ All nine palettes and custom accents work in both modes. Surface overrides speci
 
 ## Effects presets
 
-Selecting **Lightweight** in **Performance** disables header animation, login motion and interactive effects and selects 15 fps. Resetting a control that changes a preset’s motion settings switches the label to **Custom**. Undo and redo restore the exact settings for each step.
+Selecting **Lightweight** in **Performance** disables header animation and interactive effects and selects 15 fps. Resetting a control that changes a preset’s motion settings switches the label to **Custom**. Undo and redo restore the exact settings for each step.
 
 ## Profiles and schedules
 
@@ -64,7 +64,7 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 1. Pick a look, adjust **Colors**, **Typography** or **Layout**, give it a name and select **Save as profile**. Keep up to ten named looks.
 2. Make a second look. Select **Update** to replace a saved look with the current one, or **Copy** to keep the original.
-3. Choose **Switch profiles**. With **Server clock**, set different start times and pick a day and a night look. A slot with no profile uses the base appearance. Times can wrap past midnight. Server time also controls themed login.
+3. Choose **Switch profiles**. With **Server clock**, set different start times and pick a day and a night look. A slot with no profile uses the base appearance. Times can wrap past midnight. The optional Login companion follows the saved appearance on its next check.
 4. Select **Save changes**. Open another WebGUI page to see the scheduled result. The settings editor stays on the base appearance so a timer cannot overwrite your draft.
 
 **Device light and dark mode** follows the browser after sign-in. Under **Performance → This browser only**, select a palette, compact spacing or static artwork and choose **Apply locally**. To clear the overrides, select **Server palette**, uncheck both options and apply locally again. These preferences live in that browser, outside the server configuration.
@@ -73,9 +73,9 @@ Open **Settings → User Utilities → Crimson Core (Theme) → Theme profiles**
 
 ### Artwork and images
 
-**Header artwork → Rotate scenes** offers a daily, hourly, 15-minute or browser-session interval. Select a subset or leave the checklist empty for all 16 built-in scenes. Timed rotation can match the login background. Session rotation stays in the tab. Holidays take precedence on eligible dates and the ordinary look resumes afterward.
+**Header artwork → Rotate scenes** offers a daily, hourly, 15-minute or browser-session interval. Select a subset or leave the checklist empty for all 16 built-in scenes. Select **Match timed header rotation** in the companion to follow the same schedule. Session rotation stays in the tab. Holidays take precedence on eligible dates and the ordinary look resumes afterward.
 
-**Use Custom banner** keeps the banner managed by Unraid. To use separate images in Crimson Core, upload a still PNG, JPEG or WebP in **Header artwork** or **Login screen**. Each file must fit within 1.5 MiB, 16 megapixels and 8192 pixels per side. Set zoom, desktop and mobile focus, tint and movement under **Uploaded image framing**. The two images share those framing settings.
+**Use Custom banner** keeps the banner managed by Unraid. To use separate images in Crimson Core, upload a still PNG, JPEG or WebP in **Header artwork** or the separate **Crimson Core Login** editor. Each file must fit within 1.5 MiB, 16 megapixels and 8192 pixels per side. Set zoom, desktop and mobile focus, tint and movement under **Uploaded image framing**. The two images share those framing settings.
 
 **Uploading or removing a file changes that server slot immediately.** Keep your originals. Discard and recovery snapshots cannot bring back a replaced file. Wait for the upload to finish, then save the artwork selection. To remove an image in use, first save a different scene for the base look and any scheduled profiles that use it. If another tab replaced the image, reload before trying again.
 

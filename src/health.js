@@ -388,6 +388,7 @@ editor.scrollTop += timings.getBoundingClientRect().top - editor.getBoundingClie
 panel.addEventListener('click', async event => {
 const button = event.target.closest('button');
 if (!button || button.disabled) return;
+/* CC_COMBINED_ONLY */
 if (button.hasAttribute('data-repair-login')) {
 const editor = form?.crimsonCoreEditor;
 if (!editor?.canNavigate()) {
@@ -398,6 +399,7 @@ message.textContent = '';
 await editor.repairLogin();
 return;
 }
+/* CC_END_COMBINED */
 const page = button.dataset.compareList;
 if (pages.includes(page)) {
 const status = panel.querySelector('#cc-compare-status');

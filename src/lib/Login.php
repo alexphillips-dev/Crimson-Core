@@ -324,6 +324,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         // CLI preview intentionally ignores installed themes. Login workers
         // need the live registry even when only the WebGUI is themed.
         $allowed = !$remove && $config['enabled'] && bypass($state, [], $dir) === ''
+            && (!LOGIN_COMPANION || !is_file($plugins . '/crimson-core/login-sync.php'))
             && !scanThemePlugins('/var/log/plugins', $plugins);
         $active = $enabled && $allowed;
         $next = ['state' => $active ? 'active' : ($enabled ? 'paused' : 'native')];
@@ -345,7 +346,12 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             }
             $stage = 'render';
             $date ??= new \DateTimeImmutable();
-            $effective = effectiveTheme($config, $dir, $date);
+            if (LOGIN_COMPANION) {
+                if (!loadModule('Companion')) throw new \RuntimeException('Incomplete login companion');
+                $effective = companionTheme($config, $dir, $date);
+            } else {
+                $effective = effectiveTheme($config, $dir, $date);
+            }
             $next['input'] = loginRenderKey($effective, $date, $dir);
             if (($previous['input'] ?? null) === $next['input']
                 && !is_link($path) && is_file($path) && is_string($previous['output'] ?? null)
@@ -367,7 +373,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             loginSchedule($dir, false, $refresh, $defer);
         }
         if (!$remove) {
-            if ($allowed && loadHealth() && !runtimeAssets($config, false, false)[2]) {
+            if ($allowed && loadHealth() && (LOGIN_COMPANION || !runtimeAssets($config, false, false)[2])) {
                 // Only capture an applied appearance after all active components
                 // succeeded. Skip unchanged snapshots and all writes on routine ticks.
                 $revision = configRevision($config, false);

@@ -15,7 +15,9 @@ sys.dont_write_bytecode = True
 import build
 
 ROOT = build.ROOT
-INPUTS = ("src", "scripts/build.py", "scripts/installer", "VERSION", "CHANGELOG.md", build.NAME)
+MANIFESTS = tuple(plugin + ".plg" for plugin in build.PLUGINS)
+INPUTS = ("src", "companion", "scripts/build.py", "scripts/distribution.py", "scripts/installer",
+          "VERSION", "CHANGELOG.md", *MANIFESTS)
 VERSION = r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]{2})?"
 # This label was already published when the builder still used UTC.
 RETIRED_VERSION = "2026.12.25.01"
@@ -58,12 +60,13 @@ def next_version(today, versions):
 def known_versions():
     yield build.release_notes(ROOT)[0]
     refs = git("for-each-ref", "--format=%(refname)", "refs/heads/dev", "refs/heads/main",
-               "refs/remotes/origin/dev", "refs/remotes/origin/main", "refs/tags/v*")
+               "refs/remotes/origin/dev", "refs/remotes/origin/main", "refs/tags/v*",
+               "refs/tags/dev-*", "refs/tags/packages-*")
     for ref in refs.splitlines():
-        if ref.startswith("refs/tags/v"):
-            version = ref.removeprefix("refs/tags/v")
-            if re.fullmatch(VERSION, version):
-                yield version
+        if ref.startswith("refs/tags/"):
+            match = re.fullmatch(r"refs/tags/(?:v|dev-|packages-)(" + VERSION + ")", ref)
+            if match:
+                yield match[1]
         elif git("ls-tree", "--name-only", ref, "--", build.NAME):
             yield ET.fromstring(git("show", f"{ref}:{build.NAME}")).attrib["version"]
 
@@ -91,9 +94,10 @@ def is_date_correction(branch, base, previous, current):
 
 
 def guard(branch, base):
+    version = build.release_notes(ROOT)[0]
+    for plugin in build.PLUGINS:
+        build.check(ROOT, (ROOT / (plugin + ".plg")).read_bytes(), branch, plugin)
     data = (ROOT / build.NAME).read_bytes()
-    build.check(ROOT, data, branch)
-    version = ET.fromstring(data).attrib["version"]
     build.sync_template(ROOT, branch, version, True)
     if version == RETIRED_VERSION:
         raise ValueError("This version was already published. Prepare the next revision.")
@@ -110,21 +114,38 @@ def guard(branch, base):
     print(f"Verified {branch} {version} ({build.sha256(data)})")
 
 
-def verify_remote(branch):
-    guard(branch, None)
-    url = build.channel_url(branch)
-    expected = (ROOT / build.NAME).read_bytes()
+def verify_url(url, digest, limit):
+    """Download anonymously, using the same public address that Unraid receives."""
     for attempt in range(12):
         try:
             with urlopen(url, timeout=15) as response:
-                if response.read(len(expected) + 1) == expected:
-                    print(f"Verified published installer and embedded payload at {url}")
+                data = response.read(limit + 1)
+                if len(data) <= limit and build.sha256(data) == digest:
+                    print(f"Verified {url}")
                     return
         except URLError as error:
             print(error, file=sys.stderr)
         if attempt < 11:
             time.sleep(5)
-    raise SystemExit(f"Published installer still differs at {url}")
+    raise SystemExit(f"Published file still differs at {url}")
+
+
+def verify_packages(branch):
+    version = build.release_notes(ROOT)[0]
+    for plugin in build.PLUGINS:
+        xml = ET.parse(ROOT / (plugin + ".plg"))
+        url = build.package_url(plugin, version, branch)
+        if xml.findtext("FILE/URL") != url:
+            raise ValueError("Unexpected package URL")
+        verify_url(url, xml.findtext("FILE/SHA256"), 64 * 1024 * 1024)
+
+
+def verify_remote(branch):
+    guard(branch, None)
+    for plugin in build.PLUGINS:
+        data = (ROOT / (plugin + ".plg")).read_bytes()
+        verify_url(build.channel_url(branch, plugin), build.sha256(data), len(data))
+    verify_packages(branch)
 
 
 if __name__ == "__main__":

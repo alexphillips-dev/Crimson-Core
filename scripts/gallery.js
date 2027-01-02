@@ -112,17 +112,17 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     // Decode only when the gallery is opened. Drawing a single frame keeps
     // every thumbnail still even for SVG login files with embedded animation.
     const image = new Image();
-    const path = 'assets/login-' + key + '.svg';
+    /* CC_COMBINED_ONLY */ const path = 'assets/login-' + key + '.svg'; /* CC_END_COMBINED */
     const isLayered = !isLogin && ['dial','orbit','reactor','relay','horizon'].includes(key);
     const subject = isLayered ? new Image() : null;
     if (offline) {
-      const parts = isLogin ? [form.ccLoginAssets?.[path]] : form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
+      const parts = /* CC_COMBINED_ONLY */ isLogin ? [form.ccLoginAssets?.[path]] : /* CC_END_COMBINED */ form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
       if (!parts?.[0]) { preview.textContent = '▧'; return; }
       image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[0]);
       if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
     } else {
       const file = key === 'tower' ? 'signal-tower' : key + '-wide';
-      image.src = '/plugins/crimson-core/' + (isLogin ? path : 'assets/' + file + '.svg');
+      image.src = '/plugins/crimson-core/' + (/* CC_COMBINED_ONLY */ isLogin ? path : /* CC_END_COMBINED */ 'assets/' + file + '.svg');
       if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
     }
     try {
@@ -208,7 +208,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     const prev = makeButton('‹', t('Previous scene'));
     const next = makeButton('›', t('Next scene'));
     const star = makeButton('', t('Favorite on this browser'));
-    const action = login ? t('Use on login screen') : t('Use as header');
+    const action = /* CC_COMBINED_ONLY */ login ? t('Use on login screen') : /* CC_END_COMBINED */ t('Use as header');
     const use = makeButton(action, action);
     const status = span('cc-art-note', '');
     status.setAttribute('role','status');
@@ -232,8 +232,8 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     grid.after(empty, inspector);
     bar.append(categories,hover);
     row.append(back,prev,next,star,use);
-    controls.append(size,color,intensity,play);
-    stage.append(landscape,screen);
+    controls.append(/* CC_COMBINED_ONLY */ size, /* CC_END_COMBINED */color,intensity,play);
+    stage.append(landscape/* CC_COMBINED_ONLY */ ,screen /* CC_END_COMBINED */);
     inspector.append(row,caption,controls,stage,status);
     inspector.hidden = empty.hidden = true;
     function permitted() {
@@ -313,7 +313,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
       inspector.hidden = false;
       gallery.scrollTop = 0;
       const key = focus.key;
-      const names = [fields.art, fields.loginArt].map(list =>
+      const names = [fields.art/* CC_COMBINED_ONLY */ , fields.loginArt /* CC_END_COMBINED */].map(list =>
         Array.from(list.options).find(item => item.value === key)?.label || focus.label);
       heading.textContent = [...new Set(names)].join(' / ');
       caption.textContent = t(scenes[key][1]);
@@ -330,14 +330,14 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     next.onclick = () => step(1);
     use.onclick = () => focus.button.click();
     play.onclick = () => { moving = !moving; render(); };
-    for (const control of [size,color,intensity]) control.onchange = render;
+    for (const control of [/* CC_COMBINED_ONLY */ size, /* CC_END_COMBINED */color,intensity]) control.onchange = render;
     function render() {
       if (!focus) return;
       stop();
       const {key} = focus;
       const original = color.value === 'original';
       const live = moving && awake();
-      play.disabled = !permitted() || !(headerMotion() || form.ccLoginPlan(false).enabled);
+      play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan(false).enabled /* CC_END_COMBINED */);
       play.title = play.textContent = moving && !play.disabled ? t('Pause motion') : t('Resume motion');
       play.setAttribute('aria-label', play.title);
       intensity.disabled = !headerMotion() || !permitted();
@@ -354,8 +354,9 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
           if (band.isConnected) poster(band,key,false,Math.max(w,1440),90);
         });
       } else poster(band,key,false,Math.max(w,1440),90);
-      renderLogin(view,key,original,live && fields.loginMotion.checked,w,h);
+/* CC_COMBINED_ONLY */       renderLogin(view,key,original,live && fields.loginMotion.checked,w,h); /* CC_END_COMBINED */
     }
+/* CC_COMBINED_ONLY */
     async function renderLogin(view,key,original,live,w,h) {
       try {
         if (!form.ccGalleryLogin) await form.ccLoadLoginPreview();
@@ -385,6 +386,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
         poster(view,key,true);
       }
     }
+/* CC_END_COMBINED */
     function add(button, preview, option) {
       const key = option.value;
       const card = create('div');
@@ -412,8 +414,8 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
           active = span('cc-art-frame','');
           preview.append(active);
           timer = setTimeout(stop,6000);
-          if (login) renderLogin(active,key,true,true,1440,810);
-          else if (form.ccGalleryScene) form.ccGalleryScene(active,key,fields.intensity.value).catch(() => {});
+          /* CC_COMBINED_ONLY */ if (login) renderLogin(active,key,true,true,1440,810);
+          else /* CC_END_COMBINED */ if (form.ccGalleryScene) form.ccGalleryScene(active,key,fields.intensity.value).catch(() => {});
         },300);
       }
       button.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') start(); });

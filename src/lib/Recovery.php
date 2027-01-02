@@ -3,6 +3,8 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
+// The package builder enables this only for the standalone login runtime.
+const LOGIN_COMPANION = false;
 const DIRECTORY = '/boot/config/plugins/crimson-core';
 const URL = '/plugins/crimson-core/';
 const MAX_SETTINGS = 32768;
@@ -137,14 +139,14 @@ function emergencyRestore(string $dir, bool &$loginWarning): bool
                 }
             }
         }
-        try {
+/* CC_COMBINED_ONLY */        try {
             if (!loadModule('LoginRecovery')) throw new \RuntimeException('Login cleanup unavailable');
             recoverLogin($dir, false, remove: true);
             recordLoginStatus(['state'=>'native']);
         } catch (\Throwable) {
             $loginWarning = true;
         }
-        return true;
+/* CC_END_COMBINED */        return true;
     });
 }
 

@@ -1,11 +1,12 @@
 # Stage on the same filesystem. Dot directories stay out of WebGUI page discovery.
-stage=$(mktemp -d "$plugins/.crimson-core.XXXXXXXX")
-# Keep the retired directory at the original depth. Login cleanup resolves
-# the host's dynamix directory relative to its own installed path.
+stage=$(mktemp -d "$plugins/.@ID@.XXXXXXXX")
+# Keep the retired directory next to the new tree for atomic rollback.
 old="$stage.old"
 [[ ! -e "$old" && ! -L "$old" ]] || fail "Unexpected staging path."
 prefs_stage=
 queue_stage=
+queued_asset=
+asset_claimed=false
 committed=false
 queue_verified=false
 
@@ -16,9 +17,11 @@ stage_runtime() {
 }
 
 rollback() {
+    local result=0
+    restore_owned_login || result=1
     # The shell can receive TERM after mv succeeds but before the next
     # assignment. The marker identifies the promoted tree in that window.
-    if [[ "$stage/promoted" -ef "$live/.crimson-core" ]]; then
+    if [[ "$stage/promoted" -ef "$live/.@ID@" ]]; then
         mv -T -- "$live" "$stage/new" || return 1
     fi
     if [[ -d "$old" ]]; then
@@ -30,6 +33,7 @@ rollback() {
     if [[ -f "$stage/previous-hook" ]]; then
         [[ ! -e "$hook" && ! -L "$hook" ]] && mv -T -- "$stage/previous-hook" "$hook" || return 1
     fi
+    return "$result"
 }
 
 restore_queue() {
@@ -37,6 +41,9 @@ restore_queue() {
     # touching login or the runtime. Rebuild it from the verified snapshot
     # only if a subsequent step failed after that deletion.
     local backup="$queue_stage/installer.bak"
+    if $asset_claimed && [[ -f "$queue_stage/package.bak" ]]; then
+        mv -nT -- "$queue_stage/package.bak" "$queued_asset" || return 1
+    fi
     if $queue_verified && [[ ! -e "$backup" && ! -L "$backup" ]]; then
         cp -- "$stage/queued.plg" "$queue_stage/retry" &&
             cmp -s -- "$stage/queued.plg" "$queue_stage/retry" &&
@@ -58,17 +65,20 @@ cleanup() {
             restore_queue || preserve=true
         fi
     elif [[ -d "$old" ]]; then
-        rm -rf -- "$old" || echo "Crimson Core: check the retired runtime at $old." >&2
+        rm -rf -- "$old" || echo "$identity: check the retired runtime at $old." >&2
+    fi
+    if $committed && $asset_claimed && [[ "$queue" != quarantine ]]; then
+        rm -f -- "$queue_stage/package.bak" || echo "$identity: check the retired package at $queue_stage." >&2
     fi
     if [[ -n "$prefs_stage" ]]; then
         rm -rf -- "$prefs_stage"
     fi
     if [[ -n "$queue_stage" ]]; then
         rmdir -- "$queue_stage" 2>/dev/null ||
-            echo "Crimson Core: check the preserved queue entry at $queue_stage/installer.bak." >&2
+            echo "$identity: check the preserved queue entry at $queue_stage/installer.bak." >&2
     fi
     if $preserve; then
-        echo "Crimson Core: incomplete rollback. Inspect $stage and $old." >&2
+        echo "$identity: incomplete rollback. Inspect $stage and $old." >&2
     else
         rm -rf -- "$stage"
     fi
@@ -76,49 +86,32 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 1' HUP INT TERM
 
-# Generated from the same manifest used for building and checking the payload.
-runtime_files=(
-@RUNTIME_FILES@
-)
 queued_files_valid() {
-    # Inspect the tar listing without unpacking or executing a queued installer.
-    # Earlier releases predate the runtime inventory and include fewer files.
-    local legacy="CrimsonCore.page CrimsonCoreHook.page README.md crimson-core.png lib/Theme.php lib/Conflicts.php lib/Panel.php lib/Login.php save.php login-sync.php login.css settings.js settings.css theme.css tokens.css appearance.js scenes.js"
+    # Never unpack or execute a queued script. Require regular, nonempty,
+    # uniquely named files and every file declared in its own inventory.
     LC_ALL=C tar --numeric-owner --quoting-style=escape -tvJf "$stage/queued.tar.xz" |
-        LC_ALL=C awk -v full="${runtime_files[*]}" -v legacy="$legacy" -v version="$1" '
+        LC_ALL=C awk '
         /^d/ { next }
-        !/^-/ || NF != 6 || $3 <= 0 || seen[$6]++ { invalid = 1 }
-        END {
-            if (invalid) exit 1
-            current = version > "2026.12.30.01" || seen["lib/runtime-files.json"]
-            count = split(current ? full : legacy, required, " ")
-            # An earlier package cannot contain assets introduced later.
-            # Restrict these exceptions to the known inventory generations.
-            for (i = 1; i <= count; i++) {
-                file = required[i]
-                if (version >= "2026.12.30.02" && version < "2026.12.30.09" && file == "apps-preview.css") continue
-                if (version >= "2026.12.30.02" && version < "2026.12.30.12" && file == "list.js") continue
-                if (version >= "2026.12.30.02" && version < "2026.12.30.18" &&
-                    (file == "lib/Temperatures.php" || file == "temperatures.js" || file == "temperatures.css")) continue
-                if (version >= "2026.12.30.02" && version < "2026.12.30.20" && file == "gallery.js") continue
-                if (version >= "2026.12.30.02" && version < "2026.12.30.24" && file == "review.js") continue
-                if (version >= "2026.12.30.02" && version < "2026.12.31.03" && file == "lib/Recovery.php") continue
-                if (version >= "2026.12.30.02" && version < "2026.12.31.08" &&
-                    file ~ /^assets\/login-holidays\/(earthday|arborday|holi|mardigras|dragonboat|tanabata|chuseok|oktoberfest|onam|boxing|epiphany|peaceday|seollal|goldenweek|saints|family)\.svg$/) continue
-                if (!seen[file]) exit 1
-            }
-        }'
+        !/^-/ || NF != 6 || $3 <= 0 || seen[$6]++ || $6 !~ /^[A-Za-z0-9_][A-Za-z0-9_.\/-]*$/ || $6 ~ /\/\./ { exit 1 }
+        { print $6 }' > "$stage/list" || return 1
+    tar -xOJf "$stage/queued.tar.xz" lib/runtime-files.json |
+        php -r '
+            $inventory = json_decode(stream_get_contents(STDIN, 262144), true, 4);
+            $files = array_flip(file($argv[1], FILE_IGNORE_NEW_LINES));
+            if (!is_array($inventory) || !$inventory || !isset($files["release.json"], $files["lib/Theme.php"], $files["README.md"])) exit(1);
+            foreach ($inventory as $file => $hash) if (!isset($files[$file])) exit(1);
+        ' "$stage/list"
 }
 
-# Unraid replays plugins-nextboot on boot. Only a newer update for this
-# channel should survive a manual install. Compare versions as Plugin Manager does.
+# Plugin Manager stages a manifest plus its cache under plugins-nextboot.
+# Only newer updates for the current channel should survive a manual install.
 queue=none
 inspect_queue() {
-    local result version
+    local result version digest source
     [[ -f "$pending" ]] || return 0
     cp -- "$pending" "$stage/queued.plg"
     result=$(php -r '
-        function damaged(): never { echo "quarantine"; exit(0); }
+        function damaged(string $version = ""): never { echo "quarantine ", $version; exit(0); }
         $raw = file_get_contents($argv[1]);
         if (!$raw || str_contains($raw, "<!" . "DOCTYPE")) exit(1);
         $xml = @simplexml_load_string($raw, SimpleXMLElement::class, LIBXML_NONET);
@@ -128,36 +121,57 @@ inspect_queue() {
             $prefix = substr($raw, 0, $match[0][1] + strlen($match[0][0]));
             $xml = @simplexml_load_string($prefix . "</PLUGIN>", SimpleXMLElement::class, LIBXML_NONET);
         }
-        if ($xml === false || $xml->getName() !== "PLUGIN" || (string)$xml["name"] !== "crimson-core"
-            || $xml->xpath("//URL")) exit(1);
+        if ($xml === false || $xml->getName() !== "PLUGIN" || (string)$xml["name"] !== "@ID@") exit(1);
         $url = (string)$xml["pluginURL"];
         $base = dirname($argv[2], 2);
-        if (!in_array($url, ["$base/dev/crimson-core.plg", "$base/main/crimson-core.plg"], true)) exit(1);
+        if (!in_array($url, ["$base/dev/@ID@.plg", "$base/main/@ID@.plg"], true)) exit(1);
         $version = (string)$xml["version"];
-        if ($truncated || !preg_match("/^(\d{4})\.(\d{2})\.(\d{2})(?:\.(?!00)\d{2})?$/D", $version, $date)
+        if (!preg_match("/^(\d{4})\.(\d{2})\.(\d{2})(?:\.(?!00)\d{2})?$/D", $version, $date)
             || !checkdate((int)$date[2], (int)$date[3], (int)$date[1])) damaged();
-        // Check the embedded installer as data. Never run queued shell code.
+        // rc.local merges the queued directory even without its manifest.
+        // Retire that exact package too, or it can overwrite a good cache.
+        if ($truncated) damaged($version);
         $blocks = $xml->xpath("./FILE[@Method=\"install\" and @Run=\"/bin/bash\"]/INLINE");
-        if (!$blocks || count($blocks) !== 1) damaged();
+        if (!$blocks || count($blocks) !== 1) damaged($version);
         $script = (string)$blocks[0];
-        $start = "\nbase64 --decode > \"\$stage/payload.tar.xz\" <<\x27CRIMSON_CORE_PAYLOAD\x27\n";
-        $end = "\nCRIMSON_CORE_PAYLOAD\nprintf \x27%s  %s\\n\x27 \x27";
-        $offset = strpos($script, $start);
-        if ($offset === false) damaged();
-        $offset += strlen($start);
-        $limit = strpos($script, $end, $offset);
-        if ($limit === false) damaged();
-        $payload = base64_decode(substr($script, $offset, $limit - $offset), true);
-        if (!$payload || !str_starts_with($payload, "\xfd7zXZ\x00")
-            || !str_starts_with(substr($script, $limit + strlen($end)),
-                hash("sha256", $payload) . "\x27 \"\$stage/payload.tar.xz\" | sha256sum --check")) damaged();
-        if (file_put_contents($argv[4], $payload) !== strlen($payload)) exit(1);
-        echo ($url === $argv[2] && strcmp($version, $argv[3]) > 0 ? "keep" : "cancel"), " ", $version;
-    ' "$stage/queued.plg" '@PLUGIN_URL@' '@VERSION@' "$stage/queued.tar.xz") ||
+        $urls = $xml->xpath("//URL");
+        if (!$urls) {
+            // Recognize only older combined manifests. They are superseded,
+            // so the embedded data never needs to be decoded or executed.
+            if ("@ID@" === "crimson-core" && strcmp($version, "2027.01.01") < 0 &&
+                str_contains($script, "\nCRIMSON_CORE_PAYLOAD\n") && count($xml->FILE) === 2) {
+                echo "cancel"; exit;
+            }
+            damaged($version);
+        }
+        $asset = $xml->FILE[0];
+        $package = "@ID@-$version.tar.xz";
+        $tag = ($url === "$base/dev/@ID@.plg" ? "dev-" : "packages-") . $version;
+        $expected = dirname($argv[4], 2) . "/$tag/$package";
+        if (count($urls) !== 1 || (string)$asset->URL !== $expected ||
+            (string)$asset["Name"] !== "/boot/" . "config/plugins/@ID@/$package" ||
+            count($xml->FILE) !== 3 || isset($asset["Run"]) || isset($asset->LOCAL) || isset($asset->INLINE)) exit(1);
+        $digest = (string)$asset->SHA256;
+        if ((isset($asset["Method"]) && (string)$asset["Method"] !== "install") || count($asset->SHA256) !== 1 ||
+            !preg_match("/^[a-f0-9]{64}$/D", $digest) || !str_contains($script, $digest)) damaged($version);
+        echo ($url === $argv[2] && strcmp($version, $argv[3]) > 0 ? "keep" : "cancel"), " ", $version, " ", $digest;
+    ' "$stage/queued.plg" '@PLUGIN_URL@' '@VERSION@' '@PACKAGE_URL@') ||
         fail "Check the unrecognized queued installer at $pending."
-    read -r queue version <<<"$result"
-    if [[ "$queue" != quarantine ]] && ! queued_files_valid "$version"; then
-        queue=quarantine
+    read -r queue version digest <<<"$result"
+    [[ -n "$version" ]] || return 0
+    source="$flash/plugins-nextboot/@ID@/@ID@-$version.tar.xz"
+    [[ ! -L "$flash/plugins-nextboot/@ID@" && ! -L "$source" && ( ! -e "$source" || -f "$source" ) ]] ||
+        fail "Unexpected queued package path."
+    # On a manually staged .plg without cached bytes Plugin Manager performs
+    # its usual verified download at boot.
+    if [[ -f "$source" ]]; then
+        queued_asset="$source"
+        cp -- "$source" "$stage/queued.tar.xz"
+        if [[ "$queue" == quarantine ]] ||
+            ! printf '%s  %s\n' "$digest" "$stage/queued.tar.xz" | sha256sum --check --status - ||
+            ! queued_files_valid; then
+            queue=quarantine
+        fi
     fi
 }
 
@@ -172,6 +186,14 @@ claim_queue() {
         cmp -s -- "$stage/queued.plg" "$queue_stage/installer.bak" ||
         fail "Could not reconcile the queued update. Check $pending and retry."
     queue_verified=true
+    if [[ -n "$queued_asset" ]]; then
+        asset_claimed=true
+        [[ ! -L "$flash/plugins-nextboot/@ID@" && ! -L "$queued_asset" ]] &&
+            mv -T -- "$queued_asset" "$queue_stage/package.bak" &&
+            [[ -f "$queue_stage/package.bak" && ! -L "$queue_stage/package.bak" ]] &&
+            cmp -s -- "$stage/queued.tar.xz" "$queue_stage/package.bak" ||
+            fail "Could not reconcile the queued package. Check $pending and retry."
+    fi
 }
 
 finish_queue() {
@@ -184,7 +206,7 @@ finish_queue() {
 commit_transaction() {
     committed=true
     if [[ "$queue" == quarantine ]]; then
-        echo "Crimson Core: damaged next-boot installer preserved at $queue_stage/installer.bak." >&2
+        echo "$identity: damaged next-boot installer preserved at $queue_stage/installer.bak." >&2
         queue_stage=
     fi
 }

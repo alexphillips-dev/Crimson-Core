@@ -12,11 +12,11 @@ If the sign-in page is affected, keep any working session open. From an Unraid t
 touch /boot/config/plugins/crimson-core/DISABLE
 ```
 
-Reload the WebGUI. Allow up to a minute for login styling to refresh, then reopen the login page. See [persistent recovery](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before ending the bypass.
+Reload the WebGUI. Core’s bypass affects the WebGUI. Use **Restore native login** in Crimson Core Login for sign-in recovery. See [persistent recovery](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before ending the bypass.
 
-If a renderer, profile or calendar file is damaged, the scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
+If a renderer, profile or calendar file is damaged, the companion’s scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
 
-If **Repair login styling** cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
+If **Refresh saved design** in Crimson Core Login cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
 
 ## Theme and appearance
 
@@ -29,7 +29,7 @@ Open **Settings → User Utilities → Crimson Core (Theme)** to check the statu
 | Header is missing | Widen the window beyond 850 pixels. Check artwork opacity and the selected scene. The optional title needs more than 1120 pixels. |
 | Uploaded banner is missing | In Unraid **Settings → Display Settings**, enable **Show banner** and confirm the upload. Select **Use Custom banner** in Crimson Core. The offline preview cannot access your upload. |
 | Palette or artwork is locked | **Holidays** uses the server’s local date. Check the [calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar). Turn off Holidays and save to restore your normal choices immediately. The offline preview follows the browser’s date. |
-| Login still looks native | Check **Theme the login screen** and save. Open a private window while keeping your existing session open. Upgrades from builds without login styling leave it off. For **Login needs repair**, follow [login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen). |
+| Login still looks native | Core alone uses native sign-in. Install the [optional companion](INSTALL.md#login-styling), enable **Theme the login screen** and select **Save login settings**. Keep an authenticated tab open while checking a private window. |
 | An animation is still | Check **Reduce motion** and the device’s reduced-motion preference. Header motion uses **Animated artwork**. Login motion uses **Animate background**. Return to the visible tab to resume header playback. |
 | Save reports newer preferences | Another tab may have saved first. Reload and apply your changes to the latest settings. For unreadable preferences, review the [backup behavior](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before saving. |
 
@@ -44,9 +44,9 @@ Open **Settings → User Utilities → Crimson Core (Theme)** to check the statu
 
 - **Update unavailable.** Check the plugin title and version, GitHub connectivity and [update instructions](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#update-in-place). Early builds without an update URL need a manual installation over the existing copy.
 - **Wrong update channel.** Stable appears as **Crimson Core** and development as **Crimson Core - Dev**. Follow [switching channels](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels). Install one channel at a time.
-- **Installation or removal failed.** Let any current plugin operation finish. Keep the relevant error lines. If the login cleanup helper is missing, repair the installation from the same channel before retrying removal. Leave unrecognized directories and queued installers intact for inspection.
+- **Installation or removal failed.** Let any current plugin operation finish. Keep the relevant error lines. Check the cached archive and download errors. Removal has independent cleanup for damaged runtime files. Leave unrecognized directories and queued installers intact for inspection.
 - **Remove the plugin.** Follow [Remove](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#remove-crimson-core) and refresh open tabs. Uninstalling preserves preferences on flash.
-- **Start fresh.** After successful removal, move the entire `/boot/config/plugins/crimson-core/` directory to a private backup location. This includes the persistent bypass file if present. The next install will enable the theme and login styling by default unless a conflict blocks activation.
+- **Start fresh.** After successful removal, move the entire `/boot/config/plugins/crimson-core/` directory to a private backup location. This includes the persistent bypass file if present. The next install will enable the WebGUI theme by default unless a conflict blocks activation.
 
 ## Get help
 

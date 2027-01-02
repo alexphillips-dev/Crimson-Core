@@ -422,5 +422,8 @@
   "Use as header": "设为页眉",
   "Use on login screen": "用于登录界面",
   "Enable login styling and Animate background to adjust login motion.": "启用登录主题和背景动画后即可调整登录动画。",
-  "Enable login animation and select a built-in or holiday scene to adjust effects.": "启用登录动画并选择内置或节日场景后即可调整效果。"
+  "Enable login animation and select a built-in or holiday scene to adjust effects.": "启用登录动画并选择内置或节日场景后即可调整效果。",
+  "URL copied.": "已复制网址。",
+  "URL selected. Use your device’s Copy command.": "已选中网址。请使用设备的复制命令。",
+  "This look needs a stored image. Upload the matching header first.": "此外观需要已保存的图片。请先上传相应的页眉图片。"
 }

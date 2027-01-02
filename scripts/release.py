@@ -8,6 +8,7 @@ import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
+from xml.etree import ElementTree as ET
 import zipfile
 
 sys.dont_write_bytecode = True
@@ -17,7 +18,7 @@ from package import git
 
 REPO = "alexphillips-dev/Crimson-Core"
 ORIGINS = {f"https://github.com/{REPO}.git", f"git@github.com:{REPO}.git"}
-GENERATED = ("VERSION", "CHANGELOG.md", build.NAME, build.CA)
+GENERATED = ("VERSION", "CHANGELOG.md", *package.MANIFESTS, build.CA)
 
 
 def require(ok, message):
@@ -111,10 +112,69 @@ def check_tag(tag, sha):
     package.guard("main", None)
 
 
+def stage_packages(branch):
+    """Make validated packages public before changing either branch's raw installers.
+
+    Package tags never trigger the protected v* release workflow. On retry never
+    move a tag or overwrite an asset, even when a public download fails.
+    """
+    clean()
+    check_origin()
+    base = git("rev-parse", "origin/" + branch)
+    sha = git("rev-parse", "HEAD")
+    run("git", "merge-base", "--is-ancestor", base, sha)
+    package.guard(branch, base)
+    if not git("diff", "--name-only", base, sha, "--", *package.INPUTS):
+        return package.verify_packages(branch)
+    version = build.release_notes(build.ROOT)[0]
+    tag = ("dev-" if branch == "dev" else "packages-") + version
+    ref = "refs/tags/" + tag
+    with TemporaryDirectory() as temp:
+        assets = []
+        for plugin in build.PLUGINS:
+            blob = build.payload(build.ROOT, branch, plugin)
+            build.check(build.ROOT, (build.ROOT / (plugin + ".plg")).read_bytes(), branch, plugin, blob)
+            path = Path(temp) / build.package_name(plugin, version)
+            path.write_bytes(blob)
+            assets.append(str(path))
+        if not git("ls-remote", "--refs", "origin", ref):
+            flags = ["--no-verify"] if branch == "dev" else []
+            run("git", "push", *flags, "origin", sha + ":" + ref)
+        require(git("ls-remote", "--exit-code", "--refs", "origin", ref).split()[0] == sha,
+                "Package tag already names another commit. Prepare a new version.")
+        try:
+            metadata = json.loads(gh("release", "view", tag, "-R", REPO, "--json",
+                                     "isDraft,isPrerelease,assets"))
+        except subprocess.CalledProcessError:
+            run("gh", "release", "create", tag, *assets, "-R", REPO, "--verify-tag",
+                "--prerelease", "--latest=false", "--title", version, "--notes",
+                f"Runtime archives for {branch} {version}. Install using the plugin manifest. "
+                "The login companion is optional and installed separately.")
+        else:
+            require(metadata["isPrerelease"] and not metadata["isDraft"] and
+                    {asset["name"] for asset in metadata["assets"]} == {Path(a).name for a in assets},
+                    "Unexpected package release. Inspect its publication status and assets.")
+    package.verify_packages(branch)
+    clean()
+    require(sha == git("rev-parse", "HEAD"), "Source changed during package publication.")
+
+
+def release_files():
+    version = ET.parse(build.ROOT / build.NAME).getroot().attrib["version"]
+    return sorted([*package.MANIFESTS, *(build.package_name(p, version) for p in build.PLUGINS)])
+
+
 def verify_files(directory):
-    data = (directory / build.NAME).read_bytes()
-    require(data == (build.ROOT / build.NAME).read_bytes(), "Published installer differs from the commit.")
-    expected = f"{build.sha256(data)}  {build.NAME}\n".encode()
+    expected = b""
+    for name in release_files():
+        data = (directory / name).read_bytes()
+        if name in package.MANIFESTS:
+            require(data == (build.ROOT / name).read_bytes(), f"Published {name} differs from the commit.")
+            xml = ET.fromstring(data)
+            archive = build.package_name(name.removesuffix(".plg"), xml.attrib["version"])
+            require(build.sha256((directory / archive).read_bytes()) == xml.findtext("FILE/SHA256"),
+                    f"Published {archive} differs from the manifest.")
+        expected += build.checksum(data, name)
     require((directory / "SHA256SUMS").read_bytes() == expected, "Incorrect SHA256SUMS")
 
 
@@ -125,9 +185,14 @@ def publication_notes(previous, sha):
             "Expected the previous stable version tag")
     require(re.fullmatch("[a-f0-9]{40}", sha), "Expected the full source commit")
     digest = build.sha256((build.ROOT / build.NAME).read_bytes())
+    login = build.sha256((build.ROOT / "crimson-core-login.plg").read_bytes())
     return f"""## Crimson Core {version}
 
 **Install URL**  `{build.channel_url('main')}`
+
+**Optional login companion**  `{build.channel_url('main', 'crimson-core-login')}`
+
+Install the companion separately to customize the Unraid sign-in page.
 
 ### Changes
 
@@ -139,6 +204,7 @@ def publication_notes(previous, sha):
 
 - **Source commit**  `{sha}`
 - **Installer SHA-256**  `{digest}`
+- **Login companion installer SHA-256**  `{login}`
 - **Previous stable reference**  `{previous}`
 - [Full source comparison](https://github.com/{REPO}/compare/{previous}...{sha})"""
 
@@ -151,10 +217,11 @@ def verify(tag):
     require(latest["tag_name"] == tag, "Expected the latest stable release.")
     require(latest["name"] == tag.removeprefix("v"), "Release title must be the version alone.")
     with TemporaryDirectory() as temp:
+        files = [*release_files(), "SHA256SUMS"]
         run("gh", "release", "download", tag, "-R", REPO, "-D", temp,
-            "-p", build.NAME, "-p", "SHA256SUMS")
+            *(arg for name in files for arg in ("-p", name)))
         verify_files(Path(temp))
-        for name in (build.NAME, "SHA256SUMS"):
+        for name in files:
             run("gh", "attestation", "verify", str(Path(temp) / name), "-R", REPO,
                 "--signer-workflow", f"{REPO}/.github/workflows/ci.yml",
                 "--source-ref", f"refs/tags/{tag}", "--source-digest", sha)
@@ -208,7 +275,8 @@ def main():
     os.chdir(build.ROOT)
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=("prepare", "propose", "promote", "tag", "verify",
-                                          "sync", "archive", "check-tag", "check-assets", "check-origin", "notes"))
+                                          "sync", "archive", "check-tag", "check-assets", "check-origin",
+                                          "publish-dev", "notes"))
     parser.add_argument("--previous")
     parser.add_argument("--require-ci", action="store_true")
     parser.add_argument("--note", action="append")
@@ -232,7 +300,10 @@ def main():
     tag = "v" + version
     branch = "release/" + tag
     sha = git("rev-parse", "HEAD")
-    if args.action in ("prepare", "archive"):
+    if args.action == "publish-dev":
+        require(git("branch", "--show-current") == "dev", "Switch to dev")
+        stage_packages("dev")
+    elif args.action in ("prepare", "archive"):
         on_branch("dev")
         package.verify_remote("dev")
         if args.action == "archive":
@@ -253,6 +324,7 @@ def main():
             require(pr["headRefOid"] == sha and pr["baseRefName"] == "main" and
                     not pr["isCrossRepository"] and pr["state"] == "OPEN", "Unexpected release PR")
             run("gh", "pr", "checks", str(pr["number"]), "-R", REPO, "--required")
+            stage_packages("main")
             run("gh", "pr", "merge", str(pr["number"]), "-R", REPO, "--merge", "--match-head-commit", sha)
             run("git", "fetch", "origin", "main")
             run("git", "merge-base", "--is-ancestor", sha, "origin/main")
@@ -275,6 +347,7 @@ def main():
             prepare("dev", args.note or ["Resume development after " + version + "."])
             require(git("rev-parse", "origin/main") == git("ls-remote", "origin", "refs/heads/main").split()[0],
                     "Main advanced while validating")
+            stage_packages("dev")
             check_origin()
             run("git", "push", "--no-verify", "origin", "HEAD:refs/heads/dev")
             run("git", "switch", "dev")

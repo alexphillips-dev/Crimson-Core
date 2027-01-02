@@ -2525,7 +2525,6 @@ to{background-position:-30% 0}
 #crimson-core-settings .crimson-core-choice label:hover{background:var(--crimson-core-hover);border-color:var(--crimson-core-accent)}
 #crimson-core-settings .crimson-core-choice:disabled label{color:var(--crimson-core-muted);cursor:default}
 #crimson-core-settings #crimson-core-holiday-status{color:var(--crimson-core-soft)}
-#crimson-core-settings #crimson-core-holiday-status[hidden]{display:none}
 #crimson-core-settings .crimson-core-choice label:has(:checked){border-color:var(--crimson-core-soft);background:var(--crimson-core-raised);box-shadow:inset 0 0 0 1px var(--crimson-core-accent)}
 #crimson-core-settings .crimson-core-choice input[type=radio]{margin:0;accent-color:var(--crimson-core-accent);width:14px;height:14px}
 #crimson-core-settings .crimson-core-swatches{order:-1;flex-basis:100%;height:17px;border-radius:2px;background:linear-gradient(90deg,var(--crimson-core-border) 33.33%,var(--crimson-core-accent) 33.33% 66.67%,var(--crimson-core-soft) 66.67%)}
@@ -2614,7 +2613,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings button[value="save"]{background-image:var(--crimson-core-action)}
 #crimson-core-settings,#crimson-core-sample{border-radius:var(--crimson-core-radius)}
 #crimson-core-login-preview{aspect-ratio:16 / 9;overflow:hidden;border:1px solid var(--crimson-core-border);border-radius:6px;background:var(--crimson-core-bg);margin:8px 0;position:relative}
-#crimson-core-settings .crimson-core-login-help{padding:0 24px 18px}
 #crimson-core-login-expand{margin-top:10px}
 #crimson-core-settings #crimson-core-login-dialog{background:var(--crimson-core-panel);border:1px solid var(--crimson-core-border);width:min(96vw,152vh);padding:10px;color:var(--crimson-core-text);text-align:right}
 #crimson-core-login-dialog::backdrop{background:#03040aea}
@@ -2630,7 +2628,7 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-search{position:relative;display:flex;align-items:center;margin:0 0 12px}
 #crimson-core-settings :is(.cc-navigation,.cc-shortcuts) svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round;width:17px;height:17px;flex:none}
 #crimson-core-settings .cc-search svg{position:absolute;left:10px;color:var(--crimson-core-muted);pointer-events:none}
-#crimson-core-settings :where(.cc-search input,#cc-jump,#cc-view,.cc-value){margin:0;min-width:0;height:38px;border-radius:5px;border:1px solid var(--crimson-core-control-border);padding:6px 9px;color:var(--crimson-core-text);background:var(--crimson-core-bg);font:14px var(--crimson-core-ui);box-shadow:none;text-align:start;appearance:auto}
+#crimson-core-settings :where(.cc-search input,#cc-jump,#cc-view,.cc-value,#cc-companion-url){margin:0;min-width:0;height:38px;border-radius:5px;border:1px solid var(--crimson-core-control-border);padding:6px 9px;color:var(--crimson-core-text);background:var(--crimson-core-bg);font:14px var(--crimson-core-ui);box-shadow:none;text-align:start;appearance:auto}
 #crimson-core-settings .cc-navigation .cc-search input[type=search]{width:100%;padding-left:34px}
 #crimson-core-settings .cc-search input::placeholder{color:var(--crimson-core-muted)}
 #crimson-core-settings #cc-jump{display:none;width:100%}
@@ -2640,12 +2638,12 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings [data-cc-go]:focus-visible{outline:2px solid var(--crimson-core-soft);outline-offset:-2px}
 #crimson-core-settings [data-cc-go][aria-selected="true"]:not(:hover) svg{color:var(--crimson-core-soft)}
 #crimson-core-settings .cc-monitor{border-right:1px solid var(--crimson-core-line);padding:12px 20px}
-#crimson-core-settings :is(.cc-monitor-title,.cc-preview-buttons,.cc-heading,.cc-links-heading){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#crimson-core-settings :is(.cc-monitor-title,.cc-preview-buttons,.cc-heading,.cc-links-heading,.cc-companion-title,.cc-companion-actions,.cc-background-tools){display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #crimson-core-settings .cc-monitor-title{justify-content:space-between;margin-bottom:10px}
 #cc-background-slot{overflow:hidden;border:1px solid var(--crimson-core-border);border-radius:var(--crimson-core-radius);height:clamp(190px,29vh,360px)}
 #cc-background-renderer,.cc-background-canvas{height:100%}
 .cc-background-canvas{--cc-layer-position:absolute;position:relative;overflow:hidden;background-color:var(--crimson-core-bg)}
-#crimson-core-settings .cc-background-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:10px}
+#crimson-core-settings .cc-background-tools{justify-content:space-between;margin-top:10px}
 #crimson-core-settings .cc-background-tools small{margin:0}
 #crimson-core-settings #cc-background-dialog{position:fixed;inset:0;margin:0;padding:0;border:none;width:100%;height:100%;max-width:none;max-height:none}
 #crimson-core-settings #cc-background-dialog button{position:absolute;z-index:1;top:16px;right:16px;background:var(--crimson-core-panel);color:var(--crimson-core-text)}
@@ -2665,6 +2663,20 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
 #crimson-core-settings .cc-heading strong{margin-right:auto;color:var(--crimson-core-text);font:650 17px var(--crimson-core-ui)}
 #crimson-core-settings .cc-heading a{color:var(--crimson-core-soft);font:13px var(--crimson-core-ui);padding-block:6px}
 #crimson-core-settings .cc-heading button{font-size:12px;padding:5px 9px}
+#crimson-core-settings .cc-companion{display:grid;gap:12px;grid-template-columns:minmax(0,1fr);padding:16px;border:1px solid var(--crimson-core-border);border-radius:5px;background:var(--crimson-core-raised);font:14px/1.45 var(--crimson-core-ui)}
+#cc-section-login .cc-companion-title{justify-content:space-between}
+#cc-section-login .cc-companion-title strong{font-size:16px}
+#cc-section-login .cc-companion-title span{color:var(--crimson-core-soft);font:12px var(--crimson-core-mono)}
+#cc-section-login .cc-companion a{color:var(--crimson-core-soft);text-decoration:underline}
+#crimson-core-settings #cc-companion-url{height:auto;resize:vertical;overflow-wrap:anywhere;font:13px/1.4 var(--crimson-core-mono)}
+#crimson-core-settings #cc-copy-result:empty{display:none}
+#crimson-core-settings.cc-login :is(.cc-monitor,.crimson-core-actions,.crimson-core-help){display:none}
+#crimson-core-settings.cc-login .cc-editor{grid-column:-3 / -1}
+#crimson-core-settings.cc-login #cc-section-login{display:flex;flex-direction:column;height:100%;padding-block:8px 12px}
+#crimson-core-settings.cc-login .cc-companion{gap:4px;padding:9px 12px}
+#cc-companion-panel{flex:1;width:100%;min-height:340px;margin-top:8px;border:none}
+@container crimson-core-panel (max-width: 780px){#cc-companion-panel{min-height:max(500px,72dvh)}
+}
 #crimson-core-settings .cc-links-heading{justify-content:space-between;margin:4px 0 12px;padding-top:14px;border-top:1px solid var(--crimson-core-line)}
 #crimson-core-settings .cc-shortcuts{container:cc-links / inline-size;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 @container crimson-core-panel (min-width: 781px){#crimson-core-settings .cc-shortcuts{min-height:calc(var(--cc-height) - 220px)}
@@ -3560,7 +3572,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         <b></b>
         <div>Uninstall the listed themes in <a href="/Plugins">Plugins</a>, then reload this page to restore your saved setting.</div>
       </div>
-                                    <fieldset id="crimson-core-controls">
+                                            <fieldset id="crimson-core-controls">
         <div class="cc-workspace">
           <div class="cc-navigation">
             <label class="cc-search">
@@ -3659,7 +3671,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
               <div class="crimson-core-sample-row"><span>Disk 1</span><span class="crimson-core-ok">● Online</span><span>31 °C</span></div>
               <div class="crimson-core-sample-row"><span>Disk 2</span><span class="crimson-core-check">▲ Check</span><span>46 °C</span></div>
             </div>
-                          <div id="cc-login-monitor" hidden>
+                              <div id="cc-login-monitor" hidden>
                 <div id="crimson-core-login-slot">
                   <div id="crimson-core-login-preview" role="img" aria-label="Login design preview with sample data"></div>
                 </div>
@@ -3669,7 +3681,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <button type="button">Close preview</button>
                 </dialog>
               </div>
-                                  <template id="cc-example-Docker">
+                                      <template id="cc-example-Docker">
                   <div class="crimson-core-sample-row cc-work">
             <b><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10"/></svg>Media</b>
             <span class="crimson-core-ok">Running</span>
@@ -3809,7 +3821,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                         <div class="cc-shortcuts" role="group" aria-labelledby="cc-links-title"><button type="button" data-cc-link="profiles" aria-controls="cc-section-profiles"><svg
                               viewBox="0 0 24 24" aria-hidden="true"><path d="M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg><span>Choose a preset<small>Looks and schedules</small></span></button><button type="button" data-cc-link="header" aria-controls="cc-section-header"><svg
                               viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 16l6-6 6 6 3-3 5 5M16 8h.1"/></svg><span>Change artwork<small>Scenes and rotation</small></span></button><button type="button" data-cc-link="login" aria-controls="cc-section-login"><svg
-                              viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><span>Style login screen<small>Backdrop and layout</small></span></button><button type="button" data-cc-link="colors" aria-controls="cc-section-colors"><svg
+                              viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v11H4zM7 10V7a5 5 0 0 1 10 0v3M12 14v3"/></svg><span>Login screen<small>Crimson Core Login</small></span></button><button type="button" data-cc-link="colors" aria-controls="cc-section-colors"><svg
                               viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 1 0 0 20c4 0-1-6 3-6h3c7 0 4-14-6-14ZM7 11h.1M11 7h.1M16 8h.1M18 12h.1"/></svg><span>Fine-tune colors<small>Text and accents</small></span></button><button type="button" data-cc-link="layout" aria-controls="cc-section-layout"><svg
                               viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v16H2zM2 9h20M9 9v11"/></svg><span>Adjust layout<small>Surfaces and spacing</small></span></button><button type="button" data-cc-link="typography" aria-controls="cc-section-typography"><svg
                               viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7V4h18v3M12 4v16M8 20h8"/></svg><span>Choose fonts<small>Headings and logs</small></span></button><button type="button" data-cc-link="background" aria-controls="cc-section-background"><svg
@@ -3845,7 +3857,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
           </div>
           <small role="status" id="cc-profile-message"></small>
           <h4>Day and night</h4>
-          <label class="crimson-core-option"><strong>Switch profiles</strong><select name="schedule"><option value="off" selected>Off</option><option value="time" >Server clock</option><option value="system" >Device light and dark mode</option></select></label>          <small>Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.</small>
+          <label class="crimson-core-option"><strong>Switch profiles</strong><select name="schedule"><option value="off" selected>Off</option><option value="time" >Server clock</option><option value="system" >Device light and dark mode</option></select></label>          <small>Server time follows Unraid. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.</small>
           <input type="text" hidden name="dayProfile" value="">            <div class="cc-tools">
               <label>Day <input type="time" name="clockDay" value="07:00"></label>
               <select aria-label="Day profile" id="cc-dayProfile"></select>
@@ -4112,7 +4124,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                     </div>
         </details>
         <details><summary>Uploaded image framing</summary>
-          <small>Shared by the uploaded header and login image.</small>
+          <small>Adjust the framing of the uploaded header.</small>
           <label class="crimson-core-option"><strong>Zoom</strong><span
         class="crimson-core-slider"><input type="range" name="zoom" min="100" max="200"
         value="100"><output>100%</output></span></label><label class="crimson-core-option"><strong>Horizontal focus</strong><span
@@ -4130,7 +4142,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                  ></label>        </details>
                 <details class="cc-upload" data-slot="header">
           <summary>Upload header image</summary>
-          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
+          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Header image" accept="image/png,image/jpeg,image/webp">
             <button type="button" data-upload>Upload image</button>
@@ -4173,7 +4185,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                         </details>
                                 <details class="cc-upload" data-slot="login">
           <summary>Upload login image</summary>
-          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
+          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Login image" accept="image/png,image/jpeg,image/webp">
             <button type="button" data-upload>Upload image</button>
@@ -4197,7 +4209,7 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
         type="checkbox" name="ambientMotion" role="switch"
                 checked ></label>        <details class="cc-upload" data-slot="background" open>
           <summary>Upload background image</summary>
-          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
+          <small>PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.</small>
           <div class="cc-tools">
             <input type="file" aria-label="Background image" accept="image/png,image/jpeg,image/webp">
             <button type="button" data-upload>Upload image</button>
@@ -4445,8 +4457,8 @@ html.Theme--sidebar[data-crimson-core][data-cc-nav]:has(.caSearchRowMain) {
                   <a href="https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance" target="_blank" rel="noopener noreferrer" aria-label="Performance guide in the wiki">Guide ↗</a>
                 </div>
                 <label class="crimson-core-option"><strong>Effects preset</strong><select name="performance"><option value="maximum" >Maximum</option><option value="balanced" selected>Balanced</option><option value="light" >Lightweight</option><option value="custom" >Custom</option></select></label>        <small>Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.</small>
-        <label class="crimson-core-option"><strong>Artwork frame rate</strong><select name="motionRate"><option value="auto" selected>Adaptive</option><option value="15" >15 fps</option><option value="30" >30 fps</option><option value="full" >Display rate</option></select></label>        <small>Adaptive targets 30 fps, or 15 fps on large or high-density displays. Login artwork has its own frame rate under Login screen.</small>
-        <label class="crimson-core-option"><strong>Pause motion when idle</strong><select name="idleMotion"><option value="30" >30 seconds</option><option value="60" selected>1 minute</option><option value="300" >5 minutes</option><option value="900" >15 minutes</option><option value="off" >Never</option></select></label>        <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork. Login screen has a separate idle timer.</small>
+        <label class="crimson-core-option"><strong>Artwork frame rate</strong><select name="motionRate"><option value="auto" selected>Adaptive</option><option value="15" >15 fps</option><option value="30" >30 fps</option><option value="full" >Display rate</option></select></label>        <small>Adaptive targets 30 fps, or 15 fps on large or high-density displays.</small>
+        <label class="crimson-core-option"><strong>Pause motion when idle</strong><select name="idleMotion"><option value="30" >30 seconds</option><option value="60" selected>1 minute</option><option value="300" >5 minutes</option><option value="900" >15 minutes</option><option value="off" >Never</option></select></label>        <small>Move the pointer, scroll, tap or press a key to resume WebGUI artwork.</small>
         <h4>This browser only</h4>
         <small>Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.</small>
         <div class="cc-tools">
@@ -6564,7 +6576,8 @@ return mix(color, black, hi/256);
 }
 c.accent=ink(raw);c.text=high?black:ink(map.text||mix('#151923',raw,.09));c.muted=high?'#262626':ink(map.muted||mix('#475467',raw,.08));c.line=high?'#646464':tint(.21);c.border=high?'#414141':ink(map.border||mix('#89929e',raw,.24),3.05);c.soft=ink(map.soft||mix(c.accent,'#192237',.15));c.link=ink(map.link||c.soft);c.tab=ink(map.tab||c.accent);c.selection=ink(map.selection||c.accent);c.scroll=ink(map.scroll||c.border,high?4.65:3.05);c.success=ink(map.success||'#006636');c.warning=ink(map.warning||'#8a4700');c.danger=ink(map.danger||'#b5182e');c.info=ink(map.info||'#1054ac');return c;}
 function mark(target,on){if(!target)return;if(on&&target.dataset.crimsonCoreLight!=='on')target.dataset.crimsonCoreLight='on';if(!on&&target.dataset.crimsonCoreLight)delete target.dataset.crimsonCoreLight;}
-return function scheme(d,panel){mode=d.crimsonCoreScheme;begin=d.crimsonCoreLightStart;end=d.crimsonCoreDarkStart;loginLight=resolve();light=browserLight(loginLight);mark(root,light&&root.hasAttribute('data-crimson-core'));const seed=d.crimsonCoreCustom||'#29b3fa';const high=d.crimsonCoreContrast==='true';if(panel){panel.ccLoginLight=loginLight;mark(panel,light);mark(document.getElementById('crimson-core-sample'),light);mark(document.getElementById('cc-background-renderer'),light);const id=light?seed + high + d.crimsonCorePaletteAccent:'';if(id!==swatches){for(const label of panel.querySelectorAll('.crimson-core-choice label[data-crimson-core]')){const named=label.dataset.crimsonCore==='named';const colors=light&&palette(named?d.crimsonCorePaletteAccent:accents[label.dataset.crimsonCore]||seed,{},high);for(const name of['text','muted','panel','raised','hover','accent','soft','border']){if(named&&['accent','soft','border'].includes(name))continue;const key='--crimson-core-' + name;if(light)label.style.setProperty(key,colors[name]);else label.style.removeProperty(key);}
+return function scheme(d,panel){mode=d.crimsonCoreScheme;begin=d.crimsonCoreLightStart;end=d.crimsonCoreDarkStart;loginLight=resolve();light=browserLight(loginLight);mark(root,light&&root.hasAttribute('data-crimson-core'));const seed=d.crimsonCoreCustom||'#29b3fa';const high=d.crimsonCoreContrast==='true';if(panel){/* CC_COMBINED_ONLY */ panel.ccLoginLight = loginLight; /* CC_END_COMBINED */
+mark(panel,light);mark(document.getElementById('crimson-core-sample'),light);mark(document.getElementById('cc-background-renderer'),light);const id=light?seed + high + d.crimsonCorePaletteAccent:'';if(id!==swatches){for(const label of panel.querySelectorAll('.crimson-core-choice label[data-crimson-core]')){const named=label.dataset.crimsonCore==='named';const colors=light&&palette(named?d.crimsonCorePaletteAccent:accents[label.dataset.crimsonCore]||seed,{},high);for(const name of['text','muted','panel','raised','hover','accent','soft','border']){if(named&&['accent','soft','border'].includes(name))continue;const key='--crimson-core-' + name;if(light)label.style.setProperty(key,colors[name]);else label.style.removeProperty(key);}
 }
 swatches=id;}
 }
@@ -6581,20 +6594,24 @@ if(!light)return null;return(vars,map,key=d.crimsonCore,saturate,tint,chroma,bas
 })();
 
 // Generated by scripts/scenes.py. Edit scripts/settings.js.
+/* CC_COMBINED_ONLY */
 (()=>{'use strict';const form=document.getElementById('crimson-core-settings');if(!form)return;const f=form.elements;form.ccLoginPlan=(holiday,uploaded=false)=>{const mode=holiday&&f.loginHoliday.value!=='follow'?f.loginHoliday.value:f.loginIntensity.value;const subtle=mode==='subtle';const rate=subtle?'15':f.loginRate.value==='follow'?f.motionRate.value:f.loginRate.value;const enabled=f.loginMotion.checked&&!f.reduce.checked&&mode!=='still'&&
 !(holiday&&f.holidayMotion.value==='still');const planes=['loginEnvironment','loginLighting','loginReflections','loginEvents'].map((name,i)=>
 !uploaded&&f[name].checked&&!(i&&subtle)&&!(i>=2&&rate==='15'));const particles=f.loginParticles.checked;const tempo={subtle:'1.35',dynamic:'.8',maximum:'.65'}[mode]||'1';const tick=holiday&&enabled&&planes[0]&&!subtle&&rate!=='full';return {enabled,rate,tick,particles,key:[mode,...planes,particles].join('/'), apply(screen, moving) {
 const style=screen.style;const run=moving&&enabled;style.setProperty('--cc-tempo',tempo);style.setProperty('--cc-sparks',run&&particles?'""':'none');planes.forEach((active,i)=>{const content=i>=2&&rate==='auto'?'var(--cc-auto-detail,"")':'""';let track='var(--cc-track'+i+')';if(i>=2&&rate==='auto')track='var(--cc-auto-detail,' + track + ')';style.setProperty('--cc-play'+i,run&&active?track:'none');style.setProperty('--cc-on'+i,run&&active?content:'none');});if(!screen.querySelector('#login,.cc-planes')){const slots=document.createElement('div');slots.className='cc-planes';for(const name of['content','logo']){const child=document.createElement('span');child.className=name;slots.append(child);}
 screen.append(slots);}
-}};};})();
+}};};})();/* CC_END_COMBINED */
+
 (()=>{'use strict';const t = window.crimsonCoreText || ((s, values) => values ? s.replace(/\{(\w+)\}/g, (part, key) => values[key] ?? part) : s);
 const form=document.getElementById('crimson-core-settings');if(!form||form.dataset.bound)return;form.dataset.bound='1';const one=selector=>form.querySelector(selector);const all=selector=>[...form.querySelectorAll(selector)];const create=tag=>document.createElement(tag);const onClick=(target,fn)=>target.addEventListener('click',fn);const sample=one('#crimson-core-sample');const feedback=one('#crimson-core-feedback');const save=one('[value="save"]');const discard=one('[type="reset"]');const restore=one('[value="restore"]');const sessionButton=one('[form="cc-session-form"]');const offline=form.getAttribute('action')==='#settings';const navChoice=one('#cc-navigation');const navError=()=>{one('#cc-nav-status').textContent=t('Could not load the sidebar. Reload this page to retry.');};if(navChoice&&!navChoice.dataset.bound&&document.getElementById('cc-nav-style'))navError();if(!offline&&navChoice)navChoice.addEventListener('change',()=>{if(navChoice.dataset.bound||navChoice.dataset.pending)return;if(navChoice.value==='native'){try { document.cookie = 'cc_nav=; Path=/; Max-Age=0; SameSite=Lax'; } catch {}
 for(const option of navChoice.options)option.defaultSelected=option.value==='native';one('#cc-nav-status').textContent='';return;}
-document.getElementById('cc-nav-style')?.remove();const sheet=create('link');const script=create('script');const failed=()=>{delete navChoice.dataset.pending;sheet.remove();script.remove();navChoice.value='native';navError();};navChoice.dataset.pending='1';sheet.id='cc-nav-style';sheet.rel='stylesheet';sheet.href=navChoice.dataset.style;sheet.onerror=script.onerror=failed;script.onload=()=>{if(!navChoice.dataset.bound)failed();};script.src=navChoice.dataset.script;sheet.onload=()=>document.head.append(script);document.head.append(sheet);});const flagNames=['wordmark','compact','glow','scan','motion','animated','particles'];const defaults=JSON.parse(form.dataset.defaults);const privateFields=new Set(['paletteName','profiles','rotationList','clockDay','clockNight','dayProfile','nightProfile']);const fields=[...form.elements].filter(el=>Object.hasOwn(defaults,el.name)&&el.type!=='hidden');let busy=false,uploading=false;const tools=one('#cc-profile-tools');const rates=JSON.parse(tools.dataset.motionRates);const presets={maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+document.getElementById('cc-nav-style')?.remove();const sheet=create('link');const script=create('script');const failed=()=>{delete navChoice.dataset.pending;sheet.remove();script.remove();navChoice.value='native';navError();};navChoice.dataset.pending='1';sheet.id='cc-nav-style';sheet.rel='stylesheet';sheet.href=navChoice.dataset.style;sheet.onerror=script.onerror=failed;script.onload=()=>{if(!navChoice.dataset.bound)failed();};script.src=navChoice.dataset.script;sheet.onload=()=>document.head.append(script);document.head.append(sheet);});const flagNames=['wordmark','compact','glow','scan','motion','animated','particles'];const defaults=JSON.parse(form.dataset.defaults);const privateFields=new Set(['paletteName','profiles','rotationList','clockDay','clockNight','dayProfile','nightProfile']);const fields=[...form.elements].filter(el=>Object.hasOwn(defaults,el.name)&&el.type!=='hidden');let busy=false,uploading=false;const tools=one('#cc-profile-tools');const rates=JSON.parse(tools.dataset.motionRates);const presets={maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,/* CC_COMBINED_ONLY */ loginMotion:true, /* CC_END_COMBINED */motion:true},
+balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,/* CC_COMBINED_ONLY */ loginMotion:true, /* CC_END_COMBINED */motion:true},
+light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,/* CC_COMBINED_ONLY */ loginMotion:false, /* CC_END_COMBINED */motion:false,imageMove:false}
 };for(const[key,preset]of Object.entries(presets))preset.motionRate=rates[key];const motionFields=Object.keys({...presets.maximum,...presets.light});const uploads=JSON.parse(tools.dataset.images);const fontRoles=['font','heading','numbers','code'];for(const option of all('[name=font] optgroup option'))uploads[option.value]=option.dataset.revision;function available(slot){const revision=uploads[slot];if(offline&&revision===true)return true;return /^[a-f0-9]{64}$/.test(revision) && (!slot.startsWith('font-') || revision.startsWith(slot.slice(5)));
 }
-function missingMedia(patch){const loginEnabled=patch.login??form.elements.login.checked;if((patch.art==='upload'&&!available('header'))||
-(loginEnabled&&patch.loginArt==='upload'&&!available('login'))){return t('This look needs a stored image. Upload the matching header or login image first.');}
+function missingMedia(patch){const loginEnabled=form.elements.login&&(patch.login??form.elements.login.checked);if((patch.art==='upload'&&!available('header'))||
+(loginEnabled&&patch.loginArt==='upload'&&!available('login'))){if(!form.elements.login)return t('This look needs a stored image. Upload the matching header first.');return t('This look needs a stored image. Upload the matching header or login image first.');}
 if((patch.ambient==='upload'&&!available('background'))||
 fontRoles.some(k=>patch[k]?.startsWith('font')&&!available(patch[k]))){return t('This look needs a stored background or font. Upload the missing files first.');}
 return '';}
@@ -6631,7 +6648,9 @@ hex.setAttribute('aria-invalid','true');return;}
 hex.removeAttribute('aria-invalid');const digits=hex.value.replace('#','');picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
 }else hex.value=picker.value;form.elements.palette.value=picker.name==='custom'?'custom':'named';if(target===hex)update();else queuePreview();});form.addEventListener('change',({target})=>{if(target!==form&&!fields.includes(target)&&!pickers.has(target))return;if(target===form.elements.apps&&view.value!=='Apps')selectView('Apps');if(target===form.elements.performance&&presets[target.value]){apply({performance:target.value},'reset');return;}
 if(motionFields.includes(target.name))form.elements.performance.value='custom';for(const[mode,start,end]of clocks){if((target!==form&&target!==mode)||mode.value==='time')continue;if(!start.value)start.value=start.defaultValue;if(!end.value)end.value=end.defaultValue;}
-update();remember();});form.addEventListener('reset',event=>{if(uploading||busy)return event.preventDefault();if(pending)cancelAnimationFrame(pending);pending=0;setTimeout(()=>{if(comparing)compare();for(const hex of pickers.keys())hex.removeAttribute('aria-invalid');search.value='';selectView('Dashboard');filterSections();previous=null;update();resetHistory();},0);});const integrationOptions=one('#cc-integration-options');let syncPlugins,filterPlugins;const editor=one('.cc-editor');const search=one('.cc-search input');const jump=one('#cc-jump');const navigation=all('[data-cc-go]');const sections=new Map(all('[data-cc-section]').map(el=>[el.dataset.ccSection,el]));const login=one('#crimson-core-login-options');const loginMonitor=one('#cc-login-monitor');const view=one('#cc-view');const backgroundMonitor=one('#cc-background-monitor');const background=one('#cc-background-renderer');const backgroundDialog=one('#cc-background-dialog');const backgroundCaption=one('#cc-background-caption');let beforeBackground;onClick(one('#cc-background-expand'),()=>{backgroundDialog.append(background);backgroundDialog.showModal();});onClick(backgroundDialog.querySelector('button'),()=>backgroundDialog.close());backgroundDialog.addEventListener('close',()=>one('#cc-background-slot').append(background));const root=document.documentElement;const compareButton=one('#cc-compare');const undo=one('#cc-undo'),redo=one('#cc-redo');let comparing=false;let unsaved=false;const lastSection='crimson-core:section';const categories=[...jump.options];const keywords=new Map();const labels=new Map();let selected='overview';let beforeSearch;const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+update();remember();});form.addEventListener('reset',event=>{if(uploading||busy)return event.preventDefault();if(pending)cancelAnimationFrame(pending);pending=0;setTimeout(()=>{if(comparing)compare();for(const hex of pickers.keys())hex.removeAttribute('aria-invalid');search.value='';selectView('Dashboard');filterSections();previous=null;update();resetHistory();},0);});const integrationOptions=one('#cc-integration-options');let syncPlugins,filterPlugins;const editor=one('.cc-editor');const search=one('.cc-search input');const jump=one('#cc-jump');const navigation=all('[data-cc-go]');const sections=new Map(all('[data-cc-section]').map(el=>[el.dataset.ccSection,el]));const login=one('#crimson-core-login-options');const loginMonitor=one('#cc-login-monitor');const address=one('#cc-companion-url');if(address){address.onclick=()=>address.select();onClick(one('#cc-copy-companion'),async()=>{const result=one('#cc-copy-result');try{await navigator.clipboard.writeText(address.value);result.textContent=t('URL copied.');}catch{address.focus();address.select();result.textContent=t('URL selected. Use your device’s Copy command.');}
+});}
+const companion=one('#cc-companion-panel');const view=one('#cc-view');const backgroundMonitor=one('#cc-background-monitor');const background=one('#cc-background-renderer');const backgroundDialog=one('#cc-background-dialog');const backgroundCaption=one('#cc-background-caption');let beforeBackground;onClick(one('#cc-background-expand'),()=>{backgroundDialog.append(background);backgroundDialog.showModal();});onClick(backgroundDialog.querySelector('button'),()=>backgroundDialog.close());backgroundDialog.addEventListener('close',()=>one('#cc-background-slot').append(background));const root=document.documentElement;const compareButton=one('#cc-compare');const undo=one('#cc-undo'),redo=one('#cc-redo');let comparing=false;let unsaved=false;const lastSection='crimson-core:section';const categories=[...jump.options];const keywords=new Map();const labels=new Map();let selected='overview';let beforeSearch;const normalize = value => value.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const englishLabels=el=>form.lang==='en'?'':[el,...el.querySelectorAll('[data-cc-english]')]
 .map(node=>node.dataset.ccEnglish).filter(Boolean).join('|');function indexSections(){for(const[id,el]of sections){let text=el.textContent;if(id==='overview')text=text.replace(el.querySelector('.cc-shortcuts').textContent,'');if(id==='colors')text +=' palette ' + one('.cc-swatches').textContent + ' ' +
 (one('#cc-colors')?.dataset.keywords||'');const english=englishLabels(el);if(id==='profiles')text +=' ' +(one('#cc-presets')?.dataset.keywords||'');keywords.set(id,normalize(text + ' ' + english));labels.set(id,new Set([...el.querySelectorAll('strong,summary,legend')].map(node=>node.textContent)
@@ -6646,7 +6665,10 @@ function showSection(id){for(const tab of navigation){const active=tab.dataset.c
 if(jump.value!==id)jump.value=id;jump.toggleAttribute('disabled',!id);if(id==='colors')deviceStyles();if(id==='holidays'){const host=one('#cc-holiday-manager');if(host?.dataset.script){for(const key of['css','style'])sectionAsset(host,key,true);for(const key of['festivals','preview','script'])sectionAsset(host,key);}
 }
 sections.get(id)?.dispatchEvent(new Event('crimson-core:section'));one('#cc-no-results').toggleAttribute('hidden',!!id);editor.scrollTop=0;if(id==='background'&&view.value!=='Background'){beforeBackground=view.value==='Login'?'Dashboard':view.value;selectView('Background');backgroundMonitor.closest('.cc-monitor').scrollTop=0;}else if(id!=='background'&&beforeBackground){if(view.value==='Background')selectView(beforeBackground);beforeBackground=null;}
-if(id==='login'&&!login.open)login.open=true;if(id==='integrations'&&integrationOptions){if(!syncPlugins)bindPlugins();syncPlugins(read());}
+if(companion){form.classList.toggle('cc-login',id==='login');if(id==='login'&&!companion.hasAttribute('src'))companion.src=companion.dataset.src;}
+/* CC_COMBINED_ONLY */
+if(id==='login'&&!login.open)login.open=true;/* CC_END_COMBINED */
+if(id==='integrations'&&integrationOptions){if(!syncPlugins)bindPlugins();syncPlugins(read());}
 if(id==='advanced'){const health=one('[data-health-src]');if(health&&!health.dataset.loading){health.dataset.loading='1';const script=create('script');script.src=health.dataset.healthSrc;script.onload=()=>{health.inert=false;};script.onerror=()=>{delete health.dataset.loading;health.querySelector('#crimson-core-health-message').textContent=
 t('Diagnostics could not load. Reopen Advanced to retry.');};document.head.append(script);}
 }
@@ -6677,15 +6699,21 @@ const originalSample=Array.from(sample.children).slice(1);const resources=all('.
 review?.addEventListener('toggle',compareDraft);const displays={Apps:[['Media tools','Running','Actions','Organize and stream your media.'],['File browser','Update','Update','Browse files on your array.']],Settings:[['Display settings','Dark'],['Notifications','Enabled'],['Scheduler','02:00']],Notifications:[['Array started','Online'],['Parity check','Completed'],['Drive temperature','Check']]
 };const span=(kind,text)=>{const el=create('span');el.className=kind;el.textContent=text;return el;};function appCard([name,state,action,description]){if(!offline&&view.dataset.style&&!document.getElementById('cc-apps-preview')){const sheet=Object.assign(create('link'),{id:'cc-apps-preview',rel:'stylesheet',href:view.dataset.style});sheet.onerror=()=>sheet.remove();document.head.append(sheet);}
 const card=span('cc-demoapp','');card.dataset.state=state;const icon=span('cc-demo-icon',state==='Running'?'▶':'▤');icon.setAttribute('aria-hidden','true');const footer=span('cc-demo-footer','');footer.append(span('',state==='Update'?t('Plugin'):'Docker'),span('',t('Details')),span('',t(action)));card.append(icon,span('cc-demo-title',t(name)),span('cc-demo-repo','Crimson Core'),span('cc-demo-status',t(state)),span('cc-demo-copy',t(description)),footer);return card;}
+/* CC_COMBINED_ONLY */
 let loginReady;form.ccLoadLoginPreview=loadLoginPreview;function loadLoginPreview(){if(!login.dataset.previewSrc||login.dataset.loading)return loginReady;login.dataset.loading='1';const caption=one('#crimson-core-login-caption');caption.textContent=t('Loading login preview…');one('#crimson-core-login-expand').disabled=true;const script=create('script');script.src=login.dataset.previewSrc;loginReady=new Promise(resolve=>{script.onload=()=>resolve(true);script.onerror=()=>{script.remove();delete login.dataset.loading;caption.textContent=t('Preview could not load. Close and reopen the login preview to retry.');resolve(false);};});document.head.append(script);return loginReady;}
-function selectView(name){const showLogin=name==='Login'&&!!loginMonitor;view.value=name;if(loginMonitor)loginMonitor.hidden=!showLogin;backgroundMonitor.hidden=name!=='Background';sample.hidden=showLogin||!backgroundMonitor.hidden;if(showLogin){login.open=true;loadLoginPreview();return;}
-if(loginMonitor&&login.open)login.open=false;if(!backgroundMonitor.hidden)return;for(const child of[...sample.children].slice(1))child.remove();sample.dataset.preview=name;if(name==='Dashboard'){sample.append(...originalSample);return;}
+/* CC_END_COMBINED */
+function selectView(name){const showLogin=name==='Login'&&!!loginMonitor;view.value=name;if(loginMonitor)loginMonitor.hidden=!showLogin;backgroundMonitor.hidden=name!=='Background';sample.hidden=showLogin||!backgroundMonitor.hidden;/* CC_COMBINED_ONLY */
+if(showLogin){login.open=true;loadLoginPreview();return;}
+if(loginMonitor&&login.open)login.open=false;/* CC_END_COMBINED */
+if(!backgroundMonitor.hidden)return;for(const child of[...sample.children].slice(1))child.remove();sample.dataset.preview=name;if(name==='Dashboard'){sample.append(...originalSample);return;}
 const title=originalSample[0].cloneNode(true);title.firstElementChild.textContent=view.selectedOptions[0].label;sample.append(title);const template=one('#cc-example-' + name);if(template)return sample.append(template.content.cloneNode(true));if(name==='Main'){sample.append(span('cc-drives', t('Disk 1') + ' · XFS · 42 GB / 100 GB'));
 deviceStyles()?.dispatchEvent(new Event('cc-drives'));return;}
 if(name==='Apps'){const cards=span('cc-demoapps','');cards.append(...displays.Apps.map(appCard));sample.append(cards);return;}
 for(const[label,status,value]of displays[name]){const row=create('div');row.className='crimson-core-sample-row';const kind=status==='Check'?'check':status==='Online'?'ok':'neutral';row.append(span('',t(label)),span('crimson-core-' + kind,t(status)));if(value)row.append(span('',value));sample.append(row);}
 }
-view.addEventListener('change',()=>selectView(view.value));login.addEventListener('toggle',()=>{if(!loginMonitor)return;if(login.open)selectView('Login');else if(view.value==='Login')selectView('Dashboard');});showSection(selected);const history=[JSON.parse(initial)];let cursor=0,stepping=false;function refreshHistory(){undo.disabled=cursor===0;redo.disabled=cursor===history.length - 1;}
+view.addEventListener('change',()=>selectView(view.value));/* CC_COMBINED_ONLY */
+login.addEventListener('toggle',()=>{if(!loginMonitor)return;if(login.open)selectView('Login');else if(view.value==='Login')selectView('Dashboard');});/* CC_END_COMBINED */
+showSection(selected);const history=[JSON.parse(initial)];let cursor=0,stepping=false;function refreshHistory(){undo.disabled=cursor===0;redo.disabled=cursor===history.length - 1;}
 function resetHistory(){history.splice(0,history.length,read());cursor=0;refreshHistory();}
 function remember(){if(stepping||busy)return;const state=read();if(JSON.stringify(state)===JSON.stringify(history[cursor]))return;history.splice(cursor + 1,history.length,state);if(history.length>40)history.shift();cursor=history.length - 1;refreshHistory();}
 function resolveEffects(patch,intent){if(intent==='history')return patch;const preset=presets[patch.performance];if(intent==='reset'&&preset)return{...patch,...preset};if(preset){return Object.keys(preset).some(key=>Object.hasOwn(patch,key)&&patch[key]!==preset[key])
@@ -6715,8 +6743,10 @@ onClick(one('#cc-factory'),()=>{const{profiles,enabled,...appearance}=defaults;a
 const dependencies=[];function explain(names,message,inactive,lock=true){const controls=names.split(' ').map(name=>form.elements.namedItem(name)).filter(Boolean);if(!controls.length)return;const note=create('small');note.id='cc-help-' + controls[0].name;note.className='cc-dependency';note.hidden=true;note.textContent=t(message);controls[0].closest('.cc-row,.cc-tools').before(note);const targets=controls.flatMap(input=>[input,numeric.get(input),galleries.get(input)]).filter(Boolean);dependencies.push(cfg=>{const disabled=inactive(cfg);if(note.hidden===disabled){note.hidden=!disabled;for(const target of targets){if(disabled)target.setAttribute('aria-describedby',note.id);else target.removeAttribute('aria-describedby');}
 }
 if(lock)for(const input of controls)setDisabled(input,disabled);});}
-const seasonal=()=>sample.dataset.crimsonCore?.startsWith('holiday-')===true;const nativeBanner=cfg=>cfg.art==='none'&&!seasonal();explain('art','Turn off Holidays to change today’s artwork.',seasonal,false);explain('presentation wordmark scan motion','Choose a Crimson Core scene to use header effects.',nativeBanner,false);explain('brightness saturation opacity vignette halo','Choose a scene under Header artwork to adjust its appearance.',nativeBanner,false);explain('animated','The custom Unraid banner uses its original image. Choose a scene to animate the header.',nativeBanner,false);explain('particles intensity speed','Turn on Animated artwork to adjust the motion.',cfg=>!cfg.animated&&!nativeBanner(cfg),false);explain('strength','Turn on Accent glow to set its intensity.',cfg=>!cfg.glow);explain('rotateLogin','Choose a timed rotation to match the login scene. Browser sessions only change the header.',cfg=>['off','session'].includes(cfg.rotation));explain('loginArt','Turn on login styling and turn off any active holiday to choose a login scene.',cfg=>!cfg.login||seasonal());explain('loginLayout loginStyle loginDim loginMotion','Turn on Theme the login screen to adjust the sign-in page.',cfg=>!cfg.login);explain('loginIntensity loginRate loginIdle loginHoliday','Enable login styling and Animate background to adjust login motion.',cfg=>!cfg.login||!cfg.loginMotion);explain('loginEnvironment loginParticles loginLighting loginReflections loginEvents','Enable login animation and select a built-in or holiday scene to adjust effects.',cfg=>!cfg.login||!cfg.loginMotion||(cfg.loginArt==='upload'&&!seasonal()&&
-!(cfg.rotateLogin&&['daily','hour','quarter'].includes(cfg.rotation))));explain('ambientOpacity','Choose a patterned background to adjust its opacity and scale.',cfg=>['off','oled'].includes(cfg.ambient));explain('ambientScale','Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',cfg=>['off','oled','upload'].includes(cfg.ambient));explain('ambientMotion','Background motion follows the selected pattern.',cfg=>!['dust','rain','match'].includes(cfg.ambient));explain('apps','Turn on Plugin integration to customize Apps and companion plugins.',cfg=>!cfg.integration);explain('clockDay clockNight','Choose Server clock to edit the day and night start times.',cfg=>cfg.schedule!=='time',false);const schemeHours=one('#cc-scheme-hours');const{scheme,lightStart,darkStart,schedule,clockDay,clockNight}=form.elements;const clocks=[[scheme,lightStart,darkStart],[schedule,clockDay,clockNight]];function updateEditor(cfg){compareDraft();for(const meter of resources){const id=meter.dataset.resource;const n=parseInt(meter.querySelector('span').textContent,10);const tone=!cfg.widgetAlerts?'':n>=cfg[id+'Hot']?'hot':n>=cfg[id+'Warm']?'warm':id;if(meter.dataset.tone!==tone)meter.dataset.tone=tone;}
+const seasonal=()=>sample.dataset.crimsonCore?.startsWith('holiday-')===true;const nativeBanner=cfg=>cfg.art==='none'&&!seasonal();explain('art','Turn off Holidays to change today’s artwork.',seasonal,false);explain('presentation wordmark scan motion','Choose a Crimson Core scene to use header effects.',nativeBanner,false);explain('brightness saturation opacity vignette halo','Choose a scene under Header artwork to adjust its appearance.',nativeBanner,false);explain('animated','The custom Unraid banner uses its original image. Choose a scene to animate the header.',nativeBanner,false);explain('particles intensity speed','Turn on Animated artwork to adjust the motion.',cfg=>!cfg.animated&&!nativeBanner(cfg),false);explain('strength','Turn on Accent glow to set its intensity.',cfg=>!cfg.glow);/* CC_COMBINED_ONLY */
+explain('rotateLogin','Choose a timed rotation to match the login scene. Browser sessions only change the header.',cfg=>['off','session'].includes(cfg.rotation));explain('loginArt','Turn on login styling and turn off any active holiday to choose a login scene.',cfg=>!cfg.login||seasonal());explain('loginLayout loginStyle loginDim loginMotion','Turn on Theme the login screen to adjust the sign-in page.',cfg=>!cfg.login);explain('loginIntensity loginRate loginIdle loginHoliday','Enable login styling and Animate background to adjust login motion.',cfg=>!cfg.login||!cfg.loginMotion);explain('loginEnvironment loginParticles loginLighting loginReflections loginEvents','Enable login animation and select a built-in or holiday scene to adjust effects.',cfg=>!cfg.login||!cfg.loginMotion||(cfg.loginArt==='upload'&&!seasonal()&&
+!(cfg.rotateLogin&&['daily','hour','quarter'].includes(cfg.rotation))));/* CC_END_COMBINED */
+explain('ambientOpacity','Choose a patterned background to adjust its opacity and scale.',cfg=>['off','oled'].includes(cfg.ambient));explain('ambientScale','Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',cfg=>['off','oled','upload'].includes(cfg.ambient));explain('ambientMotion','Background motion follows the selected pattern.',cfg=>!['dust','rain','match'].includes(cfg.ambient));explain('apps','Turn on Plugin integration to customize Apps and companion plugins.',cfg=>!cfg.integration);explain('clockDay clockNight','Choose Server clock to edit the day and night start times.',cfg=>cfg.schedule!=='time',false);const schemeHours=one('#cc-scheme-hours');const{scheme,lightStart,darkStart,schedule,clockDay,clockNight}=form.elements;const clocks=[[scheme,lightStart,darkStart],[schedule,clockDay,clockNight]];function updateEditor(cfg){compareDraft();for(const meter of resources){const id=meter.dataset.resource;const n=parseInt(meter.querySelector('span').textContent,10);const tone=!cfg.widgetAlerts?'':n>=cfg[id+'Hot']?'hot':n>=cfg[id+'Warm']?'warm':id;if(meter.dataset.tone!==tone)meter.dataset.tone=tone;}
 checkFamily(cfg.deviceFont);updatePalette(cfg);for(const sync of dependencies)sync(cfg);const timed=cfg.scheme==='time';if(schemeHours.hidden===timed)schemeHours.hidden=!timed;for(const input of[lightStart,darkStart]){setDisabled(input,!timed);if(input.required!==timed)input.required=timed;}
 darkStart.setCustomValidity(timed&&cfg.darkStart&&cfg.lightStart===cfg.darkStart?
 t('Choose different start times for light and dark mode.'):'');setDisabled(form.elements.presentation,nativeBanner(cfg));for(const k of['cpuWarm','cpuHot','ramWarm','ramHot'])setDisabled(form.elements[k],!cfg.widgetAlerts);if(integrationOptions&&integrationOptions.disabled===cfg.integration){integrationOptions.disabled=!cfg.integration;if(cfg.integration)integrationOptions.removeAttribute('aria-describedby');else integrationOptions.setAttribute('aria-describedby','cc-help-apps');}
@@ -6771,20 +6801,21 @@ const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min, l = (max 
 const h = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
 const s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
 return[(h * 60 + 360)% 360,s * 100,l * 100].map((n,i)=>n.toFixed(2)+(i?'%':'')).join(' ');}
-function correctColors(colors,map={}){const surface=['bg','panel','raised','hover'].map(k=>colors[k])
+const surfaces=['bg','panel','raised','hover'];function correctColors(colors,map={}){const surface=surfaces.map(k=>colors[k])
 .reduce((a,b)=>luminance(a)>luminance(b)?a:b);for(const name of['text','muted','soft','success','warning','danger','info']){colors[name]=readable(colors[name],surface);}
 colors.accent=readable(colors.accent,colors.bg);colors.link=map.link?readable(map.link,surface):colors.soft;colors.tab=readable(map.tab||colors.accent,surface);colors.scroll=map.scroll?readable(map.scroll,surface):colors.muted;return colors;}
 const tokens=["bg","panel","raised","border","line","hover","accent","soft","text","muted","success","warning","danger","info"];const presets={"crimson":["#050304","#1c0307","#2b080d","#64101d","#431017","#3b0a11","#ff343e","#ff777c","#f6e5df","#cfaeaa","#6be3a4","#ffcd69","#ff635e","#89cfff"],"obsidian":["#050506","#111012","#1d191c","#493238","#32262c","#2a2025","#ff4952","#ff9497","#f7eeec","#c2b6b8"],"amber":["#090604","#1b1108","#2c1c0e","#6b3c15","#47280f","#3b250f","#ff9a35","#ffc17a","#fff0dd","#d9b998"],"emerald":["#030b07","#081c13","#0e2b1d","#196443","#113e2c","#123a27","#36df86","#86f4b6","#e4f8eb","#a5cdb8"],"teal":["#020b0e","#061b20","#0a2930","#11606a","#0e3e47","#103740","#24dbcf","#82f4ea","#e0f9f8","#a1c9ce"],"cobalt":["#040914","#0a1630","#10254a","#224f94","#172f5c","#173464","#549aff","#96c8ff","#e6f0ff","#a7beda"],"violet":["#0b0713","#190f2a","#291b43","#583792","#38245d","#39265c","#ae7aff","#d3b3ff","#f3eaff","#c2b1dc"],"rose":["#0e050b","#230d1b","#38152e","#832651","#531e3c","#4b1c38","#ff609e","#ffabcc","#ffeaf3","#dcb0c4"],"frost":["#080c10","#121a22","#1d2833","#465f76","#2d3c4b","#273745","#b3d6f5","#d8eeff","#f0f7fc","#b2c6d5"]};function preset(name){const palette=presets[name];return Object.fromEntries(tokens.map((key,i)=>[key,palette?.[i]||presets.crimson[i]]));}
 function setupDesign(scheme){const style=document.createElement('style');style.id='crimson-core-design';document.head.append(style);function ruleFor(selector){const sheet=style.sheet;return sheet.cssRules[sheet.insertRule(selector + '{}',sheet.cssRules.length)].style;}
 const shared=ruleFor(':is(html,#crimson-core-settings,#crimson-core-sample)[data-crimson-core],' +
-'html[data-crimson-core] #crimson-core-settings,html[data-crimson-core] #crimson-core-sample');const art=ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand,#cc-holiday-preview .cc-hp-frame');const cache=new Map();let lastVars,lastSeed,swatch;function set(rule,name,value){const key='--crimson-core-' + name;if(rule.getPropertyValue(key)!==String(value))rule.setProperty(key,value);}
+'html[data-crimson-core] :is(#crimson-core-settings,#crimson-core-sample)');const art=ruleFor('html[data-crimson-core] #header,#crimson-core-sample .crimson-core-brand,#cc-holiday-preview .cc-hp-frame');const cache=new Map();let lastVars,lastSeed,swatch;function set(rule,name,value){const key='--crimson-core-' + name;if(rule.getPropertyValue(key)!==String(value))rule.setProperty(key,value);}
 function palette(d,holiday,day,id){const named=id==='named';const custom=named||id==='custom';const accent=named?d.crimsonCorePaletteAccent:d.crimsonCoreCustom||'#29b3fa';const edge = (d.crimsonCoreEdge ?? 100)/100, tint = (d.crimsonCoreTint ?? 100)/100;
 const chroma = (d.crimsonCoreChroma ?? 100)/100;
-const surface=d.crimsonCoreSurface;const oled=surface==='oled'||d.crimsonCoreAmbient==='oled';const overrides=holiday?'{}':d.crimsonCoreColors||'{}';const key=[id,custom?accent:'',named&&d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft,oled,surface,edge,tint,chroma,overrides,d.crimsonCoreContrast,!!day].join('|');let vars=cache.get(key);if(!vars){const colors={...preset(id),...(holiday?.colors||(custom&&customColors(accent)))};const map=JSON.parse(overrides);const base={carbon:'#15171a',midnight:'#08122a',industrial:'#191c20',oled:'#000000'}[surface];if(base){for(const k of['bg','panel','raised','hover'])colors[k]=mixHex(colors[k],base,.66);}
+const surface=d.crimsonCoreSurface;const oled=surface==='oled'||d.crimsonCoreAmbient==='oled';const overrides=holiday?'{}':d.crimsonCoreColors||'{}';const key=[id,custom?accent:'',named&&d.crimsonCorePaletteBorder + d.crimsonCorePaletteSoft,oled,surface,edge,tint,chroma,overrides,d.crimsonCoreContrast,!!day].join('|');let vars=cache.get(key);if(!vars){const colors={...preset(id),...(holiday?.colors||(custom&&customColors(accent)))};const map=JSON.parse(overrides);const base={carbon:'#15171a',midnight:'#08122a',industrial:'#191c20',oled:'#000000'}[surface];if(base){for(const k of surfaces)colors[k]=mixHex(colors[k],base,.66);}
 if(named){map.border=d.crimsonCorePaletteBorder;map.soft=d.crimsonCorePaletteSoft;}
 for(const token of['bg','panel','raised','soft','muted','border','text','success','warning','danger','info']){if(map[token])colors[token]=map[token];}
 function saturate(hex,amount){const[r,g,b]=rgb(hex),gray=.3*r + .59*g + .11*b;return '#' +[r,g,b].map(v=>Math.max(0,Math.min(255,Math.round(gray+(v-gray)*amount))).toString(16).padStart(2,'0')).join('');}
-if(tint!==1)for(const k of['bg','panel','raised','hover'])colors[k]=saturate(colors[k],tint);if(chroma!==1)for(const k of['accent','soft'])colors[k]=saturate(colors[k],chroma);if(oled)colors.bg='#000000';vars=correctColors(colors,map);vars.artTint=map.artTint||colors.accent;vars.beacon=map.light||colors.accent;vars.selection=readable(map.selection||colors.accent,colors.bg);vars['login-accent']=vars.accent;day?.(vars,map,id,saturate,tint,chroma,base);if(edge!==1&&d.crimsonCoreContrast!=='true'){for(const k of['line','border'])vars[k]=edge<1?mixHex(vars.panel,vars[k],edge):mixHex(vars[k],vars.text,edge-1);}
+if(tint!==1)for(const k of surfaces)colors[k]=saturate(colors[k],tint);if(chroma!==1)for(const k of['accent','soft'])colors[k]=saturate(colors[k],chroma);if(oled)colors.bg='#000000';vars=correctColors(colors,map);vars.artTint=map.artTint||colors.accent;vars.beacon=map.light||colors.accent;vars.selection=readable(map.selection||colors.accent,colors.bg);/* CC_COMBINED_ONLY */ vars['login-accent'] = vars.accent; /* CC_END_COMBINED */
+day?.(vars,map,id,saturate,tint,chroma,base);if(edge!==1&&d.crimsonCoreContrast!=='true'){for(const k of['line','border'])vars[k]=edge<1?mixHex(vars.panel,vars[k],edge):mixHex(vars[k],vars.text,edge-1);}
 for(const[name,value]of Object.entries(colors))vars['hsl-' + name]=hsl(value);if(cache.size>=16)cache.delete(cache.keys().next().value);cache.set(key,vars);}
 return vars;}
 return function applyDesign(d,holiday,panel){const day=scheme?.(d,panel);const vars=palette(d,holiday,day,d.crimsonCore);
@@ -6849,7 +6880,8 @@ fetching=null;refresh();};fetching.addEventListener('load',finish,{once:true});f
 id=null;}else if(retry){retry.stop();retry=null;}
 if(id&&id!==current)illustration=holidayArt(id);const changed=id!==current;const key=id&&'holiday-' + id;if(changed){season?.remove();current=id;theme=illustration;season=id?installHoliday(key,theme):null;}
 return{id,key,theme,changed};}
-function updateControls(panel,art,id,theme,changed){const surface=document.getElementById('cc-background-renderer');if(surface&&surface.dataset.crimsonCoreArt!==art)surface.dataset.crimsonCoreArt=art;const controls=panel.elements;const note=document.getElementById('crimson-core-holiday-status');const menu=document.getElementById('demo-palette');const setDisabled=(el,value)=>{if(el&&el.disabled!==value)el.disabled=value;};setDisabled(panel.querySelector('.crimson-core-choice'),!!id);setDisabled(controls.art,!!id);setDisabled(controls.loginArt,!!id||controls.login?.checked===false);setDisabled(menu,!!id);if(note.hidden!==!id||changed||(id&&note.dataset.event!==holidayOn.label)){note.dataset.event=holidayOn.label||'';note.hidden=!id;const t=window.crimsonCoreText||(text=>text);note.textContent=id?t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
+function updateControls(panel,art,id,theme,changed){const surface=document.getElementById('cc-background-renderer');if(surface&&surface.dataset.crimsonCoreArt!==art)surface.dataset.crimsonCoreArt=art;const controls=panel.elements;const note=document.getElementById('crimson-core-holiday-status');const menu=document.getElementById('demo-palette');const setDisabled=(el,value)=>{if(el&&el.disabled!==value)el.disabled=value;};setDisabled(panel.querySelector('.crimson-core-choice'),!!id);setDisabled(controls.art,!!id);/* CC_COMBINED_ONLY */ setDisabled(controls.loginArt, !!id || controls.login?.checked === false); /* CC_END_COMBINED */
+setDisabled(menu,!!id);if(note.hidden!==!id||changed||(id&&note.dataset.event!==holidayOn.label)){note.dataset.event=holidayOn.label||'';note.hidden=!id;const t=window.crimsonCoreText||(text=>text);note.textContent=id?t('{holiday} is active today. Turn off Holidays to edit your usual palette and artwork.')
 .replace('{holiday}',t(holidayOn.label||theme.name)):'';}
 for(const name of['wordmark','animated','motion','scan','opacity','saturation','brightness','vignette','halo']){setDisabled(controls[name],art==='none');}
 for(const name of['intensity','speed','particles']){setDisabled(controls[name],art==='none'||!controls.animated.checked);}
@@ -7012,12 +7044,12 @@ const head=span('',t('Array'));head.append(span('','●'));const disk=span('',t(
 button.append(preview,span('',option.label));if(uploaded)button.append(span('cc-font-tag',t('Uploaded')));onClick(button,()=>{if(!galleryLocked(select)&&select.contains(option)&&!option.disabled){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}
 gallery.close();});if(artwork)collection.add(button,preview,option);else grid.append(button);}
 gallery.showModal();grid.scrollTop=0;const current=grid.querySelector('[aria-pressed=true]');const firstUpload=grid.querySelector('.cc-font-tag')?.parentElement;(firstUpload&&!current?.querySelector('.cc-font-tag')?firstUpload:current)?.focus();}
-const requested=new WeakSet();async function poster(preview,key,isLogin,width=640,height=isLogin?360:160){if(requested.has(preview))return;requested.add(preview);const image=new Image();const path = 'assets/login-' + key + '.svg';
-const isLayered=!isLogin&&['dial','orbit','reactor','relay','horizon'].includes(key);const subject=isLayered?new Image():null;if(offline){const parts = isLogin ? [form.ccLoginAssets?.[path]] : form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
+const requested=new WeakSet();async function poster(preview,key,isLogin,width=640,height=isLogin?360:160){if(requested.has(preview))return;requested.add(preview);const image=new Image();/* CC_COMBINED_ONLY */ const path = 'assets/login-' + key + '.svg'; /* CC_END_COMBINED */
+const isLayered=!isLogin&&['dial','orbit','reactor','relay','horizon'].includes(key);const subject=isLayered?new Image():null;if(offline){const parts = /* CC_COMBINED_ONLY */ isLogin ? [form.ccLoginAssets?.[path]] : /* CC_END_COMBINED */ form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
 if(!parts?.[0]){preview.textContent='▧';return;}
 image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[0]);
 if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
-}else{const file=key==='tower'?'signal-tower':key + '-wide';image.src = '/plugins/crimson-core/' + (isLogin ? path : 'assets/' + file + '.svg');
+}else{const file=key==='tower'?'signal-tower':key + '-wide';image.src = '/plugins/crimson-core/' + (/* CC_COMBINED_ONLY */ isLogin ? path : /* CC_END_COMBINED */ 'assets/' + file + '.svg');
 if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
 }
 try{await Promise.all([image.decode(),subject?.decode()]);if(!gallery.open||!preview.isConnected)return;const canvas=create('canvas');canvas.width=width;canvas.height=height;const context=canvas.getContext('2d');context.drawImage(image,0,0,canvas.width,canvas.height);if(subject){const width = Math.min(canvas.width, canvas.height * subject.naturalWidth / subject.naturalHeight);
@@ -7032,7 +7064,10 @@ const scenes={tower:['Signature','A transmission tower above a mountain lake.'],
 return favorites;}
 function catalog(select){const fields=form.elements;const login=select.name==='loginArt';const reduced=matchMedia('(prefers-reduced-motion: reduce)');const favorites=getFavorites();const records=new Map();const bar=span('cc-art-bar','');const empty=span('cc-art-empty',t('No favorites yet. Open a scene comparison to add one.'));const inspector=create('div');inspector.id='cc-art-inspector';const heading=one('#cc-gallery-title');const title=heading.textContent;const listeners=new AbortController();const signal=listeners.signal;const menu=(label,options)=>{const item=create('select');item.setAttribute('aria-label',label);for(const[value,text]of options)item.add(new Option(text,value));return item;};const categories=menu(t('Artwork category'),[
 ['all',t('All scenes')],['favorites',t('Favorites')],...Array.from(new Set(Object.values(scenes).map(([group])=>group)),group=>[group,t(group)])
-]);const hover=makeButton(t('Animate on hover or focus'),t('Animate on hover or focus'));hover.setAttribute('aria-pressed','false');hover.onclick=()=>{stop();hover.setAttribute('aria-pressed',String(hover.getAttribute('aria-pressed')!=='true'));};const back=makeButton(t('Back to gallery'),t('Back to gallery'));const prev=makeButton('‹',t('Previous scene'));const next=makeButton('›',t('Next scene'));const star=makeButton('',t('Favorite on this browser'));const action=login?t('Use on login screen'):t('Use as header');const use=makeButton(action,action);const status=span('cc-art-note','');status.setAttribute('role','status');const frames={desktop:[1440,810],wide:[2560,1080],phone:[390,844]};const size=menu(t('Login preview size'),[['desktop',t('Desktop')],['wide',t('Ultrawide')],['phone',t('Phone')]]);const color=menu(t('Artwork colors'),[['palette',t('Current palette')],['original',t('Original colors')]]);if(fields.presentation.value==='original')color.value='original';const intensity=menu(t('Header motion'),Array.from(fields.intensity.options,option=>[option.value,option.label]));intensity.value=fields.intensity.value;const play=makeButton('',t('Pause motion'));const row=span('cc-art-bar','');const controls=span('cc-art-bar','');const landscape=span('cc-art-landscape','');const screen=span('cc-art-screen','');const caption=span('cc-art-note','');caption.setAttribute('aria-live','polite');const stage=span('cc-art-stage','');let focus,moving=true,active,timer,resize;gallery.dataset.catalog='';grid.before(bar);grid.after(empty,inspector);bar.append(categories,hover);row.append(back,prev,next,star,use);controls.append(size,color,intensity,play);stage.append(landscape,screen);inspector.append(row,caption,controls,stage,status);inspector.hidden=empty.hidden=true;function permitted(){return!reduced.matches&&!fields.reduce.checked;}
+]);const hover=makeButton(t('Animate on hover or focus'),t('Animate on hover or focus'));hover.setAttribute('aria-pressed','false');hover.onclick=()=>{stop();hover.setAttribute('aria-pressed',String(hover.getAttribute('aria-pressed')!=='true'));};const back=makeButton(t('Back to gallery'),t('Back to gallery'));const prev=makeButton('‹',t('Previous scene'));const next=makeButton('›',t('Next scene'));const star=makeButton('',t('Favorite on this browser'));const action = /* CC_COMBINED_ONLY */ login ? t('Use on login screen') : /* CC_END_COMBINED */ t('Use as header');
+const use=makeButton(action,action);const status=span('cc-art-note','');status.setAttribute('role','status');const frames={desktop:[1440,810],wide:[2560,1080],phone:[390,844]};const size=menu(t('Login preview size'),[['desktop',t('Desktop')],['wide',t('Ultrawide')],['phone',t('Phone')]]);const color=menu(t('Artwork colors'),[['palette',t('Current palette')],['original',t('Original colors')]]);if(fields.presentation.value==='original')color.value='original';const intensity=menu(t('Header motion'),Array.from(fields.intensity.options,option=>[option.value,option.label]));intensity.value=fields.intensity.value;const play=makeButton('',t('Pause motion'));const row=span('cc-art-bar','');const controls=span('cc-art-bar','');const landscape=span('cc-art-landscape','');const screen=span('cc-art-screen','');const caption=span('cc-art-note','');caption.setAttribute('aria-live','polite');const stage=span('cc-art-stage','');let focus,moving=true,active,timer,resize;gallery.dataset.catalog='';grid.before(bar);grid.after(empty,inspector);bar.append(categories,hover);row.append(back,prev,next,star,use);controls.append(/* CC_COMBINED_ONLY */ size, /* CC_END_COMBINED */color,intensity,play);
+stage.append(landscape/* CC_COMBINED_ONLY */ ,screen /* CC_END_COMBINED */);
+inspector.append(row,caption,controls,stage,status);inspector.hidden=empty.hidden=true;function permitted(){return!reduced.matches&&!fields.reduce.checked;}
 function awake(){return gallery.open&&!document.hidden&&permitted()&&
 document.documentElement.style.getPropertyValue('--crimson-core-play')!=='paused';}
 function headerMotion(){return fields.animated.checked&&fields.opacity.value!=='0'&&!!form.ccGalleryScene;}
@@ -7047,17 +7082,24 @@ star.onclick=()=>{if(favorites.has(focus.key))favorites.delete(focus.key);else f
 catch{status.textContent=t('Browser storage is unavailable.');}
 };function leave(){stop();const last=focus;focus=null;landscape.replaceChildren();screen.replaceChildren();inspector.hidden=true;delete gallery.dataset.inspecting;heading.textContent=title;bar.hidden=false;filter();(last.card.hidden?categories:last.inspect).focus();}
 back.onclick=leave;gallery.addEventListener('cancel',e=>{if(focus){e.preventDefault();leave();}
-},{signal});function inspect(record){stop();const opening=!focus;focus=record;gallery.dataset.inspecting='';grid.hidden=bar.hidden=true;inspector.hidden=false;gallery.scrollTop=0;const key=focus.key;const names=[fields.art,fields.loginArt].map(list=>
+},{signal});function inspect(record){stop();const opening=!focus;focus=record;gallery.dataset.inspecting='';grid.hidden=bar.hidden=true;inspector.hidden=false;gallery.scrollTop=0;const key=focus.key;const names = [fields.art/* CC_COMBINED_ONLY */ , fields.loginArt /* CC_END_COMBINED */].map(list =>
 Array.from(list.options).find(item=>item.value===key)?.label||focus.label);heading.textContent = [...new Set(names)].join(' / ');
 caption.textContent=t(scenes[key][1]);status.textContent='';updateStar();render();if(opening)back.focus();}
 function step(delta){const items=[...records.values()].filter(row=>row.inspect&&!row.card.hidden);inspect(items[(items.indexOf(focus)+ delta + items.length)% items.length]);}
-prev.onclick=()=>step(-1);next.onclick=()=>step(1);use.onclick=()=>focus.button.click();play.onclick=()=>{moving=!moving;render();};for(const control of[size,color,intensity])control.onchange=render;function render(){if(!focus)return;stop();const{key}=focus;const original=color.value==='original';const live=moving&&awake();play.disabled=!permitted()||!(headerMotion()||form.ccLoginPlan(false).enabled);play.title=play.textContent=moving&&!play.disabled?t('Pause motion'):t('Resume motion');play.setAttribute('aria-label',play.title);intensity.disabled=!headerMotion()||!permitted();const[w,h]=frames[size.value];const view=span('cc-art-frame','');const band=span('cc-art-frame','');landscape.replaceChildren(band);screen.replaceChildren(view);screen.style.setProperty('--cc-screen-ratio',String(w/h));
+prev.onclick=()=>step(-1);next.onclick=()=>step(1);use.onclick=()=>focus.button.click();play.onclick=()=>{moving=!moving;render();};for (const control of [/* CC_COMBINED_ONLY */ size, /* CC_END_COMBINED */color,intensity]) control.onchange = render;
+function render(){if(!focus)return;stop();const{key}=focus;const original=color.value==='original';const live=moving&&awake();play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan(false).enabled /* CC_END_COMBINED */);
+play.title=play.textContent=moving&&!play.disabled?t('Pause motion'):t('Resume motion');play.setAttribute('aria-label',play.title);intensity.disabled=!headerMotion()||!permitted();const[w,h]=frames[size.value];const view=span('cc-art-frame','');const band=span('cc-art-frame','');landscape.replaceChildren(band);screen.replaceChildren(view);screen.style.setProperty('--cc-screen-ratio',String(w/h));
 landscape.style.setProperty('--cc-bar-ratio',String(Math.max(w,1440) / 90));
-landscape.toggleAttribute('data-tinted',!original&&fields.palette.value!=='crimson');if(live&&headerMotion()){form.ccGalleryScene(band,key,intensity.value).catch(()=>{if(band.isConnected)poster(band,key,false,Math.max(w,1440),90);});}else poster(band,key,false,Math.max(w,1440),90);renderLogin(view,key,original,live&&fields.loginMotion.checked,w,h);}
+landscape.toggleAttribute('data-tinted',!original&&fields.palette.value!=='crimson');if(live&&headerMotion()){form.ccGalleryScene(band,key,intensity.value).catch(()=>{if(band.isConnected)poster(band,key,false,Math.max(w,1440),90);});}else poster(band,key,false,Math.max(w,1440),90);/* CC_COMBINED_ONLY */       renderLogin(view,key,original,live && fields.loginMotion.checked,w,h); /* CC_END_COMBINED */
+}
+/* CC_COMBINED_ONLY */
 async function renderLogin(view,key,original,live,w,h){try{if(!form.ccGalleryLogin)await form.ccLoadLoginPreview();if(!view.isConnected)return;const accent=original?null:form.ccAppearance?.vars['login-accent'];const panel=create('div');panel.className='cc-screen';const css=await form.ccGalleryLogin(panel,key,accent,live);if(!view.isConnected)return;const shadow=view.attachShadow({mode:'open'});const sheet=create('style');sheet.textContent=css;const device=create('div');device.className='cc-device';device.append(panel);shadow.append(sheet,device);device.style.width=w + 'px';device.style.height=h + 'px';const fit = () => { device.style.transform = 'scale(' + view.clientWidth / w + ')'; };
 fit();resize=new ResizeObserver(fit);resize.observe(view);}catch{if(!view.isConnected)return;if(view===active)return stop();status.textContent=t('Preview unavailable. Reload and check the installed artwork.');poster(view,key,true);}
 }
-function add(button,preview,option){const key=option.value;const card=create('div');card.className='cc-art-card';card.append(button);grid.append(card);const record={key,card,button,label:option.label};records.set(key,record);if(!Object.hasOwn(scenes,key))return;const inspectLink=create('a');record.inspect=inspectLink;inspectLink.href='#cc-art-inspector';inspectLink.textContent=t('Compare');inspectLink.setAttribute('aria-label',t('Compare {name}',{name:option.label}));inspectLink.onclick=e=>{e.preventDefault();inspect(record);};card.toggleAttribute('data-favorite',favorites.has(key));card.append(inspectLink);button.append(span('cc-art-note',t(scenes[key][1])));function start(){if(focus)return;stop();if(hover.getAttribute('aria-pressed')!=='true'||hover.disabled||!awake())return;timer=setTimeout(()=>{if(!awake()||focus||!button.isConnected)return;active=span('cc-art-frame','');preview.append(active);timer=setTimeout(stop,6000);if(login)renderLogin(active,key,true,true,1440,810);else if(form.ccGalleryScene)form.ccGalleryScene(active,key,fields.intensity.value).catch(()=>{});},300);}
+/* CC_END_COMBINED */
+function add(button,preview,option){const key=option.value;const card=create('div');card.className='cc-art-card';card.append(button);grid.append(card);const record={key,card,button,label:option.label};records.set(key,record);if(!Object.hasOwn(scenes,key))return;const inspectLink=create('a');record.inspect=inspectLink;inspectLink.href='#cc-art-inspector';inspectLink.textContent=t('Compare');inspectLink.setAttribute('aria-label',t('Compare {name}',{name:option.label}));inspectLink.onclick=e=>{e.preventDefault();inspect(record);};card.toggleAttribute('data-favorite',favorites.has(key));card.append(inspectLink);button.append(span('cc-art-note',t(scenes[key][1])));function start(){if(focus)return;stop();if(hover.getAttribute('aria-pressed')!=='true'||hover.disabled||!awake())return;timer=setTimeout(()=>{if(!awake()||focus||!button.isConnected)return;active=span('cc-art-frame','');preview.append(active);timer=setTimeout(stop,6000);/* CC_COMBINED_ONLY */ if (login) renderLogin(active,key,true,true,1440,810);
+else /* CC_END_COMBINED */ if (form.ccGalleryScene) form.ccGalleryScene(active,key,fields.intensity.value).catch(() => {});
+},300);}
 button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')start();});button.addEventListener('focus',start);function end(){if(!focus)stop();}
 button.addEventListener('pointerleave',end);button.addEventListener('blur',end);}
 document.addEventListener('visibilitychange',refresh,{signal});document.addEventListener('crimson-core:motion',refresh,{signal});reduced.addEventListener('change',refresh,{signal});refresh();return{add,dispose(){listeners.abort();stop();focus=null;inspector.remove();empty.remove();bar.remove();grid.hidden=false;delete gallery.dataset.catalog;delete gallery.dataset.inspecting;}};}
@@ -7067,13 +7109,16 @@ return galleryFor;};
 ['Crimson Core','crimson','classic','tower','mono','off'],['Midnight Relay','cobalt','glass','relay','space-grotesk','aurora'],['Blackout','obsidian','classic','none','system','oled'],['Neon Genesis','violet','modern','reactor','oxanium','mesh'],['Deep Space','frost','glass','orbit','space-grotesk','stars'],['Fallout','emerald','terminal','dial','jetbrains-mono','grid'],['Solar Flare','amber','modern','horizon','oxanium','aurora'],['Blood Moon','crimson','terminal','tower','jetbrains-mono','lines'],['Cyberwave','rose','glass','orbit','oxanium','grid'],['Arctic','frost','modern','horizon','system','grain']
 ];const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>n.toString(16).padStart(2,'0')).join('');const profiles=()=>JSON.parse(fields.profiles.value);function omitInactive(look){if(look.palette!=='named')for(const k of Object.keys(look)){if(k.startsWith('palette')&&k!=='palette')delete look[k];}
 if(look.palette!=='custom')delete look.custom;if(!fontRoles.some(key=>look[key]==='device'))delete look.deviceFont;}
-function values(){const cfg=editor.read();const patch=Object.fromEntries(Object.entries(cfg).filter(([k,v])=>Object.hasOwn(defaults,k)&&defaults[k]!==v));if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;patch.loginRate=cfg.loginRate;for(const[key,value]of Object.entries(patch)){if(!valid(key,value)){fields[key].reportValidity();return null;}
+function values(){const cfg=editor.read();const patch=Object.fromEntries(Object.entries(cfg).filter(([k,v])=>Object.hasOwn(defaults,k)&&defaults[k]!==v));if(cfg.motionRate!==rates[cfg.performance])patch.motionRate=cfg.motionRate;/* CC_COMBINED_ONLY */ patch.loginRate = cfg.loginRate; /* CC_END_COMBINED */
+for(const[key,value]of Object.entries(patch)){if(!valid(key,value)){fields[key].reportValidity();return null;}
 }
 omitInactive(patch);return patch;}
 const fontId=id=>/^font(?:[123]|-[a-f0-9]{32})$/.test(id);
 if (images.header) document.documentElement.style.setProperty('--cc-upload','url("/plugins/crimson-core/picture.php?slot=header")');
-function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look={...defaults,motionRate:rates[patch.performance??defaults.performance],loginRate:'follow',...patch};if(look.apps==='classic')look.apps='native';omitInactive(look);for(const key of['reduce','contrast'])look[key]||=fields[key].checked;editor.apply(look);msg(t('{name} previewed. Save to apply or undo to go back.',{name}));}
-byId('presets').dataset.keywords=looks.map(([title])=>title).join(' ');for(const[title,palette,surface,art,font,ambient]of looks){const row={palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art,loginRate:defaults.loginRate};const label=t(title);const b=button(label,()=>preview(row,label));b.dataset.preset=palette;const sample=create('span');sample.dataset.crimsonCore=palette;sample.dataset.crimsonCoreArt=art;sample.dataset.crimsonCoreSurface=surface;sample.setAttribute('aria-hidden','true');sample.className='cc-preset-sample';b.prepend(sample);byId('presets').append(b);}
+function preview(patch,name){const missing=editor.missingMedia(patch);if(missing)return msg(missing);const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], /* CC_COMBINED_ONLY */ loginRate:'follow', /* CC_END_COMBINED */ ...patch};
+if(look.apps==='classic')look.apps='native';omitInactive(look);for(const key of['reduce','contrast'])look[key]||=fields[key].checked;editor.apply(look);msg(t('{name} previewed. Save to apply or undo to go back.',{name}));}
+byId('presets').dataset.keywords=looks.map(([title])=>title).join(' ');for(const[title,palette,surface,art,font,ambient]of looks){const row = {palette,surface,art,font,ambient/* CC_COMBINED_ONLY */ ,loginArt:art==='none'?'tower':art,loginRate:defaults.loginRate /* CC_END_COMBINED */};
+const label=t(title);const b=button(label,()=>preview(row,label));b.dataset.preset=palette;const sample=create('span');sample.dataset.crimsonCore=palette;sample.dataset.crimsonCoreArt=art;sample.dataset.crimsonCoreSurface=surface;sample.setAttribute('aria-hidden','true');sample.className='cc-preset-sample';b.prepend(sample);byId('presets').append(b);}
 const capture=()=>{const name=byId('name').value.trim();if (!/^[\p{L}\p{N}][\p{L}\p{N} .()_-]{0,35}$/u.test(name)) {
 msg(t('Enter a name of 1–36 characters, starting with a letter or digit.'));return null;}
 return name;};function editList(list,patch={}){if(list.length>10)return msg(t('Keep up to ten saved looks.'));if(new Set(list.map(p=>p.name.toLowerCase())).size!==list.length)return msg(t('Choose a different name.'));const profiles=JSON.stringify(list);if(new TextEncoder().encode(profiles).length>18000)return msg(t('Profile storage is full. Export or remove a look.'));editor.apply({profiles,...patch});byId('name').value='';msg(t('Profile list changed. Save changes to keep it.'));}
@@ -7098,7 +7143,9 @@ if(fontRoles.includes(k)&&fontId(v))return true;if(k==='custom'||['paletteAccent
 Object.entries(map).every(([key,color])=>Object.hasOwn(colors,key)&&hex(color)&&
 (!surfaceKey(key)||Math.max(...channels(color))<=112));}
 if(typeof v==='boolean')return true;if(typeof v==='number')return Number.isInteger(v)&&v>=Number(el.min)&&v<=Number(el.max);return Array.from(el.options||el).some(option=>option.value===v);}
-byId('import').onclick=()=>byId('file').click();byId('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>16384)throw Error();const doc=JSON.parse(await file.text());if(doc.format!=='crimson-core'||![0,1].includes(doc.version)||Object.keys(doc).length!==3||
+byId('import').onclick=()=>byId('file').click();byId('file').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>16384)throw Error();const doc=JSON.parse(await file.text());if(!fields.login&&doc?.values&&typeof doc.values==='object'){for(const key of['loginArt','loginLayout','loginStyle','loginDim','loginMotion','loginIntensity','loginRate','loginEnvironment','loginParticles','loginLighting','loginReflections','loginEvents']){delete doc.values[key];}
+}
+if(doc.format!=='crimson-core'||![0,1].includes(doc.version)||Object.keys(doc).length!==3||
 !doc.values||Array.isArray(doc.values)||typeof doc.values!=='object'||
 !Object.entries(doc.values).every(([k,v])=>valid(k,v)))throw Error();preview(doc.values,t('Imported theme'));}catch{msg(t('Invalid or unsupported appearance file. Your settings are unchanged.'));}
 };const device='crimson-core-device-1';function loadDevice(){try{const prefs=JSON.parse(localStorage.getItem(device)||'{}');byId('device-palette').value=prefs.palette||'';byId('device-compact').checked=!!prefs.compact;byId('device-still').checked=!!prefs.still;} catch { /* Browser storage can be disabled. */ }
@@ -7121,12 +7168,16 @@ async function transfer(slot,file,controller,font=false){const data=new FormData
 (slot==='font'&&(!fontId(result.fontId)||typeof result.fontName!=='string'||!result.fontName)))throw Error();return result;}catch{throw Error(font?t('Font change unconfirmed. Reload Settings before trying again.'):
 t('Image change unconfirmed. Reload Settings before trying again.'));}finally{clearTimeout(timeout);}
 }
-for(const box of form.querySelectorAll('.cc-upload')){const slot=box.dataset.slot,login=slot==='login',background=slot==='background';const name=background?'ambient':login?'loginArt':'art';const status=box.querySelector('[role=status]');let lastUrl;const uploadButton=box.querySelector('[data-upload]');const clearButton=box.querySelector('[data-clear]');clearButton.disabled=!images[slot];async function upload(clear){if(form.getAttribute('aria-busy')==='true'||uploadButton.disabled)return;const controls=box.querySelectorAll('button,input');controls.forEach(b=>b.disabled=true);busy(1);const choice=trackChoice(fields[name]);let cancel;try{const file=box.querySelector('input').files[0];if(!clear){if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
+for(const box of form.querySelectorAll('.cc-upload')){const slot=box.dataset.slot, /* CC_COMBINED_ONLY */ login=slot==='login',  /* CC_END_COMBINED */background=slot==='background';
+const name=background?'ambient':/* CC_COMBINED_ONLY */ login?'loginArt': /* CC_END_COMBINED */'art';
+const status=box.querySelector('[role=status]');let lastUrl;const uploadButton=box.querySelector('[data-upload]');const clearButton=box.querySelector('[data-clear]');clearButton.disabled=!images[slot];async function upload(clear){if(form.getAttribute('aria-busy')==='true'||uploadButton.disabled)return;const controls=box.querySelectorAll('button,input');controls.forEach(b=>b.disabled=true);busy(1);const choice=trackChoice(fields[name]);let cancel;try{const file=box.querySelector('input').files[0];if(!clear){if (!file || !['image/png','image/jpeg','image/webp'].includes(file.type) || file.size>1572864)
 throw Error(t('Choose PNG, JPEG or WebP up to 1.5 MiB.'));const bmp=await createImageBitmap(file);const ok=bmp.width*bmp.height<=16777216&&Math.max(bmp.width,bmp.height)<=8192;bmp.close();if(!ok)throw Error(t('Use an image up to 16 megapixels with each side at most 8192 pixels.'));}
 if(!offline){const controller=new AbortController();cancel=button(t('Cancel upload'),()=>controller.abort());clearButton.after(cancel);status.textContent=t('Updating image…');const result=await transfer(slot,clear?null:file,controller);status.textContent=result.message;if(!result.ok)return;images[slot]=result.imageRevision;}else{status.textContent=t('Preview only. No image was uploaded.');images[slot]=!clear;if(lastUrl)URL.revokeObjectURL(lastUrl);}
 lastUrl=clear?'':offline?URL.createObjectURL(file):
 '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-if(login)form.ccLoginUrl=lastUrl;else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');if(clear)editor.forgetUpload([name],'upload');if(clear?fields[name].value==='upload':choice.unchanged()){editor.apply({[name]:clear?defaults[name]:'upload'});}
+/* CC_COMBINED_ONLY */ if (login) form.ccLoginUrl=lastUrl;
+else /* CC_END_COMBINED */ document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+if(clear)editor.forgetUpload([name],'upload');if(clear?fields[name].value==='upload':choice.unchanged()){editor.apply({[name]:clear?defaults[name]:'upload'});}
 document.dispatchEvent(new Event('crimson-core:upload'));}catch(error){status.textContent=error.message||t('Upload failed.');}finally{choice.stop();cancel?.remove();controls.forEach(b=>b.disabled=false);clearButton.disabled=!images[slot];busy(-1);}
 }
 uploadButton.onclick=()=>upload(false);clearButton.onclick=()=>upload(true);}
@@ -8054,10 +8105,10 @@ add.onclick=()=>changeFonts();})();
   const sample = node('div', 'sample');
   const modes = node('div', 'tools');
   const header = button('header', t('Header'));
-  const login = button('login', t('Login'));
+  /* CC_COMBINED_ONLY */ const login = button('login', t('Login')); /* CC_END_COMBINED */
   const pause = button('pause', t('Pause motion'));
   const replay = button('replay', t('Replay'), '↻');
-  modes.append(header, login, pause, replay);
+  modes.append(header, /* CC_COMBINED_ONLY */ login,  /* CC_END_COMBINED */pause, replay);
   const frame = node('div', 'frame');
   const layer = node('span', 'panorama');
   layer.setAttribute('aria-hidden', 'true');
@@ -8069,7 +8120,7 @@ add.onclick=()=>changeFonts();})();
   image.alt = '';
   const card = node('div', 'card');
   // Deliberately inert. Never mount a second sign-in form.
-  card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login')));
+  /* CC_COMBINED_ONLY */ card.append(node('b','','UNRAID'), node('span','',t('Username')), node('span','',t('Password')), node('b','',t('Login'))); /* CC_END_COMBINED */
   frame.append(image, layer, sky, card);
   const dashboard = node('div', 'dashboard');
   dashboard.append(node('b','',t('Array')), node('span','',t('Sample data')),
@@ -8100,6 +8151,7 @@ add.onclick=()=>changeFonts();})();
     layer.hidden = image.hidden = sky.hidden = true;
     image.removeAttribute('src');
   }
+/* CC_COMBINED_ONLY */
   // Match the login page's lightweight sky layer at limited rates. Load its
   // stylesheet only on demand, scoped to a scaled, inert 16:9 preview.
   function loginSky(plan) {
@@ -8140,6 +8192,7 @@ add.onclick=()=>changeFonts();})();
     css.setProperty('--cc-sky-path',plan.particles ? 'var(--cc-path-' + scene + ',cc-login-drift)' : 'none');
     sky.hidden = false;
   }
+/* CC_END_COMBINED */
   function panorama() {
     // Only trusted markup constructed by holidayArt() is inserted into this
     // isolated tree. Its animation rules and pacing match the live header.
@@ -8164,7 +8217,7 @@ add.onclick=()=>changeFonts();})();
       swatches = palette;
       for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
     }
-    const plan = form.ccLoginPlan(true);
+    const plan = form.ccLoginPlan?.(true);
     const allowed = (card.hidden ? !!globalThis.ccHoliday.styles && Number(fields.opacity.value) > 0 : !!loginImage) &&
       !reduced.matches && !fields.reduce.checked &&
       fields.holidayMotion.value !== 'still' && (card.hidden ? fields.animated.checked : plan.enabled);
@@ -8202,7 +8255,7 @@ add.onclick=()=>changeFonts();})();
       const right = !card.hidden && fields.loginLayout.value === 'right';
       image.src = 'data:image/svg+xml,' + encodeURIComponent(right ? svg.replace('<svg ', '<svg class="mirrored" ') : svg);
       image.hidden = false;
-      if (!card.hidden && moving) loginSky(plan);
+      /* CC_COMBINED_ONLY */ if (!card.hidden && moving) loginSky(plan); /* CC_END_COMBINED */
     }
     note.textContent = t('Preview only. Your settings stay unchanged.');
   }
@@ -8221,9 +8274,10 @@ add.onclick=()=>changeFonts();})();
     card.hidden = !showLogin;
     dashboard.hidden = showLogin;
     header.setAttribute('aria-pressed', String(!showLogin));
-    login.setAttribute('aria-pressed', String(showLogin));
+    /* CC_COMBINED_ONLY */ login.setAttribute('aria-pressed', String(showLogin)); /* CC_END_COMBINED */
     motion();
     if (!current || !theme) return fallback();
+/* CC_COMBINED_ONLY */
     if (!showLogin || loginImage) return;
     const job = request = new AbortController();
     try {
@@ -8247,6 +8301,7 @@ add.onclick=()=>changeFonts();})();
     } finally {
       if (request === job) request = null;
     }
+/* CC_END_COMBINED */
   }
   function label() {
     title.textContent = current ? [t(current.name), current.caption + ' ' + year, !current.input.checked && t('Skipped')].filter(Boolean).join(' · ') : t('Today');
@@ -8284,7 +8339,7 @@ add.onclick=()=>changeFonts();})();
   today.onclick = () => choose(null);
   scheduled.onclick = () => choose(upcoming);
   header.onclick = () => render(false);
-  login.onclick = () => render(true);
+  /* CC_COMBINED_ONLY */ login.onclick = () => render(true); /* CC_END_COMBINED */
   pause.onclick = () => { playing = !playing; motion(); };
   replay.onclick = () => {
     playing = true;

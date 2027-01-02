@@ -121,7 +121,11 @@ For 2026.12.24.10, an additional check on the PHP fixture used Unraid 7.4.1 styl
 
 For the 2026.12.24.08 upgrade check, Chromium loaded a local installation of .06, .07 and .08 in sequence with a one-day cache lifetime for static files. The .07 header reused the cached center image. The .08 header requested `signal-tower.svg` and passed the panorama checks at all four widths without a cache clear. On the settings fixture each of the six new palettes persisted through Save changes and reload.
 
-The packaging suite runs the embedded Bash scripts with temporary filesystem paths. The separate live checks cover [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, updates and hardware behavior.
+Run `python3 tests/split_installer.py`, `python3 tests/split_ui.py` and `python3 tests/split_login.py` after rebuilding both packages. The split tests unpack the actual runtime files, exercise Core alone, Login alone and both together, and check migration, authentication and recovery. The combined source fixtures and offline preview exercise the shared illustration library.
+
+On a test server, update the combined plugin to Core, confirm native sign-in and the manual install link, then install the matching companion. Check a custom image, a palette change and native recovery. Reboot and verify both installation orders before promotion. Remove each plugin separately and confirm that the other still works.
+
+The packaging suite runs the manifest scripts and staged packages with temporary filesystem paths. The separate live checks cover [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, updates and hardware behavior.
 
 ## Theme conflict checks
 
@@ -180,6 +184,6 @@ Use Dev **2026.12.27.08** for this check. Earlier live results cover earlier bui
 9. Run the [Docker or VM comparison](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev). With the page visible, compare active graphics work with the same view after the idle delay. Confirm artwork pauses and resumes on interaction. Repeat on the login screen in a private window.
 10. Pause styling in one signed-in browser. Confirm another session stays themed. Resume styling and check your saved look.
 11. With an unsaved color change, press Enter in a profile name. Confirm the edit stays local. Discard it and check that the saved look returns.
-12. If **Theme health** reports a failed login sync, resolve any missing images and choose **Repair login styling**. Confirm the saved look stays the same and refresh a private sign-in window.
+12. In **Crimson Core Login**, use **Refresh saved design**, verify the schedule and check the resulting sign-in page in a private window.
 
 Report any failure with the step, expected result and a redacted screenshot. Keep credentials, server details and uploaded files private.

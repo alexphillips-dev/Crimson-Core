@@ -39,7 +39,7 @@ Under **Settings → Display Settings**, set **Show banner** to **Yes** and uplo
 
 ## Animated scenes
 
-Open either the Header artwork or Login screen gallery. Filter by category, mark favorites on this browser, or turn on **Animate on hover or focus** for a short preview. Open a scene to compare the banner and the full-height illustration. Switch between the current palette and the original colors, pause playback, or check the sign-in crop at three screen sizes. Choosing a scene edits only the field whose gallery you opened. Save to apply it to the server.
+Open the Header artwork gallery in Core or the Login gallery in its separate companion. Filter by category, mark favorites on this browser, or turn on **Animate on hover or focus** for a short preview. Open a scene to compare the banner and the full-height illustration. Switch between the current palette and the original colors, pause playback, or check the sign-in crop at three screen sizes. Choosing a scene edits only the field whose gallery you opened. Save to apply it to the server.
 
 The holiday calendar has a separate preview for date-specific artwork. Calendar choices never enter the ordinary rotation pool.
 

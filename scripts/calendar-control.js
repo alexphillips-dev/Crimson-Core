@@ -104,7 +104,7 @@ function calendarController(start, offset, refresh) {
     const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
     setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
     setDisabled(controls.art, !!id);
-    setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
+    /* CC_COMBINED_ONLY */ setDisabled(controls.loginArt, !!id || controls.login?.checked === false); /* CC_END_COMBINED */
     setDisabled(menu, !!id);
     if (note.hidden !== !id || changed || (id && note.dataset.event !== holidayOn.label)) {
       note.dataset.event = holidayOn.label || '';

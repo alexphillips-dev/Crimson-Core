@@ -61,9 +61,9 @@
   const tools = one('#cc-profile-tools');
   const rates = JSON.parse(tools.dataset.motionRates);
   const presets = {
-    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,loginMotion:true,motion:true},
-    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,loginMotion:false,motion:false,imageMove:false}
+    maximum:{animated:true,particles:true,intensity:'dynamic',ambientMotion:true,effects:true,/* CC_COMBINED_ONLY */ loginMotion:true, /* CC_END_COMBINED */motion:true},
+    balanced:{animated:true,particles:true,intensity:'subtle',ambientMotion:true,effects:true,/* CC_COMBINED_ONLY */ loginMotion:true, /* CC_END_COMBINED */motion:true},
+    light:{animated:false,particles:false,intensity:'subtle',ambientMotion:false,effects:false,/* CC_COMBINED_ONLY */ loginMotion:false, /* CC_END_COMBINED */motion:false,imageMove:false}
   };
   for (const [key, preset] of Object.entries(presets)) preset.motionRate = rates[key];
   const motionFields = Object.keys({...presets.maximum,...presets.light});
@@ -78,9 +78,10 @@
   function missingMedia(patch) {
     // Snapshots include the master login switch. Profiles and imports leave
     // it unchanged, so use the current draft's switch for those previews.
-    const loginEnabled = patch.login ?? form.elements.login.checked;
+    const loginEnabled = form.elements.login && (patch.login ?? form.elements.login.checked);
     if ((patch.art === 'upload' && !available('header')) ||
         (loginEnabled && patch.loginArt === 'upload' && !available('login'))) {
+      if (!form.elements.login) return t('This look needs a stored image. Upload the matching header first.');
       return t('This look needs a stored image. Upload the matching header or login image first.');
     }
     if ((patch.ambient === 'upload' && !available('background')) ||
@@ -331,6 +332,24 @@
   const sections = new Map(all('[data-cc-section]').map(el => [el.dataset.ccSection, el]));
   const login = one('#crimson-core-login-options');
   const loginMonitor = one('#cc-login-monitor');
+  // A manual install always requires a separate action in Plugin Manager.
+  // Copy with a user gesture, falling back to a selection on plain HTTP.
+  const address = one('#cc-companion-url');
+  if (address) {
+    address.onclick = () => address.select();
+    onClick(one('#cc-copy-companion'), async () => {
+      const result = one('#cc-copy-result');
+      try {
+        await navigator.clipboard.writeText(address.value);
+        result.textContent = t('URL copied.');
+      } catch {
+        address.focus();
+        address.select();
+        result.textContent = t('URL selected. Use your device’s Copy command.');
+      }
+    });
+  }
+  const companion = one('#cc-companion-panel');
   const view = one('#cc-view');
   const backgroundMonitor = one('#cc-background-monitor');
   const background = one('#cc-background-renderer');
@@ -428,7 +447,14 @@
       if (view.value === 'Background') selectView(beforeBackground);
       beforeBackground = null;
     }
+    // Loading once keeps unsaved companion edits intact across tab changes.
+    if (companion) {
+      form.classList.toggle('cc-login', id === 'login');
+      if (id === 'login' && !companion.hasAttribute('src')) companion.src = companion.dataset.src;
+    }
+    /* CC_COMBINED_ONLY */
     if (id === 'login' && !login.open) login.open = true;
+    /* CC_END_COMBINED */
     if (id === 'integrations' && integrationOptions) {
       if (!syncPlugins) bindPlugins();
       syncPlugins(read());
@@ -686,6 +712,7 @@
   }
   // The offline demo embeds the renderer. Installed pages load it once on
   // demand and let the user retry a failed request by reopening the preview.
+/* CC_COMBINED_ONLY */
   let loginReady;
   form.ccLoadLoginPreview = loadLoginPreview;
   function loadLoginPreview() {
@@ -708,18 +735,21 @@
     document.head.append(script);
     return loginReady;
   }
+/* CC_END_COMBINED */
   function selectView(name) {
     const showLogin = name === 'Login' && !!loginMonitor;
     view.value = name;
     if (loginMonitor) loginMonitor.hidden = !showLogin;
     backgroundMonitor.hidden = name !== 'Background';
     sample.hidden = showLogin || !backgroundMonitor.hidden;
+/* CC_COMBINED_ONLY */
     if (showLogin) {
       login.open = true;
       loadLoginPreview();
       return;
     }
     if (loginMonitor && login.open) login.open = false;
+/* CC_END_COMBINED */
     if (!backgroundMonitor.hidden) return;
     for (const child of [...sample.children].slice(1)) child.remove();
     sample.dataset.preview = name;
@@ -753,12 +783,14 @@
     }
   }
   view.addEventListener('change', () => selectView(view.value));
+/* CC_COMBINED_ONLY */
   login.addEventListener('toggle', () => {
     if (!loginMonitor) return;
     if (login.open) selectView('Login');
     else if (view.value === 'Login') selectView('Dashboard');
   });
 
+/* CC_END_COMBINED */
   // Restoring the Background tab needs the initialized preview components.
   showSection(selected);
 
@@ -978,6 +1010,7 @@
   explain('animated', 'The custom Unraid banner uses its original image. Choose a scene to animate the header.', nativeBanner, false);
   explain('particles intensity speed', 'Turn on Animated artwork to adjust the motion.', cfg => !cfg.animated && !nativeBanner(cfg), false);
   explain('strength', 'Turn on Accent glow to set its intensity.', cfg => !cfg.glow);
+/* CC_COMBINED_ONLY */
   explain('rotateLogin', 'Choose a timed rotation to match the login scene. Browser sessions only change the header.',
     cfg => ['off','session'].includes(cfg.rotation));
   explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
@@ -989,6 +1022,7 @@
     'Enable login animation and select a built-in or holiday scene to adjust effects.',
     cfg => !cfg.login || !cfg.loginMotion || (cfg.loginArt === 'upload' && !seasonal() &&
       !(cfg.rotateLogin && ['daily','hour','quarter'].includes(cfg.rotation))));
+/* CC_END_COMBINED */
   explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
     cfg => ['off','oled'].includes(cfg.ambient));
   explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
@@ -1078,7 +1112,7 @@
     persist('save');
   });
   onClick(restore, () => persist('restore'));
-  form.crimsonCoreEditor.repairLogin = () => persist('repair-login');
+/* CC_COMBINED_ONLY */   form.crimsonCoreEditor.repairLogin = () => persist('repair-login'); /* CC_END_COMBINED */
   async function persist(action) {
     if (busy || uploading) return;
     if (action === 'restore' && initial !== JSON.stringify(read()) &&
@@ -1091,7 +1125,7 @@
     if (action === 'save') {
       fields.set('revision', form.dataset.revision);
       fields.set('settings', JSON.stringify(read()));
-      for (const slot of ['header','login','background']) fields.set('images[' + slot + ']', uploads[slot] || '');
+      for (const slot of ['header',/* CC_COMBINED_ONLY */ 'login', /* CC_END_COMBINED */'background']) fields.set('images[' + slot + ']', uploads[slot] || '');
       if (form.elements.enabled.disabled) fields.set('paused', '1');
     }
     busy = true;
@@ -1130,8 +1164,8 @@
       unsaved = false;
       const next = new URL(location.href);
       next.searchParams.delete('crimson-core');
-      if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
-      else next.searchParams.delete('crimson-core-login');
+      /* CC_COMBINED_ONLY */ if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
+      else /* CC_END_COMBINED */ next.searchParams.delete('crimson-core-login');
       // Returning from a comparison leaves a fragment. A fragment-only
       // navigation keeps the busy editor and its old revision alive.
       if (next.href === location.href) location.reload();

@@ -51,7 +51,7 @@
     // would have used the display rate.
     if (cfg.motionRate !== rates[cfg.performance]) patch.motionRate = cfg.motionRate;
     // Old looks without a separate login rate inherit their WebGUI rate.
-    patch.loginRate = cfg.loginRate;
+    /* CC_COMBINED_ONLY */ patch.loginRate = cfg.loginRate; /* CC_END_COMBINED */
     for (const [key,value] of Object.entries(patch)) {
       if (!valid(key,value)) {
         fields[key].reportValidity();
@@ -66,7 +66,7 @@
   function preview(patch, name) {
     const missing = editor.missingMedia(patch);
     if (missing) return msg(missing);
-    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], loginRate:'follow', ...patch};
+    const look = {...defaults, motionRate:rates[patch.performance ?? defaults.performance], /* CC_COMBINED_ONLY */ loginRate:'follow', /* CC_END_COMBINED */ ...patch};
     if (look.apps === 'classic') look.apps = 'native';
     omitInactive(look);
     for (const key of ['reduce','contrast']) look[key] ||= fields[key].checked;
@@ -75,7 +75,7 @@
   }
   byId('presets').dataset.keywords = looks.map(([title]) => title).join(' ');
   for (const [title,palette,surface,art,font,ambient] of looks) {
-    const row = {palette,surface,art,font,ambient,loginArt:art==='none'?'tower':art,loginRate:defaults.loginRate};
+    const row = {palette,surface,art,font,ambient/* CC_COMBINED_ONLY */ ,loginArt:art==='none'?'tower':art,loginRate:defaults.loginRate /* CC_END_COMBINED */};
     const label = t(title);
     const b = button(label, () => preview(row,label));
     b.dataset.preset = palette;
@@ -215,6 +215,14 @@
     try {
       if (file.size>16384) throw Error();
       const doc=JSON.parse(await file.text());
+      // Combined releases exported both types of appearance. Import the
+      // WebGUI part only and keep validation strict for all remaining keys.
+      if (!fields.login && doc?.values && typeof doc.values==='object') {
+        for (const key of ['loginArt','loginLayout','loginStyle','loginDim','loginMotion','loginIntensity','loginRate',
+                           'loginEnvironment','loginParticles','loginLighting','loginReflections','loginEvents']) {
+          delete doc.values[key];
+        }
+      }
       if (doc.format!=='crimson-core' || ![0,1].includes(doc.version) || Object.keys(doc).length!==3 ||
           !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
           !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
@@ -357,8 +365,8 @@
     } finally { clearTimeout(timeout); }
   }
   for (const box of form.querySelectorAll('.cc-upload')) {
-    const slot=box.dataset.slot, login=slot==='login', background=slot==='background';
-    const name=background?'ambient':login?'loginArt':'art';
+    const slot=box.dataset.slot, /* CC_COMBINED_ONLY */ login=slot==='login',  /* CC_END_COMBINED */background=slot==='background';
+    const name=background?'ambient':/* CC_COMBINED_ONLY */ login?'loginArt': /* CC_END_COMBINED */'art';
     const status=box.querySelector('[role=status]');
     let lastUrl;
     const uploadButton=box.querySelector('[data-upload]');
@@ -397,8 +405,8 @@
         }
         lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
           '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-        if (login) form.ccLoginUrl=lastUrl;
-        else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+        /* CC_COMBINED_ONLY */ if (login) form.ccLoginUrl=lastUrl;
+        else /* CC_END_COMBINED */ document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
         // Repair history first so resetting the invalid selection does not
         // create a new branch that drops unrelated redo steps.
         if (clear) editor.forgetUpload([name], 'upload');

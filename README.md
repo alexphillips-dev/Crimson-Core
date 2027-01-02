@@ -17,7 +17,7 @@
   <a href="https://github.com/alexphillips-dev/Crimson-Core/forks"><img alt="GitHub forks" src="https://img.shields.io/github/forks/alexphillips-dev/Crimson-Core?style=flat-square&amp;logo=github&amp;logoColor=fff0e8&amp;labelColor=1b0b11&amp;color=ba162c"></a>
 </p>
 
-Crimson Core themes the Unraid WebGUI and login screen. Dark is the default. Choose light mode, follow your device or schedule automatic switching. Pair animated panoramas with nine palettes or your own accent color, then choose fonts, panel styles and motion settings. The theme extends to the Dashboard, disk tables, Docker and VM lists, Apps, menus and notifications. Unraid keeps your base theme, layout mode, thresholds and workload settings.
+Crimson Core themes the signed-in Unraid WebGUI. [Crimson Core Login](#login-screen) provides optional sign-in artwork as a separate plugin. Dark is the default. Choose light mode, follow your device or schedule automatic switching. Pair animated panoramas with nine palettes or your own accent color, then choose fonts, panel styles and motion settings. The theme extends to the Dashboard, disk tables, Docker and VM lists, Apps, menus and notifications. Unraid keeps your base theme, layout mode, thresholds and workload settings.
 
 [Install](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) · [Screenshots and offline preview](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery) · [Browse the wiki](https://github.com/alexphillips-dev/Crimson-Core/wiki) · [Compatibility](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility) · [Troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) · [Report an issue](https://github.com/alexphillips-dev/Crimson-Core/wiki/Reporting-Issues)
 
@@ -45,7 +45,7 @@ https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core
 
 The Plugins row shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files. Use **Plugins → Check for Updates** to follow the installed channel. Install one channel at a time. Both use the same settings. See [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels. If an older build cannot read newer preferences, it leaves the file in place and uses the native theme. Reinstall a compatible build to resume those preferences.
 
-Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing, Enhanced Apps cards and the Signal lake login screen. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
+Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing and Enhanced Apps cards. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
 **Recovery shortcut** — Visit `/Settings/CrimsonCore?crimson-core=off` on your server and choose **Restore native theme**. For persistent recovery, run `touch /boot/config/plugins/crimson-core/DISABLE` in the terminal and reload. See the [recovery guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before removing the file.
 
@@ -58,10 +58,10 @@ Open **Colors → Appearance** to choose **Dark**, **Light**, **Follow system** 
 The [settings editor](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) uses the full WebGUI content width. Each of its 13 searchable tabs shows its own settings. [Overview quick links](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance) open any of the other 12 tabs. Edits stay in place when you switch tabs. Compare eight preview views, undo or redo changes, reset individual controls and compare with the native layout. Start with a preset, save up to ten looks and switch by server time or device appearance. Export a look as JSON or keep a palette and motion preference in one browser.
 
 - Open an artwork gallery to browse by category, mark favorites on this browser and compare the banner with its sign-in scene. Check framing on desktop, ultrawide and phone screens. Hover animations are optional.
-- Choose from 16 header scenes, 16 login scenes, seven presentation styles and 15 built-in type choices. [Rotate scenes or upload your own images](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance). Login images are visible before sign-in.
+- Choose from 16 header scenes, seven presentation styles and 15 built-in type choices. [Rotate scenes or upload your own images](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance).
 - [Name a three-color palette, upload a background or bring your own fonts](https://github.com/alexphillips-dev/Crimson-Core/wiki/Appearance#personalization-on-dev). Uploads are stored on the server immediately. Keep originals and use **Save changes** to apply the selections.
 - Fine-tune individual colors, high contrast, widget spacing, alternating rows, backgrounds and [companion styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility). Choose a holiday region and exclude individual dates.
-- Try Lightweight effects for less motion. Use **Advanced** for diagnostics, recovery snapshots and login repair options. [Measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See the performance grade, percentage changes and largest delay alongside row counts, long tasks and FolderView activity. Download the comparison without exporting your theme preferences.
+- Try Lightweight effects for less motion. Use **Advanced** for diagnostics and recovery snapshots. [Measure Docker or VM loading](https://github.com/alexphillips-dev/Crimson-Core/wiki/Performance#measure-docker-and-vms-dev) or compare three native and three themed visits. See the performance grade, percentage changes and largest delay alongside row counts, long tasks and FolderView activity. Download the comparison without exporting your theme preferences.
 
 Use **Live preview** to check Dashboard graphs and CPU and memory thresholds, Main drive temperatures and Used and Free meters, or Docker and VM rows. The readings are examples. **Compare saved settings** groups your edits by section and shows the saved and draft values. A dot beside a tab means a setting differs from its default, even after you save. Use **↺** for a single control or **Reset** for the section.
 
@@ -106,7 +106,7 @@ All eleven [built-in navigation tabs](https://github.com/alexphillips-dev/Crimso
 | Advanced typography | Upload one or more WOFF2, WOFF, TTF or OTF fonts with no fixed count limit. Preview them in the Body typeface gallery or choose them from the dropdown for body text, headings, numbers and code. Set body weight and adjust text scale from 90% to 120% on supported surfaces. |
 | Artwork and effects | Adjust brightness, saturation, opacity and glow intensity. Add a vignette or light below the header. Toggle interactive transitions and reduced motion. Unraid controls meter movement even with Interactive effects on. |
 | Header artwork | Choose from 16 panoramic scenes, rotate favorites, upload an image or select **Use Custom banner**. To show your own image, enable **Show banner** in Unraid’s **Settings → Display Settings** and upload it under **Custom banner**. The theme also respects your header text, secondary text and background colors. |
-| Holidays | Off by default. Automatically use a special palette, panorama and themed login background on the holiday itself. Your everyday selections stay saved. |
+| Holidays | Off by default. Automatically use a special palette, panorama and optional companion login background on the holiday itself. Your everyday selections stay saved. |
 | Animated artwork | Animate the selected panorama and its foreground. Preview changes in the sample and active header. |
 | Animation intensity | Subtle (default), Cinematic or Dynamic. Higher settings make the movements and lighting more pronounced. |
 | Animation speed | Slow, Normal (default) or Fast. |
@@ -152,13 +152,23 @@ When adding or editing a container from Docker or Apps, look for a green check b
 
 ## Login screen
 
-New installations start with **Theme the login screen** checked and **Signal lake** selected. Updates keep your saved preference. To return to Unraid’s standard sign-in page, open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, clear **Theme the login screen** and save.
+The split build restores native sign-in when you upgrade from the combined plugin. To keep login artwork, **update Core first**. Then open **Settings → User Utilities → Crimson Core (Theme) → Login screen**, choose **Copy URL**, paste it into **Plugins → Install Plugin** and select **Install**. Reload Settings afterward. Core never installs the companion automatically.
+
+**Crimson Core Login · Dev** is a manual install. It also works without Core.
+
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
+```
+
+Use Dev for both plugins while testing the split. [Check the migration steps](docs/INSTALL.md#login-styling) before switching to or from a combined version.
+
+**Settings → User Utilities → Crimson Core Login** opens the same editor as the installed Login screen tab. The companion imports previous login choices and a valid uploaded image on first install. New designs start with Signal lake. Select **Save login settings** to apply changes, or **Restore native login** to disable styling independently of the WebGUI. Keep your signed-in tab open while checking sign-in in a private window.
 
 [![Signal lake login design with the smoked glass panel](screenshots/login.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 
-Switch between **Desktop**, **Ultrawide** and **Phone** to check the framing. **Artwork only** hides the sample panel, and **Expand preview** opens the selected view at a larger size. These controls only affect the preview. Uploaded images keep their original orientation even when you move the sign-in panel to the right.
+Switch between **Desktop**, **Ultrawide** and **Phone** to check the framing. **Artwork only** hides the sample panel, and **Expand** opens the selected view at a larger size. These controls only affect the preview. Uploaded images keep their original orientation even when you move the sign-in panel to the right.
 
-Watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. Choose from 16 scenes, match timed header rotation or upload a still image. The preview follows the server clock and holiday overrides. If the browser cannot calculate a new rotation order, it shows a labeled sample until you save. Use only artwork suitable for public display before sign-in. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
+Watch ripples spread across Signal lake, follow the dish as it transmits in Lunar relay, or track the moons along the rings in Deep orbit. Choose from 16 scenes, match timed header rotation or upload a still image. The preview follows the server clock and holiday overrides. Use only artwork suitable for public display before sign-in. Position the panel on the left, center or right, then choose Smoked glass, Solid or Terminal.
 
 **Login screen** gives all 16 built-in scenes and 57 holiday scenes their own movement. New installations start with **Cinematic**, **Adaptive** and a five-minute login idle timer. Upgrades follow your existing WebGUI rate and timer until you change them. You can switch scenery, particles, lights, reflections and occasional events on or off independently. Choose **Subtle** on lower-powered devices. For the original SVG animations as well, select **Display rate** with Cinematic, Dynamic or Maximum.
 
@@ -170,7 +180,7 @@ Use [Background dimming](https://github.com/alexphillips-dev/Crimson-Core/wiki/L
 
 Open **Settings → User Utilities → Crimson Core (Theme) → Holidays**. Choose one of 31 countries or **International**, then select a local area where available. The [holiday calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) includes 185 areas across nine countries and 57 pairs of animated banners and sign-in backgrounds. Watch the wheel turn over the waterfront on New Year’s Day, the windmill spin at harvest or bats sweep past the haunted house on Halloween. Related regional dates share scenes.
 
-- Browse months and years, filter upcoming or skipped dates and use **Preview** to see a holiday header or login background. **Today** returns to your current theme. Previewing a date never activates it.
+- Browse months and years, filter upcoming or skipped dates and use **Preview** to see a holiday header. **Today** returns to your current theme. Previewing a date never activates it.
 - Switch off individual occasions or groups of dates. **Advanced calendar settings** lets you choose actual or observed dates, both, and the duration of multi-day celebrations. Individual overrides take priority over category defaults.
 - Turn on **Holidays** and save to enable automatic switching. It follows the server’s local date. The offline demo uses the browser’s clock. The holiday temporarily takes over the palette and artwork while your usual choices stay saved.
 
@@ -179,8 +189,8 @@ The calendar contains selected illustrated occasions. Some future dates have lim
 ## Compatibility and privacy
 
 - The standard WebGUI header loads local styles through Unraid's Buttons hook. Artwork and bundled fonts load locally. There is no telemetry.
-- [Login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
-- Every installer embeds the runtime files. Development builds check `dev` and stable builds check `main`. See [build and release](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow).
+- The optional companion’s [login styling](https://github.com/alexphillips-dev/Crimson-Core/wiki/Login-Screen) adds a removable CSS block to the RAM copy of Unraid’s case stylesheet and schedules a local check. Unraid retains control of authentication, SSO, password setup and recovery. Standalone apps and isolated windows keep their own appearance.
+- Each installer fetches its own versioned archive. Plugin Manager checks the SHA-256 digest and caches it on flash for boot. Development builds check `dev` and stable builds check `main`. See [build and release](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow).
 - Crimson Core locks its enable switch until you uninstall all detected conflicting themes and refresh. You can still save appearance preferences while paused.
 
 Start a fresh comparison after an update or a change to the appearance, viewport or sidebar. Measurements from a different rendering setup, including a different header scene or background, are excluded from current results. Diagnostics distinguish page recovery, browser pause and server-wide bypass. Clear or replace the measurements and reopen the diagnostics preview before sharing it.

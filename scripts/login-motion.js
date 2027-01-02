@@ -1,3 +1,4 @@
+/* CC_COMBINED_ONLY */
 // Settings only. The unauthenticated page runs no plugin JavaScript.
 (() => {
   'use strict';
@@ -42,3 +43,5 @@
     }};
   };
 })();
+
+/* CC_END_COMBINED */

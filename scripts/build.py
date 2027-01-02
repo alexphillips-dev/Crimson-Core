@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Build Crimson Core entirely from local source using the Python standard library."""
 import argparse
-import base64
+from distribution import CORE, LOGIN, PLUGINS, assemble, runtime_names, validate_tree
 from datetime import datetime
 import hashlib
 from io import BytesIO
@@ -19,7 +19,7 @@ NAME = "crimson-core.plg"
 RAW = "https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core"
 CHANNELS = {"dev": "Crimson Core - Dev", "main": "Crimson Core"}
 CA = "ca/crimson-core.xml"
-SCREENSHOTS = ("dashboard", "settings", "login")
+SCREENSHOTS = ("dashboard", "settings")
 ADDED_SCENES = ("storm","neon","singularity","ghost","divide","iron","grid","forest","station","stream")
 ADDED_FONTS = ("inter","ibm-plex-sans","ibm-plex-mono","fira-code","rajdhani","orbitron","source-sans-3","exo-2")
 LANGUAGES = ("es", "zh-CN")
@@ -84,15 +84,15 @@ def runtime_inventory(src):
     return {name: digest(name) for name in sorted(REQUIRED)}
 
 
-def checksum(data):
+def checksum(data, name=NAME):
     # Keep local Windows exports byte-identical to the Linux release workflow.
-    return f"{sha256(data)}  {NAME}\n".encode("ascii")
+    return f"{sha256(data)}  {name}\n".encode("ascii")
 
 
-def channel_url(branch):
+def channel_url(branch, plugin=CORE):
     if branch not in CHANNELS:
         raise ValueError("Expected dev or main")
-    return f"{RAW}/{branch}/{NAME}"
+    return f"{RAW}/{branch}/{plugin}.plg"
 
 
 def detect_branch(root):
@@ -142,39 +142,25 @@ def sync_template(root, branch, version, check_only):
         path.write_bytes(text.encode("utf8"))
 
 
-def source_tar(root, branch="dev"):
-    """Package exactly the runtime manifest, including from a ZIP without Git."""
+def source_tar(root, branch="dev", plugin=CORE):
+    """Package exactly the requested runtime, including from a ZIP without Git."""
     src = root / "src"
-    if src.is_symlink() or not src.is_dir():
-        raise ValueError("Expected a real src directory")
-    files = set(REQUIRED)
-    directories = {parent.as_posix() for name in files for parent in Path(name).parents}
-    for filename in REQUIRED:
-        if (src / filename).is_symlink() or not (src / filename).is_file() or not (src / filename).stat().st_size:
-            raise ValueError("Missing required file: src/" + filename)
+    validate_tree(src, REQUIRED)
+    if json.loads((src / "lib/runtime-files.json").read_bytes()) != runtime_inventory(src):
+        raise ValueError("Stale runtime file list. Regenerate with python3 scripts/scenes.py")
+    files = assemble(root, REQUIRED, plugin)
+    files["release.json"] = release_info(root, branch)
     output = BytesIO()
     with tarfile.open(fileobj=output, mode="w", format=tarfile.USTAR_FORMAT) as archive:
-        for path in sorted(src.rglob("*"), key=lambda p: p.relative_to(src).as_posix()):
-            if path.is_symlink() or not re.fullmatch(r"[A-Za-z0-9_][-A-Za-z0-9_.]*", path.name):
-                raise ValueError(f"Invalid source path: {path}")
-            info = tarfile.TarInfo(path.relative_to(src).as_posix())
-            if info.name in directories and path.is_dir():
-                info.type = tarfile.DIRTYPE
-                info.mode = 0o755
+        dirs = {parent.as_posix() for name in files for parent in Path(name).parents if parent != Path(".")}
+        for name in sorted(dirs | files.keys()):
+            info = tarfile.TarInfo(name)
+            if name in dirs:
+                info.type, info.mode = tarfile.DIRTYPE, 0o755
                 archive.addfile(info)
-            elif info.name in files and path.is_file():
-                content = path.read_bytes()
-                if info.name == "lib/runtime-files.json" and json.loads(content) != runtime_inventory(src):
-                    raise ValueError("Stale runtime file list. Regenerate with python3 scripts/scenes.py")
-                info.mode = 0o644
-                info.size = len(content)
-                archive.addfile(info, BytesIO(content))
             else:
-                raise ValueError(f"Unexpected path outside the runtime manifest: {path}")
-        content = release_info(root, branch)
-        info = tarfile.TarInfo("release.json")
-        info.size = len(content)
-        archive.addfile(info, BytesIO(content))
+                info.mode, info.size = 0o644, len(files[name])
+                archive.addfile(info, BytesIO(files[name]))
     return output.getvalue()
 
 
@@ -198,82 +184,107 @@ def release_info(root, branch):
     return json.dumps(dict(version=version, channel=branch)).encode()
 
 
-def manifest(root, payload, branch):
+def package_name(plugin, version):
+    if plugin not in PLUGINS:
+        raise ValueError("Unknown plugin")
+    return f"{plugin}-{version}.tar.xz"
+
+
+def package_url(plugin, version, branch):
+    tag = {"dev": "dev-", "main": "packages-"}[branch] + version
+    return ("https://github.com/alexphillips-dev/Crimson-Core/releases/download/"
+            + tag + "/" + package_name(plugin, version))
+
+
+def manifest(root, payload, branch, plugin=CORE):
     version, notes = release_notes(root)
+    name = package_name(plugin, version)
+    download = package_url(plugin, version, branch)
+    title = CHANNELS[branch] if plugin == CORE else CHANNELS[branch].replace("Core", "Core Login")
+    launch = "CrimsonCore" if plugin == CORE else "CrimsonCoreLogin"
+    url = channel_url(branch, plugin)
     templates = root / "scripts" / "installer"
-    common = (templates / "common.sh").read_text(encoding="utf8")
-    common += (templates / "queue.sh").read_text(encoding="utf8")
-    files = sorted((*REQUIRED, "release.json"))
-    common = common.replace("@RUNTIME_FILES@", "\n".join("    " + path for path in files))
-    url = channel_url(branch)
-    common = common.replace("@PLUGIN_URL@", url).replace("@VERSION@", version)
-    install = common + (templates / "install.sh").read_text(encoding="utf8")
-    remove = common + (templates / "remove.sh").read_text(encoding="utf8")
-    encoded = base64.encodebytes(payload).decode("ascii").strip()
-    install = install.replace("@PAYLOAD@", encoded).replace("@SHA256@", sha256(payload))
-    install = install.replace("@TITLE@", CHANNELS[branch])
+    def read(file):
+        return (templates / (file + ".sh")).read_text(encoding="utf8")
+    fields = {"ID": plugin, "PACKAGE": name, "PACKAGE_URL": download, "SHA256": sha256(payload),
+              "TITLE": title, "PLUGIN_URL": url, "VERSION": version,
+              "RUNTIME_FILES": "\n".join("    " + path for path in sorted(
+                  [*runtime_names(REQUIRED, plugin), "release.json"]))}
+    common = read("common").replace("@LIFECYCLE@", read("core" if plugin == CORE else "login")) + read("queue")
+    def script(method):
+        return re.sub(r"@([A-Z_0-9]+)@", lambda m: fields[m[1]], common + read(method))
     xml = f'''<?xml version="1.0" encoding="UTF-8"?>
-<!-- Generated by scripts/build.py. Edit src/ and scripts/installer/ instead. -->
-<PLUGIN name="crimson-core" author="alexphillips-dev" version="{version}" min="7.2.0"
-        launch="Settings/CrimsonCore" icon="crimson-core.png" pluginURL="{url}">
+<!-- Generated by scripts/build.py. Edit the runtime sources and scripts/installer/ instead. -->
+<PLUGIN name="{plugin}" author="alexphillips-dev" version="{version}" min="7.2.0"
+        launch="Settings/{launch}" icon="{plugin}.png" pluginURL="{url}">
 <CHANGES>
-### {version} · {CHANNELS[branch]}
+### {version} · {title}
 {escape(notes)}
 </CHANGES>
-<FILE Run="/bin/bash" Method="install"><INLINE><![CDATA[{install}]]></INLINE></FILE>
-<FILE Run="/bin/bash" Method="remove"><INLINE><![CDATA[{remove}]]></INLINE></FILE>
+<FILE Name="/boot/config/plugins/{plugin}/{name}">
+<URL>{download}</URL>
+<SHA256>{sha256(payload)}</SHA256>
+</FILE>
+<FILE Run="/bin/bash" Method="install"><INLINE><![CDATA[{script("install")}]]></INLINE></FILE>
+<FILE Run="/bin/bash" Method="remove"><INLINE><![CDATA[{script("remove")}]]></INLINE></FILE>
 </PLUGIN>
 '''.encode("utf8")
     ET.fromstring(xml)
     return xml
 
 
-def check(root, current, branch):
-    """Verify exact scripts, metadata and uncompressed archive across liblzma versions."""
-    match = re.search(rb"<<'CRIMSON_CORE_PAYLOAD'\n([\w+/=\n]+)\nCRIMSON_CORE_PAYLOAD\n", current)
-    if not match:
-        raise ValueError("Missing embedded package")
-    payload = base64.b64decode(match[1].replace(b"\n", b""), validate=True)
-    if manifest(root, payload, branch) != current or lzma.decompress(payload) != source_tar(root, branch):
-        raise ValueError("Installer is stale. Regenerate with python3 scripts/build.py")
+def payload(root, branch, plugin=CORE):
+    return lzma.compress(source_tar(root, branch, plugin), format=lzma.FORMAT_XZ, preset=6)
 
 
-def build(root, branch):
-    payload = lzma.compress(source_tar(root, branch), format=lzma.FORMAT_XZ, preset=6)
-    return manifest(root, payload, branch)
+def check(root, current, branch, plugin=CORE, payload=None):
+    raw = source_tar(root, branch, plugin)
+    if payload is None:
+        payload = lzma.compress(raw, format=lzma.FORMAT_XZ, preset=6)
+    if manifest(root, payload, branch, plugin) != current or lzma.decompress(payload) != raw:
+        raise ValueError(f"{plugin} installer is stale. Regenerate with python3 scripts/build.py")
+
+
+def build(root, branch, plugin=CORE):
+    return manifest(root, payload(root, branch, plugin), branch, plugin)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     channel = parser.add_mutually_exclusive_group()
-    channel.add_argument("--branch", choices=CHANNELS, help="target channel for the root installer and CA template")
-    channel.add_argument("--release", action="store_true", help="build a main installer and checksum in dist/")
-    parser.add_argument("--check", action="store_true", help="verify an existing installer without writing")
+    channel.add_argument("--branch", choices=CHANNELS, help="target both root installers and the Core CA template")
+    channel.add_argument("--release", action="store_true", help="build Main release files in dist/")
+    parser.add_argument("--check", action="store_true", help="verify both installers without writing")
     args = parser.parse_args()
     branch = "main" if args.release else args.branch or detect_branch(ROOT)
-    target_dir = ROOT / "dist" if args.release else ROOT
-    target = target_dir / NAME
-    if args.check:
-        content = target.read_bytes()
-        check(ROOT, content, branch)
-        if args.release:
-            if (target_dir / "SHA256SUMS").read_bytes() != checksum(content):
-                raise ValueError("Incorrect SHA256SUMS")
+    dist = ROOT / "dist"
+    version = release_notes(ROOT)[0]
+    files = {}
+    for plugin in PLUGINS:
+        name = package_name(plugin, version)
+        if args.check and args.release:
+            data = (dist / name).read_bytes()
         else:
-            sync_template(ROOT, branch, release_notes(ROOT)[0], True)
-        print(f"Installer matches {branch} source:", target)
-        return
-    content = build(ROOT, branch)
-    check(ROOT, content, branch)
+            data = payload(ROOT, branch, plugin)
+        target = plugin + ".plg"
+        current = ((dist if args.release else ROOT) / target).read_bytes() if args.check else manifest(ROOT, data, branch, plugin)
+        check(ROOT, current, branch, plugin, data)
+        files[name], files[target] = data, current
+    sums = b"".join(checksum(files[name], name) for name in sorted(files))
     if not args.release:
-        sync_template(ROOT, branch, release_notes(ROOT)[0], False)
-    target_dir.mkdir(exist_ok=True)
-    target.write_bytes(content)
-    digest = checksum(content)
-    if args.release:
-        (target_dir / "SHA256SUMS").write_bytes(digest)
-    print(f"Built {target} ({len(content):,} bytes)")
-    print(digest.decode("ascii"), end="")
+        sync_template(ROOT, branch, version, args.check)
+    if args.check:
+        if args.release and (dist / "SHA256SUMS").read_bytes() != sums:
+            raise ValueError("Incorrect SHA256SUMS")
+        print(f"Both installers match {branch} source.")
+        return
+    dist.mkdir(exist_ok=True)
+    for name, data in files.items():
+        (dist / name).write_bytes(data)
+        if name.endswith(".plg") and not args.release:
+            (ROOT / name).write_bytes(data)
+    (dist / "SHA256SUMS").write_bytes(sums)
+    print(sums.decode("ascii"), end="")
 
 
 if __name__ == "__main__":

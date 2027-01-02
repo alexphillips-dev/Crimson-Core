@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# FolderView Plus's staged dev workflow, adapted for Crimson Core's embedded installer.
+# FolderView Plus's staged Dev workflow with versioned package publication.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python="${PYTHON:-python3}"
@@ -29,10 +29,11 @@ fi
 # A prepared build can be reviewed and tested before the final commit.
 if ! git diff --cached --quiet -- VERSION; then
     ((${#notes[@]} == 0)) || fail "VERSION already staged. Review the prepared change notes."
-elif ! git diff --cached --quiet -- src scripts/build.py scripts/installer CHANGELOG.md crimson-core.plg; then
+elif ! git diff --cached --quiet -- src companion scripts/build.py scripts/distribution.py scripts/installer \
+        CHANGELOG.md crimson-core.plg crimson-core-login.plg; then
     ((${#notes[@]} > 0)) || fail "Give at least one --note for a package change."
     "$python" scripts/package.py prepare --branch dev "${notes[@]}"
-    git add -- VERSION CHANGELOG.md crimson-core.plg ca/crimson-core.xml
+    git add -- VERSION CHANGELOG.md crimson-core.plg crimson-core-login.plg ca/crimson-core.xml
 elif ((${#notes[@]})); then
     fail "No package changes to publish."
 fi
@@ -41,6 +42,7 @@ git diff --quiet || fail "Generated files differ from the index."
 "$python" scripts/package.py guard --branch dev --base "$base"
 git commit -m "$message"
 if $push; then
+    "$python" scripts/release.py publish-dev
     "$python" scripts/release.py check-origin
     git push --no-verify -u origin HEAD:refs/heads/dev
     git fetch origin dev

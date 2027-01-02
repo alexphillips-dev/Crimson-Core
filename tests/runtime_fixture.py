@@ -12,7 +12,14 @@ def repin_fixture(live, *names):
     old_hash = hashlib.sha256(inventory.read_bytes()).hexdigest()
     assert old_hash in index.read_text()
     for rel in names:
-        assert live != source and entries[rel] == hashlib.sha256((source / rel).read_bytes()).hexdigest()
+        original = (source / rel).read_bytes()
+        if live.name == 'crimson-core-login':
+            from distribution import companion_source
+            original = companion_source(rel, original)
+        elif live.name == 'crimson-core' and 'lib/Login.php' not in entries:
+            from distribution import select_core
+            original = select_core(original)
+        assert live.resolve() != source and entries[rel] == hashlib.sha256(original).hexdigest()
         entries[rel] = hashlib.sha256((live / rel).read_bytes()).hexdigest()
     inventory.write_text(json.dumps(entries))
     index.write_text(index.read_text().replace(old_hash, hashlib.sha256(inventory.read_bytes()).hexdigest()))

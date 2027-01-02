@@ -17,18 +17,18 @@ const ANIMATION_DEFAULTS = [
     'animated' => true, 'intensity' => 'subtle', 'speed' => 'normal', 'particles' => true,
 ];
 const LOGIN_MOTION_DEFAULTS = [
-    'loginRate' => 'auto', 'loginIntensity' => 'cinematic', 'loginIdle' => '300', 'loginHoliday' => 'follow',
+/* CC_COMBINED_ONLY */    'loginRate' => 'auto', 'loginIntensity' => 'cinematic', 'loginIdle' => '300', 'loginHoliday' => 'follow',
     'loginEnvironment' => true, 'loginParticles' => true, 'loginLighting' => true,
     'loginReflections' => true, 'loginEvents' => true,
-];
+/* CC_END_COMBINED */];
 const LOGIN_INTENSITIES = [
     'still'=>'Still', 'subtle'=>'Subtle', 'cinematic'=>'Cinematic', 'dynamic'=>'Dynamic', 'maximum'=>'Maximum',
 ];
 const LOGIN_DEFAULTS = [
-    'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
+/* CC_COMBINED_ONLY */    'login' => true, 'loginArt' => 'tower', 'loginLayout' => 'left',
     'loginStyle' => 'glass', 'loginMotion' => true, 'loginDim' => 10,
     ...LOGIN_MOTION_DEFAULTS,
-];
+/* CC_END_COMBINED */];
 const FINISH_DEFAULTS = [
     'edge' => 100, 'tint' => 100, 'chroma' => 100, 'shadow' => 'auto', 'density' => 'standard',
 ];
@@ -48,7 +48,7 @@ const DESIGN_DEFAULTS = [
 const RANGES = [...EXTRA_RANGES, ...CAPACITY_RANGES, ...WIDGET_RANGES,
     'edge' => [0, 150], 'tint' => [0, 150], 'chroma' => [0, 150],
     'brightness' => [50, 150], 'saturation' => [0, 200],
-    'opacity' => [0, 100], 'strength' => [0, 200], 'loginDim' => [0, 75]];
+    'opacity' => [0, 100], 'strength' => [0, 200],/* CC_COMBINED_ONLY */ 'loginDim' => [0, 75]/* CC_END_COMBINED */];
 const DEFAULTS = [
     'enabled' => true,
     'palette' => 'crimson',
@@ -72,7 +72,7 @@ const DEFAULTS = [
 // Only the installer opts a new server in. Older installs can have no saved file.
 const NATIVE_DEFAULTS = [
     ...DEFAULTS,
-    'enabled' => false, 'login' => false, 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
+    'enabled' => false,/* CC_COMBINED_ONLY */ 'login' => false,/* CC_END_COMBINED */ 'wordmark' => true, 'scan' => false, 'motion' => false, 'animated' => false,
 ];
 const FONT_ROLES = ['font','heading','numbers','code'];
 
@@ -105,7 +105,7 @@ const CHOICES = [
         'minimal'=>'Minimal','native'=>'Native'],
     'capColor'=>['spectrum'=>'Capacity spectrum','status'=>'Status only','accent'=>'Theme accent'],
     'capLimits'=>['auto'=>'Unraid settings','custom'=>'Custom'],
-    'loginArt' => ['tower' => 'Signal lake', 'relay' => 'Lunar relay', 'orbit' => 'Deep orbit',
+/* CC_COMBINED_ONLY */    'loginArt' => ['tower' => 'Signal lake', 'relay' => 'Lunar relay', 'orbit' => 'Deep orbit',
         'reactor' => 'Core reactor', 'horizon' => 'Neon horizon', 'dial' => 'Socket 318', ...NEW_ART, 'upload'=>'Uploaded login background'],
     'loginStyle' => ['glass' => 'Smoked glass', 'solid' => 'Solid', 'terminal' => 'Terminal'],
     'loginLayout' => ['left' => 'Left', 'center' => 'Center', 'right' => 'Right'],
@@ -113,7 +113,7 @@ const CHOICES = [
     'loginIntensity' => LOGIN_INTENSITIES,
     'loginIdle' => EXTRA_CHOICES['idleMotion'] + ['follow'=>'Follow WebGUI'],
     'loginHoliday' => ['follow'=>'Follow login intensity'] + LOGIN_INTENSITIES,
-    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal',
+/* CC_END_COMBINED */    'surface' => ['classic' => 'Classic', 'modern' => 'Modern', 'glass' => 'Glass', 'terminal' => 'Terminal',
         'carbon' => 'Carbon', 'midnight' => 'Midnight', 'minimal' => 'Minimal',
         'industrial' => 'Industrial', 'oled' => 'OLED', 'frosted' => 'Frosted'],
     'graph' => ['classic' => 'Classic', 'minimal' => 'Minimal', 'gradient' => 'Gradient', 'mono' => 'Monochrome'],
@@ -212,6 +212,27 @@ function readConfig(string $dir = DIRECTORY): array
 function decodeSettings(string|false $raw, bool $recover = false): ?array
 {
     $saved = is_string($raw) && strlen($raw) <= MAX_SETTINGS ? json_decode($raw, true, 8) : null;
+    if (is_array($saved) && !LOGIN_DEFAULTS) {
+        // The installer saved the original document for later opt-in.
+        // Drop only fields owned by the retired combined package. Never
+        // expose old login designs in WebGUI exports or saved profiles.
+        $legacy = array_flip(['login','loginArt','loginLayout','loginStyle','loginMotion','loginDim',
+            'loginRate','loginIntensity','loginIdle','loginHoliday','loginEnvironment','loginParticles',
+            'loginLighting','loginReflections','loginEvents','rotateLogin']);
+        $saved = array_diff_key($saved, $legacy);
+        if (is_string($saved['profiles'] ?? null) && strlen($saved['profiles']) <= 18000) {
+            $rows = json_decode($saved['profiles'], false, 5);
+            $changed = false;
+            if (is_array($rows)) foreach ($rows as $row) {
+                if (!is_object($row->values ?? null)) continue;
+                foreach ($legacy as $key=>$_) if (property_exists($row->values, $key)) {
+                    unset($row->values->$key);
+                    $changed = true;
+                }
+            }
+            if ($changed) $saved['profiles'] = settingsDocument($rows);
+        }
+    }
     if ($recover && is_array($saved)) {
         // Explicit native recovery can salvage a previous schema or a
         // malformed schedule. Never apply these repairs during normal reads.
@@ -234,6 +255,12 @@ function decodeSettings(string|false $raw, bool $recover = false): ?array
     // Only a complete prior schema can inherit the new design controls.
     if (is_array($saved) && !array_intersect_key($saved, DESIGN_DEFAULTS) && ($saved['palette'] ?? '') !== 'custom') {
         $saved += DESIGN_DEFAULTS;
+    }
+    // The companion can read a WebGUI-only document without making a
+    // partial or future settings schema valid.
+    if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)
+        && array_key_exists('rotation', $saved) && isset(EXTRA_DEFAULTS['rotateLogin'])) {
+        $saved += ['rotateLogin'=>false];
     }
     // Upgrades from before login theming keep the native sign-in page.
     if (is_array($saved) && !array_intersect_key($saved, LOGIN_DEFAULTS)) {
@@ -279,7 +306,7 @@ function configRevision(array $config, bool $invalid, string $dir = DIRECTORY): 
     return hash('sha256', json_encode([$config, $invalid], JSON_THROW_ON_ERROR));
 }
 
-function loginStatus(): array
+/* CC_COMBINED_ONLY */function loginStatus(): array
 {
     // Runtime swaps clear the RAM cache. A failed schedule can be detected
     // from the next Settings visit, without depending on a query parameter.
@@ -289,7 +316,7 @@ function loginStatus(): array
     return is_array($value) && is_string($value['state'] ?? null) ? $value : [];
 }
 
-// Health is optional. Missing, empty and partially deployed copies must never
+/* CC_END_COMBINED */// Health is optional. Missing, empty and partially deployed copies must never
 // prevent the settings writer or login worker from restoring native styles.
 function loadHealth(): bool
 {
@@ -687,7 +714,7 @@ function missingAssets(array $files): array
     return $missing;
 }
 
-// Scope login diagnostics to Settings. A broken preview should never disable
+/* CC_COMBINED_ONLY */// Scope login diagnostics to Settings. A broken preview should never disable
 // the WebGUI theme or prevent the user from turning off login styling.
 function missingLoginAssets(array $config): array
 {
@@ -710,7 +737,7 @@ function missingLoginAssets(array $config): array
     return $missing;
 }
 
-function reportUnraidVersion(array $state): string
+/* CC_END_COMBINED */function reportUnraidVersion(array $state): string
 {
     $version = $state['version'] ?? '';
     return is_string($version) && preg_match('/^\d{1,3}\.\d{1,3}(?:\.\d{1,3})?(?:-(?:rc|beta)\.?\d{1,3}(?:\.\d{1,3})?)?$/Di', $version)

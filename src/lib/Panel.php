@@ -212,6 +212,53 @@ function slider(array $config, string $name, string $title): void
         value="<?= $config[$name] ?>"><output><?= $config[$name] ?>%</output></span></label><?php
 }
 
+// Inspect only the companion's install marker, entry point and public build
+// identity. The companion owns its settings, request handling and assets.
+function loginCompanion(array $release): void
+{
+    $root = dirname(__DIR__, 2) . '/crimson-core-login';
+    $marker = "$root/.crimson-core-login";
+    $entry = "$root/panel.php";
+    $channel = $release['channel'] ?? '';
+    $installed = is_dir($root) && !is_link($root) && !is_link($marker) && is_file($marker)
+        && trim((string)@file_get_contents($marker, false, null, 0, 64)) === 'Crimson Core Login'
+        && !is_link($entry) && is_file($entry) && is_readable($entry)
+        && function_exists(__NAMESPACE__ . '\\readRelease') ? readRelease("$root/release.json") : [];
+    ?>
+    <div class="cc-companion">
+      <?php if ($installed): ?>
+        <div class="cc-companion-title">
+          <small><span><?= esc(tr('Installed')) ?></span> · <?= esc(tr('Save login changes separately in the companion below.')) ?></small>
+          <a href="/Settings/CrimsonCoreLogin" target="_blank" rel="noopener noreferrer"><?= esc(tr('Open separately ↗')) ?></a>
+        </div>
+        <?php if ($installed['channel'] !== $channel): ?>
+          <small><?= esc(tr('Your companion and WebGUI theme use different update channels.')) ?></small>
+        <?php endif; ?>
+      <?php else: ?>
+        <div class="cc-companion-title">
+          <strong>Crimson Core Login</strong>
+          <span><?= esc(tr(is_dir($root) ? 'Repair needed' : 'Not installed')) ?></span>
+        </div>
+        <span><?= esc(tr('The optional companion changes the appearance of Unraid’s sign-in page. It installs separately and is not required for the WebGUI theme.')) ?></span>
+        <?php if (in_array($channel, ['main', 'dev'], true)): ?>
+          <label for="cc-companion-url"><?= esc(tr('Installer URL')) ?> · <?= esc(ucfirst($channel)) ?></label>
+          <textarea id="cc-companion-url" readonly rows="3" spellcheck="false" dir="ltr">https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/<?= $channel ?>/crimson-core-login.plg</textarea>
+          <div class="cc-companion-actions">
+            <button type="button" id="cc-copy-companion"><?= esc(tr('Copy URL')) ?></button>
+            <a href="/Plugins/PluginInstall" target="_blank" rel="noopener noreferrer"><?= esc(tr('Open Plugin Installer ↗')) ?></a>
+          </div>
+          <small id="cc-copy-result" role="status"></small>
+          <small><?= esc(tr('Paste the URL into Plugins → Install Plugin, select Install, then reload this page.')) ?></small>
+        <?php else: ?>
+          <small><?= esc(tr('Reinstall Crimson Core to restore your update channel and installer link.')) ?></small>
+        <?php endif; ?>
+      <?php endif; ?>
+    </div>
+    <?php if ($installed): ?>
+      <iframe id="cc-companion-panel" title="Crimson Core Login" data-src="/plugins/crimson-core-login/panel.php"></iframe>
+    <?php endif;
+}
+
 function panel(array $state, array $query, string $dir = DIRECTORY, array $display = []): void
 {
     [$config, $invalid] = pageConfig($dir);
@@ -219,15 +266,19 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     $reason = bypass($state, $query, $dir);
     $conflicts = themeConflicts();
     [, , $missing, $optional] = runtimeAssets($config, false, true);
+/* CC_COMBINED_ONLY */
     $loginMissing = missingLoginAssets($config);
     $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
+/* CC_END_COMBINED */
     $health = loadHealth();
     if (!$health && !in_array('lib/Health.php', $optional, true)) $optional[] = 'lib/Health.php';
     $release = $health ? releaseInfo() : [];
     $paused = sessionPaused();
     $sessionControl = !empty($state['csrf_token']) && !in_array('save.php', $missing, true);
+/* CC_COMBINED_ONLY */
     $saveWarning = ($query['crimson-core-login'] ?? '') === 'warning';
     $loginWarning = $saveWarning || ($health && loginHealthWarning($dir));
+/* CC_END_COMBINED */
     $blocked = $missing || $conflicts || bypass($state, [], $dir) !== '';
     $active = $config['enabled'] && !$reason && !$blocked && !$paused;
     if (!$active) bannerColors($display);
@@ -236,7 +287,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
         (bool)$conflicts => 'Paused',
         $paused => 'Browser paused',
         $reason !== '' => 'Bypassed',
+/* CC_COMBINED_ONLY */
         $active && ($loginMissing || $loginWarning) => 'Login needs repair',
+/* CC_END_COMBINED */
         $active => 'Active',
         default => 'Native theme',
     };
@@ -262,9 +315,11 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     <?php if ($sessionControl): ?>
       <button type="submit" form="cc-session-form"><?= esc(tr($paused ? 'Resume Crimson Core' : 'Pause in this browser')) ?></button>
     <?php endif; ?>
+    <?php /* CC_COMBINED_ONLY */ ?>
     <?php if ($loginWarning): ?>
     <p role="alert"><?= esc(tr('Preferences saved, but login styling could not be refreshed. Reinstall Crimson Core to repair login styling.')) ?></p>
     <?php endif; ?>
+    <?php /* CC_END_COMBINED */ ?>
     <?php if (!in_array('save.php', $missing, true) && !empty($state['csrf_token'])): ?>
     <?php nativeRecoveryForm($state['csrf_token']); ?>
     <?php endif; ?>
@@ -304,6 +359,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
       <?php if ($optional): ?>
         <div class="crimson-core-warning" role="status"><?= esc(tr('Some optional features are unavailable. Reinstall to restore')) ?> <?= esc(implode(', ', $optional)) ?>.</div>
       <?php endif; ?>
+    <?php /* CC_COMBINED_ONLY */ ?>
       <?php if ($loginMissing || $loginWarning): ?>
         <div class="crimson-core-warning" id="crimson-core-login-repair" role="alert">
           <?php if ($saveWarning): ?>
@@ -318,6 +374,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
           <?= esc(tr('Reinstall Crimson Core from')) ?> <a href="/Plugins"><?= esc(tr('Plugins')) ?></a> <?= esc(tr('if the problem persists.')) ?>
         </div>
       <?php endif; ?>
+    <?php /* CC_END_COMBINED */ ?>
       <?php if ($invalid): ?>
         <div class="crimson-core-warning" role="alert"><?= esc(tr('Preferences could not be read. Saving or restoring backs up the original as')) ?> <code>settings.json.*.bak</code> <?= esc(tr('before replacing it.')) ?></div>
       <?php endif; ?>
@@ -342,7 +399,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
           'profiles'=>'Presets|Saved looks|Schedule|Import JSON|Export appearance',
           'colors'=>'Color palette|Custom accent|Color overrides|Palette name|Edit three colors',
           'header'=>'Upload header image',
-          'login'=>'Upload login image',
+          'login'=>'Crimson Core Login|Companion',
           'background'=>'Technical grid|Circuit board|Topography|Upload background image',
           'typography'=>'Upload fonts|Uploaded fonts',
           'performance'=>'Local palette',
@@ -373,8 +430,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
             <div class="cc-monitor-title">
               <strong><?= esc(tr('Live preview')) ?></strong>
               <select aria-label="<?= esc(tr('Preview page')) ?>" id="cc-view"<?php if (!in_array('apps-preview.css', $optional, true)): ?> data-style="<?= asset('apps-preview.css') ?>"<?php endif; ?>>
-                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background', 'Login'] as $view): ?>
-                  <?php if ($view !== 'Login' || $previewAvailable): ?>
+                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background' /* CC_COMBINED_ONLY */, 'Login' /* CC_END_COMBINED */] as $view): ?>
+                  <?php if ($view !== 'Login' || !empty($previewAvailable)): ?>
                     <option value="<?= $view ?>"><?= esc(tr($view)) ?></option>
                   <?php endif; ?>
                 <?php endforeach; ?>
@@ -425,6 +482,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 1')) ?></span><span class="crimson-core-ok"><?= esc(tr('● Online')) ?></span><span>31 °C</span></div>
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 2')) ?></span><span class="crimson-core-check"><?= esc(tr('▲ Check')) ?></span><span>46 °C</span></div>
             </div>
+    <?php /* CC_COMBINED_ONLY */ ?>
             <?php if ($previewAvailable): ?>
               <div id="cc-login-monitor" hidden>
                 <div id="crimson-core-login-slot">
@@ -437,6 +495,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                 </dialog>
               </div>
             <?php endif; ?>
+    <?php /* CC_END_COMBINED */ ?>
             <?php workloadExamples(); ?>
             <div class="cc-preview-buttons">
               <button type="button" id="cc-compare" aria-pressed="false"><?= esc(tr('Compare with Unraid')) ?></button>
@@ -507,7 +566,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         $shortcuts = [
                             'profiles' => ['Choose a preset', 'Looks and schedules'],
                             'header' => ['Change artwork', 'Scenes and rotation'],
-                            'login' => ['Style login screen', 'Backdrop and layout'],
+                            'login' => ['Login screen', 'Crimson Core Login'],
                             'colors' => ['Fine-tune colors', 'Text and accents'],
                             'layout' => ['Adjust layout', 'Surfaces and spacing'],
                             'typography' => ['Choose fonts', 'Headings and logs'],
@@ -622,6 +681,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         toggle($config, 'motion', 'Signal flicker', 'Briefly pulse the header brightness independently of artwork motion.');
                         break;
                     case 'login':
+                        /* CC_COMBINED_ONLY */
                         ?>
                         <details id="crimson-core-login-options"<?php if ($previewAvailable): ?> data-preview-src="<?= asset('login-preview.js') ?>"<?php endif; ?>>
                           <summary><?= esc(tr('Login screen options')) ?></summary>
@@ -657,6 +717,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                           <small><?= esc(tr('Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.')) ?></small>
                         </details>
                         <?php
+                        break;
+                        /* CC_END_COMBINED */
+                        loginCompanion($release);
                         break;
                     case 'background':
                         dropdown($config, 'ambient', 'Background');
@@ -724,7 +787,9 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         if ($health) healthPanel($state, $dir, $query, $display);
                         break;
                 }
-                if (function_exists(__NAMESPACE__ . '\\panelExtras')) panelExtras($id, $config, $dir);
+                if (($id !== 'login' || isset(DEFAULTS['login'])) && function_exists(__NAMESPACE__ . '\\panelExtras')) {
+                    panelExtras($id, $config, $dir);
+                }
                 ?>
               </section>
             <?php endforeach; ?>

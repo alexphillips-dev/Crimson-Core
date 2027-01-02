@@ -6,7 +6,7 @@ namespace CrimsonCore;
 const IMAGE_LIMIT = 1536 * 1024;
 const UNREADABLE_UPLOAD = 'unreadable';
 final class UnavailableUpload extends \RuntimeException {}
-const IMAGE_SLOTS = ['header','login','background'];
+const IMAGE_SLOTS = ['header',/* CC_COMBINED_ONLY */'login',/* CC_END_COMBINED */'background'];
 const FONT_SLOTS = ['font1','font2','font3'];
 const UPLOAD_SLOTS = [...IMAGE_SLOTS, ...FONT_SLOTS];
 
@@ -291,14 +291,14 @@ function readFont(string $slot, string $dir): ?array
     return isFontSlot($slot) ? readUpload($slot, $dir) : null;
 }
 
-function customLoginImage(array $config, string $dir): string
+/* CC_COMBINED_ONLY */function customLoginImage(array $config, string $dir): string
 {
     $image = readImage('login',$dir);
     if (!$image) throw new \RuntimeException('Upload a valid login background first.');
     return 'data:'.$image[0].';base64,'.base64_encode($image[1]);
 }
 
-function fontIdForRevision(string $revision): string
+/* CC_END_COMBINED */function fontIdForRevision(string $revision): string
 {
     return 'font-'.substr($revision, 0, 32);
 }
@@ -577,17 +577,17 @@ function handleUpload(): never
         reply(500,'Could not update the image. Check the boot device and free space.');
     }
     $warning = false;
-    if ($slot === 'login') {
+/* CC_COMBINED_ONLY */    if ($slot === 'login') {
         try {
             if (!loadModule('LoginRecovery')) throw new \RuntimeException('Incomplete login recovery');
             $state = @parse_ini_file('/var/local/emhttp/var.ini',false,INI_SCANNER_RAW) ?: [];
             refreshLogin(DIRECTORY,$state);
         } catch (\Throwable) { $warning = true; }
     }
-    $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';
+/* CC_END_COMBINED */    $message = $data === null ? 'Image removed.' : 'Image stored on this server. Save your selection to apply.';
     if ($font) $message = $data === null ? 'Font removed.' : 'Font stored on this server. Save your selection to apply.';
     if ($labelPending) $message = 'Font removed. Its label could not be deleted. Check the boot device.';
-    if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');
+/* CC_COMBINED_ONLY */    if ($warning) $message = tr($message) . ' ' . tr('Check login styling in Advanced before signing out.');/* CC_END_COMBINED */
     reply(200, $message, [], $warning, $revision);
 }
 

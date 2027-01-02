@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027.01.01.01
+
+- Crimson Core now themes only the signed-in WebGUI. Upgrading restores native sign-in and retires the legacy login job and hook.
+- Install Crimson Core Login separately from the Login screen tab to use animated login scenes, uploads and holiday artwork. The companion has independent settings, removal and updates. Prior designs are imported on first installation.
+- Both installers now use versioned packages with SHA-256 verification and a local boot cache. Complete pending legacy updates before switching versions.
+
 ## 2026.12.31.09
 
 - Animate 16 built-in and 57 holiday login scenes at Adaptive quality with individual environmental movement, lights, reflections and occasional events.

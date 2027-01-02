@@ -7,6 +7,7 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 import xml.etree.ElementTree as ET
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -60,6 +61,7 @@ class ChannelTests(unittest.TestCase):
                 build.sync_template(root, branch, "2026.12.25.02", False)
                 ca = ET.parse(root / build.CA)
                 self.assertEqual(ca.findtext("PluginURL"), build.channel_url(branch))
+                self.assertNotIn("crimson-core-login.plg", (root / build.CA).read_text(encoding="utf8"))
                 self.assertIn(f"/{branch}/src/", ca.findtext("Icon"))
                 self.assertEqual(ca.findtext("Date"), "2026-12-25")
                 with self.assertRaises(ValueError):
@@ -68,11 +70,19 @@ class ChannelTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 build.detect_branch(root)
 
+    def test_staged_package_tags_reserve_versions(self):
+        refs = "\n".join(["refs/tags/dev-2026.12.24.01", "refs/tags/packages-2026.12.24.02",
+                          "refs/tags/v2026.12.24.03", "refs/tags/dev-unrelated"])
+        with patch.object(package, "git", return_value=refs):
+            self.assertEqual(list(package.known_versions())[1:],
+                             ["2026.12.24.01", "2026.12.24.02", "2026.12.24.03"])
+
     def test_dev_finalize(self):
         with TemporaryDirectory() as temp:
             repo = Path(temp)
-            for name in ("src", "ca", "scripts"):
+            for name in ("src", "ca", "scripts", "companion"):
                 shutil.copytree(ROOT / name, repo / name, ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copyfile(ROOT / ".gitignore", repo / ".gitignore")
             (repo / "VERSION").write_text("2020.01.01.01\n")
             (repo / "CHANGELOG.md").write_text("# Changes\n\n## 2020.01.01.01\n\n- Initial build\n")
 
@@ -94,11 +104,16 @@ class ChannelTests(unittest.TestCase):
             run(*finalize, success=False)
             run(sys.executable, "scripts/build.py")
             run(sys.executable, "scripts/package.py", "guard", "--branch", "dev", "--base", base, success=False)
-            run("git", "add", build.NAME)
+            run("git", "add", *package.MANIFESTS)
             run(*finalize, "--note", "Updated the plugin description.")
             first = ET.parse(repo / build.NAME).getroot()
             self.assertGreater(first.get("version"), "2020.01.01.01")
             self.assertEqual(first.get("pluginURL"), build.channel_url("dev"))
+            login = ET.parse(repo / "crimson-core-login.plg").getroot()
+            self.assertEqual(login.get("version"), first.get("version"))
+            self.assertEqual(login.get("pluginURL"), build.channel_url("dev", "crimson-core-login"))
+            self.assertIn("/download/dev-" + first.get("version") + "/", login.findtext("FILE/URL"))
+            self.assertFalse(run("git", "status", "--porcelain"))
             (repo / "guide.md").write_text("Documentation only\n")
             run("git", "add", "guide.md")
             run(*finalize)
@@ -109,8 +124,15 @@ class ChannelTests(unittest.TestCase):
             main = ET.parse(repo / build.NAME).getroot()
             self.assertGreater(main.get("version"), first.get("version"))
             self.assertEqual(main.get("pluginURL"), build.channel_url("main"))
+            main_login = ET.parse(repo / "crimson-core-login.plg").getroot()
+            self.assertEqual(main_login.get("version"), main.get("version"))
+            self.assertEqual(main_login.get("pluginURL"), build.channel_url("main", "crimson-core-login"))
+            self.assertIn("/download/packages-" + main.get("version") + "/", main_login.findtext("FILE/URL"))
+            self.assertNotIn("/dev/", main_login.get("pluginURL"))
             run(sys.executable, "scripts/build.py", "--check")
             run(sys.executable, "scripts/build.py", "--check", "--branch", "dev", success=False)
+            (repo / "crimson-core-login.plg").write_bytes(ET.tostring(login))
+            run(sys.executable, "scripts/package.py", "guard", "--branch", "main", success=False)
 
 
 if __name__ == "__main__":

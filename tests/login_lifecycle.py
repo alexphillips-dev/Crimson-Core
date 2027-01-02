@@ -9,13 +9,38 @@ from runtime_fixture import repin_fixture
 
 
 class LoginLifecycle:
+    def test_core_corrupt_startup_cannot_replace_last_good(self):
+        self.execute()
+        code = r'''namespace CrimsonCore;
+            require $argv[1].'/Theme.php';
+            if (!loadHealth()) exit(1);
+            [$config] = readConfig($argv[2]);
+            echo json_encode([rememberApplied($argv[2], $config), healthReport([], $argv[2])['missingAssets']]);'''
+
+        def snapshot():
+            return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib', self.config]))
+
+        self.assertEqual(snapshot(), [True, []])
+        applied = self.config / 'settings.applied.json'
+        original = applied.read_bytes()
+        self.settings.write_text(json.dumps(json.loads(original) | {'palette': 'emerald'}))
+        for name in ('appearance-base.js', 'appearance.js', 'theme.css'):
+            asset = self.live / name
+            saved = asset.read_bytes()
+            asset.write_bytes(b' ' * len(saved))
+            self.assertEqual(snapshot(), [False, [name]])
+            self.assertEqual(applied.read_bytes(), original)
+            asset.write_bytes(saved)
+        self.assertEqual(snapshot(), [True, []])
+        self.assertEqual(json.loads(applied.read_bytes())['palette'], 'emerald')
+
     def test_corrupt_startup_cannot_replace_last_good(self):
         self.login_host()
         self.refresh_login()
         applied = self.config / 'settings.applied.json'
         original = applied.read_bytes()
         self.settings.write_text(json.dumps(json.loads(original) | {'palette': 'emerald'}))
-        for name in ('appearance-base.js', 'appearance.js', 'theme.css'):
+        for name in ('editor.js', 'editor.css', 'assets/login-relay.svg'):
             asset = self.live / name
             saved = asset.read_bytes()
             # A presence check, including an exact size check, cannot detect this.
@@ -25,7 +50,7 @@ class LoginLifecycle:
             code = r'''namespace CrimsonCore;
                 require $argv[1].'/Theme.php';
                 if (!loadHealth()) exit(1);
-                echo json_encode(healthReport([], $argv[2])['missingAssets']);'''
+                echo json_encode(inventoryIssues());'''
             self.assertEqual(json.loads(subprocess.check_output(
                 ['php', '-r', code, self.live / 'lib', self.config])), [name])
             asset.write_bytes(saved)
@@ -46,7 +71,7 @@ class LoginLifecycle:
             self.assertTrue(self.job.exists())
         self.template.write_text('<body>' + valid.replace('class="form"', 'class="wide form"') + '</body>')
         self.refresh_login()
-        self.assertIn(b'crimson-core:login:start', self.style.read_bytes())
+        self.assertIn(b'crimson-core-login:login:start', self.style.read_bytes())
 
     def test_login_corruption_and_reinstallation(self):
         self.login_host()
@@ -79,10 +104,10 @@ class LoginLifecycle:
         applied.write_bytes(altered)
         self.refresh_login()
         self.assertEqual(applied.read_bytes(), original)
-        # A broken banner is independent of a valid login design, but neither
+        # A broken inactive login scene is independent of a valid login design, but neither
         # a missing nor a truncated asset qualifies as a good overall look.
         self.settings.write_text(json.dumps(dict(current, art='relay', loginDim=33)))
-        path = self.live / 'assets/relay-wide.svg'
+        path = self.live / 'assets/login-relay.svg'
         path.unlink()
         self.refresh_login()
         self.assertIn(b'--cc-dim:33%', self.style.read_bytes())
@@ -125,7 +150,7 @@ class LoginLifecycle:
         self.execute()
         self.assertEqual(self.settings.read_bytes(), saved)
         self.assertEqual(json.loads(applied.read_text()), json.loads(saved))
-        self.assertEqual(self.style.read_bytes().count(b'/* crimson-core:login:start */'), 1)
+        self.assertEqual(self.style.read_bytes().count(b'/* crimson-core-login:login:start */'), 1)
         self.assertTrue(self.job.is_file())
         self.execute('remove')
         self.assertEqual(self.style.read_bytes(), self.native)
@@ -156,7 +181,7 @@ class LoginLifecycle:
                         zoom=120, imageMove=True, imageTint=True, holidays=True)
         self.settings.write_text(json.dumps(uploaded))
         image = self.config / 'login.image'
-        image.write_bytes((self.live / 'crimson-core.png').read_bytes())
+        image.write_bytes((self.live / 'crimson-core-login.png').read_bytes())
         css = tick('2026-01-02 08:00')
         self.assertIn(b'data:image/png;base64,', css)
         self.assertIn(b'--cc-upload-x:24%', css)
@@ -203,7 +228,7 @@ class LoginLifecycle:
         self.style.write_bytes(self.native)
         self.refresh_login()
         self.assertEqual(marker.read_text(), '..')
-        self.assertIn(b'/* crimson-core:login:start */', self.style.read_bytes())
+        self.assertIn(b'/* crimson-core-login:login:start */', self.style.read_bytes())
         self.settings.write_text(json.dumps(dict(changed, loginDim=30)))
         self.refresh_login()
         self.assertEqual(marker.read_text(), '...')
@@ -232,7 +257,7 @@ class LoginLifecycle:
         self.assertEqual(self.style.read_bytes(), self.native)
         self.assertTrue(self.job.exists())
         self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
-        (self.config / 'login.image').write_bytes((self.live / 'crimson-core.png').read_bytes())
+        (self.config / 'login.image').write_bytes((self.live / 'crimson-core-login.png').read_bytes())
         self.refresh_login()
         self.assertIn(b'data:image/png;base64,', self.style.read_bytes())
 
@@ -283,7 +308,7 @@ class LoginLifecycle:
     def test_login_after_registration(self):
         hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
         hooks.mkdir(parents=True)
-        hook = hooks / 'crimson-core-login'
+        hook = hooks / 'crimson-core-login-sync'
         registry = self.base / 'registry'
         registry.mkdir()
         (registry / 'community.applications.plg').touch()
@@ -306,8 +331,8 @@ done >active
         hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', shlex.quote(str(collector))))
         subprocess.run([hook, 'plugin', 'install', 'other.plg', ''], check=True)
         self.assertTrue(hook.is_file())
-        (registry / 'crimson-core.plg').touch()
-        subprocess.run([hook, 'plugin', 'install', 'crimson-core.plg', ''], check=True)
+        (registry / 'crimson-core-login.plg').touch()
+        subprocess.run([hook, 'plugin', 'install', 'crimson-core-login.plg', ''], check=True)
         self.assertFalse(hook.exists())
         self.assertEqual(active.read_bytes(), self.job.read_bytes())
         # Re-registration repairs the job even if the file is unchanged.
@@ -315,7 +340,7 @@ done >active
         self.execute()
         active.write_bytes(b'')
         hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', shlex.quote(str(collector))))
-        subprocess.run([hook, 'plugin', 'update', 'crimson-core.plg', ''], check=True)
+        subprocess.run([hook, 'plugin', 'update', 'crimson-core-login.plg', ''], check=True)
         self.assertEqual(active.read_bytes(), self.job.read_bytes())
         self.assertEqual(original, self.job.stat().st_mtime_ns)
         self.execute()
@@ -325,12 +350,12 @@ done >active
     def test_failed_post_hook_retries_without_rewriting_flash(self):
         hooks = self.plugins / 'dynamix.plugin.manager/post-hooks'
         hooks.mkdir(parents=True)
-        hook = hooks / 'crimson-core-login'
+        hook = hooks / 'crimson-core-login-sync'
         self.login_host()
         stamp = self.job.stat().st_mtime_ns
         status = self.live / '.login-status'
         hook.write_text(hook.read_text().replace('/usr/local/sbin/update_cron', '/bin/false'))
-        failed = subprocess.run([hook, 'plugin', 'install', 'crimson-core.plg', ''],
+        failed = subprocess.run([hook, 'plugin', 'install', 'crimson-core-login.plg', ''],
                                 check=True, capture_output=True, text=True)
         self.assertIn('schedule refresh failed', failed.stderr)
         self.assertFalse(hook.exists())
@@ -341,7 +366,7 @@ done >active
         update.chmod(0o755)
         helper = self.live / 'lib/LoginRecovery.php'
         helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
-                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+                          .replace("'/boot/config/plugins/crimson-core-login'", repr(str(self.config))))
         self.refresh_login()
         self.assertEqual(json.loads(status.read_text())['state'], 'active')
         self.refresh_login()
@@ -366,7 +391,7 @@ done >active
         helper = self.live / 'lib/LoginRecovery.php'
         # Substitute the system helper only in this disposable copy.
         helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
-                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+                          .replace("'/boot/config/plugins/crimson-core-login'", repr(str(self.config))))
         stamp = self.job.stat().st_mtime_ns
         self.refresh_login()
         self.assertFalse(marker.exists())
@@ -385,7 +410,7 @@ done >active
         update = self.base / 'update_cron'
         helper = self.live / 'lib/LoginRecovery.php'
         helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
-                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+                          .replace("'/boot/config/plugins/crimson-core-login'", repr(str(self.config))))
         status = self.live / '.login-status'
         stamp = self.job.stat().st_mtime_ns
         repair = ['php', '-r', r'require $argv[1]; \CrimsonCore\refreshLogin($argv[2], [], repair:true);',
@@ -430,7 +455,8 @@ done >active
     def test_renderer_output_is_isolated_during_scheduled_refresh(self):
         self.login_host()
         for name, marker in (('Recovery.php', None), ('Theme.php', None), ('Login.php', None),
-                             ('Login.php', b'const LOGIN_READY')):
+                             ('Login.php', b'const LOGIN_READY'), ('Companion.php', None),
+                             ('Companion.php', b'const COMPANION_READY')):
             with self.subTest(module=name, truncated=bool(marker)):
                 helper = self.live / 'lib' / name
                 source = helper.read_bytes()
@@ -444,6 +470,22 @@ done >active
                 helper.write_bytes(source)
                 self.refresh_login()
                 self.assertNotEqual(self.style.read_bytes(), self.native)
+
+    def test_missing_companion_dependency_cannot_fall_back_to_combined_renderer(self):
+        self.login_host()
+        helper = self.live / 'lib/Companion.php'
+        applied = self.config / 'settings.applied.json'
+        good = applied.read_bytes()
+        code = helper.read_bytes()
+        helper.unlink()
+        self.refresh_login(success=False)
+        self.assertEqual(self.style.read_bytes(), self.native)
+        self.assertTrue(self.job.is_file())
+        self.assertEqual(applied.read_bytes(), good)
+        self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
+        helper.write_bytes(code)
+        self.refresh_login()
+        self.assertNotEqual(self.style.read_bytes(), self.native)
 
     def test_damaged_renderer_cannot_block_emergency_cleanup(self):
         self.login_host()
@@ -489,7 +531,7 @@ done >active
         self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'native')
 
     def test_health_detects_unloaded_features_and_calendar(self):
-        self.login_host()
+        self.execute()
         self.settings.write_text(json.dumps(json.loads(self.settings.read_text()) |
                                  dict(holidays=True, region='fr', integration=False, font='inter')))
         code = r'''namespace CrimsonCore;
@@ -509,8 +551,27 @@ done >active
         inventory.write_bytes(original)
         assets = {'holiday-manager.js', 'holiday-manager.css', 'holiday-preview.js',
                   'holiday-preview.css', 'festivals.js', 'locale.js', 'ports.js', 'ports.css',
-                  'lib/Ports.php', 'lib/LoginRecovery.php', 'calendars/fr.json', 'apps.css',
+                  'lib/Ports.php', 'calendars/fr.json', 'apps.css',
                   'assets/navigation.svg', 'assets/badges.svg', 'assets/fonts/inter.woff2'}
+        for name in assets:
+            (self.live / name).unlink()
+        self.assertEqual(missing(), assets)
+        (self.live / 'calendars/fr.json').write_text('{"damaged":')
+        self.assertEqual(missing(), assets)
+
+    def test_login_health_detects_unloaded_features_and_calendar(self):
+        self.login_host()
+        code = r'''namespace CrimsonCore;
+            require $argv[1].'/Theme.php';
+            require $argv[1].'/Health.php';
+            echo json_encode(inventoryIssues());'''
+
+        def missing():
+            return set(json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib'])))
+
+        self.assertFalse(missing())
+        assets = {'editor.js', 'editor.css', 'lib/LoginRecovery.php', 'calendars/fr.json',
+                  'assets/login-holidays/king.svg', 'assets/login-relay.svg'}
         for name in assets:
             (self.live / name).unlink()
         self.assertEqual(missing(), assets)
@@ -546,27 +607,33 @@ done >active
         self.pending.write_bytes(self.dev)
         helper.unlink()
         sync.write_bytes(b'not PHP')
+        # Cleanup is in the manifest. It must fail closed on damaged CSS or
+        # mixed jobs, even when the deployed renderer is unavailable.
+        damaged = themed.replace(b'crimson-core-login:login:end', b'unknown:login:end')
+        self.style.write_bytes(damaged)
         failure = self.execute('remove', success=False)
-        self.assertIn('Missing login cleanup helper', failure.stderr)
-        self.assertEqual(self.style.read_bytes(), themed)
+        self.assertIn('Could not remove login styling', failure.stderr)
+        self.assertEqual(self.style.read_bytes(), damaged)
         self.assertEqual(self.job.read_bytes(), job)
         self.assertEqual(self.pending.read_bytes(), self.dev)
         self.assertTrue(self.live.is_dir())
-        # A stub may even return success. Check each residual independently.
-        helper.write_text(r'<?php namespace CrimsonCore; function recoverLogin(...$args) {}')
-        for style, schedule in ((themed, None), (self.native, job), (self.native, job.rstrip() + b'\r\n')):
+        # A stub deployed helper returning success must never bypass cleanup.
+        helper.write_text(r'<?php exit(0);')
+        for style, schedule in ((damaged, None), (self.native, job + b'# other\n'),
+                                (themed, job.rstrip() + b'\r\n# unknown\r\n')):
             with self.subTest(schedule=schedule):
                 self.style.write_bytes(style)
                 self.job.unlink(missing_ok=True)
                 if schedule:
                     self.job.write_bytes(schedule)
                 failure = self.execute('remove', success=False)
-                self.assertIn('Incomplete login cleanup', failure.stderr)
+                self.assertIn('Could not remove login styling', failure.stderr)
                 self.assertTrue(self.live.is_dir())
                 self.assertEqual(self.pending.read_bytes(), self.dev)
                 self.assertEqual(self.style.read_bytes(), style)
                 self.assertEqual(self.job.read_bytes() if self.job.exists() else None, schedule)
-        self.execute()
+        self.style.write_bytes(themed)
+        self.job.write_bytes(job)
         self.execute('remove')
         self.assertFalse(self.live.exists())
         self.assertFalse(self.job.exists())
@@ -575,9 +642,7 @@ done >active
     def test_failed_removal_restores_login_and_schedule(self):
         self.login_host()
         update = self.base / 'update_cron'
-        helper = self.live / 'lib/LoginRecovery.php'
-        helper.write_text(helper.read_text().replace('/usr/local/sbin/update_cron', str(update))
-                          .replace("'/boot/config/plugins/crimson-core'", repr(str(self.config))))
+        env = dict(os.environ, CC_CRON_SHIM=str(update))
         status = self.live / '.login-status'
         initial = status.read_bytes()
         stamp = self.style.stat().st_mtime_ns
@@ -587,7 +652,7 @@ done >active
         self.pending.write_bytes(self.dev)
 
         # An unavailable scheduler must fail before touching the stylesheet.
-        self.execute('remove', success=False)
+        self.execute('remove', success=False, env=env)
         self.assertEqual(self.style.stat().st_mtime_ns, stamp)
         self.assertEqual(self.style.read_bytes(), themed)
         self.assertEqual(status.read_bytes(), initial)
@@ -598,7 +663,7 @@ done >active
         # theme bytes and let the next successful tick retry registration.
         update.write_text('#!/bin/sh\nexit 1\n')
         update.chmod(0o755)
-        self.execute('remove', success=False)
+        self.execute('remove', success=False, env=env)
         self.assertEqual(self.style.read_bytes(), themed)
         self.assertEqual(self.style.stat().st_mode & 0o777, 0o640)
         self.assertEqual(self.job.read_bytes(), job)
@@ -610,12 +675,12 @@ done >active
 
         # Never overwrite a concurrent change to Unraid's shared stylesheet.
         update.write_text('#!/bin/sh\necho foreign >> ' + shlex.quote(str(self.style)) + '\nexit 1\n')
-        self.execute('remove', success=False)
+        self.execute('remove', success=False, env=env)
         self.assertEqual(self.style.read_bytes(), self.native + b'foreign\n')
         self.assertEqual(json.loads(status.read_text())['state'], 'failed-style')
         self.assertEqual(self.job.read_bytes(), job)
         update.write_text('#!/bin/sh\nexit 0\n')
-        self.execute('remove')
+        self.execute('remove', env=env)
         self.assertFalse(self.live.exists())
         self.assertFalse(self.job.exists())
         self.assertFalse(self.pending.exists())
@@ -634,7 +699,7 @@ done >active
             # the final deletion starts, after the cleanup helper has exited.
             shim = self.base / 'rm'
             shim.write_text('''#!/bin/bash
-if [[ "$1" == -rf && "$3" == */plugins/.crimson-core.*.old ]]; then
+if [[ "$1" == -rf && "$3" == */plugins/.crimson-core-login.*.old ]]; then
     if flock -n "$(dirname "$3")/.crimson-core-login.lock" true; then exit 1; fi
     touch locked
 fi

@@ -16,7 +16,7 @@ Use this address for the stable channel. The Plugins row reads **Crimson Core**.
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/main/crimson-core.plg
 ```
 
-If you prefer a specific published version, download `crimson-core.plg` and `SHA256SUMS` from the same release. In a clean directory on Linux, run `sha256sum --check SHA256SUMS` and confirm that `crimson-core.plg` passes. See the [release guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Release-Workflow) for provenance checks. Use the verified file in the [local installation steps](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation#install-a-local-file).
+For a particular release, download its manifests, packages and SHA256SUMS together. In a clean directory run `sha256sum --check SHA256SUMS`. Only install the plugins you want.
 
 ### Development
 
@@ -36,7 +36,7 @@ On upgrades from versions without animation controls, **Animated artwork** follo
 
 The **Holidays** switch starts off and uses the Unraid server’s timezone. It overrides the banner and colors on [calendar dates](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar) while the theme is active. Refresh other tabs after saving a new preference. The open holiday calendar follows server midnight even with the switch off. Skipped holidays stay associated with their calendars when you switch regions. The login preview uses the selected motion rate. At capped rates it animates the sky over a still scene, just like the sign-in screen.
 
-For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each channel serves one complete installer. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
+For subsequent versions, select **Check for Updates** and then **Update** when a newer build appears. Each installed plugin has an independent update entry. You can skip intermediate builds. The plugin keeps preferences and the recovery switch on flash. If checks fail, confirm the installed channel, GitHub connectivity and the version returned by that channel.
 
 See [troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Troubleshooting) for update errors, missing artwork or an inactive theme.
 
@@ -44,7 +44,7 @@ See [troubleshooting](https://github.com/alexphillips-dev/Crimson-Core/wiki/Trou
 
 Extract `Crimson-Core-dev-<VERSION>.zip` and open the `Crimson-Core` directory.
 
-The root `crimson-core.plg` contains the complete plugin. The development installer uses its embedded files even if GitHub is unavailable. Use a trusted copy because Unraid runs installer scripts as root.
+The ZIP contains source, both manifests and the combined offline demonstration. It excludes built packages. Plugin Manager needs GitHub access for the first download unless the exact package is already cached. For offline installation, place the verified versioned tar.xz from the matching release at the FILE path specified in the manifest before installing the .plg.
 
 1. Keep the filename `crimson-core.plg` unchanged.
 2. Transfer **only that file** to the server. For example, in the extracted project directory replace `tower` with your Unraid host and run the following if SSH is enabled.
@@ -61,10 +61,10 @@ The root `crimson-core.plg` contains the complete plugin. The development instal
 
    Alternatively, if you already have a way to put files on the boot device, place the file at `/boot/crimson-core.plg` and select it in **Plugins → Install Plugin**. Remove that temporary copy after successful installation. Leave the managed copy in `/boot/config/plugins/` alone.
 
-4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core (Theme)**. On first install without a conflict, expect **Active**, the Crimson palette, Signal tower, Monospace, accent glow, CRT scanlines, signal flicker and plugin integration. Animated artwork and atmospheric particles start on with Subtle intensity and Normal speed. The title, compact spacing and Holidays start off. The login screen uses Signal lake.
+4. Refresh the WebGUI and open **Settings → User Utilities → Crimson Core (Theme)**. Core alone leaves native sign-in in place.
 5. Check Dashboard, Main, Docker, VMs and Settings. Make sure warning colors, device states, keyboard focus, menus and native controls are legible. Refresh other tabs to pick up changes.
 
-The ZIP installer follows the same update channel as its source branch. Installation and boot use the embedded files. The server needs no Python, Node.js, compiler or external asset host.
+The ZIP installer follows its source branch. Keep the verified archive on flash so Plugin Manager can reuse it at boot.
 
 ## Theme conflicts
 
@@ -78,21 +78,26 @@ On each WebGUI page load, Crimson Core checks Unraid’s installed plugin regist
 
 ## Login styling
 
-First installs enable **Theme the login screen** with the animated Signal lake scene. Updates and reinstalls keep your choice. Servers upgrading from versions without login settings keep the native sign-in page until you enable the option.
+Core has no login renderer, artwork or recurring login job. The optional **Crimson Core Login** plugin changes the sign-in background and panel with CSS. It is distributed manually, outside Community Applications.
 
-Under **Settings → User Utilities → Crimson Core (Theme) → Login screen**, expand the preview to try a scene. Switch off **Animate background** for a still image or **Theme the login screen** to return to the standard login while keeping the rest of the theme. Save, keep your session open and check the login page in a private window.
+1. Finish pending updates to the combined version first. Reboot if you have a pending next-boot update. An older installer may reject a queued external package.
+2. Upgrade Core to the split version or remove the old combined plugin. Core retires the legacy block in the RAM copy of `default-cases.css`, the old job and its registration hook. Unrelated CSS remains intact.
+3. Paste the following Dev URL into **Plugins → Install Plugin**. The Login screen tab also provides the URL for Core’s channel. Use the same channel for both plugins. Never install the companion alongside a combined build.
 
-The native login template loads `/webGui/styles/default-cases.css` separately from the authenticated WebGUI. On a compatible layout the plugin adds a marked, login-scoped style block containing the current artwork to this RAM file. It leaves the login PHP, form, sign-in logic and allowed request paths intact. The preview contains no credential fields. No Crimson Core JavaScript runs on the login page.
+```text
+https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
+```
 
-While enabled, `/boot/config/plugins/crimson-core/login.cron` schedules a local PHP check once a minute for server date changes, theme conflicts and persistent bypass. Unchanged content is left alone. A scheduled change takes effect on the next login page load. **Restore native theme**, disabling the option and uninstalling remove the managed block and schedule. Keep the plugin installed while disabling the option if you plan to roll back to an older version without login cleanup.
+4. Reload Settings. Open the **Login screen** tab or **Settings → User Utilities → Crimson Core Login**. The companion works on its own. It has separate activation, uploads, recovery and **Save login settings** controls.
+5. Keep an authenticated tab open and test in a private window. Check sign-in, SSO and password recovery. Use only images suitable for public display.
 
-After installation, Plugin Manager runs a one-time hook that refreshes the schedule once Crimson Core is registered. If the settings file temporarily disappears or becomes unreadable, the login page returns to its native appearance and the existing job keeps checking for recovery. Saving a change with login theming enabled also refreshes registration.
-
-If **Login needs repair** appears after a save, your saved preferences have already reloaded. Check the files listed in the warning. You can disable **Theme the login screen** and save again or reinstall the current version to repair missing files. A damaged block with ambiguous markers requires repair before removal. To bypass the theme, use the instructions below and allow a minute before refreshing login.
+On first install the companion reads compatible prior settings and copies a valid login upload into its own directory. Core retains the original image and saves prior preferences in `settings.combined.json` before subsequent edits. Reinstalls use the companion’s own preferences. The companion reads saved colors, scheduled appearance, holiday choices and motion preferences from Core when available. After a Core edit, save, reload the editor and allow up to a minute for the worker.
 
 ### Retry login styling
 
-If login styling is enabled and the sync failed, check **Advanced → Theme health**. Replace any missing artwork, then save or discard pending edits. Choose **Repair login styling** to retry the saved appearance and refresh the schedule without rewriting your preferences. Check **Last login sync** and reload the sign-in page in a private window. A missing bundled file may require reinstalling the current version.
+Check the status in **Crimson Core Login**, then choose **Refresh saved design** to retry the saved settings and schedule. The companion registers `/boot/config/plugins/crimson-core-login/login.cron` while enabled. For immediate recovery choose **Restore native login** or remove **Crimson Core Login** from Plugins.
+
+Removing Core leaves a separately installed companion in place. Remove the companion before downgrading to a combined version. Keep private backups of both folders on flash.
 
 ## Disable or recover
 
@@ -114,9 +119,9 @@ To check the native WebGUI temporarily, save or discard edits and choose **Pause
   rm -f /boot/config/plugins/crimson-core/DISABLE
   ```
 
-Advanced shows the server-local time, palette, header and login scene for each readable snapshot. A missing or damaged image or font can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference current images and fonts. They cannot restore a replaced file.
+Advanced shows the server-local time, palette and header for each readable snapshot. A missing or damaged image or font can block a preview. Replace the upload or reinstall the bundled artwork and reload Settings. Snapshots reference current images and fonts. They cannot restore a replaced file.
 
-**Theme health** checks installed files against the installer inventory, including content checks for scripts, stylesheets and WebGUI pages. A failed check keeps the previous **Last good appearance**. If Settings opens with only recovery controls, use **Restore native theme** or the file bypass above, then reinstall the plugin and reload Settings. Repairing login styling also checks that the native form still uses a supported layout.
+**Theme health** checks installed files against the installer inventory, including content checks for scripts, stylesheets and WebGUI pages. A failed check keeps the previous **Last good appearance**. If Settings opens with only recovery controls, use **Restore native theme** or the file bypass above, then reinstall the plugin and reload Settings.
 
 If Crimson Core cannot read the saved preferences, it blocks media replacement and removal to protect files that may still be in use. Back up the preferences and uploads before repairing the settings file. When choosing multiple files, let uploads finish before leaving the editor. Discard reverts unsaved choices but cannot recover deleted files.
 
@@ -144,19 +149,21 @@ Use **Plugins → Installed Plugins → Crimson Core → Remove**, or run the fo
 plugin remove crimson-core.plg
 ```
 
-Reload open tabs. Removal clears the plugin runtime and its verified next-boot installer. A replacement downloaded during removal stays in the queue. Identifiable damaged packages are preserved in the backup location above. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings only when both the runtime and preferences directories are absent. An older installation with an empty preferences directory stays on the native theme. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
+Reload open tabs. Removal clears the plugin runtime and its verified next-boot installer. A replacement downloaded during removal stays in the queue. Identifiable damaged packages are preserved in the backup location above. It preserves `/boot/config/plugins/crimson-core/settings.json` and any `DISABLE` file. The installer writes first-install settings on fresh installs with no registration, runtime or saved preferences. To start fresh, uninstall the plugin and move the entire `/boot/config/plugins/crimson-core/` directory to a backup location before reinstalling.
 
 ## What runs
 
-The installer verifies a SHA-256 digest of the embedded archive before unpacking, stages a new WebGUI directory and restores the previous one if the final rename fails. It only replaces a runtime directory bearing the Crimson Core ownership marker. The embedded digest checks for damage. Its value comes from the same installer, so confirm the source of the installer separately.
+The installer verifies a SHA-256 digest of the downloaded or cached archive before unpacking, stages a new WebGUI directory and restores the previous one if the final rename fails. It only replaces a runtime directory bearing the Crimson Core ownership marker. The embedded digest checks for damage. Its value comes from the same installer, so confirm the source of the installer separately.
 
-First-install preferences are written in a temporary directory on flash. The installer publishes the complete directory only if the destination is still absent. A failed preference write can be retried after correcting the storage problem. Preferences restored from backup during setup take priority over defaults.
+First-install preferences are written in a temporary directory on flash. The installer publishes the complete file only if the destination is still absent. A failed preference write can be retried after correcting the storage problem. Preferences restored from backup during setup take priority over defaults.
 
 | Location | Purpose |
 | --- | --- |
 | `/usr/local/emhttp/plugins/crimson-core/` | Runtime pages, styles and local assets, recreated at boot |
 | `/boot/config/plugins/crimson-core.plg` | Plugin Manager's persistent copy |
-| `/boot/config/plugins/crimson-core/` | Preferences and recovery switch |
+| `/boot/config/plugins/crimson-core/` | Core preferences, recovery switch and cache |
+| `/usr/local/emhttp/plugins/crimson-core-login/` | Optional runtime and login artwork |
+| `/boot/config/plugins/crimson-core-login/` | Companion preferences, upload, cached package and optional schedule |
 | `/var/run/crimson-core.lock` | Temporary file used to serialize installation and removal |
 
 For the underlying interfaces, see Unraid's [7.2.0 plugin manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) and [Install Plugin page](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/PluginInstall.page).

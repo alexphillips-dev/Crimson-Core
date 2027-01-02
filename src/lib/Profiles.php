@@ -21,7 +21,7 @@ const EXTRA_DEFAULTS = [
     'presentation'=>'panorama', 'ambientOpacity'=>100, 'ambientScale'=>100,
     'ambientMotion'=>true, 'region'=>'us', 'holidaySkip'=>'', 'holidayMotion'=>'normal',
     'profiles'=>'[]', 'colors'=>'{}', 'schedule'=>'off', 'clockDay'=>'07:00', 'clockNight'=>'19:00',
-    'dayProfile'=>'', 'nightProfile'=>'', 'rotation'=>'off', 'rotationList'=>'', 'rotateLogin'=>false,
+    'dayProfile'=>'', 'nightProfile'=>'', 'rotation'=>'off', 'rotationList'=>'',/* CC_COMBINED_ONLY */ 'rotateLogin'=>false,/* CC_END_COMBINED */
     'imageX'=>50, 'imageY'=>50, 'mobileX'=>50, 'mobileY'=>50, 'zoom'=>100, 'imageTint'=>false, 'imageMove'=>false,
 ];
 const EXTRA_CHOICES = [
@@ -143,7 +143,7 @@ function mediaLooks(array $config): array
         foreach (json_decode($config['profiles'], true) as $profile) {
             if (in_array($profile['id'], [$config['dayProfile'], $config['nightProfile']], true)) {
                 $look = $profile['values'] + DEFAULTS;
-                if ($config['schedule'] !== 'time') $look['loginArt'] = $config['loginArt'];
+                /* CC_COMBINED_ONLY */if ($config['schedule'] !== 'time') $look['loginArt'] = $config['loginArt'];/* CC_END_COMBINED */
                 $selected[] = $look;
             }
         }
@@ -162,7 +162,7 @@ function referencedUploads(array $config, array $selected): array
 {
     $used = [];
     if (in_array('upload', array_column($selected, 'art'), true)) $used['header'] = true;
-    if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;
+/* CC_COMBINED_ONLY */    if ($config['login'] && in_array('upload', array_column($selected, 'loginArt'), true)) $used['login'] = true;/* CC_END_COMBINED */
     if (in_array('upload', array_column($selected, 'ambient'), true)) $used['background'] = true;
     foreach ($selected as $look) {
         foreach (FONT_ROLES as $role) {
@@ -213,7 +213,7 @@ function legacyMotionRate(array $values): string
 function profileAppearance(array $values, array $base): array
 {
     if (($values['apps'] ?? null) === 'classic') $values['apps'] = 'native';
-    $look = $values + ['motionRate'=>legacyMotionRate($values), 'loginRate'=>'follow']
+    $look = $values + ['motionRate'=>legacyMotionRate($values)/* CC_COMBINED_ONLY */, 'loginRate'=>'follow'/* CC_END_COMBINED */]
         + array_diff_key(DEFAULTS, array_flip(PROFILE_EXCLUDE));
     foreach (['reduce','contrast'] as $key) $look[$key] = $look[$key] || $base[$key];
     return $look;
@@ -235,7 +235,7 @@ function effectiveTheme(array $cfg, string $dir, ?\DateTimeImmutable $now = null
         $slot = $cfg['rotation']==='daily' ? intdiv($now->getTimestamp()+$now->getOffset(),86400)
             : intdiv($now->getTimestamp(), $cfg['rotation']==='hour' ? 3600 : 900);
         $cfg['art'] = $order[$slot % count($order)];
-        if ($cfg['rotateLogin']) $cfg['loginArt'] = $cfg['art'];
+        /* CC_COMBINED_ONLY */if ($cfg['rotateLogin']) $cfg['loginArt'] = $cfg['art'];/* CC_END_COMBINED */
     }
     return $cfg;
 }
@@ -328,7 +328,7 @@ function panelExtras(string $section, array $config, string $dir): void
           <small role="status" id="cc-profile-message"></small>
           <h4><?= esc(tr('Day and night')) ?></h4>
           <?php dropdown($config,'schedule','Switch profiles'); ?>
-          <small><?= esc(tr('Server time follows Unraid and can change the themed login. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.')) ?></small>
+          <small><?= esc(tr('Server time follows Unraid. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.')) ?></small>
           <?php foreach (['day'=>'Day','night'=>'Night'] as $id=>$name):
               $clock='clock'.$name; $key=$id.'Profile';
               $field($key); ?>
@@ -363,7 +363,7 @@ function panelExtras(string $section, array $config, string $dir): void
     } elseif ($section === 'header') {
         $field('rotationList');
         dropdown($config,'rotation','Rotate scenes');
-        toggle($config,'rotateLogin','Match login artwork','Timed rotation only. Sessions use this browser tab.');
+/* CC_COMBINED_ONLY */        toggle($config,'rotateLogin','Match login artwork','Timed rotation only. Sessions use this browser tab.');/* CC_END_COMBINED */
         ?>
         <details><summary><?= esc(tr('Rotation selection')) ?></summary>
           <small><?= esc(tr('Leave all unchecked to rotate through every built-in scene. Holidays take priority.')) ?></small>
@@ -375,7 +375,7 @@ function panelExtras(string $section, array $config, string $dir): void
           </div>
         </details>
         <details><summary><?= esc(tr('Uploaded image framing')) ?></summary>
-          <small><?= esc(tr('Shared by the uploaded header and login image.')) ?></small>
+          <small><?= esc(tr('Adjust the framing of the uploaded header.')) ?></small>
           <?php
           foreach (['zoom'=>'Zoom','imageX'=>'Horizontal focus','imageY'=>'Vertical focus',
                     'mobileX'=>'Mobile horizontal focus','mobileY'=>'Mobile vertical focus'] as $key=>$label) slider($config,$key,$label);
@@ -389,9 +389,9 @@ function panelExtras(string $section, array $config, string $dir): void
         ?>
         <small><?= esc(tr('Presets adjust effects and the artwork frame rate. You can still change each setting. Reduced motion takes priority.')) ?></small>
         <?php dropdown($config,'motionRate','Artwork frame rate'); ?>
-        <small><?= esc(tr('Adaptive targets 30 fps, or 15 fps on large or high-density displays. Login artwork has its own frame rate under Login screen.')) ?></small>
+        <small><?= esc(tr('Adaptive targets 30 fps, or 15 fps on large or high-density displays.')) ?></small>
         <?php dropdown($config,'idleMotion','Pause motion when idle'); ?>
-        <small><?= esc(tr('Move the pointer, scroll, tap or press a key to resume WebGUI artwork. Login screen has a separate idle timer.')) ?></small>
+        <small><?= esc(tr('Move the pointer, scroll, tap or press a key to resume WebGUI artwork.')) ?></small>
         <h4><?= esc(tr('This browser only')) ?></h4>
         <small><?= esc(tr('Apply a local palette, compact layout or static artwork after sign-in. Reload open pages to see changes. These overrides never change login or activation.')) ?></small>
         <div class="cc-tools">
@@ -408,11 +408,11 @@ function panelExtras(string $section, array $config, string $dir): void
         <small id="cc-device-status" role="status"></small>
         <?php
     }
-    if (in_array($section, ['header','login','background'], true)) {
+    if (function_exists(__NAMESPACE__ . '\imageRevision') && in_array($section, IMAGE_SLOTS, true)) {
         ?>
         <details class="cc-upload" data-slot="<?= $section ?>"<?= $section === 'background' ? ' open' : '' ?>>
           <summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>
-          <small><?= esc(tr('PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. Login images are visible before sign-in. To remove an active image, select and save a replacement scene first. The offline demo only previews files.')) ?></small>
+          <small><?= esc(tr('PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.')) ?></small>
           <div class="cc-tools">
             <input type="file" aria-label="<?= esc(tr(ucfirst($section) . ' image')) ?>" accept="image/png,image/jpeg,image/webp">
             <button type="button" data-upload><?= esc(tr('Upload image')) ?></button>
