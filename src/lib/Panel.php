@@ -239,7 +239,11 @@ function loginCompanion(array $release): void
           <strong>Crimson Core Login</strong>
           <span><?= esc(tr(is_dir($root) ? 'Repair needed' : 'Not installed')) ?></span>
         </div>
-        <span><?= esc(tr('The optional companion changes the appearance of Unraid’s sign-in page. It installs separately and is not required for the WebGUI theme.')) ?></span>
+        <span><?= esc(tr('Install the optional companion for animated backgrounds, holiday scenes and custom sign-in panel styles.')) ?></span>
+        <small>
+          <?= esc(tr('Community Applications requires Crimson Core to leave Unraid’s login page unchanged so new sign-in options stay accessible.')) ?>
+          <a href="https://github.com/alexphillips-dev/Crimson-Core/issues/11#issuecomment-8273817030" target="_blank" rel="noopener noreferrer"><?= esc(tr('Read the CA requirement ↗')) ?></a>
+        </small>
         <?php if (in_array($channel, ['main', 'dev'], true)): ?>
           <label for="cc-companion-url"><?= esc(tr('Installer URL')) ?> · <?= esc(ucfirst($channel)) ?></label>
           <textarea id="cc-companion-url" readonly rows="3" spellcheck="false" dir="ltr">https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/<?= $channel ?>/crimson-core-login.plg</textarea>

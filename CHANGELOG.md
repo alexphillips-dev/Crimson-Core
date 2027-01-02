@@ -1,5 +1,9 @@
 # Changelog
 
+## 2027.01.01.02
+
+- The Login screen tab now explains why login styling needs a separate companion and links to the Community Applications review. Updated English, Spanish and Simplified Chinese instructions.
+
 ## 2027.01.01.01
 
 - Crimson Core now themes only the signed-in WebGUI. Upgrading restores native sign-in and retires the legacy login job and hook.

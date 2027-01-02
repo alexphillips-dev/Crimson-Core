@@ -65,6 +65,12 @@ def check(browser, channel):
         open_section(page, 'login')
         no_overflow(page)
         expect(page.locator('.cc-companion-title')).to_contain_text('Not installed')
+        expect(page.locator('.cc-companion')).to_contain_text('Community Applications requires')
+        requirement = page.get_by_role('link', name='Read the CA requirement')
+        expect(requirement).to_be_visible()
+        expect(requirement).to_have_attribute('href', 'https://github.com/alexphillips-dev/Crimson-Core/issues/11#issuecomment-8273817030')
+        expect(requirement).to_have_attribute('target', '_blank')
+        expect(requirement).to_have_attribute('rel', 'noopener noreferrer')
         expect(page.locator('[name^=login], [name=rotateLogin], [data-slot=login], [data-repair-login], '
                             '#cc-view option[value=Login], #cc-companion-panel')).to_have_count(0)
         address = page.locator('#cc-companion-url')
@@ -126,6 +132,7 @@ def check(browser, channel):
         assert not [r for r in requests if '/crimson-core-login/' in r]
         open_section(page, 'login')
         expect(page.locator('.cc-companion-title')).to_contain_text('Installed')
+        expect(requirement).to_have_count(0)
         warning = page.get_by_text('Your companion and WebGUI theme use different update channels.')
         expect(warning).to_have_count(int(companion_channel != channel))
         frame = page.frame_locator('#cc-companion-panel')
