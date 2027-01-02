@@ -112,7 +112,10 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     // Decode only when the gallery is opened. Drawing a single frame keeps
     // every thumbnail still even for SVG login files with embedded animation.
     const image = new Image();
-    /* CC_COMBINED_ONLY */ const path = 'assets/login-' + key + '.svg'; /* CC_END_COMBINED */
+    /* CC_COMBINED_ONLY */
+    if (isLogin && !form.ccLoginAsset) { preview.textContent = '▧'; return; }
+    const path = 'assets/login-' + key + '.svg';
+    /* CC_END_COMBINED */
     const isLayered = !isLogin && ['dial','orbit','reactor','relay','horizon'].includes(key);
     const subject = isLayered ? new Image() : null;
     if (offline) {
@@ -122,7 +125,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
       if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
     } else {
       const file = key === 'tower' ? 'signal-tower' : key + '-wide';
-      image.src = '/plugins/crimson-core/' + (/* CC_COMBINED_ONLY */ isLogin ? path : /* CC_END_COMBINED */ 'assets/' + file + '.svg');
+      image.src = /* CC_COMBINED_ONLY */ isLogin ? form.ccLoginAsset(path) : /* CC_END_COMBINED */ '/plugins/crimson-core/assets/' + file + '.svg';
       if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
     }
     try {
@@ -337,7 +340,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
       const {key} = focus;
       const original = color.value === 'original';
       const live = moving && awake();
-      play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan(false).enabled /* CC_END_COMBINED */);
+      play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan?.(false).enabled /* CC_END_COMBINED */);
       play.title = play.textContent = moving && !play.disabled ? t('Pause motion') : t('Resume motion');
       play.setAttribute('aria-label', play.title);
       intensity.disabled = !headerMotion() || !permitted();
@@ -361,7 +364,8 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
       try {
         if (!form.ccGalleryLogin) await form.ccLoadLoginPreview();
         if (!view.isConnected) return;
-        const accent = original ? null : form.ccAppearance?.vars['login-accent'];
+        const colors = form.ccAppearance?.vars;
+        const accent = original ? null : colors?.['scene-accent'] || colors?.accent;
         const panel = create('div');
         panel.className = 'cc-screen';
         const css = await form.ccGalleryLogin(panel,key,accent,live);

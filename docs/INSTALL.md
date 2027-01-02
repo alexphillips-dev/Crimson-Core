@@ -88,16 +88,16 @@ Core has no login renderer, artwork or recurring login job. The optional **Crims
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
 ```
 
-4. Reload Settings. Open the **Login screen** tab or **Settings → User Utilities → Crimson Core Login**. The companion works on its own. It has separate activation, uploads, recovery and **Save login settings** controls.
+4. Reload **Settings → User Utilities → Crimson Core (Theme) → Login screen**. Preview your scene, adjust its controls and use the shared **Save changes** button. An active holiday temporarily replaces the selected scene. You can exclude the date in **Holidays**.
 5. Keep an authenticated tab open and test in a private window. Check sign-in, SSO and password recovery. Use only images suitable for public display.
 
-On first install the companion reads compatible prior settings and copies a valid login upload into its own directory. Core retains the original image and saves prior preferences in `settings.combined.json` before subsequent edits. Reinstalls use the companion’s own preferences. The companion reads saved colors, scheduled appearance, holiday choices and motion preferences from Core when available. After a Core edit, save, reload the editor and allow up to a minute for the worker.
+On first install the companion reads compatible prior settings and copies a valid login upload into its own directory. Core retains the original image and saves prior preferences in `settings.combined.json` before subsequent edits. Reinstalls use the companion’s own preferences. The companion reads saved colors, scheduled appearance, holiday choices and motion preferences from Core. If you previously scheduled login scenes, turn off **Imported timed looks** to use the previewed scene all day. Saving a change refreshes the login design. Reload an already open sign-in page to see the result.
 
 ### Retry login styling
 
-Check the status in **Crimson Core Login**, then choose **Refresh saved design** to retry the saved settings and schedule. The companion registers `/boot/config/plugins/crimson-core-login/login.cron` while enabled. For immediate recovery choose **Restore native login** or remove **Crimson Core Login** from Plugins.
+In Core’s **Login screen** tab, choose **Refresh login styling** to retry the saved settings and schedule. The companion registers `/boot/config/plugins/crimson-core-login/login.cron` while enabled. For immediate recovery choose **Restore native login** or remove **Crimson Core Login** from Plugins.
 
-Removing Core leaves a separately installed companion in place. Remove the companion before downgrading to a combined version. Keep private backups of both folders on flash.
+Login stays inactive without Core, even if old Core settings remain on flash. Removing Core restores native sign-in and stops the login schedule. Installing Core again resumes your saved login preference. If the editor is damaged, open `/plugins/crimson-core-login/panel.php?recovery=1` on your server while signed in to restore native login. Remove the companion before downgrading to a combined version. Keep private backups of both folders on flash.
 
 ## Disable or recover
 

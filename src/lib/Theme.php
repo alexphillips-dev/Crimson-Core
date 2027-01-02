@@ -340,15 +340,16 @@ function settingsFit(array $config): bool
 }
 
 function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled = false, ?string $revision = null,
-                     ?array $images = null): bool
+                     ?array $images = null, ?string &$savedRevision = null): bool
 {
-    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir, $images): array {
+    return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir, $images, &$savedRevision): array {
         if ($revision !== null && $revision !== configRevision($previous, $invalid, $dir)) {
             throw new StaleConfig();
         }
         if ($keepEnabled) {
             $config['enabled'] = $previous['enabled'];
         }
+        $savedRevision = configRevision($config, false, $dir);
         // Settings and uploads share this lock. Only new references to mutable
         // slots require preview confirmation, including newly scheduled looks.
         if ($images !== null && function_exists(__NAMESPACE__ . '\\imageRevision')) {

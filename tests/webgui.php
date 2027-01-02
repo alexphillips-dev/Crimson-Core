@@ -27,7 +27,7 @@ if (is_file(__DIR__ . '/cache-assets') && str_starts_with($path, '/plugins/crims
     }
 }
 session_name('crimsoncorefixture');
-if ($path === '/plugins/crimson-core/save.php') {
+if (in_array($path, ['/plugins/crimson-core/save.php', '/plugins/crimson-core-login/save.php'], true)) {
     // Model the WebGUI auto-prepend hook including its consumption of csrf_token.
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if (($_POST['csrf_token'] ?? null) !== $var['csrf_token']) {
@@ -36,7 +36,7 @@ if ($path === '/plugins/crimson-core/save.php') {
         }
         unset($_POST['csrf_token']);
     }
-    require $plugin . '/save.php';
+    require __DIR__ . $path;
     exit;
 }
 $menuPage = in_array($path, ['/Settings', '/Tools', '/Favorites'], true);

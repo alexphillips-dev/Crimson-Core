@@ -40,14 +40,14 @@ class LoginLifecycle:
         applied = self.config / 'settings.applied.json'
         original = applied.read_bytes()
         self.settings.write_text(json.dumps(json.loads(original) | {'palette': 'emerald'}))
-        for name in ('editor.js', 'editor.css', 'assets/login-relay.svg'):
+        for name in ('login-motion.js', 'login-preview.js', 'assets/login-relay.svg'):
             asset = self.live / name
             saved = asset.read_bytes()
             # A presence check, including an exact size check, cannot detect this.
             asset.write_bytes(b' ' * len(saved))
             self.refresh_login()
             self.assertEqual(applied.read_bytes(), original)
-            code = r'''namespace CrimsonCore;
+            code = r'''namespace CrimsonCoreLogin;
                 require $argv[1].'/Theme.php';
                 if (!loadHealth()) exit(1);
                 echo json_encode(inventoryIssues());'''
@@ -141,7 +141,10 @@ class LoginLifecycle:
         self.assertEqual(applied.read_bytes(), history)
         self.assertTrue(list(self.style.parent.glob('default-cases.css.cc-*')))
         # Simulate a cold boot. Only the flash tree survives.
+        primary = self.plugins / 'crimson-core'
+        shutil.copytree(primary, self.base / 'primary')
         shutil.rmtree(self.plugins)
+        shutil.copytree(self.base / 'primary', primary)
         self.template.parent.mkdir(parents=True)
         self.style.parent.mkdir()
         self.style.write_bytes(self.native)
@@ -167,7 +170,7 @@ class LoginLifecycle:
 
         def tick(time):
             worker = r'''require $argv[1];
-                \CrimsonCore\syncLogin($argv[2], [], date: new DateTimeImmutable($argv[3]));'''
+                \CrimsonCoreLogin\syncLogin($argv[2], [], date: new DateTimeImmutable($argv[3]));'''
             subprocess.run(['php', '-r', worker, self.live / 'lib/Login.php', self.config, time], check=True)
             return self.style.read_bytes()
 
@@ -180,6 +183,7 @@ class LoginLifecycle:
         uploaded = dict(base, loginArt='upload', loginLayout='right', imageX=24, imageY=80, mobileX=40,
                         zoom=120, imageMove=True, imageTint=True, holidays=True)
         self.settings.write_text(json.dumps(uploaded))
+        self.core_settings.write_text(json.dumps(uploaded))
         image = self.config / 'login.image'
         image.write_bytes((self.live / 'crimson-core-login.png').read_bytes())
         css = tick('2026-01-02 08:00')
@@ -192,7 +196,7 @@ class LoginLifecycle:
         self.assertIn(b'--cc-upload-move:cc-upload-pan', css)
         self.assertNotIn(b'data:image/png;base64,', tick('2026-12-25 10:00'))
         self.assertEqual(tick('2026-12-26 10:00'), css)
-        self.settings.write_text(json.dumps(dict(uploaded, reduce=True, holidays=False)))
+        self.core_settings.write_text(json.dumps(dict(uploaded, reduce=True, holidays=False)))
         self.assertIn(b'--cc-upload-move:none', tick('2026-12-26 11:00'))
         image.unlink()
         self.refresh_login(success=False)
@@ -285,7 +289,7 @@ class LoginLifecycle:
     def test_login_schedule_normalization_and_foreign_jobs(self):
         self.login_host()
         command = self.job.read_bytes()
-        check = r'require $argv[1]; echo (int)\CrimsonCore\loginSchedulePresent($argv[2]);'
+        check = r'require $argv[1]; echo (int)\CrimsonCoreLogin\loginSchedulePresent($argv[2]);'
 
         def recognized():
             return subprocess.check_output(['php', '-r', check, self.live / 'lib/Login.php', self.config]) == b'1'
@@ -333,7 +337,7 @@ done >active
         self.assertTrue(hook.is_file())
         (registry / 'crimson-core-login.plg').touch()
         subprocess.run([hook, 'plugin', 'install', 'crimson-core-login.plg', ''], check=True)
-        self.assertFalse(hook.exists())
+        self.assertTrue(hook.exists())
         self.assertEqual(active.read_bytes(), self.job.read_bytes())
         # Re-registration repairs the job even if the file is unchanged.
         original = self.job.stat().st_mtime_ns
@@ -358,7 +362,7 @@ done >active
         failed = subprocess.run([hook, 'plugin', 'install', 'crimson-core-login.plg', ''],
                                 check=True, capture_output=True, text=True)
         self.assertIn('schedule refresh failed', failed.stderr)
-        self.assertFalse(hook.exists())
+        self.assertTrue(hook.exists())
         self.assertEqual(json.loads(status.read_text()), {'state': 'failed-schedule'})
         update = self.base / 'update_cron'
         marker = self.base / 'refreshed'
@@ -395,7 +399,7 @@ done >active
         stamp = self.job.stat().st_mtime_ns
         self.refresh_login()
         self.assertFalse(marker.exists())
-        save = ['php', '-r', r'require $argv[1]; \CrimsonCore\syncLogin($argv[2], [], refreshSchedule: true);',
+        save = ['php', '-r', r'require $argv[1]; \CrimsonCoreLogin\syncLogin($argv[2], [], refreshSchedule: true);',
                 self.live / 'lib/Login.php', self.config]
         subprocess.run(save, check=True)
         self.assertTrue(marker.exists())
@@ -413,7 +417,7 @@ done >active
                           .replace("'/boot/config/plugins/crimson-core-login'", repr(str(self.config))))
         status = self.live / '.login-status'
         stamp = self.job.stat().st_mtime_ns
-        repair = ['php', '-r', r'require $argv[1]; \CrimsonCore\refreshLogin($argv[2], [], repair:true);',
+        repair = ['php', '-r', r'require $argv[1]; \CrimsonCoreLogin\refreshLogin($argv[2], [], repair:true);',
                   helper, self.config]
         for exists in (False, True):
             if exists:
@@ -433,7 +437,7 @@ done >active
         helper = self.live / 'lib/Health.php'
         saved = self.settings.read_bytes()
         status = self.live / '.login-status'
-        restore = r'''namespace CrimsonCore;
+        restore = r'''namespace CrimsonCoreLogin;
             require $argv[1].'/Theme.php';
             require $argv[1].'/LoginRecovery.php';
             if (loadHealth() || !restoreNative($argv[2])) exit(1);
@@ -482,7 +486,7 @@ done >active
         self.assertEqual(self.style.read_bytes(), self.native)
         self.assertTrue(self.job.is_file())
         self.assertEqual(applied.read_bytes(), good)
-        self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-render')
+        self.assertEqual(json.loads((self.live / '.login-status').read_text())['state'], 'failed-settings')
         helper.write_bytes(code)
         self.refresh_login()
         self.assertNotEqual(self.style.read_bytes(), self.native)
@@ -520,7 +524,7 @@ done >active
         self.refresh_login()
         self.assertFalse(self.settings.exists())
         self.assertTrue(self.job.exists())
-        worker = r'''namespace CrimsonCore;
+        worker = r'''namespace CrimsonCoreLogin;
             require $argv[1];
             if (!restoreNative($argv[2]) || readConfig($argv[2]) !== [NATIVE_DEFAULTS, false]) exit(1);
             syncLogin($argv[2], []);'''
@@ -561,7 +565,7 @@ done >active
 
     def test_login_health_detects_unloaded_features_and_calendar(self):
         self.login_host()
-        code = r'''namespace CrimsonCore;
+        code = r'''namespace CrimsonCoreLogin;
             require $argv[1].'/Theme.php';
             require $argv[1].'/Health.php';
             echo json_encode(inventoryIssues());'''
@@ -570,7 +574,7 @@ done >active
             return set(json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib'])))
 
         self.assertFalse(missing())
-        assets = {'editor.js', 'editor.css', 'lib/LoginRecovery.php', 'calendars/fr.json',
+        assets = {'login-motion.js', 'login-preview.js', 'lib/LoginRecovery.php', 'calendars/fr.json',
                   'assets/login-holidays/king.svg', 'assets/login-relay.svg'}
         for name in assets:
             (self.live / name).unlink()
@@ -691,7 +695,7 @@ done >active
         # A running PHP worker can retain the old code even after removal.
         # Pause one after require, before it takes the shared lock.
         worker = r'''require $argv[1]; echo "ready\n"; fgets(STDIN);
-            \CrimsonCore\syncLogin($argv[2], []);'''
+            \CrimsonCoreLogin\syncLogin($argv[2], []);'''
         with subprocess.Popen(['php', '-r', worker, self.live / 'lib/Login.php', self.config],
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             self.assertEqual(proc.stdout.readline(), b'ready\n')
@@ -720,7 +724,7 @@ exec /bin/rm "$@"
         # A worker already loaded the old renderer, with its old CSS variable.
         helper.write_text(helper.read_text().replace('--cc-accent:', '--old-accent:'))
         worker = r'''require $argv[1]; echo "ready\n"; fgets(STDIN);
-            \CrimsonCore\syncLogin($argv[2], []);'''
+            \CrimsonCoreLogin\syncLogin($argv[2], []);'''
         with subprocess.Popen(['php', '-r', worker, helper, self.config],
                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
             self.assertEqual(proc.stdout.readline(), b'ready\n')

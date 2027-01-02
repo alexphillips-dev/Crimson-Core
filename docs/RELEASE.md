@@ -4,7 +4,7 @@
 
 ## Development on dev
 
-Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). The repository builds two independent plugins. Only Crimson Core has a Community Applications template. Crimson Core Login is an optional manual installation. Install either through its own raw manifest in Unraid Plugin Manager.
+Work from the root of [Crimson Core on dev](https://github.com/alexphillips-dev/Crimson-Core/tree/dev). The repository builds two separately packaged plugins. Only Crimson Core has a Community Applications template. Crimson Core Login is an optional manual installation that requires Core. Install Core first, then Login through its own raw manifest in Unraid Plugin Manager.
 
 | Component | Dev manifest | Main manifest |
 | --- | --- | --- |

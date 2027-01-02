@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027.01.01.03
+
+- Manage Login directly in Crimson Core with one live preview and shared Save, Discard and Undo controls. Update both plugins and reload Settings.
+- Follow Core’s holiday calendar, colors and rotation on the sign-in screen. Keep login artwork and preferences in the optional companion.
+- Remove the duplicate User Utilities tile. Login waits for Core, restores native sign-in when Core is removed and resumes saved preferences when Core returns.
+
 ## 2027.01.01.02
 
 - The Login screen tab now explains why login styling needs a separate companion and links to the Community Applications review. Updated English, Spanish and Simplified Chinese instructions.

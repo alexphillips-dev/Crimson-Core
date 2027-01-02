@@ -53,6 +53,18 @@
   });
   const flagNames = ['wordmark', 'compact', 'glow', 'scan', 'motion', 'animated', 'particles'];
   const defaults = JSON.parse(form.dataset.defaults);
+  const companion = form.ccCompanion;
+  if (form.dataset.companion && !companion) {
+    // Never send companion settings to Core if the extension script failed.
+    for (const k of Object.keys(JSON.parse(form.dataset.companion).defaults)) delete defaults[k];
+    delete form.ccLoginPlan;
+    delete form.ccLoginAsset;
+    const panel = one('#cc-section-login');
+    panel.replaceChildren(panel.firstElementChild, t('Reload settings to restore the appearance editor.'));
+    one('#cc-login-monitor')?.remove();
+    one('#cc-view option[value=Login]')?.remove();
+  }
+  const coreOnly = companion?.coreOnly || (cfg => cfg);
   const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
   const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
   let busy = false, uploading = false;
@@ -243,7 +255,7 @@
     const changed = initial !== serialized || (offline && cfg.enabled !== (comparing || root.hasAttribute('data-crimson-core')));
     unsaved = changed;
     const tooLarge = serialized.length * 3 >= tools.dataset.limit &&
-      new TextEncoder().encode(serialized).length + Number(cfg.enabled) > tools.dataset.limit;
+      new TextEncoder().encode(companion ? JSON.stringify(coreOnly(cfg)) : serialized).length + Number(cfg.enabled) > tools.dataset.limit;
     const disabled = busy || uploading || !changed;
     if (sessionButton) sessionButton.disabled = busy || uploading || changed;
     if (save.disabled !== (disabled || tooLarge)) save.disabled = disabled || tooLarge;
@@ -311,7 +323,7 @@
       if (comparing) compare();
       for (const hex of pickers.keys()) hex.removeAttribute('aria-invalid');
       search.value = '';
-      selectView('Dashboard');
+      selectView(loginMonitor && selected === 'login' ? 'Login' : 'Dashboard');
       filterSections();
       // A native reset also clears the dynamically created number inputs.
       // Repaint every linked value, even when its slider didn't change.
@@ -349,7 +361,6 @@
       }
     });
   }
-  const companion = one('#cc-companion-panel');
   const view = one('#cc-view');
   const backgroundMonitor = one('#cc-background-monitor');
   const background = one('#cc-background-renderer');
@@ -447,14 +458,10 @@
       if (view.value === 'Background') selectView(beforeBackground);
       beforeBackground = null;
     }
-    // Loading once keeps unsaved companion edits intact across tab changes.
-    if (companion) {
-      form.classList.toggle('cc-login', id === 'login');
-      if (id === 'login' && !companion.hasAttribute('src')) companion.src = companion.dataset.src;
+    if (id === 'login' && login) {
+      if (loginMonitor) selectView('Login');
+      else login.open = true;
     }
-    /* CC_COMBINED_ONLY */
-    if (id === 'login' && !login.open) login.open = true;
-    /* CC_END_COMBINED */
     if (id === 'integrations' && integrationOptions) {
       if (!syncPlugins) bindPlugins();
       syncPlugins(read());
@@ -620,8 +627,16 @@
     if (details) details.open = true;
   }, true);
   try {
-    const id = sessionStorage.getItem(lastSection);
-    if (sections.has(id)) selected = id;
+    const url = new URL(location.href);
+    if (!offline && url.searchParams.get('section') === 'login') {
+      selected = 'login';
+      sessionStorage.setItem(lastSection, selected);
+      url.searchParams.delete('section');
+      window.history.replaceState(window.history.state, '', url);
+    } else {
+      const id = sessionStorage.getItem(lastSection);
+      if (sections.has(id)) selected = id;
+    }
   } catch { /* Storage may be disabled. */ }
 
   function clearWebGuiTheme() {
@@ -712,9 +727,8 @@
   }
   // The offline demo embeds the renderer. Installed pages load it once on
   // demand and let the user retry a failed request by reopening the preview.
-/* CC_COMBINED_ONLY */
   let loginReady;
-  form.ccLoadLoginPreview = loadLoginPreview;
+  if (loginMonitor) form.ccLoadLoginPreview = loadLoginPreview;
   function loadLoginPreview() {
     if (!login.dataset.previewSrc || login.dataset.loading) return loginReady;
     login.dataset.loading = '1';
@@ -735,21 +749,18 @@
     document.head.append(script);
     return loginReady;
   }
-/* CC_END_COMBINED */
   function selectView(name) {
     const showLogin = name === 'Login' && !!loginMonitor;
     view.value = name;
     if (loginMonitor) loginMonitor.hidden = !showLogin;
     backgroundMonitor.hidden = name !== 'Background';
     sample.hidden = showLogin || !backgroundMonitor.hidden;
-/* CC_COMBINED_ONLY */
     if (showLogin) {
       login.open = true;
       loadLoginPreview();
       return;
     }
     if (loginMonitor && login.open) login.open = false;
-/* CC_END_COMBINED */
     if (!backgroundMonitor.hidden) return;
     for (const child of [...sample.children].slice(1)) child.remove();
     sample.dataset.preview = name;
@@ -783,14 +794,12 @@
     }
   }
   view.addEventListener('change', () => selectView(view.value));
-/* CC_COMBINED_ONLY */
-  login.addEventListener('toggle', () => {
+  login?.addEventListener('toggle', () => {
     if (!loginMonitor) return;
     if (login.open) selectView('Login');
     else if (view.value === 'Login') selectView('Dashboard');
   });
 
-/* CC_END_COMBINED */
   // Restoring the Background tab needs the initialized preview components.
   showSection(selected);
 
@@ -882,7 +891,7 @@
   }
   onClick(undo, () => step(-1));
   onClick(redo, () => step(1));
-  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, missingMedia, uploads, rates, fontRoles,
+  form.crimsonCoreEditor = {t, read, apply, goTo, forgetUpload, missingMedia, uploads, rates, fontRoles, defaults, coreOnly,
     canNavigate: () => !unsaved && !busy && !uploading && !pending};
 
   const numeric = new Map();
@@ -969,7 +978,7 @@
     resetSections.set(reset, patch);
   }
   onClick(one('#cc-factory'), () => {
-    const {profiles, enabled, ...appearance} = defaults;
+    const {profiles, enabled, ...appearance} = coreOnly(defaults);
     apply(appearance);
   });
   const deviation = one('#cc-deviations');
@@ -986,11 +995,12 @@
     note.id = 'cc-help-' + controls[0].name;
     note.className = 'cc-dependency';
     note.hidden = true;
-    note.textContent = t(message);
+    if (typeof message === 'string') note.textContent = t(message);
     controls[0].closest('.cc-row,.cc-tools').before(note);
     const targets = controls.flatMap(input => [input, numeric.get(input), galleries.get(input)]).filter(Boolean);
     dependencies.push(cfg => {
       const disabled = inactive(cfg);
+      if (disabled && typeof message === 'function') note.textContent = t(message(cfg));
       if (note.hidden === disabled) {
         note.hidden = !disabled;
         for (const target of targets) {
@@ -1010,11 +1020,10 @@
   explain('animated', 'The custom Unraid banner uses its original image. Choose a scene to animate the header.', nativeBanner, false);
   explain('particles intensity speed', 'Turn on Animated artwork to adjust the motion.', cfg => !cfg.animated && !nativeBanner(cfg), false);
   explain('strength', 'Turn on Accent glow to set its intensity.', cfg => !cfg.glow);
-/* CC_COMBINED_ONLY */
   explain('rotateLogin', 'Choose a timed rotation to match the login scene. Browser sessions only change the header.',
     cfg => ['off','session'].includes(cfg.rotation));
-  explain('loginArt', 'Turn on login styling and turn off any active holiday to choose a login scene.',
-    cfg => !cfg.login || seasonal());
+  explain('loginArt', cfg => cfg.login ? 'Turn off Holidays to change today’s artwork.'
+    : 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login || seasonal());
   explain('loginLayout loginStyle loginDim loginMotion', 'Turn on Theme the login screen to adjust the sign-in page.', cfg => !cfg.login);
   explain('loginIntensity loginRate loginIdle loginHoliday', 'Enable login styling and Animate background to adjust login motion.',
     cfg => !cfg.login || !cfg.loginMotion);
@@ -1022,7 +1031,6 @@
     'Enable login animation and select a built-in or holiday scene to adjust effects.',
     cfg => !cfg.login || !cfg.loginMotion || (cfg.loginArt === 'upload' && !seasonal() &&
       !(cfg.rotateLogin && ['daily','hour','quarter'].includes(cfg.rotation))));
-/* CC_END_COMBINED */
   explain('ambientOpacity', 'Choose a patterned background to adjust its opacity and scale.',
     cfg => ['off','oled'].includes(cfg.ambient));
   explain('ambientScale', 'Uploaded backgrounds fit the screen automatically. Choose a pattern to adjust scale.',
@@ -1113,30 +1121,25 @@
   });
   onClick(restore, () => persist('restore'));
 /* CC_COMBINED_ONLY */   form.crimsonCoreEditor.repairLogin = () => persist('repair-login'); /* CC_END_COMBINED */
-  async function persist(action) {
-    if (busy || uploading) return;
-    if (action === 'restore' && initial !== JSON.stringify(read()) &&
-        !window.confirm(t('Discard unsaved changes and restore the native theme? Your saved appearance preferences will be kept.'))) return;
-    const controls = one('#crimson-core-controls');
+  companion?.bind(persist, uploads);
+  async function send(action, cfg, separate) {
     const token = window.csrf_token || '';
     // Unraid validates and removes csrf_token before save.php executes.
-    const fields = new URLSearchParams({action, csrf_token: token, crimson_core_csrf: token});
-    const banner = document.getElementById('crimson-core-conflict');
+    const fields = new URLSearchParams({action, csrf_token: token});
+    fields.set(separate ? 'crimson_core_login_csrf' : 'crimson_core_csrf', token);
     if (action === 'save') {
-      fields.set('revision', form.dataset.revision);
-      fields.set('settings', JSON.stringify(read()));
-      for (const slot of ['header',/* CC_COMBINED_ONLY */ 'login', /* CC_END_COMBINED */'background']) fields.set('images[' + slot + ']', uploads[slot] || '');
-      if (form.elements.enabled.disabled) fields.set('paused', '1');
+      fields.set('revision', separate || form.dataset.revision);
+      fields.set('settings', JSON.stringify(cfg));
+      if (separate) fields.set('imageRevision', uploads.login || '');
+      else {
+        for (const slot of ['header',/* CC_COMBINED_ONLY */ 'login', /* CC_END_COMBINED */'background']) fields.set('images[' + slot + ']', uploads[slot] || '');
+        if (form.elements.enabled.disabled) fields.set('paused', '1');
+      }
     }
-    busy = true;
-    // A fieldset freezes editing without changing individual disabled states.
-    controls.disabled = true;
-    update();
-    form.setAttribute('aria-busy', 'true');
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 15000);
     try {
-      const response = await fetch(form.getAttribute('action'), {
+      const response = await fetch(separate ? companion.service + 'save.php' : form.getAttribute('action'), {
         method: 'POST', body: fields, credentials: 'same-origin',
         mode: 'same-origin', redirect: 'error', signal: controller.signal
       });
@@ -1144,6 +1147,7 @@
       // Another tab may have installed a theme since this form loaded.
       // Keep unsaved edits available and retire the active theme immediately.
       if (response.status === 409 && data.conflicts?.length) {
+        const banner = document.getElementById('crimson-core-conflict');
         const toggle = form.elements.enabled;
         toggle.checked = toggle.defaultChecked = false;
         initial = JSON.stringify({...JSON.parse(initial), enabled: false});
@@ -1160,12 +1164,32 @@
       if (!response.ok || data.ok !== true) {
         throw new Error(data.message || t('Could not save. Check the server and try again.'));
       }
+      return data;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  async function persist(action, separate = false) {
+    if (busy || uploading) return;
+    const cfg = read();
+    if (action === 'restore' && initial !== JSON.stringify(cfg) &&
+        !window.confirm(t('Discard unsaved changes and restore the native theme? Your saved appearance preferences will be kept.'))) return;
+    busy = true;
+    const controls = one('#crimson-core-controls');
+    // A fieldset freezes editing without changing individual disabled states.
+    controls.disabled = true;
+    update();
+    form.setAttribute('aria-busy', 'true');
+    try {
+      const data = companion && (action === 'save' || separate)
+        ? await companion.save(action, cfg, JSON.parse(initial), send, state => initial = JSON.stringify(state))
+        : await send(action, cfg);
       feedback.textContent = data.message;
       unsaved = false;
       const next = new URL(location.href);
       next.searchParams.delete('crimson-core');
-      /* CC_COMBINED_ONLY */ if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
-      else /* CC_END_COMBINED */ next.searchParams.delete('crimson-core-login');
+      if (data.loginWarning) next.searchParams.set('crimson-core-login', 'warning');
+      else next.searchParams.delete('crimson-core-login');
       // Returning from a comparison leaves a fragment. A fragment-only
       // navigation keeps the busy editor and its old revision alive.
       if (next.href === location.href) location.reload();
@@ -1177,8 +1201,6 @@
       update();
       feedback.dataset.error = 'true';
       feedback.textContent = error.name === 'Error' ? error.message : t('Save unconfirmed. Refresh and check your session.');
-    } finally {
-      clearTimeout(timeout);
     }
   }
   update();

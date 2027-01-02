@@ -32,9 +32,10 @@ def main():
     assert (src / 'LICENSE.txt').read_bytes() == (ROOT / "LICENSE").read_bytes()
     for php in sorted([*src.rglob("*.php"), *login.rglob("*.php"), *ROOT.glob('tests/*.php')]):
         run("php", "-l", php)
-    for page in sorted([*src.glob('*.page'), *login.glob('*.page')]):
+    assert not list(login.glob('*.page')), 'Login must not register a separate Settings tile'
+    for page in sorted(src.glob('*.page')):
         header, body = page.read_text(encoding="utf-8").split('\n---\n')
-        if not header.startswith('Menu=') or not ('<?php' in body or (page.parent == login and '<iframe ' in body)):
+        if not header.startswith('Menu=') or '<?php' not in body:
             raise SystemExit(f"Invalid page {page}")
         run("php", "-l", input=body, text=True)
     for js in [*src.glob('*.js'), *login.glob('*.js'), *ROOT.glob('scripts/*.js'), ROOT / 'preview/demo.js']:

@@ -1,9 +1,0 @@
-Menu="Utilities"
-Title="Crimson Core Login"
-Icon="crimson-core-login.png"
-Tag="lock"
-Tabs="false"
-Markdown="false"
-ResponsiveLayout="true"
----
-<iframe title="Crimson Core Login settings" src="/plugins/crimson-core-login/panel.php" style="display:block;border:0;width:100%;height:80vh"></iframe>

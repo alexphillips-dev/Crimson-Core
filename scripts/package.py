@@ -16,7 +16,7 @@ import build
 
 ROOT = build.ROOT
 MANIFESTS = tuple(plugin + ".plg" for plugin in build.PLUGINS)
-INPUTS = ("src", "companion", "scripts/build.py", "scripts/distribution.py", "scripts/installer",
+INPUTS = ("src", "companion", "scripts/build.py", "scripts/distribution.py", "scripts/login-motion.js", "scripts/installer",
           "VERSION", "CHANGELOG.md", *MANIFESTS)
 VERSION = r"[0-9]{4}\.[0-9]{2}\.[0-9]{2}(?:\.[0-9]{2})?"
 # This label was already published when the builder still used UTC.

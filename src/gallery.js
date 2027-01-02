@@ -9,12 +9,15 @@ const head=span('',t('Array'));head.append(span('','●'));const disk=span('',t(
 button.append(preview,span('',option.label));if(uploaded)button.append(span('cc-font-tag',t('Uploaded')));onClick(button,()=>{if(!galleryLocked(select)&&select.contains(option)&&!option.disabled){select.value=option.value;select.dispatchEvent(new Event('change',{bubbles:true}));}
 gallery.close();});if(artwork)collection.add(button,preview,option);else grid.append(button);}
 gallery.showModal();grid.scrollTop=0;const current=grid.querySelector('[aria-pressed=true]');const firstUpload=grid.querySelector('.cc-font-tag')?.parentElement;(firstUpload&&!current?.querySelector('.cc-font-tag')?firstUpload:current)?.focus();}
-const requested=new WeakSet();async function poster(preview,key,isLogin,width=640,height=isLogin?360:160){if(requested.has(preview))return;requested.add(preview);const image=new Image();/* CC_COMBINED_ONLY */ const path = 'assets/login-' + key + '.svg'; /* CC_END_COMBINED */
+const requested=new WeakSet();async function poster(preview,key,isLogin,width=640,height=isLogin?360:160){if(requested.has(preview))return;requested.add(preview);const image=new Image();/* CC_COMBINED_ONLY */
+if(isLogin&&!form.ccLoginAsset){preview.textContent='▧';return;}
+const path = 'assets/login-' + key + '.svg';
+/* CC_END_COMBINED */
 const isLayered=!isLogin&&['dial','orbit','reactor','relay','horizon'].includes(key);const subject=isLayered?new Image():null;if(offline){const parts = /* CC_COMBINED_ONLY */ isLogin ? [form.ccLoginAssets?.[path]] : /* CC_END_COMBINED */ form.ccHeaderAssets?.[key]?.match(/<svg\b[\s\S]*?<\/svg>/g);
 if(!parts?.[0]){preview.textContent='▧';return;}
 image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[0]);
 if (subject) subject.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(parts[1]);
-}else{const file=key==='tower'?'signal-tower':key + '-wide';image.src = '/plugins/crimson-core/' + (/* CC_COMBINED_ONLY */ isLogin ? path : /* CC_END_COMBINED */ 'assets/' + file + '.svg');
+}else{const file=key==='tower'?'signal-tower':key + '-wide';image.src = /* CC_COMBINED_ONLY */ isLogin ? form.ccLoginAsset(path) : /* CC_END_COMBINED */ '/plugins/crimson-core/assets/' + file + '.svg';
 if (subject) subject.src = '/plugins/crimson-core/assets/' + key + '.svg';
 }
 try{await Promise.all([image.decode(),subject?.decode()]);if(!gallery.open||!preview.isConnected)return;const canvas=create('canvas');canvas.width=width;canvas.height=height;const context=canvas.getContext('2d');context.drawImage(image,0,0,canvas.width,canvas.height);if(subject){const width = Math.min(canvas.width, canvas.height * subject.naturalWidth / subject.naturalHeight);
@@ -52,13 +55,13 @@ Array.from(list.options).find(item=>item.value===key)?.label||focus.label);headi
 caption.textContent=t(scenes[key][1]);status.textContent='';updateStar();render();if(opening)back.focus();}
 function step(delta){const items=[...records.values()].filter(row=>row.inspect&&!row.card.hidden);inspect(items[(items.indexOf(focus)+ delta + items.length)% items.length]);}
 prev.onclick=()=>step(-1);next.onclick=()=>step(1);use.onclick=()=>focus.button.click();play.onclick=()=>{moving=!moving;render();};for (const control of [/* CC_COMBINED_ONLY */ size, /* CC_END_COMBINED */color,intensity]) control.onchange = render;
-function render(){if(!focus)return;stop();const{key}=focus;const original=color.value==='original';const live=moving&&awake();play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan(false).enabled /* CC_END_COMBINED */);
+function render(){if(!focus)return;stop();const{key}=focus;const original=color.value==='original';const live=moving&&awake();play.disabled = !permitted() || !(headerMotion()/* CC_COMBINED_ONLY */  || form.ccLoginPlan?.(false).enabled /* CC_END_COMBINED */);
 play.title=play.textContent=moving&&!play.disabled?t('Pause motion'):t('Resume motion');play.setAttribute('aria-label',play.title);intensity.disabled=!headerMotion()||!permitted();const[w,h]=frames[size.value];const view=span('cc-art-frame','');const band=span('cc-art-frame','');landscape.replaceChildren(band);screen.replaceChildren(view);screen.style.setProperty('--cc-screen-ratio',String(w/h));
 landscape.style.setProperty('--cc-bar-ratio',String(Math.max(w,1440) / 90));
 landscape.toggleAttribute('data-tinted',!original&&fields.palette.value!=='crimson');if(live&&headerMotion()){form.ccGalleryScene(band,key,intensity.value).catch(()=>{if(band.isConnected)poster(band,key,false,Math.max(w,1440),90);});}else poster(band,key,false,Math.max(w,1440),90);/* CC_COMBINED_ONLY */       renderLogin(view,key,original,live && fields.loginMotion.checked,w,h); /* CC_END_COMBINED */
 }
 /* CC_COMBINED_ONLY */
-async function renderLogin(view,key,original,live,w,h){try{if(!form.ccGalleryLogin)await form.ccLoadLoginPreview();if(!view.isConnected)return;const accent=original?null:form.ccAppearance?.vars['login-accent'];const panel=create('div');panel.className='cc-screen';const css=await form.ccGalleryLogin(panel,key,accent,live);if(!view.isConnected)return;const shadow=view.attachShadow({mode:'open'});const sheet=create('style');sheet.textContent=css;const device=create('div');device.className='cc-device';device.append(panel);shadow.append(sheet,device);device.style.width=w + 'px';device.style.height=h + 'px';const fit = () => { device.style.transform = 'scale(' + view.clientWidth / w + ')'; };
+async function renderLogin(view,key,original,live,w,h){try{if(!form.ccGalleryLogin)await form.ccLoadLoginPreview();if(!view.isConnected)return;const colors=form.ccAppearance?.vars;const accent=original?null:colors?.['scene-accent']||colors?.accent;const panel=create('div');panel.className='cc-screen';const css=await form.ccGalleryLogin(panel,key,accent,live);if(!view.isConnected)return;const shadow=view.attachShadow({mode:'open'});const sheet=create('style');sheet.textContent=css;const device=create('div');device.className='cc-device';device.append(panel);shadow.append(sheet,device);device.style.width=w + 'px';device.style.height=h + 'px';const fit = () => { device.style.transform = 'scale(' + view.clientWidth / w + ')'; };
 fit();resize=new ResizeObserver(fit);resize.observe(view);}catch{if(!view.isConnected)return;if(view===active)return stop();status.textContent=t('Preview unavailable. Reload and check the installed artwork.');poster(view,key,true);}
 }
 /* CC_END_COMBINED */

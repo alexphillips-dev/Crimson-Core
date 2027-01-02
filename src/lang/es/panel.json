@@ -805,9 +805,7 @@
   "Subtle runs only environmental motion and particles at 15 fps. Cinematic, Dynamic and Maximum increase the pace. At these intensities, Display rate also plays the original animation.": "Sutil solo anima el entorno y las partículas a 15 fps. Cinematográfica, Dinámica y Máximo aumentan el ritmo. Con estas intensidades, Frecuencia de pantalla también reproduce la animación original.",
   "At 15 fps, extra reflections and special events pause. Uploaded photos use their own pan setting.": "A 15 fps se pausan los reflejos adicionales y los eventos especiales. Las fotos que subas usan su propio ajuste de desplazamiento.",
   "Not installed": "No instalado",
-  "Save login changes separately in the companion below.": "Guarda los cambios de inicio de sesión por separado en el complemento de abajo.",
   "Your companion and WebGUI theme use different update channels.": "El complemento y el tema de WebGUI usan canales de actualización distintos.",
-  "Open separately ↗": "Abrir por separado ↗",
   "Open Plugin Installer ↗": "Abrir el instalador de plugins ↗",
   "Copy URL": "Copiar URL",
   "Paste the URL into Plugins → Install Plugin, select Install, then reload this page.": "Pega la URL en Plugins → Instalar plugin, selecciona Instalar y vuelve a cargar esta página.",
@@ -820,5 +818,11 @@
   "Server time follows Unraid. Device mode follows the browser after sign-in. The regular settings panel always edits your base look.": "La hora del servidor sigue la de Unraid. El modo del dispositivo sigue al navegador tras iniciar sesión. Aquí siempre editas el estilo base.",
   "PNG, JPEG or WebP up to 1.5 MiB, 16 megapixels. Upload immediately replaces this server’s stored image. Embedded comments and camera metadata are removed. Check the stored preview for orientation. To remove an active image, select and save a replacement scene first. The offline demo only previews files.": "PNG, JPEG o WebP de hasta 1,5 MiB y 16 megapíxeles. La subida reemplaza de inmediato la imagen guardada en el servidor. Se eliminan los comentarios y metadatos de cámara. Comprueba la orientación en la vista previa. Guarda otra escena antes de eliminar una imagen activa. La demo sin conexión solo muestra una vista previa.",
   "Adaptive targets 30 fps, or 15 fps on large or high-density displays.": "Adaptativa usa 30 fps, o 15 fps en pantallas grandes o de alta densidad.",
-  "Move the pointer, scroll, tap or press a key to resume WebGUI artwork.": "Mueve el puntero, desplázate, toca la pantalla o pulsa una tecla para reanudar la animación de WebGUI."
+  "Move the pointer, scroll, tap or press a key to resume WebGUI artwork.": "Mueve el puntero, desplázate, toca la pantalla o pulsa una tecla para reanudar la animación de WebGUI.",
+  "Refresh login styling": "Actualizar el estilo de inicio de sesión",
+  "Restore native login": "Restaurar el inicio de sesión nativo",
+  "Update both plugins and reload Settings. If the problem persists, check the login preferences.": "Actualiza ambos complementos y vuelve a cargar los ajustes. Si el problema continúa, revisa las preferencias de inicio de sesión.",
+  "Login recovery": "Recuperar el inicio de sesión",
+  "Imported timed looks": "Estilos programados importados",
+  "Use the imported day and night scenes. Turn off to use the previewed scene all day.": "Usa las escenas diurnas y nocturnas importadas. Desactiva esta opción para usar la escena de la vista previa todo el día."
 }

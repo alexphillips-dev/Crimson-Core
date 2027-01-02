@@ -1,1 +1,1 @@
-Customize the Unraid sign-in screen with animated environments, your own image, holiday scenes and motion controls. Works on its own or follows Crimson Core’s saved design. Open **Settings → User Utilities → Crimson Core Login** to change or restore the appearance.
+Add animated sign-in scenes, holiday artwork and custom backgrounds to Crimson Core. Requires Crimson Core. Open **Settings → User Utilities → Crimson Core (Theme) → Login screen** to preview and save changes.

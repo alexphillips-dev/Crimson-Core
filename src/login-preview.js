@@ -10,16 +10,19 @@
   const view = document.getElementById('crimson-core-login-preview');
   const dialog = document.getElementById('crimson-core-login-dialog');
   const caption = document.getElementById('crimson-core-login-caption');
+  if (!form.ccLoginPlan) {
+    if (caption) caption.textContent = t('Preview unavailable. Reload and check the installed artwork.');
+    return;
+  }
   const bundled = null /*OFFLINE_LOGIN*/;
   if (bundled) form.ccLoginAssets = bundled;
-  const version = document.currentScript?.src.split('?')[1] || '';
   const cache = new Map();
   function asset(file) {
     if (bundled) return bundled[file];
     if (!cache.has(file)) {
       // Keep a small working set, even after touring all the animated scenes.
       if (cache.size >= 5) cache.delete([...cache.keys()].find(key => key !== 'login.css'));
-      const request = fetch('/plugins/crimson-core/' + file + '?' + version, {
+      const request = fetch(form.ccLoginAsset(file), {
         mode: 'same-origin', redirect: 'error'
       }).then(response => {
         if (!response.ok) throw new Error('Missing login artwork');
@@ -269,17 +272,17 @@
         document.documentElement.style.getPropertyValue('--crimson-core-play') !== 'paused';
       const {rate} = plan;
       const timeline = motion && rate === 'full';
-      const custom = uploaded ? form.ccLoginUrl || (!bundled && '/plugins/crimson-core/picture.php?slot=login') : '';
+      const custom = uploaded ? form.ccLoginUrl || (!bundled && !form.dataset.companion && '/plugins/crimson-core/picture.php?slot=login') : '';
       const framing = uploaded ? [custom,fields.zoom.value,fields.imageX.value,fields.imageY.value,
         fields.mobileX.value,fields.mobileY.value,fields.imageTint.checked,fields.imageMove.checked].join('|') : '';
       // The shared resolver supplies the unmodified scene color before light
       // mode adjusts the foreground. A partially updated editor can use CSS.
       const appearance = form.ccAppearance;
       const light = form.ccLoginLight ?? appearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
-      const palette = !appearance && getComputedStyle(sample);
-      const accent = appearance?.vars['login-accent'] || palette.getPropertyValue('--crimson-core-login-accent').trim() ||
-        palette.getPropertyValue('--crimson-core-accent').trim();
-      const inputs = [file, framing, calendar, accent, timed && mode, !!order,
+      const accent = appearance?.vars['scene-accent'] || appearance?.vars.accent ||
+        getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim() || '#ff4050';
+      const event = holiday && document.getElementById('crimson-core-holiday-status')?.dataset.event;
+      const inputs = [file, framing, calendar, event, accent, timed && mode, !!order,
         light, side, style, motion, rate, plan.key, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
@@ -297,7 +300,7 @@
       set('opacity', style === 'glass' ? '86%' : '100%');
       set('font', style === 'terminal' ? 'ui-monospace,monospace' : 'system-ui,sans-serif');
       const message = !fields.login.checked ? t('Preview only. Turn on login styling to apply this design.') :
-        holiday ? t('Holiday artwork is active today. Your usual selection is saved.') :
+        holiday ? (event ? t(event) + ' · ' : '') + t('Holiday artwork is active today. Your usual selection is saved.') :
         timed && !order ? t('Sample scene. Save this selection to see the server rotation order.') :
         timed ? fields.rotation.selectedOptions[0].textContent + ' · ' +
           [...fields.loginArt.options].find(item => item.value === art).textContent : t('Sample login screen');

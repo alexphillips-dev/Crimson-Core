@@ -8,6 +8,12 @@ header('Cache-Control: private, no-cache');
 header('X-Content-Type-Options: nosniff');
 header("Content-Security-Policy: default-src 'none'; sandbox");
 $slot = $_GET['slot'] ?? null;
+/* CC_COMBINED_ONLY */
+if (LOGIN_COMPANION && ($slot !== 'login' || !loadModule('Companion') || !companionCoreInstalled())) {
+    http_response_code(404);
+    exit;
+}
+/* CC_END_COMBINED */
 $asset = !empty($_SESSION['unraid_user']) && is_string($slot) && function_exists(__NAMESPACE__ . '\\readUpload')
     ? readUpload($slot,DIRECTORY) : null;
 if (!$asset) {

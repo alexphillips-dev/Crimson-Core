@@ -36,7 +36,7 @@ function toggle(array $config, string $name, string $title, string $help, bool $
         <?= $config[$name] ? 'checked' : '' ?> <?= $disabled ? 'disabled' : '' ?>></label><?php
 }
 
-function dropdown(array $config, string $name, string $title, ?array $fonts = null): void
+function dropdown(array $config, string $name, string $title, ?array $fonts = null, ?array $choices = null): void
 {
     ?><label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?=
         esc(tr($title))
@@ -58,7 +58,7 @@ function dropdown(array $config, string $name, string $title, ?array $fonts = nu
             'Asia'=>'cn in jp ph sg kr tw', 'Oceania'=>'au nz',
         ] : [''=>null];
         foreach ($groups as $group=>$codes):
-            $options = CHOICES[$name];
+            $options = $choices ?? CHOICES[$name];
             if ($codes) {
                 $options = array_intersect_key($options, array_flip(explode(' ', $codes)));
                 uasort($options, static fn($a,$b)=>strcasecmp(tr($a),tr($b)));
@@ -204,46 +204,61 @@ function widgetControls(array $config): void
     ?></div><?php
 }
 
-function slider(array $config, string $name, string $title): void
+function slider(array $config, string $name, string $title, ?array $range = null): void
 {
-    [$min, $max] = RANGES[$name];
+    [$min, $max] = $range ?? RANGES[$name];
     ?><label class="crimson-core-option"<?= searchLabel($title) ?>><strong><?= esc(tr($title)) ?></strong><span
         class="crimson-core-slider"><input type="range" name="<?= esc($name) ?>" min="<?= $min ?>" max="<?= $max ?>"
         value="<?= $config[$name] ?>"><output><?= $config[$name] ?>%</output></span></label><?php
 }
 
-// Inspect only the companion's install marker, entry point and public build
-// identity. The companion owns its settings, request handling and assets.
+// Only the optional package provides the editor. Load it on Settings
+// requests, never in the global WebGUI hook or the Core settings writer.
+function installedEditor(): ?array
+{
+    $root = dirname(__DIR__, 2) . '/crimson-core-login';
+    if (is_link($root) || is_link("$root/lib") || !function_exists(__NAMESPACE__ . '\\readRelease')) return null;
+    foreach (['.crimson-core-login', 'panel.php', 'save.php', 'lib/LoginEditor.php', 'lib/Theme.php',
+              'lib/Recovery.php', 'native.js', 'login-motion.js', 'gallery.js', 'holiday-preview.js', 'login-preview.js',
+              'login.css', 'picture.php'] as $name) {
+        if (is_link("$root/$name") || !is_file("$root/$name") || !is_readable("$root/$name")) return null;
+    }
+    if (trim((string)@file_get_contents("$root/.crimson-core-login", false, null, 0, 64)) !== 'Crimson Core Login') return null;
+    $release = readRelease("$root/release.json");
+    if (!$release) return null;
+    ob_start();
+    try {
+        require_once "$root/lib/LoginEditor.php";
+        return LoginEditor::connect($release);
+    } catch (\Throwable) {
+        return null;
+    } finally {
+        ob_end_clean();
+    }
+}
+
 function loginCompanion(array $release): void
 {
     $root = dirname(__DIR__, 2) . '/crimson-core-login';
-    $marker = "$root/.crimson-core-login";
-    $entry = "$root/panel.php";
     $channel = $release['channel'] ?? '';
-    $installed = is_dir($root) && !is_link($root) && !is_link($marker) && is_file($marker)
-        && trim((string)@file_get_contents($marker, false, null, 0, 64)) === 'Crimson Core Login'
-        && !is_link($entry) && is_file($entry) && is_readable($entry)
-        && function_exists(__NAMESPACE__ . '\\readRelease') ? readRelease("$root/release.json") : [];
     ?>
     <div class="cc-companion">
-      <?php if ($installed): ?>
-        <div class="cc-companion-title">
-          <small><span><?= esc(tr('Installed')) ?></span> · <?= esc(tr('Save login changes separately in the companion below.')) ?></small>
-          <a href="/Settings/CrimsonCoreLogin" target="_blank" rel="noopener noreferrer"><?= esc(tr('Open separately ↗')) ?></a>
-        </div>
-        <?php if ($installed['channel'] !== $channel): ?>
-          <small><?= esc(tr('Your companion and WebGUI theme use different update channels.')) ?></small>
-        <?php endif; ?>
-      <?php else: ?>
         <div class="cc-companion-title">
           <strong>Crimson Core Login</strong>
           <span><?= esc(tr(is_dir($root) ? 'Repair needed' : 'Not installed')) ?></span>
         </div>
+        <?php if (is_dir($root)): ?>
+          <span><?= esc(tr('Update both plugins and reload Settings. If the problem persists, check the login preferences.')) ?></span>
+          <?php if (is_file("$root/panel.php")): ?>
+            <a href="/plugins/crimson-core-login/panel.php?recovery=1"><?= esc(tr('Login recovery')) ?></a>
+          <?php endif; ?>
+        <?php else: ?>
         <span><?= esc(tr('Install the optional companion for animated backgrounds, holiday scenes and custom sign-in panel styles.')) ?></span>
         <small>
           <?= esc(tr('Community Applications requires Crimson Core to leave Unraid’s login page unchanged so new sign-in options stay accessible.')) ?>
           <a href="https://github.com/alexphillips-dev/Crimson-Core/issues/11#issuecomment-8273817030" target="_blank" rel="noopener noreferrer"><?= esc(tr('Read the CA requirement ↗')) ?></a>
         </small>
+        <?php endif; ?>
         <?php if (in_array($channel, ['main', 'dev'], true)): ?>
           <label for="cc-companion-url"><?= esc(tr('Installer URL')) ?> · <?= esc(ucfirst($channel)) ?></label>
           <textarea id="cc-companion-url" readonly rows="3" spellcheck="false" dir="ltr">https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/<?= $channel ?>/crimson-core-login.plg</textarea>
@@ -256,11 +271,8 @@ function loginCompanion(array $release): void
         <?php else: ?>
           <small><?= esc(tr('Reinstall Crimson Core to restore your update channel and installer link.')) ?></small>
         <?php endif; ?>
-      <?php endif; ?>
     </div>
-    <?php if ($installed): ?>
-      <iframe id="cc-companion-panel" title="Crimson Core Login" data-src="/plugins/crimson-core-login/panel.php"></iframe>
-    <?php endif;
+    <?php
 }
 
 function panel(array $state, array $query, string $dir = DIRECTORY, array $display = []): void
@@ -271,12 +283,18 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     $conflicts = themeConflicts();
     [, , $missing, $optional] = runtimeAssets($config, false, true);
 /* CC_COMBINED_ONLY */
+    require_once __DIR__ . '/LoginEditor.php';
     $loginMissing = missingLoginAssets($config);
     $previewAvailable = !array_intersect($loginMissing, ['login-preview.js', 'login.css']);
 /* CC_END_COMBINED */
     $health = loadHealth();
     if (!$health && !in_array('lib/Health.php', $optional, true)) $optional[] = 'lib/Health.php';
     $release = $health ? releaseInfo() : [];
+    $extension = LOGIN_DEFAULTS ? null : installedEditor();
+    $editor = LOGIN_DEFAULTS || $extension;
+    $previewAvailable ??= (bool)$extension;
+    $config += $extension['values'] ?? [];
+    $editorAsset = $extension ? $extension['asset'] : __NAMESPACE__ . '\\asset';
     $paused = sessionPaused();
     $sessionControl = !empty($state['csrf_token']) && !in_array('save.php', $missing, true);
 /* CC_COMBINED_ONLY */
@@ -341,8 +359,12 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     <?php endforeach; ?>
     <?php if (!$active && function_exists(__NAMESPACE__ . '\\headerUploadStyle')) headerUploadStyle($dir); ?>
     <form id="crimson-core-settings" lang="<?= uiLocale() ?>" action="<?= URL ?>save.php" method="post" autocomplete="off"
-          data-defaults="<?= esc(json_encode(DEFAULTS, JSON_THROW_ON_ERROR)) ?>"
+          data-defaults="<?= esc(json_encode(DEFAULTS + ($extension['client']['defaults'] ?? []), JSON_THROW_ON_ERROR)) ?>"
+          <?php if ($extension): ?>data-companion="<?= esc(json_encode($extension['client'], JSON_THROW_ON_ERROR)) ?>"<?php endif; ?>
           data-crimson-core="<?= esc($config['palette']) ?>" data-revision="<?= $revision ?>">
+      <?php if ($extension && ($extension['warning'] || ($query['crimson-core-login'] ?? '') === 'warning')): ?>
+        <div class="crimson-core-warning" role="alert"><?= esc(tr('The last login theme sync failed.')) ?></div>
+      <?php endif; ?>
       <div class="crimson-core-top">
         <div><span class="crimson-core-slashes" aria-hidden="true"></span> Crimson Core <span class="cc-product"><b>/</b> <?= esc(tr('WebGUI theme')) ?></span><?php if (($release['channel'] ?? '') === 'dev'): ?> <span class="cc-dev">Dev</span><?php endif; ?></div>
         <span id="crimson-core-state"><?= esc(tr($status)) ?></span>
@@ -434,7 +456,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
             <div class="cc-monitor-title">
               <strong><?= esc(tr('Live preview')) ?></strong>
               <select aria-label="<?= esc(tr('Preview page')) ?>" id="cc-view"<?php if (!in_array('apps-preview.css', $optional, true)): ?> data-style="<?= asset('apps-preview.css') ?>"<?php endif; ?>>
-                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background' /* CC_COMBINED_ONLY */, 'Login' /* CC_END_COMBINED */] as $view): ?>
+                <?php foreach (['Dashboard', 'Main', 'Docker', 'VMs', 'Apps', 'Settings', 'Notifications', 'Background' , 'Login'] as $view): ?>
                   <?php if ($view !== 'Login' || !empty($previewAvailable)): ?>
                     <option value="<?= $view ?>"><?= esc(tr($view)) ?></option>
                   <?php endif; ?>
@@ -486,20 +508,7 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 1')) ?></span><span class="crimson-core-ok"><?= esc(tr('● Online')) ?></span><span>31 °C</span></div>
               <div class="crimson-core-sample-row"><span><?= esc(tr('Disk 2')) ?></span><span class="crimson-core-check"><?= esc(tr('▲ Check')) ?></span><span>46 °C</span></div>
             </div>
-    <?php /* CC_COMBINED_ONLY */ ?>
-            <?php if ($previewAvailable): ?>
-              <div id="cc-login-monitor" hidden>
-                <div id="crimson-core-login-slot">
-                  <div id="crimson-core-login-preview" role="img" aria-label="<?= esc(tr('Login design preview with sample data')) ?>"></div>
-                </div>
-                <small id="crimson-core-login-caption" role="status"></small>
-                <button type="button" id="crimson-core-login-expand"><?= esc(tr('Expand preview')) ?></button>
-                <dialog id="crimson-core-login-dialog" aria-label="<?= esc(tr('Login screen preview')) ?>">
-                  <button type="button"><?= esc(tr('Close preview')) ?></button>
-                </dialog>
-              </div>
-            <?php endif; ?>
-    <?php /* CC_END_COMBINED */ ?>
+            <?php if ($previewAvailable) LoginEditor::monitor(); ?>
             <?php workloadExamples(); ?>
             <div class="cc-preview-buttons">
               <button type="button" id="cc-compare" aria-pressed="false"><?= esc(tr('Compare with Unraid')) ?></button>
@@ -685,44 +694,13 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         toggle($config, 'motion', 'Signal flicker', 'Briefly pulse the header brightness independently of artwork motion.');
                         break;
                     case 'login':
-                        /* CC_COMBINED_ONLY */
-                        ?>
-                        <details id="crimson-core-login-options"<?php if ($previewAvailable): ?> data-preview-src="<?= asset('login-preview.js') ?>"<?php endif; ?>>
-                          <summary><?= esc(tr('Login screen options')) ?></summary>
-                          <?php
-                          toggle($config, 'login', 'Theme the login screen', 'Applies to everyone before sign-in. Unraid keeps its native login form, SSO and password recovery.');
-                          if (!$previewAvailable): ?><small><?= esc(tr('Login preview unavailable until the missing files are restored.')) ?></small><?php endif;
-                          dropdown($config, 'loginArt', 'Login artwork');
-                          dropdown($config, 'loginLayout', 'Panel position');
-                          dropdown($config, 'loginStyle', 'Panel style');
-                          slider($config, 'loginDim', 'Background dimming');
-                          toggle($config, 'loginMotion', 'Animate background', 'Independent of banner motion. Respects Reduce motion and your device preferences.');
-                          dropdown($config, 'loginIntensity', 'Login animation intensity');
-                          dropdown($config, 'loginRate', 'Login frame rate');
-                          ?>
-                          <small><?= esc(tr('Subtle runs only environmental motion and particles at 15 fps. Cinematic, Dynamic and Maximum increase the pace. At these intensities, Display rate also plays the original animation.')) ?></small>
-                          <?php
-                          dropdown($config, 'loginIdle', 'Pause login motion when idle');
-                          ?>
-                          <small><?= esc(tr('The timer starts when the login page loads. Click or tap to resume motion.')) ?></small>
-                          <?php
-                          dropdown($config, 'loginHoliday', 'Holiday login intensity');
-                          ?>
-                          <small><?= esc(tr('Still under Holidays always stops holiday motion on the login screen.')) ?></small>
-                          <h4><?= esc(tr('Scene effects')) ?></h4>
-                          <small><?= esc(tr('At 15 fps, extra reflections and special events pause. Uploaded photos use their own pan setting.')) ?></small>
-                          <?php
-                          toggle($config, 'loginEnvironment', 'Environmental movement', 'Animate details such as clouds, machinery and passing traffic.');
-                          toggle($config, 'loginParticles', 'Atmospheric particles', 'Add drifting snow, sparks and other small details.');
-                          toggle($config, 'loginLighting', 'Dynamic lighting', 'Vary the brightness of local light sources.');
-                          toggle($config, 'loginReflections', 'Animated reflections', 'Bring movement to reflected light and surface details.');
-                          toggle($config, 'loginEvents', 'Special events', 'Occasionally show an extra moment unique to the scene.');
-                          ?>
-                          <small><?= esc(tr('Turn off login styling to keep the native sign-in page. Save and reload the login page to see changes.')) ?></small>
-                        </details>
-                        <?php
-                        break;
-                        /* CC_END_COMBINED */
+                        if ($editor) {
+                            if ($extension && $extension['channel'] !== ($release['channel'] ?? '')) {
+                                echo '<small>', esc(tr('Your companion and WebGUI theme use different update channels.')), '</small>';
+                            }
+                            LoginEditor::controls($config, $previewAvailable, $extension);
+                            break;
+                        }
                         loginCompanion($release);
                         break;
                     case 'background':
@@ -791,8 +769,8 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
                         if ($health) healthPanel($state, $dir, $query, $display);
                         break;
                 }
-                if (($id !== 'login' || isset(DEFAULTS['login'])) && function_exists(__NAMESPACE__ . '\\panelExtras')) {
-                    panelExtras($id, $config, $dir);
+                if (($id !== 'login' || $editor) && function_exists(__NAMESPACE__ . '\\panelExtras')) {
+                    panelExtras($id, $config, $dir, $extension['images'] ?? []);
                 }
                 ?>
               </section>
@@ -827,6 +805,10 @@ function panel(array $state, array $query, string $dir = DIRECTORY, array $displ
     }
     ?>
     <?php localeScript('editor'); ?>
+    <?php if ($extension): ?>
+      <script defer src="<?= $editorAsset('login-motion.js') ?>"></script>
+      <script defer src="<?= $editorAsset('native.js') ?>"></script>
+    <?php endif; ?>
     <script defer src="<?= asset('settings.js') ?>"></script>
     <?php if (!in_array('profiles.js', $optional, true)): ?>
     <script defer src="<?= asset('profiles.js') ?>"></script>

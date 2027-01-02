@@ -198,6 +198,8 @@ class PackageTests(LoginLifecycle, RecoveryTests, unittest.TestCase):
 
     def login_host(self, package=None):
         if package is None:
+            self.execute()  # Login depends on the installed split Core.
+            self.core_settings = self.settings
             self.dev, self.main = (self.manifests[build.LOGIN, b] for b in ("dev", "main"))
             self.live = self.plugins / build.LOGIN
             self.config = self.flash / "plugins" / build.LOGIN

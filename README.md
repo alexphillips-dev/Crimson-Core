@@ -45,7 +45,7 @@ Paste each URL separately into **Plugins → Install Plugin**. If you’re upgra
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core.plg
 ```
 
-**Crimson Core Login · Dev (optional)** — Adds [animated sign-in artwork](#login-screen) and holiday scenes. It also works on its own.
+**Crimson Core Login · Dev (optional)** — Adds [animated sign-in artwork](#login-screen) and holiday scenes. Requires the primary Crimson Core plugin.
 
 ```text
 https://raw.githubusercontent.com/alexphillips-dev/Crimson-Core/dev/crimson-core-login.plg
@@ -55,7 +55,7 @@ Use Dev for both plugins while testing them together. The current Main release a
 
 ### Updates and recovery
 
-Core and Login have separate settings and update independently through **Plugins → Check for Updates**. The Plugins page shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. Both Core channels share the same saved preferences. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files and [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels. If an older build cannot read newer preferences, it leaves the file in place and uses the native theme. Reinstall a compatible build to resume those preferences.
+Core and Login share one editor and update independently through **Plugins → Check for Updates**. The Plugins page shows **Crimson Core** for stable builds and **Crimson Core - Dev** for development builds. Both Core channels share the same saved preferences. See the [installation guide](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) for local files and [switching channels and rollback](https://github.com/alexphillips-dev/Crimson-Core/wiki/Updates-and-Removal#switch-channels) before changing channels. If an older build cannot read newer preferences, it leaves the file in place and uses the native theme. Reinstall a compatible build to resume those preferences.
 
 Refresh the WebGUI after installation. If a conflicting WebGUI theme is installed, Crimson Core pauses and lists it in [settings](https://github.com/alexphillips-dev/Crimson-Core/wiki/Compatibility#conflicting-webgui-themes). Otherwise, Crimson Core turns on automatically on first install with the Crimson palette, Signal tower artwork, Monospace, standard spacing and Enhanced Apps cards. Customize the theme under **Settings → User Utilities → Crimson Core (Theme)**. Updates and reinstalls keep your preferences, including a disabled theme.
 
@@ -164,9 +164,11 @@ When adding or editing a container from Docker or Apps, look for a green check b
 
 ## Login screen
 
-Core never installs the companion automatically. Use the [Dev installer links](#development-dev) above or open **Settings → User Utilities → Crimson Core (Theme) → Login screen** and choose **Copy URL**. Paste the URL into **Plugins → Install Plugin** and select **Install**. Reload Settings to open the companion editor in the same tab.
+Core never installs the companion automatically. Use the [Dev installer links](#development-dev) above or open **Settings → User Utilities → Crimson Core (Theme) → Login screen** and choose **Copy URL**. Paste the URL into **Plugins → Install Plugin** and select **Install**. Reload Settings to see the login controls and live preview in that same tab.
 
-**Settings → User Utilities → Crimson Core Login** opens the same editor as the installed Login screen tab. The companion imports previous login choices and a valid uploaded image on first install. New designs start with Signal lake. Select **Save login settings** to apply changes, or **Restore native login** to disable styling independently of the WebGUI. Keep your signed-in tab open while checking sign-in in a private window.
+Use **Save changes** to apply your WebGUI and login edits together. The preview follows your current palette, calendar and holiday exclusions. **Restore native login** turns off sign-in styling while keeping the WebGUI theme. Keep a signed-in tab open while checking the result in a private window.
+
+Login needs Core. If you install Login first, it waits for Core. Removing Core restores native sign-in and stops the login schedule. Your preferences and uploaded image are kept for reinstallation. On first install, Login imports compatible settings from the combined version. New designs start with Signal lake.
 
 [![Signal lake login design with the smoked glass panel](screenshots/login.png)](https://github.com/alexphillips-dev/Crimson-Core/wiki/Gallery)
 

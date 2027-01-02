@@ -10,7 +10,6 @@
   const t = window.crimsonCoreText || (text => text);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const large = matchMedia('(min-width:2560px),(min-height:1440px),(min-resolution:2dppx)');
-  const version = document.currentScript?.src.split('?')[1] || 'v=' + encodeURIComponent(manager.dataset.version);
   const node = (tag, name, text) => {
     const el = document.createElement(tag);
     if (name) el.className = 'cc-hp-' + name;
@@ -104,7 +103,7 @@
       } else if (form.getAttribute('action') !== '#settings') {
         const link = node('link');
         link.rel = 'stylesheet';
-        link.href = '/plugins/crimson-core/login.css?' + version;
+        link.href = form.ccLoginAsset('login.css');
         root.append(link);
       }
       const style = node('style');
@@ -223,7 +222,7 @@
       const path = 'assets/login-holidays/' + current.art + '.svg';
       let svg = form.ccLoginAssets?.[path];
       if (!svg && form.getAttribute('action') !== '#settings') {
-        const response = await fetch('/plugins/crimson-core/' + path + '?' + version,
+        const response = await fetch(form.ccLoginAsset(path),
           {signal:job.signal, mode:'same-origin', redirect:'error'});
         if (!response.ok) throw Error();
         svg = await response.text();

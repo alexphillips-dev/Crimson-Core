@@ -569,21 +569,6 @@ body:not(:has(> #header.image)) #crimson-core-sample[data-crimson-core-art="none
   font: 13px/1.4 var(--crimson-core-mono);
 }
 #crimson-core-settings #cc-copy-result:empty { display: none; }
-/* The companion owns its own preview and submit bar. Keep a single
-   navigation rail and an independent, full-width scrolling viewport. */
-#crimson-core-settings.cc-login :is(.cc-monitor,.crimson-core-actions,.crimson-core-help) { display: none; }
-#crimson-core-settings.cc-login .cc-editor { grid-column: -3 / -1; }
-#crimson-core-settings.cc-login #cc-section-login {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  padding-block: 8px 12px;
-}
-#crimson-core-settings.cc-login .cc-companion { gap: 4px; padding: 9px 12px; }
-#cc-companion-panel { flex: 1; width: 100%; min-height: 340px; margin-top: 8px; border: none; }
-@container crimson-core-panel (max-width: 780px) {
-  #cc-companion-panel { min-height: max(500px, 72dvh); }
-}
 #crimson-core-settings .cc-links-heading {
   justify-content: space-between;
   margin: 4px 0 12px;

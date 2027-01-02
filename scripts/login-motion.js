@@ -5,6 +5,11 @@
   const form = document.getElementById('crimson-core-settings');
   if (!form) return;
   const f = form.elements;
+  // The monitor, scene picker and holiday browser must all read the same
+  // edition's artwork, including after an artwork-only update.
+  const base = form.dataset.companion ? '/plugins/crimson-core-login/' : '/plugins/crimson-core/';
+  const version = document.getElementById('crimson-core-login-options')?.dataset.previewSrc?.split('?')[1];
+  form.ccLoginAsset = file => base + file + (version ? '?' + version : '');
   form.ccLoginPlan = (holiday, uploaded = false) => {
     const mode = holiday && f.loginHoliday.value !== 'follow' ? f.loginHoliday.value : f.loginIntensity.value;
     const subtle = mode === 'subtle';

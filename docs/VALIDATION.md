@@ -123,7 +123,7 @@ For the 2026.12.24.08 upgrade check, Chromium loaded a local installation of .06
 
 Run `python3 tests/split_installer.py`, `python3 tests/split_ui.py` and `python3 tests/split_login.py` after rebuilding both packages. The split tests unpack the actual runtime files, exercise Core alone, Login alone and both together, and check migration, authentication and recovery. The combined source fixtures and offline preview exercise the shared illustration library.
 
-On a test server, update the combined plugin to Core, confirm native sign-in and the manual install link, then install the matching companion. Check a custom image, a palette change and native recovery. Reboot and verify both installation orders before promotion. Remove each plugin separately and confirm that the other still works.
+On a test server, update the combined plugin to Core, confirm native sign-in and the manual install link, then install the matching companion. Check a custom image, a palette change and native recovery. Reboot and verify both installation orders before promotion. Remove Login and check that Core still works. With Login installed, remove Core and verify native sign-in and no login cron job. Reinstall Core and verify the saved login preference resumes.
 
 The packaging suite runs the manifest scripts and staged packages with temporary filesystem paths. The separate live checks cover [Plugin Manager](https://github.com/unraid/webgui/blob/7.2.0/emhttp/plugins/dynamix.plugin.manager/scripts/plugin) registration, boot, updates and hardware behavior.
 

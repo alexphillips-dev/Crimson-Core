@@ -8,12 +8,13 @@ header('Cache-Control: no-store');
 
 function reply(int $code, string $message, array $conflicts = [], bool $loginWarning = false,
                ?string $imageRevision = null, ?string $fontId = null, ?string $fontName = null,
-               bool $fontWarning = false): never
+               bool $fontWarning = false, ?string $revision = null): never
 {
     http_response_code($code);
     echo json_encode(['ok' => $code === 200, 'message' => defined(__NAMESPACE__ . '\\RECOVERY_READY') ? recoveryText($message) : $message, 'conflicts' => $conflicts,
                       'loginWarning' => $loginWarning] + ($imageRevision === null ? [] : ['imageRevision'=>$imageRevision])
                      + ($fontId === null ? [] : ['fontId'=>$fontId, 'fontName'=>$fontName])
+                     + ($revision === null ? [] : ['revision'=>$revision])
                      + ($fontWarning ? ['fontWarning'=>true] : []));
     exit;
 }
@@ -119,7 +120,7 @@ if ($action === 'upload') {
     reply(400, 'Unknown action.');
 }
 try {
-    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision, images: $images);
+    $ok = $action === 'restore' ? restoreNative() : storeConfig($config, keepEnabled: $keepEnabled, revision: $revision, images: $images, savedRevision: $savedRevision);
 } catch (StaleImage) {
     reply(409, 'A selected image changed in another tab. Reload and review it before saving.');
 } catch (MissingUpload $e) {
@@ -157,9 +158,9 @@ $loginWarning = false;
         error_log('Crimson Core could not update the applied snapshot.');
     }
 }
-saved($action, $loginWarning);
+saved($action, $loginWarning, $action === 'save' ? $savedRevision : null);
 
-function saved(string $action, bool $loginWarning): never
+function saved(string $action, bool $loginWarning, ?string $revision = null): never
 {
     if ($action === 'restore' && ($_POST['recovery'] ?? '') === '1') {
         // The native recovery form still works if settings.js is missing.
@@ -169,5 +170,5 @@ function saved(string $action, bool $loginWarning): never
     if ($loginWarning) {
         reply(200, 'Preferences saved, but login styling could not be refreshed.', loginWarning: true);
     }
-    reply(200, 'Preferences saved.');
+    reply(200, 'Preferences saved.', revision: $revision);
 }

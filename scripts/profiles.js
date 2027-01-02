@@ -7,11 +7,12 @@
   const form = tools?.closest('form');
   const editor = form?.crimsonCoreEditor;
   if (!editor) return;
-  const {t, rates, uploads:images, fontRoles} = editor;
+  const {t, rates, uploads:images, fontRoles, defaults:allDefaults, coreOnly} = editor;
+  const loginService = form.ccCompanion?.service;
   const offline = form.getAttribute('action') === '#settings';
   const fields = form.elements;
   const omit = new Set(JSON.parse(tools.dataset.exclude));
-  const defaults = Object.fromEntries(Object.entries(JSON.parse(form.dataset.defaults)).filter(([k]) => !omit.has(k)));
+  const defaults = Object.fromEntries(Object.entries(coreOnly(allDefaults)).filter(([k]) => !omit.has(k)));
   const colors = JSON.parse(tools.dataset.colors);
   const msg = text => byId('profile-message').textContent = text;
   const button = (label, handler) => {
@@ -217,7 +218,7 @@
       const doc=JSON.parse(await file.text());
       // Combined releases exported both types of appearance. Import the
       // WebGUI part only and keep validation strict for all remaining keys.
-      if (!fields.login && doc?.values && typeof doc.values==='object') {
+      if (!Object.hasOwn(defaults, 'loginArt') && doc?.values && typeof doc.values==='object') {
         for (const key of ['loginArt','loginLayout','loginStyle','loginDim','loginMotion','loginIntensity','loginRate',
                            'loginEnvironment','loginParticles','loginLighting','loginReflections','loginEvents']) {
           delete doc.values[key];
@@ -341,8 +342,9 @@
     };
   }
   async function transfer(slot,file,controller,font=false) {
+    const login = slot==='login' && loginService;
     const data=new FormData();
-    for (const key of ['csrf_token','crimson_core_csrf']) data.set(key,window.csrf_token||'');
+    for (const key of ['csrf_token',login?'crimson_core_login_csrf':'crimson_core_csrf']) data.set(key,window.csrf_token||'');
     data.set('action','upload');
     data.set('slot',slot);
     data.set('imageRevision',images[slot] || '');
@@ -350,7 +352,7 @@
     else data.set('clear','yes');
     const timeout=setTimeout(()=>controller.abort(),30000);
     try {
-      const response=await fetch(form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
+      const response=await fetch(login?loginService+'save.php':form.action,{method:'POST',body:data,mode:'same-origin',redirect:'error',signal:controller.signal});
       const result=await response.json();
       if (controller.signal.aborted || typeof result?.message!=='string' || !result.message) throw Error();
       if (!response.ok && result.ok===false) return result;
@@ -365,8 +367,8 @@
     } finally { clearTimeout(timeout); }
   }
   for (const box of form.querySelectorAll('.cc-upload')) {
-    const slot=box.dataset.slot, /* CC_COMBINED_ONLY */ login=slot==='login',  /* CC_END_COMBINED */background=slot==='background';
-    const name=background?'ambient':/* CC_COMBINED_ONLY */ login?'loginArt': /* CC_END_COMBINED */'art';
+    const slot=box.dataset.slot, login=slot==='login', background=slot==='background';
+    const name=background?'ambient':login?'loginArt':'art';
     const status=box.querySelector('[role=status]');
     let lastUrl;
     const uploadButton=box.querySelector('[data-upload]');
@@ -404,14 +406,14 @@
           if (lastUrl) URL.revokeObjectURL(lastUrl);
         }
         lastUrl=clear ? '' : offline ? URL.createObjectURL(file) :
-          '/plugins/crimson-core/picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
-        /* CC_COMBINED_ONLY */ if (login) form.ccLoginUrl=lastUrl;
-        else /* CC_END_COMBINED */ document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
+          (login && loginService || '/plugins/crimson-core/')+'picture.php?slot='+slot+'&v='+encodeURIComponent(images[slot]);
+        if (login) form.ccLoginUrl=lastUrl;
+        else document.documentElement.style.setProperty(background?'--cc-background-upload':'--cc-upload',lastUrl?'url("'+lastUrl+'")':'none');
         // Repair history first so resetting the invalid selection does not
         // create a new branch that drops unrelated redo steps.
         if (clear) editor.forgetUpload([name], 'upload');
         if (clear ? fields[name].value==='upload' : choice.unchanged()) {
-          editor.apply({[name]:clear?defaults[name]:'upload'});
+          editor.apply({[name]:clear?allDefaults[name]:'upload'});
         }
         document.dispatchEvent(new Event('crimson-core:upload'));
       } catch (error) {

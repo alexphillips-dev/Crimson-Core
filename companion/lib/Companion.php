@@ -3,26 +3,29 @@ declare(strict_types=1);
 
 namespace CrimsonCore;
 
-// Sign-in owns activation, artwork, uploads and motion. Read only validated
-// design inputs from an installed Core. No include from another plugin, no
-// WebGUI assets on the login page and no dependency on installation order.
+// Core owns the calendar, palette, framing and accessibility preferences.
+// Read its saved preferences as data. The sign-in worker does not run Core.
+const LOGIN_IMAGE = ['zoom','imageX','imageY','mobileX','mobileY','imageTint','imageMove'];
 const SHARED_APPEARANCE = [
     'palette','custom','paletteAccent','colors','surface','tint','chroma',
     'holidays','region','holidaySkip','holidayMotion','reduce','motionRate','idleMotion',
-    'scheme','lightStart','darkStart','rotation','rotationList',
+    'scheme','lightStart','darkStart','rotation','rotationList', ...LOGIN_IMAGE,
 ];
-const LOGIN_IMAGE = ['zoom','imageX','imageY','mobileX','mobileY','imageTint','imageMove'];
-const LOGIN_EDITOR = [
-    'rotateLogin','rotation','holidays','region','palette','custom','paletteAccent',
-    'scheme','lightStart','darkStart','reduce','schedule', ...LOGIN_IMAGE,
-];
+
+function companionCoreInstalled(): bool
+{
+    $runtime = dirname(__DIR__, 2) . '/crimson-core';
+    $marker = $runtime . '/.crimson-core';
+    $page = $runtime . '/CrimsonCore.page';
+    return !is_link($runtime) && !is_link($marker) && is_file($marker)
+        && trim((string)@file_get_contents($marker, false, null, 0, 64)) === 'Crimson Core'
+        && !is_link($page) && is_file($page) && !is_file($runtime . '/login-sync.php');
+}
 
 function coreAppearance(string $dir): ?array
 {
-    $runtime = dirname(__DIR__, 2) . '/crimson-core';
     $core = dirname($dir) . '/crimson-core';
-    if (is_link($runtime) || !is_file($runtime . '/.crimson-core') ||
-        is_file($runtime . '/login-sync.php') || !is_file($core . '/settings.json')) return null;
+    if (!companionCoreInstalled() || !is_file($core . '/settings.json')) return null;
     [$cfg, $invalid] = readConfig($core);
     return $invalid ? null : $cfg;
 }
@@ -30,16 +33,15 @@ function coreAppearance(string $dir): ?array
 function companionTheme(array $config, string $dir, \DateTimeImmutable $date): array
 {
     $core = coreAppearance($dir);
+    if ($core === null) throw new \RuntimeException('Crimson Core preferences unavailable');
     // Imported timed login looks retain their original windows. Never let a
     // subsequent profile in the WebGUI silently change sign-in activation.
-    $rotation = $config['rotation'];
     $config = effectiveTheme(['rotation'=>'off'] + $config, $dir, $date);
-    $config['rotation'] = $rotation;
-    if ($core !== null) {
-        $core = effectiveTheme($core, dirname($dir) . '/crimson-core', $date);
-        $config = array_intersect_key($core, array_flip(SHARED_APPEARANCE)) + $config;
-        $config['ambient'] = $core['ambient'] === 'oled' ? 'oled' : 'off';
-    }
+    $rotation = $core['rotation'];
+    $core = effectiveTheme(['rotation'=>'off'] + $core, dirname($dir) . '/crimson-core', $date);
+    $core['rotation'] = $rotation;
+    $config = array_intersect_key($core, array_flip(SHARED_APPEARANCE)) + $config;
+    $config['ambient'] = $core['ambient'] === 'oled' ? 'oled' : 'off';
     // Run timed rotation once, after the effective appearance is selected.
     return effectiveTheme(['schedule'=>'off'] + $config, $dir, $date);
 }
@@ -47,9 +49,7 @@ function companionTheme(array $config, string $dir, \DateTimeImmutable $date): a
 function companionConflict(array $state): string
 {
     if ($reason = bypass($state, [])) return $reason;
-    if (is_file(dirname(__DIR__, 2) . '/crimson-core/login-sync.php')) {
-        return 'Update the combined Crimson Core plugin before enabling the Login companion.';
-    }
+    if (coreAppearance(DIRECTORY) === null) return 'Check the Crimson Core installation and settings first.';
     return themeConflicts() ? 'A conflicting theme is installed. Remove it before enabling login styling.' : '';
 }
 
@@ -57,9 +57,13 @@ function loginDraft(array $previous, mixed $json): ?array
 {
     if (!is_string($json) || strlen($json) > MAX_SETTINGS) return null;
     $values = json_decode($json, true, 3);
+    if (is_array($values) && array_key_exists('loginSchedule', $values)) {
+        if (!is_bool($values['loginSchedule']) || $previous['profiles'] === '[]') return null;
+        $values['schedule'] = $values['loginSchedule'] ? 'time' : 'off';
+        unset($values['loginSchedule']);
+    }
     if (!is_array($values) || !is_bool($values['login'] ?? null) ||
-        array_diff_key($values, LOGIN_DEFAULTS, array_flip(LOGIN_EDITOR))) return null;
-    if (isset($values['rotation']) && $values['rotation'] === 'session') return null;
+        array_diff_key($values, LOGIN_DEFAULTS, ['rotateLogin'=>true, 'schedule'=>true])) return null;
     if (isset($values['schedule']) && $values['schedule'] === 'system') return null;
     return validate(['enabled'=>$values['login']] + $values + $previous);
 }

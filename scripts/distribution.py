@@ -7,14 +7,14 @@ import re
 CORE = "crimson-core"
 LOGIN = "crimson-core-login"
 PLUGINS = (CORE, LOGIN)
-COMPANION = ("CrimsonCoreLogin.page", "lib/Companion.php", "panel.php", "save.php",
-             "editor.css", "editor.js", "README.md", "migrate.php")
+COMPANION = ("native.js", "lib/Companion.php", "panel.php", "save.php",
+             "README.md", "migrate.php")
 SHARED = {"lib/" + name + ".php" for name in (
     "Theme", "Recovery", "Conflicts", "Locale", "Profiles", "Integrations", "Calendar",
     "CalendarIndex", "AssetVersions", "Health", "Uploads", "Companions")}
-SHARED.update(("lib/runtime-files.json", "calendar-license.txt", "LICENSE.txt",
+SHARED.update(("gallery.js", "holiday-preview.js", "picture.php", "lib/runtime-files.json", "calendar-license.txt", "LICENSE.txt",
                "lang/es/panel.json", "lang/zh-CN/panel.json"))
-LOGIN_ONLY = {"lib/Login.php", "lib/LoginRecovery.php", "login-sync.php", "login.css",
+LOGIN_ONLY = {"lib/LoginEditor.php", "login-preview.js", "lib/Login.php", "lib/LoginRecovery.php", "login-sync.php", "login.css",
               "login-palettes.json", "login-holidays.json"}
 
 
@@ -23,8 +23,6 @@ def digest(data):
 
 
 def component(name):
-    if name == "login-preview.js":
-        return "preview"
     if name.startswith("assets/login-") or name in LOGIN_ONLY:
         return LOGIN
     if name.startswith("calendars/") or name in SHARED:
@@ -38,7 +36,7 @@ def runtime_names(required, plugin):
     names = {n for n in required if component(n) in ("shared", plugin)}
     if plugin == LOGIN:
         names.update(COMPANION)
-        names.add("crimson-core-login.png")
+        names.update(("crimson-core-login.png", "login-motion.js"))
     return sorted(names)
 
 
@@ -52,6 +50,10 @@ def select_core(data):
 
 
 def companion_source(name, data):
+    # Both settings libraries can be loaded in one request. The editor is
+    # the sole bridge and deliberately calls the host's shared form helpers.
+    if name.endswith(".php") and name != "lib/LoginEditor.php":
+        data = data.replace(b"namespace CrimsonCore;", b"namespace CrimsonCoreLogin;")
     if name in ("lib/Recovery.php", "lib/LoginRecovery.php", "login-sync.php"):
         data = data.replace(b"/plugins/crimson-core", b"/plugins/crimson-core-login")
         data = data.replace(b"crimson-core:login:", b"crimson-core-login:login:")
@@ -90,7 +92,9 @@ def assemble(root, required, plugin):
         if name in ("lib/AssetVersions.php", "lib/runtime-files.json"):
             continue
         if plugin == LOGIN and name in COMPANION:
-            content = (root / "companion" / name).read_bytes()
+            content = companion_source(name, (root / "companion" / name).read_bytes())
+        elif name == "login-motion.js":
+            content = (root / "scripts" / name).read_bytes()
         elif name == "crimson-core-login.png":
             content = (src / "crimson-core.png").read_bytes()
         else:
@@ -111,6 +115,8 @@ def assemble(root, required, plugin):
     for name, body in files.items():
         if name.endswith((".css", ".js")):
             lines.append(f"    '{name}' => '{digest(body)[:16]}',")
+    if plugin == LOGIN:
+        lines[1] = "namespace CrimsonCoreLogin;"
     files["lib/AssetVersions.php"] = ("\n".join(lines + [
         "];", "const ASSETVERSIONS_READY = true;", ""])).encode()
     return files

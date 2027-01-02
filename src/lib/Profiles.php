@@ -297,14 +297,14 @@ function extraHead(array $cfg, string $dir, array $normal, bool $editor = false,
     }
 }
 
-function panelExtras(string $section, array $config, string $dir): void
+function panelExtras(string $section, array $config, string $dir, array $extensionImages = []): void
 {
     $field = static function(string $key) use ($config) {
         echo '<input type="text" hidden name="',$key,'" value="',esc($config[$key]),'">';
     };
     if ($section === 'profiles') {
         $field('profiles');
-        $images = [];
+        $images = $extensionImages;
         if (function_exists(__NAMESPACE__ . '\\imageRevision')) {
             foreach (IMAGE_SLOTS as $slot) $images[$slot] = imageRevision($slot, $dir);
         }
@@ -408,7 +408,7 @@ function panelExtras(string $section, array $config, string $dir): void
         <small id="cc-device-status" role="status"></small>
         <?php
     }
-    if (function_exists(__NAMESPACE__ . '\imageRevision') && in_array($section, IMAGE_SLOTS, true)) {
+    if (function_exists(__NAMESPACE__ . '\imageRevision') && (isset($extensionImages[$section]) || in_array($section, IMAGE_SLOTS, true))) {
         ?>
         <details class="cc-upload" data-slot="<?= $section ?>"<?= $section === 'background' ? ' open' : '' ?>>
           <summary><?= esc(tr('Upload ' . $section . ' image')) ?></summary>

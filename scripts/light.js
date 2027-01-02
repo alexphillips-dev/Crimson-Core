@@ -167,7 +167,7 @@ window.CrimsonLight = function (start, offset, mix, luminance) {
     const seed = d.crimsonCoreCustom || '#29b3fa';
     const high = d.crimsonCoreContrast === 'true';
     if (panel) {
-      /* CC_COMBINED_ONLY */ panel.ccLoginLight = loginLight; /* CC_END_COMBINED */
+      if (panel.elements.login) panel.ccLoginLight = loginLight;
       mark(panel, light);
       mark(document.getElementById('crimson-core-sample'), light);
       mark(document.getElementById('cc-background-renderer'), light);

@@ -16,7 +16,7 @@ Reload the WebGUI. Core’s bypass affects the WebGUI. Use **Restore native logi
 
 If a renderer, profile or calendar file is damaged, the companion’s scheduled check can still remove Crimson Core’s login rules. It keeps retrying while the installation needs repair. If login styling remains after the next check, reinstall the plugin to restore the cleanup helper. Avoid replacing the shared stylesheet because it can contain rules from other plugins.
 
-If **Refresh saved design** in Crimson Core Login cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
+If **Refresh login styling** in the Login screen tab cannot refresh the schedule, check that Unraid’s `/usr/local/sbin/update_cron` is available and executable. Repair retries registration without rewriting your appearance preferences. An existing `login.cron` file alone cannot confirm that the scheduler loaded it.
 
 ## Theme and appearance
 
@@ -29,7 +29,7 @@ Open **Settings → User Utilities → Crimson Core (Theme)** to check the statu
 | Header is missing | Widen the window beyond 850 pixels. Check artwork opacity and the selected scene. The optional title needs more than 1120 pixels. |
 | Uploaded banner is missing | In Unraid **Settings → Display Settings**, enable **Show banner** and confirm the upload. Select **Use Custom banner** in Crimson Core. The offline preview cannot access your upload. |
 | Palette or artwork is locked | **Holidays** uses the server’s local date. Check the [calendar](https://github.com/alexphillips-dev/Crimson-Core/wiki/Holiday-Themes#holiday-calendar). Turn off Holidays and save to restore your normal choices immediately. The offline preview follows the browser’s date. |
-| Login still looks native | Core alone uses native sign-in. Install the [optional companion](INSTALL.md#login-styling), enable **Theme the login screen** and select **Save login settings**. Keep an authenticated tab open while checking a private window. |
+| Login still looks native | Core alone uses native sign-in. Install the [optional companion](INSTALL.md#login-styling), enable **Theme the login screen** and select **Save changes**. Keep an authenticated tab open while checking a private window. |
 | An animation is still | Check **Reduce motion** and the device’s reduced-motion preference. Header motion uses **Animated artwork**. Login motion uses **Animate background**. Return to the visible tab to resume header playback. |
 | Save reports newer preferences | Another tab may have saved first. Reload and apply your changes to the latest settings. For unreadable preferences, review the [backup behavior](https://github.com/alexphillips-dev/Crimson-Core/wiki/Recovery) before saving. |
 

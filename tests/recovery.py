@@ -110,7 +110,7 @@ class RecoveryTests:
 
     def test_calendar_failure_cannot_promote_recovery(self):
         self.login_host()
-        code = r'''namespace CrimsonCore;
+        code = r'''namespace CrimsonCoreLogin;
             require $argv[1];
             syncLogin($argv[2], [], date: new \DateTimeImmutable('2026-12-31 12:00'));
             echo json_encode(inventoryIssues());'''
@@ -118,6 +118,7 @@ class RecoveryTests:
             return json.loads(subprocess.check_output(['php', '-r', code, self.live / 'lib/Login.php', self.config]))
         settings = dict(json.loads(self.settings.read_text()), holidays=True, region='us')
         self.settings.write_text(json.dumps(settings))
+        self.core_settings.write_text(json.dumps(settings))
         self.assertEqual(tick(), [])
         applied = self.config / 'settings.applied.json'
         good = applied.read_bytes()
@@ -176,7 +177,7 @@ class RecoveryTests:
     def test_simultaneous_settings_saves(self):
         self.login_host()
         old = json.loads(self.settings.read_text())
-        worker = r'''namespace CrimsonCore; require $argv[1];
+        worker = r'''namespace CrimsonCoreLogin; require $argv[1];
             [$settings, $invalid] = readConfig($argv[2]);
             $revision = configRevision($settings, $invalid, $argv[2]);
             $settings['loginDim'] = (int)$argv[3];
@@ -212,7 +213,7 @@ class RecoveryTests:
         checkpoint = 'if ($tmp === null) return false;'
         self.assertEqual(original.count(checkpoint), 1)
         helper.write_text(original.replace(checkpoint, r'echo "staged\n"; fgets(STDIN); ' + checkpoint))
-        worker = r'''namespace CrimsonCore; require $argv[1]; restoreNative($argv[2]);'''
+        worker = r'''namespace CrimsonCoreLogin; require $argv[1]; restoreNative($argv[2]);'''
         command = ['php', '-r', worker, helper, self.config]
         with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as proc:
             self.assertEqual(proc.stdout.readline(), b'staged\n')

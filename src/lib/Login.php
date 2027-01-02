@@ -98,7 +98,7 @@ function loginSaturation(string $hex, int $percent): string
     return $result;
 }
 
-// Mirror the pre-light-mode login-accent in scripts/design.js. Holiday colors
+// Mirror the pre-light-mode scene accent in scripts/design.js. Holiday colors
 // take priority over personal overrides, while surface and saturation still apply.
 function loginSceneAccent(array $colors, ?string $day): string
 {
@@ -306,6 +306,19 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         // A cron process or save may have been waiting while removal ran.
         clearstatcache(true);
         if (LOGIN_HELPER_INODE === false || @fileinode(__FILE__) !== LOGIN_HELPER_INODE) return;
+        if (!$remove && LOGIN_COMPANION) {
+            if (!loadModule('Companion')) throw new \RuntimeException('Incomplete login companion');
+            if (!companionCoreInstalled()) {
+                // A retained flash directory is not an installed Core. Undo only
+                // our changes, then stay dormant until Plugin Manager sees Core.
+                $stage = 'style';
+                writeLoginStyle($path, '');
+                $stage = 'schedule';
+                loginSchedule($dir, false, false, false);
+                recordLoginStatus(['state' => 'paused']);
+                return;
+            }
+        }
         [$config, $invalid] = readConfig($dir);
         if (!$remove && ($invalid || !is_file($dir . '/settings.json'))) {
             // Fail closed but leave the previous retry job intact. A missing or
@@ -324,7 +337,6 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         // CLI preview intentionally ignores installed themes. Login workers
         // need the live registry even when only the WebGUI is themed.
         $allowed = !$remove && $config['enabled'] && bypass($state, [], $dir) === ''
-            && (!LOGIN_COMPANION || !is_file($plugins . '/crimson-core/login-sync.php'))
             && !scanThemePlugins('/var/log/plugins', $plugins);
         $active = $enabled && $allowed;
         $next = ['state' => $active ? 'active' : ($enabled ? 'paused' : 'native')];
@@ -346,12 +358,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
             }
             $stage = 'render';
             $date ??= new \DateTimeImmutable();
-            if (LOGIN_COMPANION) {
-                if (!loadModule('Companion')) throw new \RuntimeException('Incomplete login companion');
-                $effective = companionTheme($config, $dir, $date);
-            } else {
-                $effective = effectiveTheme($config, $dir, $date);
-            }
+            $effective = LOGIN_COMPANION ? companionTheme($config, $dir, $date) : effectiveTheme($config, $dir, $date);
             $next['input'] = loginRenderKey($effective, $date, $dir);
             if (($previous['input'] ?? null) === $next['input']
                 && !is_link($path) && is_file($path) && is_string($previous['output'] ?? null)

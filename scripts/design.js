@@ -115,7 +115,8 @@ function setupDesign(scheme) {
       vars.artTint = map.artTint || colors.accent;
       vars.beacon = map.light || colors.accent;
       vars.selection = readable(map.selection || colors.accent,colors.bg);
-      /* CC_COMBINED_ONLY */ vars['login-accent'] = vars.accent; /* CC_END_COMBINED */
+      // Scene colors precede browser-specific light-mode contrast adjustments.
+      if (day) vars['scene-accent'] = vars.accent;
       day?.(vars, map, id, saturate, tint, chroma, base);
       if (edge !== 1 && d.crimsonCoreContrast !== 'true') {
         for (const k of ['line','border']) vars[k] = edge < 1 ? mixHex(vars.panel,vars[k],edge) : mixHex(vars[k],vars.text,edge-1);

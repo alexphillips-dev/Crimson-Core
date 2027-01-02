@@ -48,7 +48,10 @@ function calendarController(start, offset, refresh) {
   function resolve(saved, resolved, controls, checkDate) {
     const region = resolved?.crimsonCoreRegion ?? controls?.region?.value ?? saved?.crimsonCoreRegion ?? 'us';
     const skip = resolved?.crimsonCoreHolidaySkip ?? controls?.holidaySkip?.value ?? saved?.crimsonCoreHolidaySkip ?? '';
-    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && controls.enabled.checked : saved?.crimsonCoreHolidays);
+    // The companion follows the same calendar even when the WebGUI is
+    // disabled. Only a connected editor can opt its preview into this path.
+    const editingLogin = controls?.login?.checked && controls.login.form.ccCompanion;
+    const allow = resolved?.crimsonCoreHolidays ?? (controls ? controls.holidays.checked && (controls.enabled.checked || !!editingLogin) : saved?.crimsonCoreHolidays);
     const on = allow === 'on' || allow === true;
     const settingsKey = region + '/' + skip;
     if (checkDate || on !== enabled || calendarKey !== settingsKey) scheduled = schedule(on, region, skip);
@@ -104,7 +107,7 @@ function calendarController(start, offset, refresh) {
     const setDisabled = (el, value) => { if (el && el.disabled !== value) el.disabled = value; };
     setDisabled(panel.querySelector('.crimson-core-choice'), !!id);
     setDisabled(controls.art, !!id);
-    /* CC_COMBINED_ONLY */ setDisabled(controls.loginArt, !!id || controls.login?.checked === false); /* CC_END_COMBINED */
+    setDisabled(controls.loginArt, !!id || controls.login?.checked === false);
     setDisabled(menu, !!id);
     if (note.hidden !== !id || changed || (id && note.dataset.event !== holidayOn.label)) {
       note.dataset.event = holidayOn.label || '';

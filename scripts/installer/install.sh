@@ -17,7 +17,7 @@ done
 # Check the extracted browser code before changing the live install or queue.
 php -r '
     require $argv[1];
-    exit(\CrimsonCore\loadHealth() && !\CrimsonCore\inventoryIssues() ? 0 : 1);
+    exit(\@NAMESPACE@\loadHealth() && !\@NAMESPACE@\inventoryIssues() ? 0 : 1);
 ' "$stage/new/lib/Theme.php" || fail "Damaged runtime files. Copy the installer again."
 # Plugin Manager reads the installed README for the Plugins row.
 printf '#### @TITLE@\n\n' > "$stage/description"
