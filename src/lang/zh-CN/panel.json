@@ -817,6 +817,7 @@
   "Adaptive targets 30 fps, or 15 fps on large or high-density displays.": "自适应模式以 30 fps 为目标，在大屏或高像素密度屏幕上为 15 fps。",
   "Move the pointer, scroll, tap or press a key to resume WebGUI artwork.": "移动指针、滚动、轻触屏幕或按键可恢复 WebGUI 动画。",
   "Refresh login styling": "刷新登录样式",
+  "The login schedule is missing or invalid. Choose Refresh login styling to restore automatic updates.": "登录页定时任务缺失或无效。请选择“刷新登录样式”以恢复自动更新。",
   "Restore native login": "恢复原生登录界面",
   "Update both plugins and reload Settings. If the problem persists, check the login preferences.": "请更新两个插件并重新加载设置。如果问题仍然存在，请检查登录偏好设置。",
   "Login recovery": "恢复登录界面",

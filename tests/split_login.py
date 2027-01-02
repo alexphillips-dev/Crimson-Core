@@ -47,8 +47,13 @@ def fixture(tmp):
     (login / 'release.json').write_bytes(release_info(ROOT, 'dev'))
     assert php(login, "echo loadHealth() && !inventoryIssues() ? 'ok' : 'error';") == 'ok'
     assert not list(login.glob('*.page'))
+    scheduler = tmp/'update_cron'
+    scheduler.write_text('#!/bin/sh\nexit 0\n')
+    scheduler.chmod(0o700)
     for rel, old, new in (
             ('lib/Recovery.php', '/boot/config/plugins/crimson-core-login', cfg),
+            ('lib/LoginRecovery.php', "'/boot/config/plugins/crimson-core-login'", f"'{cfg}'"),
+            ('lib/LoginRecovery.php', '/usr/local/sbin/update_cron', scheduler),
             ('lib/Conflicts.php', '/var/log/plugins', tmp/'registry'),
             ('lib/Login.php', '/var/log/plugins', tmp/'registry'),
             ('panel.php', '/var/local/emhttp/var.ini', tmp/'var.ini'),
@@ -219,6 +224,8 @@ def exercise(tmp, login, cfg, host):
         assert legacy.status == 200 and 'Update Crimson Core' in legacy.text()
         assert post('upload', slot='header', clear='yes').status == 422
         assert save(art='upload').status == 422 and save(holidays=False).status == 422
+        assert save(schedule='time').status == 422 and save(loginSchedule=True).status == 422
+        assert revision() == initial
         assert post('sync').json()['state'] == 'active'
         assert MARK in style.read_text() and '/crimson-core-login/login-sync.php' in job.read_text()
         assert '--cc-sky-newyear' in render_on('2027-01-01')
@@ -247,6 +254,29 @@ def exercise(tmp, login, cfg, host):
         assert '--cc-upload-size:124%' in style.read_text()
         assert post('upload', slot='login', clear='yes', imageRevision=image_rev).status == 409
         assert '--cc-sky-newyear' in render_on('2027-01-01')
+        # A stale editor must not delete a selected image during a flash outage.
+        settings.rename(cfg/'saved.json')
+        assert post('upload', slot='login', clear='yes', imageRevision=image_rev).status == 409
+        assert (cfg/'login.image').is_file() and save().status == 409
+        # An editor opened on disabled defaults could have exactly the same
+        # revision as the missing-file fallback. Check again inside the lock.
+        assert php(login, """
+            try { storeConfig(DEFAULTS, revision: configRevision(NATIVE_DEFAULTS, false)); }
+            catch (StaleConfig) { echo 'blocked'; }
+        """) == 'blocked'
+        assert not settings.exists()
+        # Also recheck inside the upload lock if settings disappear after
+        # the endpoint's initial validation.
+        assert php(login, f"""
+            try {{ changeImage('login', null, DIRECTORY, '{image_rev}'); }}
+            catch (UnavailableUpload) {{ echo 'blocked'; }}
+        """) == 'blocked'
+        assert (cfg/'login.image').is_file()
+        tick()
+        assert post('sync').status == 503 and style.read_text() == STYLE and job.exists()
+        (cfg/'saved.json').rename(settings)
+        tick()
+        assert MARK in style.read_text()
 
         for path in [marker, installed/'CrimsonCore.page']:
             before = settings.read_bytes()
@@ -259,6 +289,14 @@ def exercise(tmp, login, cfg, host):
             backup.rename(path)
             tick()
             assert MARK in style.read_text() and job.exists()
+        page_file = installed/'CrimsonCore.page'
+        page_content = page_file.read_bytes()
+        page_file.write_bytes(b'')
+        tick()
+        assert not job.exists() and style.read_text() == STYLE and save().status == 409
+        page_file.write_bytes(page_content)
+        tick()
+        assert MARK in style.read_text() and job.exists()
         assert save(loginArt='relay',rotateLogin=True).status == 200
         assert '--cc-sky-tower' in render_on('2030-08-09')
         assert post('upload', slot='login', clear='yes', imageRevision=image_rev).status == 200
@@ -282,7 +320,20 @@ def exercise(tmp, login, cfg, host):
         helper.rename(login/'lib/saved.php')
         failed = subprocess.run(['php', login/'login-sync.php', cfg], capture_output=True)
         assert failed.returncode != 0 and style.read_text() == STYLE and job.is_file()
+        # Even a damaged companion must retire its job after Core disappears.
+        marker.rename(installed/'marker-backup')
+        tick()
+        assert not job.exists() and style.read_text() == STYLE
+        (installed/'marker-backup').rename(marker)
         (login/'lib/saved.php').rename(helper)
+        assert post('repair').json()['state'] == 'active'
+        renderer = login/'lib/Login.php'
+        renderer.rename(login/'lib/damaged.php')
+        marker.rename(installed/'marker-backup')
+        failed = subprocess.run(['php', login/'login-sync.php', cfg], capture_output=True)
+        assert failed.returncode != 0 and not job.exists() and style.read_text() == STYLE
+        (installed/'marker-backup').rename(marker)
+        (login/'lib/damaged.php').rename(renderer)
         assert post('repair').json()['state'] == 'active'
         # A malformed template removes our style and retains retry. Recovery
         # stays available even if the renderer is damaged.
@@ -301,6 +352,20 @@ def exercise(tmp, login, cfg, host):
         assert save().status == 200
         assert job.exists() and MARK in style.read_text()
         (login/'lib/Login.php').rename(login/'lib/damaged.php')
+        # Emergency restore commits the opt-out even if cron reload fails.
+        # Keep retries, but never put the disabled design back on the login page.
+        (tmp/'update_cron').chmod(0o600)
+        assert post('restore').status == 503 and style.read_text() == STYLE and job.exists()
+        (tmp/'update_cron').chmod(0o700)
+        (login/'lib/damaged.php').rename(login/'lib/Login.php')
+        assert save().status == 200 and MARK in style.read_text()
+        (login/'lib/Login.php').rename(login/'lib/damaged.php')
+        (tmp/'update_cron').write_text('#!/bin/sh\nexit 1\n')
+        assert post('restore').status == 503
+        assert not json.loads(settings.read_text())['enabled']
+        assert style.read_text() == STYLE and job.exists()
+        assert json.loads((login/'.login-status').read_text())['state'] == 'failed-schedule'
+        (tmp/'update_cron').write_text('#!/bin/sh\nexit 0\n')
         assert post('restore').status == 200 and not job.exists() and style.read_text() == STYLE
         (login/'lib/damaged.php').rename(login/'lib/Login.php')
         assert save().status == 200

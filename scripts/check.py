@@ -90,6 +90,7 @@ def main():
     run(sys.executable, 'tests/companions.py')
     run(sys.executable, 'tests/browser.py')
     run(sys.executable, 'tests/split_ui.py')
+    run(sys.executable, 'tests/split_health.py')
     run(sys.executable, 'tests/split_login.py')
     run(sys.executable, 'tests/split_installer.py')
     run(sys.executable, 'tests/temperatures.py')

@@ -66,7 +66,8 @@
   }
   const coreOnly = companion?.coreOnly || (cfg => cfg);
   const privateFields = new Set(['paletteName', 'profiles', 'rotationList', 'clockDay', 'clockNight', 'dayProfile', 'nightProfile']);
-  const fields = [...form.elements].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
+  const inputs = form.elements;
+  const fields = [...inputs].filter(el => Object.hasOwn(defaults, el.name) && el.type !== 'hidden');
   let busy = false, uploading = false;
   // Presets own several controls in other sections. Keep this dependency in
   // the main editor so it also works when the optional profile UI is missing.
@@ -90,10 +91,10 @@
   function missingMedia(patch) {
     // Snapshots include the master login switch. Profiles and imports leave
     // it unchanged, so use the current draft's switch for those previews.
-    const loginEnabled = form.elements.login && (patch.login ?? form.elements.login.checked);
+    const loginEnabled = inputs.login && (patch.login ?? inputs.login.checked);
     if ((patch.art === 'upload' && !available('header')) ||
         (loginEnabled && patch.loginArt === 'upload' && !available('login'))) {
-      if (!form.elements.login) return t('This look needs a stored image. Upload the matching header first.');
+      if (!inputs.login) return t('This look needs a stored image. Upload the matching header first.');
       return t('This look needs a stored image. Upload the matching header or login image first.');
     }
     if ((patch.ambient === 'upload' && !available('background')) ||
@@ -104,7 +105,7 @@
   }
 
   for (const id of ['cpu','ram']) {
-    const low = form.elements[id+'Warm'], high = form.elements[id+'Hot'];
+    const low = inputs[id+'Warm'], high = inputs[id+'Hot'];
     for (const input of [low,high]) input?.addEventListener('change', () => {
       if (!input.validity.valid || !Number.isInteger(input.valueAsNumber)) input.value = input.defaultValue;
       if (+low.value >= +high.value) input.value = input === low ? +high.value-1 : +low.value+1;
@@ -123,8 +124,8 @@
   const bands = all('.cc-band');
   const editPalette = one('#cc-edit-palette');
   const paletteLabel = one('#cc-palette-label');
-  const paletteName = form.elements.paletteName;
-  const deviceFont = form.elements.deviceFont;
+  const paletteName = inputs.paletteName;
+  const deviceFont = inputs.deviceFont;
   let checkedFamily, fontTimer;
   const hint = one('#cc-device-note');
   function checkFamily(family) {
@@ -235,7 +236,7 @@
                        'crimsonCoreMotionRate', 'crimsonCoreReduce', 'crimsonCoreContrast']) {
       if (background.dataset[key] !== form.dataset[key]) background.dataset[key] = form.dataset[key];
     }
-    const pattern = form.elements.ambient.selectedOptions[0].label;
+    const pattern = inputs.ambient.selectedOptions[0].label;
     const caption = cfg.contrast ? t('High contrast hides background effects.') :
       ['off', 'oled'].includes(cfg.ambient) ? pattern :
       cfg.ambient === 'upload' ? t('{pattern} · {opacity}% opacity', {pattern, opacity:cfg.ambientOpacity}) :
@@ -272,7 +273,7 @@
   }
   form.addEventListener('crimson-core:upload-busy', event => {
     uploading = event.detail === true;
-    setDisabled(galleries.get(form.elements.font), galleryLocked(form.elements.font));
+    setDisabled(galleries.get(inputs.font), galleryLocked(inputs.font));
     update();
   });
   function queuePreview() {
@@ -293,18 +294,18 @@
       const digits = hex.value.replace('#', '');
       picker.value = '#' + (digits.length === 3 ? digits.replace(/./g, '$&$&') : digits);
     } else hex.value = picker.value;
-    form.elements.palette.value = picker.name === 'custom' ? 'custom' : 'named';
+    inputs.palette.value = picker.name === 'custom' ? 'custom' : 'named';
     if (target === hex) update();
     else queuePreview();
   });
   form.addEventListener('change', ({target}) => {
     if (target !== form && !fields.includes(target) && !pickers.has(target)) return;
-    if (target === form.elements.apps && view.value !== 'Apps') selectView('Apps');
-    if (target === form.elements.performance && presets[target.value]) {
+    if (target === inputs.apps && view.value !== 'Apps') selectView('Apps');
+    if (target === inputs.performance && presets[target.value]) {
       apply({performance:target.value}, 'reset');
       return;
     }
-    if (motionFields.includes(target.name)) form.elements.performance.value = 'custom';
+    if (motionFields.includes(target.name)) inputs.performance.value = 'custom';
     // Programmatic edits (including removing a scheduled profile) dispatch
     // change on the form. Keep disabled hours valid before taking a snapshot.
     for (const [mode, start, end] of clocks) {
@@ -321,7 +322,7 @@
     pending = 0;
     setTimeout(() => {
       if (comparing) compare();
-      for (const hex of pickers.keys()) hex.removeAttribute('aria-invalid');
+      syncHex();
       search.value = '';
       selectView(loginMonitor && selected === 'login' ? 'Login' : 'Dashboard');
       filterSections();
@@ -657,7 +658,7 @@
     setComparing(!comparing);
     if (comparing) {
       clearWebGuiTheme();
-    } else if (!form.elements.enabled.disabled) {
+    } else if (!inputs.enabled.disabled) {
       root.dataset.crimsonCore = sample.dataset.crimsonCore;
       previous = null;
       update();
@@ -854,17 +855,21 @@
       }
     }
     for (const id of ['cpu','ram']) {
-      const low=form.elements[id+'Warm'], high=form.elements[id+'Hot'];
+      const low=inputs[id+'Warm'], high=inputs[id+'Hot'];
       if (low && +low.value >= +high.value) {
         if (Object.hasOwn(patch,low.name)) high.value = +low.value+1;
         else low.value = +high.value-1;
       }
     }
+    syncHex();
+    form.dispatchEvent(new Event('change', {bubbles:true}));
+  }
+  // The unnamed text input's original default can predate a partial save.
+  function syncHex() {
     for (const [hex,picker] of pickers) {
       hex.removeAttribute('aria-invalid');
       hex.value = picker.value;
     }
-    form.dispatchEvent(new Event('change', {bubbles:true}));
   }
   function step(direction) {
     if (busy || !history[cursor + direction]) return;
@@ -989,7 +994,7 @@
   // so changing a parent option never silently discards a saved preference.
   const dependencies = [];
   function explain(names, message, inactive, lock = true) {
-    const controls = names.split(' ').map(name => form.elements.namedItem(name)).filter(Boolean);
+    const controls = names.split(' ').map(name => inputs.namedItem(name)).filter(Boolean);
     if (!controls.length) return;
     const note = create('small');
     note.id = 'cc-help-' + controls[0].name;
@@ -1040,7 +1045,7 @@
   explain('apps', 'Turn on Plugin integration to customize Apps and companion plugins.', cfg => !cfg.integration);
   explain('clockDay clockNight', 'Choose Server clock to edit the day and night start times.', cfg => cfg.schedule !== 'time', false);
   const schemeHours = one('#cc-scheme-hours');
-  const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = form.elements;
+  const {scheme, lightStart, darkStart, schedule, clockDay, clockNight} = inputs;
   const clocks = [[scheme, lightStart, darkStart], [schedule, clockDay, clockNight]];
   function updateEditor(cfg) {
     compareDraft();
@@ -1061,8 +1066,8 @@
     }
     darkStart.setCustomValidity(timed && cfg.darkStart && cfg.lightStart === cfg.darkStart ?
       t('Choose different start times for light and dark mode.') : '');
-    setDisabled(form.elements.presentation, nativeBanner(cfg));
-    for (const k of ['cpuWarm','cpuHot','ramWarm','ramHot']) setDisabled(form.elements[k], !cfg.widgetAlerts);
+    setDisabled(inputs.presentation, nativeBanner(cfg));
+    for (const k of ['cpuWarm','cpuHot','ramWarm','ramHot']) setDisabled(inputs[k], !cfg.widgetAlerts);
     if (integrationOptions && integrationOptions.disabled === cfg.integration) {
       integrationOptions.disabled = !cfg.integration;
       if (cfg.integration) integrationOptions.removeAttribute('aria-describedby');
@@ -1078,7 +1083,7 @@
       item.parentElement.toggleAttribute('data-cc-changed', changed);
     }
     for (const [item, patch] of resetSections) {
-      const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && form.elements.enabled.disabled));
+      const hidden = !Object.keys(patch).some(name => cfg[name] !== patch[name] && !(name === 'enabled' && inputs.enabled.disabled));
       if (item.hidden !== hidden) {
         item.hidden = hidden;
         one('[data-cc-go="' + item.dataset.ccResetSection + '"]').toggleAttribute('data-cc-changed', !hidden);
@@ -1133,7 +1138,7 @@
       if (separate) fields.set('imageRevision', uploads.login || '');
       else {
         for (const slot of ['header',/* CC_COMBINED_ONLY */ 'login', /* CC_END_COMBINED */'background']) fields.set('images[' + slot + ']', uploads[slot] || '');
-        if (form.elements.enabled.disabled) fields.set('paused', '1');
+        if (inputs.enabled.disabled) fields.set('paused', '1');
       }
     }
     const controller = new AbortController();
@@ -1148,7 +1153,7 @@
       // Keep unsaved edits available and retire the active theme immediately.
       if (response.status === 409 && data.conflicts?.length) {
         const banner = document.getElementById('crimson-core-conflict');
-        const toggle = form.elements.enabled;
+        const toggle = inputs.enabled;
         toggle.checked = toggle.defaultChecked = false;
         initial = JSON.stringify({...JSON.parse(initial), enabled: false});
         previous = null;

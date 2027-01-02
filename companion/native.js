@@ -42,14 +42,19 @@
       if (action !== 'save') return send(action, null, revision);
       const changed = key => cfg[key] !== baseline[key];
       const core = this.coreOnly(cfg);
+      const loginChanged = keys.some(changed);
       const saved = Object.keys(core).some(changed) && await send('save', core);
       try {
         // The companion worker reads the persisted Core calendar, palette and
         // rotation. Refresh those even when only the WebGUI draft changed.
-        return keys.some(changed)
+        return loginChanged
           ? await send('save', Object.fromEntries(keys.map(k => [k, cfg[k]])), revision)
           : await send('sync', null, revision);
       } catch (error) {
+        // No companion draft to preserve. Reload the saved WebGUI settings
+        // and re-detect Login in case it was removed while editing. If still
+        // installed, the existing warning offers a path to retry the sync.
+        if (saved && !loginChanged) return {...saved, loginWarning:true};
         if (saved) {
           committed(core, saved);
           advance({...baseline, ...core});

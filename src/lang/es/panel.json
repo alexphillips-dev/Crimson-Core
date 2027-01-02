@@ -817,6 +817,7 @@
   "Adaptive targets 30 fps, or 15 fps on large or high-density displays.": "Adaptativa usa 30 fps, o 15 fps en pantallas grandes o de alta densidad.",
   "Move the pointer, scroll, tap or press a key to resume WebGUI artwork.": "Mueve el puntero, desplázate, toca la pantalla o pulsa una tecla para reanudar la animación de WebGUI.",
   "Refresh login styling": "Actualizar el estilo de inicio de sesión",
+  "The login schedule is missing or invalid. Choose Refresh login styling to restore automatic updates.": "Falta la programación del inicio de sesión o no es válida. Elige Actualizar el estilo de inicio de sesión para restaurar las actualizaciones automáticas.",
   "Restore native login": "Restaurar el inicio de sesión nativo",
   "Update both plugins and reload Settings. If the problem persists, check the login preferences.": "Actualiza ambos complementos y vuelve a cargar los ajustes. Si el problema continúa, revisa las preferencias de inicio de sesión.",
   "Login recovery": "Recuperar el inicio de sesión",

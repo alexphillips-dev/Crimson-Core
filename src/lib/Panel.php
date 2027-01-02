@@ -212,20 +212,45 @@ function slider(array $config, string $name, string $title, ?array $range = null
         value="<?= $config[$name] ?>"><output><?= $config[$name] ?>%</output></span></label><?php
 }
 
+// Check the optional runtime before including any of its PHP. In particular,
+// mixing in a pre-split library can cause an uncatchable redeclaration.
+// Only inspect fixed entry points, never paths supplied by the inventory.
+function editorFilesReady(string $root): bool
+{
+    $read = static function (string $name, int $limit) use ($root): string {
+        $path = "$root/$name";
+        if (is_link($path) || !is_file($path)) return '';
+        $data = (string)@file_get_contents($path, false, null, 0, $limit + 1);
+        return strlen($data) <= $limit ? $data : '';
+    };
+    if (trim($read('.crimson-core-login', 64)) !== 'Crimson Core Login') return false;
+    $raw = $read('lib/runtime-files.json', 65536);
+    $index = $read('lib/AssetVersions.php', 8192);
+    if (!$raw || !str_starts_with($index, "<?php\nnamespace CrimsonCoreLogin;\nconst RUNTIME_FILES_HASH = '"
+        . hash('sha256', $raw) . "';\n")) return false;
+    $files = json_decode($raw, true, 2);
+    foreach (['panel.php', 'save.php', 'picture.php', 'login-sync.php', 'lib/LoginEditor.php',
+              'lib/Theme.php', 'lib/Recovery.php', 'lib/Companion.php', 'lib/LoginRecovery.php',
+              'lib/Login.php', 'lib/Uploads.php', 'lib/Profiles.php', 'lib/Integrations.php',
+              'lib/Locale.php', 'lib/Conflicts.php', 'lib/Calendar.php', 'lib/CalendarIndex.php',
+              'lib/Companions.php', 'lib/Health.php', 'native.js', 'login-motion.js', 'gallery.js',
+              'holiday-preview.js', 'login-preview.js', 'login.css', 'login-palettes.json',
+              'login-holidays.json'] as $name) {
+        $path = "$root/$name";
+        if (!is_string($files[$name] ?? null) || is_link($path) || !is_file($path) ||
+            @hash_file('sha256', $path) !== $files[$name]) return false;
+    }
+    return true;
+}
+
 // Only the optional package provides the editor. Load it on Settings
 // requests, never in the global WebGUI hook or the Core settings writer.
 function installedEditor(): ?array
 {
     $root = dirname(__DIR__, 2) . '/crimson-core-login';
     if (is_link($root) || is_link("$root/lib") || !function_exists(__NAMESPACE__ . '\\readRelease')) return null;
-    foreach (['.crimson-core-login', 'panel.php', 'save.php', 'lib/LoginEditor.php', 'lib/Theme.php',
-              'lib/Recovery.php', 'native.js', 'login-motion.js', 'gallery.js', 'holiday-preview.js', 'login-preview.js',
-              'login.css', 'picture.php'] as $name) {
-        if (is_link("$root/$name") || !is_file("$root/$name") || !is_readable("$root/$name")) return null;
-    }
-    if (trim((string)@file_get_contents("$root/.crimson-core-login", false, null, 0, 64)) !== 'Crimson Core Login') return null;
     $release = readRelease("$root/release.json");
-    if (!$release) return null;
+    if (!$release || !editorFilesReady($root)) return null;
     ob_start();
     try {
         require_once "$root/lib/LoginEditor.php";

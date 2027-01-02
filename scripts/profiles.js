@@ -209,13 +209,19 @@
     return Array.from(el.options || el).some(option=>option.value===v);
   }
   byId('import').onclick=()=>byId('file').click();
+  // A slow file read must yield to a newer selection, edit or discard.
+  let importing=0;
+  for (const event of ['input','change','reset','submit']) {
+    form.addEventListener(event,()=>importing++,true);
+  }
   byId('file').onchange=async e=>{
-    const file=e.target.files[0];
+    const file=e.target.files[0], request=++importing;
     e.target.value='';
     if (!file) return;
     try {
       if (file.size>16384) throw Error();
       const doc=JSON.parse(await file.text());
+      if (request!==importing) return;
       // Combined releases exported both types of appearance. Import the
       // WebGUI part only and keep validation strict for all remaining keys.
       if (!Object.hasOwn(defaults, 'loginArt') && doc?.values && typeof doc.values==='object') {
@@ -228,7 +234,7 @@
           !doc.values || Array.isArray(doc.values) || typeof doc.values!=='object' ||
           !Object.entries(doc.values).every(([k,v])=>valid(k,v))) throw Error();
       preview(doc.values,t('Imported theme'));
-    } catch { msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
+    } catch { if (request===importing) msg(t('Invalid or unsupported appearance file. Your settings are unchanged.')); }
   };
 
   const device='crimson-core-device-1';

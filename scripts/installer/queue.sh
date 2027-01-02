@@ -99,6 +99,10 @@ queued_files_valid() {
             $inventory = json_decode(stream_get_contents(STDIN, 262144), true, 4);
             $files = array_flip(file($argv[1], FILE_IGNORE_NEW_LINES));
             if (!is_array($inventory) || !$inventory || !isset($files["release.json"], $files["lib/Theme.php"], $files["README.md"])) exit(1);
+            // The two packages share the theme modules and inventory format.
+            // Require the entry point of the plugin being queued.
+            $entry = "@ID@" === "crimson-core" ? "CrimsonCore.page" : "login-sync.php";
+            if (!isset($files[$entry], $inventory[$entry])) exit(1);
             foreach ($inventory as $file => $hash) if (!isset($files[$file])) exit(1);
         ' "$stage/list"
 }
@@ -108,7 +112,22 @@ queued_files_valid() {
 queue=none
 inspect_queue() {
     local result version digest source
-    [[ -f "$pending" ]] || return 0
+    if [[ ! -f "$pending" ]]; then
+        # A download can stop after writing the cache but before publishing
+        # its .plg. Only the exact current filename can overwrite this build.
+        [[ -f "$stage/payload.tar.xz" ]] || return 0
+        source="$flash/plugins-nextboot/@ID@/@PACKAGE@"
+        [[ ! -L "$flash/plugins-nextboot/@ID@" && ! -L "$source" ]] ||
+            fail "Unexpected queued package path."
+        [[ -e "$source" ]] || return 0
+        [[ -f "$source" ]] || fail "Unexpected queued package path."
+        cp -- "$source" "$stage/queued.tar.xz"
+        if ! cmp -s -- "$stage/payload.tar.xz" "$stage/queued.tar.xz"; then
+            queued_asset="$source"
+            queue=quarantine
+        fi
+        return 0
+    fi
     cp -- "$pending" "$stage/queued.plg"
     result=$(php -r '
         function damaged(string $version = ""): never { echo "quarantine ", $version; exit(0); }
@@ -179,16 +198,22 @@ inspect_queue() {
 # A subsequent download at the public path belongs to a new transaction.
 claim_queue() {
     queue_stage=$(mktemp -d "$config/.queued.XXXXXXXX") &&
-        [[ ! -L "$flash/plugins-nextboot" && ! -L "$pending" ]] &&
-        [[ $(stat -c %d -- "$pending") == "$(stat -c %d -- "$queue_stage")" ]] &&
-        mv -T -- "$pending" "$queue_stage/installer.bak" &&
-        [[ ! -L "$queue_stage/installer.bak" && -f "$queue_stage/installer.bak" ]] &&
-        cmp -s -- "$stage/queued.plg" "$queue_stage/installer.bak" ||
+        [[ ! -L "$flash/plugins-nextboot" && ! -L "$pending" ]] ||
         fail "Could not reconcile the queued update. Check $pending and retry."
-    queue_verified=true
+    if [[ -f "$stage/queued.plg" ]]; then
+        [[ $(stat -c %d -- "$pending") == "$(stat -c %d -- "$queue_stage")" ]] &&
+            mv -T -- "$pending" "$queue_stage/installer.bak" &&
+            [[ ! -L "$queue_stage/installer.bak" && -f "$queue_stage/installer.bak" ]] &&
+            cmp -s -- "$stage/queued.plg" "$queue_stage/installer.bak" ||
+            fail "Could not reconcile the queued update. Check $pending and retry."
+        queue_verified=true
+    else
+        [[ ! -e "$pending" ]] || fail "Queued update changed. Retry the plugin action."
+    fi
     if [[ -n "$queued_asset" ]]; then
         asset_claimed=true
         [[ ! -L "$flash/plugins-nextboot/@ID@" && ! -L "$queued_asset" ]] &&
+            [[ $(stat -c %d -- "$queued_asset") == "$(stat -c %d -- "$queue_stage")" ]] &&
             mv -T -- "$queued_asset" "$queue_stage/package.bak" &&
             [[ -f "$queue_stage/package.bak" && ! -L "$queue_stage/package.bak" ]] &&
             cmp -s -- "$stage/queued.tar.xz" "$queue_stage/package.bak" ||
@@ -206,7 +231,11 @@ finish_queue() {
 commit_transaction() {
     committed=true
     if [[ "$queue" == quarantine ]]; then
-        echo "$identity: damaged next-boot installer preserved at $queue_stage/installer.bak." >&2
+        if $queue_verified; then
+            echo "$identity: damaged next-boot installer preserved at $queue_stage/installer.bak." >&2
+        else
+            echo "$identity: damaged next-boot cache preserved at $queue_stage/package.bak." >&2
+        fi
         queue_stage=
     fi
 }

@@ -215,6 +215,21 @@ def check_native(page, tmp, config, login_config, requests):
     assert not any(r.endswith(SAVE) for r in requests[start:])
     assert json.loads(login_config.read_text())['loginStyle'] == 'terminal'
 
+    # Discard after a partial commit must restore the newly saved swatch and
+    # its unnamed hex field together, and keep Login's last committed layout.
+    open_section(page, 'login')
+    page.locator('[name=loginLayout]').select_option('center')
+    page.evaluate("document.querySelector('#crimson-core-settings').crimsonCoreEditor.apply({custom:'#001122'})")
+    page.route('**' + LOGIN_SAVE, lambda route: route.abort(), times=1)
+    save.click()
+    expect(page.locator('#crimson-core-feedback[data-error=true]')).to_contain_text('Crimson Core Login')
+    assert json.loads(config.read_text())['custom'] == '#001122'
+    discard.click()
+    expect(save).to_be_disabled()
+    expect(page.locator('[name=custom]')).to_have_value('#001122')
+    expect(page.locator('[name=custom]+input')).to_have_value('#001122')
+    expect(page.locator('[name=loginLayout]')).to_have_value('right')
+
     # Installed and enabled are different conditions. Turning off styling
     # after sign-in must not erase the companion's independent holiday.
     open_section(page, 'overview')
@@ -294,9 +309,22 @@ def check(browser, channel):
         expect(page.locator('button[value=save]')).to_be_disabled()
         page.set_viewport_size(dict(width=1500, height=925))
         open_section(page, 'profiles')
+        # Simulate a slow filesystem read that finishes after a newer import.
+        page.evaluate("""() => {
+          const read = File.prototype.text;
+          File.prototype.text = function () {
+            if (this.name !== 'slow.json') return read.call(this);
+            return new Promise(resolve => window.finishImport = async () => resolve(await read.call(this)));
+          };
+        }""")
+        slow = dict(format='crimson-core', version=1, values=dict(palette='violet'))
+        page.locator('#cc-file').set_input_files(dict(name='slow.json', mimeType='application/json',
+                                                    buffer=json.dumps(slow).encode()))
         old = dict(format='crimson-core', version=1, values=dict(loginArt='upload', loginRate='15', palette='rose'))
         page.locator('#cc-file').set_input_files(dict(name='old.json', mimeType='application/json',
                                                     buffer=json.dumps(old).encode()))
+        expect(page.locator('[name=palette][value=rose]')).to_be_checked()
+        page.evaluate('window.finishImport()')
         expect(page.locator('[name=palette][value=rose]')).to_be_checked()
         page.locator('#cc-name').fill('WebGUI')
         page.locator('#cc-capture').click()
@@ -340,14 +368,30 @@ def check(browser, channel):
         # usable, including their deferred gallery and holiday preview.
         if channel == 'dev':
             for script in ('native.js', 'login-motion.js'):
-                page.route('**/crimson-core-login/' + script + '*', lambda route: route.abort(), times=1)
+                # Firefox and WebKit retry failed speculative script fetches.
+                # Keep this dependency unavailable for the entire navigation.
+                pattern = '**/crimson-core-login/' + script + '*'
+                page.route(pattern, lambda route: route.abort())
                 page.goto(origin + SETTINGS + '?section=login')
+                page.unroute(pattern)
                 expect(page.locator('[name=login], #cc-login-monitor')).to_have_count(0)
                 open_section(page, 'holidays')
                 page.locator('[name=holidays]').uncheck()
                 check_core_previews(page)
-        live_login.rename(tmp / 'removed-companion')
-        page.reload()
+        # Only Core changed. A failed sync must refresh the WebGUI with its
+        # saved state and either show the warning or detect a removed Login.
+        page.goto(origin + SETTINGS + '?section=overview')
+        for removed in (False, True):
+            open_section(page, 'overview')
+            enabled = page.locator('[name=enabled]')
+            enabled.set_checked(not removed)
+            if removed:
+                live_login.rename(tmp / 'removed-companion')
+            page.route('**' + LOGIN_SAVE, lambda route: route.abort(), times=1)
+            with page.expect_navigation(wait_until='load'):
+                page.locator('button[value=save]').click()
+            assert json.loads(config.read_text())['enabled'] == (not removed)
+            expect(page.get_by_text('The last login theme sync failed.')).to_have_count(int(not removed))
         open_section(page, 'login')
         expect(address).to_have_value(url)
         expect(page.locator('[name=login], #cc-login-monitor')).to_have_count(0)
@@ -362,3 +406,6 @@ if __name__ == '__main__':
         for channel in ('dev', 'main'):
             check(browser, channel)
         browser.close()
+        for engine in (playwright.firefox, playwright.webkit):
+            with engine.launch() as browser:
+                check(browser, 'dev')

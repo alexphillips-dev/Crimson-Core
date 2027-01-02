@@ -262,7 +262,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     }
     function refresh() {
       stop();
-      hover.disabled = !permitted() || !(login ? fields.loginMotion.checked : headerMotion());
+      hover.disabled = !permitted() || !(login ? form.ccLoginPlan?.(false).enabled : headerMotion());
       if (focus) render();
     }
     function filter() {
@@ -430,6 +430,7 @@ window.crimsonCoreGallery = function({one, form, onClick, makeButton, t, span, a
     }
     document.addEventListener('visibilitychange',refresh,{signal});
     document.addEventListener('crimson-core:motion',refresh,{signal});
+    /* CC_COMBINED_ONLY */ document.addEventListener('crimson-core:appearance',refresh,{signal}); /* CC_END_COMBINED */
     reduced.addEventListener('change',refresh,{signal});
     refresh();
     return {add, dispose() {

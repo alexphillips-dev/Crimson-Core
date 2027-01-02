@@ -83,8 +83,18 @@ def native(page, cases):
 
 
 def preview(page, origin):
+    # A successful response can contain a truncated stylesheet. Neither
+    # report an active scene nor pin the bad response on the next open.
+    page.route('**/login.css*', lambda route: route.fulfill(content_type='text/css',
+               body='/*login-vars*/@media all /*login-light*/{.cc-screen[data-light]{}'))
     page.goto(origin+SETTINGS)
     open_section(page,'login')
+    expect(page.locator('#crimson-core-login-caption')).to_contain_text('Preview unavailable')
+    expect(page.locator('#crimson-core-login-expand')).to_be_disabled()
+    expect(page.locator('#crimson-core-login-preview[data-scene]')).to_have_count(0)
+    page.unroute('**/login.css*')
+    open_section(page, 'header')
+    open_section(page, 'login')
     screen = page.locator('#crimson-core-login-preview[data-scene] .cc-screen')
     expect(screen).to_be_visible()
     def verify(count):

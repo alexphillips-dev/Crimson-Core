@@ -307,8 +307,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
         clearstatcache(true);
         if (LOGIN_HELPER_INODE === false || @fileinode(__FILE__) !== LOGIN_HELPER_INODE) return;
         if (!$remove && LOGIN_COMPANION) {
-            if (!loadModule('Companion')) throw new \RuntimeException('Incomplete login companion');
-            if (!companionCoreInstalled()) {
+            if (!loginCoreInstalled()) {
                 // A retained flash directory is not an installed Core. Undo only
                 // our changes, then stay dormant until Plugin Manager sees Core.
                 $stage = 'style';
@@ -318,6 +317,7 @@ function syncLogin(string $dir, array $state, bool $remove = false, ?\DateTimeIm
                 recordLoginStatus(['state' => 'paused']);
                 return;
             }
+            if (!loadModule('Companion')) throw new \RuntimeException('Incomplete login companion');
         }
         [$config, $invalid] = readConfig($dir);
         if (!$remove && ($invalid || !is_file($dir . '/settings.json'))) {

@@ -175,6 +175,16 @@ def check(browser, url, file=None):
         }""",arg=fps)
         assert '<animate' not in picture()
     limited(30)
+    # Full-rate stars use the resolved scene color, including chroma changes,
+    # even when the calendar preview is showing a different date.
+    for value in (50, before[0]['chroma']):
+        page.evaluate("""v=>document.getElementById('crimson-core-settings').crimsonCoreEditor.apply({chroma:v})""",value)
+        page.wait_for_function("""v=>{
+          const el = document.querySelector('.cc-hp-sky').shadowRoot.querySelector('.cc-screen');
+          const style = getComputedStyle(el);
+          const accent = style.getPropertyValue('--cc-accent').trim();
+          return accent === style.getPropertyValue('--hp-accent').trim() && (v!==50 || accent !== '#55e195');
+        }""",arg=value)
     check_frames(True)
     page.set_viewport_size(dict(width=2560,height=1440))
     limited(15)

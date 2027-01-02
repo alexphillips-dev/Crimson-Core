@@ -97,6 +97,10 @@ On first install the companion reads compatible prior settings and copies a vali
 
 In Core’s **Login screen** tab, choose **Refresh login styling** to retry the saved settings and schedule. The companion registers `/boot/config/plugins/crimson-core-login/login.cron` while enabled. For immediate recovery choose **Restore native login** or remove **Crimson Core Login** from Plugins.
 
+If **Repair needed** appears, update or reinstall Login and reload Settings. Core keeps its own settings available while Login is incomplete. A missing schedule can be recreated with **Refresh login styling**. If the file contains unfamiliar commands, inspect it first. The plugin leaves unrecognized schedules untouched.
+
+When you edit both plugins, Core saves first. If only Login fails, your WebGUI changes are already saved. Retry the login changes or choose **Discard** to return to the saved settings. If another tab changed the same settings, reload and review them before trying again.
+
 Login stays inactive without Core, even if old Core settings remain on flash. Removing Core restores native sign-in and stops the login schedule. Installing Core again resumes your saved login preference. If the editor is damaged, open `/plugins/crimson-core-login/panel.php?recovery=1` on your server while signed in to restore native login. Remove the companion before downgrading to a combined version. Keep private backups of both folders on flash.
 
 ## Disable or recover
@@ -138,6 +142,8 @@ plugin install /tmp/crimson-core.plg forced
 To switch channels, install the [destination URL](https://github.com/alexphillips-dev/Crimson-Core/wiki/Installation) over the current plugin. Prefer a newer version. Back up your preferences and follow the forced installation procedure above if you must switch to an equal or older build. Check the title in **Plugins** and run **Check for Updates** to confirm the destination channel.
 
 A manual install keeps a valid next-boot update if it is newer and uses the same channel. It clears a superseded update or one from the other channel. If a download replaces the file during cleanup, the installer preserves the replacement and reports the conflict. Failed login cleanup during removal leaves the queued installer intact.
+
+An interrupted download may leave a package without its installer. If that file would overwrite the same version with different bytes on reboot, a manual install preserves it as `package.bak` in the affected plugin’s `.queued.XXXXXXXX` directory and prints its location.
 
 If the queued file identifies Crimson Core and its official channel but fails date or payload checks, the installer moves it to `/boot/config/plugins/crimson-core/.queued.XXXXXXXX/installer.bak` and prints the exact path. This lets a repair finish without applying the damaged update on reboot. Install and removal both stop before altering an unrecognized queue entry. Current packages must include every file in the runtime inventory and their release metadata. Older releases use a smaller compatibility check for the files shipped at the time. Inspect `/boot/config/plugins-nextboot/crimson-core.plg` before retrying.
 

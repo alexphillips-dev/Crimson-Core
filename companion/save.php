@@ -65,6 +65,9 @@ try {
     if (!companionCoreInstalled()) {
         reply(409, 'Install or update Crimson Core before using its Login screen tab.');
     }
+    if (($action === 'save' || $action === 'upload') && !is_file(DIRECTORY . '/settings.json')) {
+        reply(409, 'Login preferences are unavailable. Check the boot device before editing.');
+    }
     if ($action === 'upload') {
         if (($_POST['slot'] ?? '') !== 'login' || !loadModule('Uploads')) reply(422, 'Choose a login image.');
         handleUpload();

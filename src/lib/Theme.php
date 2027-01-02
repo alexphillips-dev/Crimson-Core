@@ -343,7 +343,8 @@ function storeConfig(array $config, string $dir = DIRECTORY, bool $keepEnabled =
                      ?array $images = null, ?string &$savedRevision = null): bool
 {
     return updateConfig($dir, static function (array $previous, bool $invalid) use ($config, $keepEnabled, $revision, $dir, $images, &$savedRevision): array {
-        if ($revision !== null && $revision !== configRevision($previous, $invalid, $dir)) {
+        if ($revision !== null && ((LOGIN_COMPANION && !is_file($dir . '/settings.json'))
+            || $revision !== configRevision($previous, $invalid, $dir))) {
             throw new StaleConfig();
         }
         if ($keepEnabled) {
@@ -390,7 +391,9 @@ function updateConfig(string $dir, callable $update, bool $restoring = false): b
             if ($config['enabled'] && ($slot = missingUpload($config, $dir)) !== null) {
                 throw new MissingUpload($slot);
             }
-            if (!$invalid && $previous === $config && (!$restoring || is_file($file))) {
+            // A missing document reads as native defaults. An explicit save
+            // must still publish it so Login can read the saved Core state.
+            if (!$invalid && $previous === $config && is_file($file)) {
                 return true; // Avoid an unnecessary flash write.
             }
             $data = settingsDocument($config);

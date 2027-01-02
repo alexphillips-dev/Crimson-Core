@@ -27,6 +27,15 @@
       }).then(response => {
         if (!response.ok) throw new Error('Missing login artwork');
         return response.text();
+      }).then(text => {
+        // A truncated response or a sign-in page can arrive with HTTP 200.
+        // Reject it before either preview caches an unusable stylesheet.
+        if (file === 'login.css' && (!text.includes('/*login-vars*/') ||
+            !text.includes('@media all /*login-light*/') || !text.includes('.cc-screen[data-light]') ||
+            !text.trimEnd().endsWith('}') || text.split('{').length !== text.split('}').length)) {
+          throw new Error('Incomplete login styles');
+        }
+        return text;
       }).catch(error => {
         if (cache.get(file) === request) cache.delete(file);
         throw error;
@@ -61,11 +70,13 @@
     if (side === 'right') svg = svg.replace('<svg ', '<svg class="mirrored" ');
     return 'data:image/svg+xml,' + encodeURIComponent(svg);
   }
+  const loginLight = () => form.ccLoginLight ?? form.ccAppearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
   function configureArt(screen, key, accent, motion, plan, uploaded = false) {
     const side = fields.loginLayout.value;
     const {rate} = plan;
     const scene = rate === 'full' ? 'full' : key;
     screen.dataset.artKey = key;
+    screen.toggleAttribute('data-light', loginLight());
     const set = (name, value) => screen.style.setProperty('--cc-' + name, value);
     set('flip', !uploaded && side === 'right' ? '-1' : '1');
     set('shade-angle', uploaded && side === 'right' ? '270deg' : '90deg');
@@ -278,16 +289,14 @@
       // The shared resolver supplies the unmodified scene color before light
       // mode adjusts the foreground. A partially updated editor can use CSS.
       const appearance = form.ccAppearance;
-      const light = form.ccLoginLight ?? appearance?.light ?? (sample.dataset.crimsonCoreLight === 'on');
       const accent = appearance?.vars['scene-accent'] || appearance?.vars.accent ||
         getComputedStyle(sample).getPropertyValue('--crimson-core-accent').trim() || '#ff4050';
       const event = holiday && document.getElementById('crimson-core-holiday-status')?.dataset.event;
       const inputs = [file, framing, calendar, event, accent, timed && mode, !!order,
-        light, side, style, motion, rate, plan.key, fields.login.checked, fields.loginDim.value].join('/');
+        loginLight(), side, style, motion, rate, plan.key, fields.login.checked, fields.loginDim.value].join('/');
       if (inputs === lastRender) return;
       lastRender = inputs;
       const set = configureArt(screen, holiday || art, accent, motion, plan, uploaded);
-      screen.toggleAttribute('data-light', light);
       set('align', {left:'flex-start',right:'flex-end',center:'center'}[side]);
       set('edge', {glass:'1px',solid:'3px',terminal:'5px'}[style]);
       for (const [key,name] of [['upload-size','zoom'],['upload-x','imageX'],['upload-y','imageY'],['mobile-x','mobileX'],['mobile-y','mobileY']]) {

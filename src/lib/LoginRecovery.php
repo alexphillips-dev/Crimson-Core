@@ -7,6 +7,19 @@ namespace CrimsonCore;
 // A damaged theme or calendar must never prevent removal of our own rules.
 define(__NAMESPACE__ . '\\LOGIN_RECOVERY_INODE', @fileinode(__FILE__));
 
+// Keep the dependency check available to cleanup even if the renderer,
+// settings loader or companion editor has been damaged.
+function loginCoreInstalled(): bool
+{
+    $runtime = dirname(__DIR__, 2) . '/crimson-core';
+    $marker = $runtime . '/.crimson-core';
+    $page = $runtime . '/CrimsonCore.page';
+    return !is_link($runtime) && !is_link($marker) && is_file($marker)
+        && trim((string)@file_get_contents($marker, false, null, 0, 64)) === 'Crimson Core'
+        && !is_link($page) && is_file($page) && is_readable($page) && @filesize($page) > 0
+        && !is_file($runtime . '/login-sync.php');
+}
+
 // Unraid serves this RAM stylesheet on the login page, versioned by filemtime.
 // Keep the original bytes (including other plugins' rules) outside our own block.
 const LOGIN_START = "\n/* crimson-core:login:start */\n";
@@ -192,16 +205,16 @@ function recoverLogin(string $dir, bool $installer, bool $remove = false, bool $
             return;
         }
         $style = dirname(__DIR__, 2) . '/dynamix/styles/default-cases.css';
-        if ($remove) loginSchedule($dir, false, false, false, preflight: true);
+        if ($remove && $installer) loginSchedule($dir, false, false, false, preflight: true);
         $change = writeLoginStyle($style, '');
         if ($remove) {
             try {
                 loginSchedule($dir, false, false, false);
             } catch (\Throwable $failure) {
-                // The installer will restore the staged runtime. Restore the
-                // stylesheet only if no other writer changed the native bytes.
+                // Plugin Manager rolls back a failed uninstall. A recovery
+                // POST already saved an opt-out and must leave native CSS.
                 recordLoginStatus(['state' => 'failed-schedule']);
-                if ($change) {
+                if ($installer && $change) {
                     try {
                         replaceLoginStyle($style, $change[1], $change[0]);
                     } catch (\Throwable $rollback) {
@@ -211,6 +224,13 @@ function recoverLogin(string $dir, bool $installer, bool $remove = false, bool $
                 }
                 throw $failure;
             }
+            return;
+        }
+        $companion = defined(__NAMESPACE__ . '\\LOGIN_COMPANION') ? LOGIN_COMPANION
+            : basename(dirname(__DIR__)) === 'crimson-core-login';
+        if ($companion && !loginCoreInstalled()) {
+            loginSchedule($dir, false, false, false);
+            recordLoginStatus(['state' => 'paused']);
             return;
         }
         if ($checkSettings && is_file($dir . '/settings.json')) {

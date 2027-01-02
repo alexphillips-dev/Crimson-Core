@@ -121,7 +121,7 @@
     const screen = sky.shadowRoot.querySelector('.cc-screen');
     screen.dataset.artKey = current.art;
     const css = screen.style;
-    css.setProperty('--cc-accent',theme.colors.accent);
+    css.setProperty('--cc-accent','var(--hp-scene-accent)');
     css.setProperty('--cc-flip',fields.loginLayout.value === 'right' ? '-1' : '1');
     plan.apply(screen,true);
     css.setProperty('--cc-fps','var(--cc-fps-' + rate + ')');
@@ -153,6 +153,7 @@
     if (swatches !== palette) {
       swatches = palette;
       for (const key of tokens) sample.style.setProperty('--hp-' + key, palette[key]);
+      /* CC_COMBINED_ONLY */ sample.style.setProperty('--hp-scene-accent', palette['scene-accent'] || palette.accent); /* CC_END_COMBINED */
     }
     const plan = form.ccLoginPlan?.(true);
     const allowed = (card.hidden ? !!globalThis.ccHoliday.styles && Number(fields.opacity.value) > 0 : !!loginImage) &&

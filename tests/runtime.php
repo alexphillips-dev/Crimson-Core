@@ -124,6 +124,9 @@ function testPersistence(string $dir, array $active): void
     $lock = "$dir/.settings.lock";
     expect(readConfig($dir) === [NATIVE_DEFAULTS, false], 'Keep older installs with no preferences inactive');
     expect(render($dir) === '' && !file_exists($dir), 'Reading a page must not write to flash');
+    expect(storeConfig(NATIVE_DEFAULTS, $dir) && is_file($file) && readConfig($dir) === [NATIVE_DEFAULTS, false],
+        'An explicit native save must publish a missing settings document');
+    unlink($file);
     expect(storeConfig($active, $dir), 'Create and save preferences');
     expect(readConfig($dir) === [$active, false], 'Round-trip settings');
     symlink($dir, "$dir/redirect");

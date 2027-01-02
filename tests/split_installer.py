@@ -76,8 +76,6 @@ class SplitInstaller(unittest.TestCase):
             script = script.replace(key + '=' + value + '\n', key + '=' + shlex.quote(str(dest)) + '\n')
         script = script.replace('[[ "$flash" == /boot/config ]] || scheduler=', 'scheduler=/bin/' + refresh)
         script = script.replace('/usr/local/sbin/update_cron', '/bin/true')
-        script = script.replace('php "$live/login-sync.php" ||', 'php "$live/login-sync.php" ' +
-                                shlex.quote(str(self.config(LOGIN))) + ' ||')
         self.assertNotIn('flash=/boot', script)
         self.assertNotIn('plugins=/usr/local', script)
         self.assertNotIn('runtime=/var/run', script)
@@ -175,6 +173,40 @@ class SplitInstaller(unittest.TestCase):
         self.assertTrue(self.package(CORE).is_file())
         self.assertFalse(self.package(LOGIN).exists())
 
+    def test_core_removal_does_not_depend_on_a_healthy_login_runtime(self):
+        for damaged in ('login-sync.php', 'lib/Login.php', 'lib/LoginRecovery.php'):
+            with self.subTest(damaged=damaged):
+                self.action(CORE)
+                self.action(LOGIN)
+                settings = (self.config(LOGIN) / 'settings.json').read_bytes()
+                themed = self.style.read_bytes()
+                self.assertNotEqual(themed, NATIVE)
+                self.assertEqual(self.job(LOGIN).read_bytes(), LOGIN_JOB)
+                (self.plugins / LOGIN / damaged).unlink()
+                # A delayed event must not undo a newer Core installation.
+                event = [self.hook, 'plugin', 'remove', CORE + '.plg', '']
+                subprocess.run(event, check=True)
+                self.assertEqual(self.style.read_bytes(), themed)
+                self.action(CORE, 'remove')
+                subprocess.run(event, check=True)
+                self.assertEqual(self.style.read_bytes(), NATIVE)
+                self.assertFalse(self.job(LOGIN).exists())
+                self.assertEqual((self.config(LOGIN) / 'settings.json').read_bytes(), settings)
+                self.assertEqual(json.loads((self.plugins / LOGIN / '.login-status').read_bytes())['state'], 'paused')
+
+    def test_mixed_schedule_cannot_keep_styling_active_after_core_removal(self):
+        self.action(CORE)
+        self.action(LOGIN)
+        self.assertNotEqual(self.style.read_bytes(), NATIVE)
+        mixed = LOGIN_JOB + b'* * * * * /other/command\n'
+        self.job(LOGIN).write_bytes(mixed)
+        self.action(CORE, 'remove')
+        result = subprocess.run([self.hook, 'plugin', 'remove', CORE + '.plg', ''], capture_output=True)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b'schedule', result.stderr)
+        self.assertEqual(self.job(LOGIN).read_bytes(), mixed)
+        self.assertEqual(self.style.read_bytes(), NATIVE)
+
     def test_cleanup_with_no_previous_runtime_and_foreign_job(self):
         self.legacy_install()
         shutil.rmtree(self.plugins / CORE)
@@ -244,6 +276,36 @@ class SplitInstaller(unittest.TestCase):
             self.assertEqual((backup / 'installer.bak').read_bytes(), future)
             self.assertEqual((backup / 'package.bak').read_bytes(), b'incomplete')
             self.assertEqual(other.read_bytes(), b'foreign')
+
+    def test_interrupted_cache_download_cannot_overwrite_valid_package_at_boot(self):
+        for plugin in (CORE, LOGIN):
+            with self.subTest(plugin=plugin):
+                orphan = self.queue / plugin / self.package(plugin).name
+                orphan.parent.mkdir()
+                orphan.write_bytes(b'partial download')
+                unrelated = orphan.with_name('unrelated.tar.xz')
+                unrelated.write_bytes(b'unrelated')
+                self.action(plugin)
+                self.assertFalse(orphan.exists())
+                self.assertEqual(unrelated.read_bytes(), b'unrelated')
+                self.assertEqual(self.package(plugin).read_bytes(), self.packages[plugin])
+                backup, = self.config(plugin).glob('.queued.*/package.bak')
+                self.assertEqual(backup.read_bytes(), b'partial download')
+
+    def test_queued_cache_cannot_substitute_the_other_plugin(self):
+        for plugin, other in ((CORE, LOGIN), (LOGIN, CORE)):
+            with self.subTest(plugin=plugin):
+                candidate = self.queue / (plugin + '.plg')
+                wrong = build.manifest(ROOT, self.packages[other], 'dev', plugin)
+                candidate.write_bytes(wrong.replace(self.version.encode(), b'2099.01.02.01'))
+                asset = self.queue / plugin / build.package_name(plugin, '2099.01.02.01')
+                asset.parent.mkdir()
+                asset.write_bytes(self.packages[other])
+                self.action(plugin)
+                self.assertFalse(candidate.exists())
+                self.assertFalse(asset.exists())
+                backup, = self.config(plugin).glob('.queued.*/package.bak')
+                self.assertEqual(backup.read_bytes(), self.packages[other])
 
     def test_queue_restore_on_late_cleanup_failure(self):
         self.legacy_install()

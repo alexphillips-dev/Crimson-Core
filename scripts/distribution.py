@@ -53,6 +53,8 @@ def companion_source(name, data):
     # Both settings libraries can be loaded in one request. The editor is
     # the sole bridge and deliberately calls the host's shared form helpers.
     if name.endswith(".php") and name != "lib/LoginEditor.php":
+        if data.count(b"namespace CrimsonCore;") != 1:
+            raise ValueError(f"Expected a single shared namespace in {name}")
         data = data.replace(b"namespace CrimsonCore;", b"namespace CrimsonCoreLogin;")
     if name in ("lib/Recovery.php", "lib/LoginRecovery.php", "login-sync.php"):
         data = data.replace(b"/plugins/crimson-core", b"/plugins/crimson-core-login")

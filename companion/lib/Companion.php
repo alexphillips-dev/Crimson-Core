@@ -14,12 +14,7 @@ const SHARED_APPEARANCE = [
 
 function companionCoreInstalled(): bool
 {
-    $runtime = dirname(__DIR__, 2) . '/crimson-core';
-    $marker = $runtime . '/.crimson-core';
-    $page = $runtime . '/CrimsonCore.page';
-    return !is_link($runtime) && !is_link($marker) && is_file($marker)
-        && trim((string)@file_get_contents($marker, false, null, 0, 64)) === 'Crimson Core'
-        && !is_link($page) && is_file($page) && !is_file($runtime . '/login-sync.php');
+    return loadModule('LoginRecovery') && loginCoreInstalled();
 }
 
 function coreAppearance(string $dir): ?array
@@ -57,14 +52,16 @@ function loginDraft(array $previous, mixed $json): ?array
 {
     if (!is_string($json) || strlen($json) > MAX_SETTINGS) return null;
     $values = json_decode($json, true, 3);
-    if (is_array($values) && array_key_exists('loginSchedule', $values)) {
-        if (!is_bool($values['loginSchedule']) || $previous['profiles'] === '[]') return null;
+    // Only the imported-look switch may change the legacy schedule. Never
+    // accept raw WebGUI schedule fields from an outdated or mixed editor.
+    if (!is_array($values) || !is_bool($values['login'] ?? null) ||
+        array_diff_key($values, LOGIN_DEFAULTS, ['rotateLogin'=>true, 'loginSchedule'=>true])) return null;
+    if (array_key_exists('loginSchedule', $values)) {
+        if (!is_bool($values['loginSchedule']) || $previous['profiles'] === '[]' ||
+            (!$previous['dayProfile'] && !$previous['nightProfile'])) return null;
         $values['schedule'] = $values['loginSchedule'] ? 'time' : 'off';
         unset($values['loginSchedule']);
     }
-    if (!is_array($values) || !is_bool($values['login'] ?? null) ||
-        array_diff_key($values, LOGIN_DEFAULTS, ['rotateLogin'=>true, 'schedule'=>true])) return null;
-    if (isset($values['schedule']) && $values['schedule'] === 'system') return null;
     return validate(['enabled'=>$values['login']] + $values + $previous);
 }
 

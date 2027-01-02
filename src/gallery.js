@@ -41,7 +41,7 @@ document.documentElement.style.getPropertyValue('--crimson-core-play')!=='paused
 function headerMotion(){return fields.animated.checked&&fields.opacity.value!=='0'&&!!form.ccGalleryScene;}
 function stop(){clearTimeout(timer);resize?.disconnect();resize=null;for(const layer of gallery.querySelectorAll('.cc-art-frame,.cc-art-frame > .crimson-core-live')){layer.shadowRoot?.replaceChildren();}
 active?.remove();active=null;}
-function refresh(){stop();hover.disabled=!permitted()||!(login?fields.loginMotion.checked:headerMotion());if(focus)render();}
+function refresh(){stop();hover.disabled=!permitted()||!(login?form.ccLoginPlan?.(false).enabled:headerMotion());if(focus)render();}
 function filter(){let count=0;for(const[key,record]of records){const visible=categories.value==='all'||(categories.value==='favorites'?
 favorites.has(key):scenes[key]?.[0]===categories.value);record.card.hidden=!visible;if(visible)count++;}
 empty.hidden=count!==0;grid.hidden=count===0;}
@@ -70,5 +70,6 @@ else /* CC_END_COMBINED */ if (form.ccGalleryScene) form.ccGalleryScene(active,k
 },300);}
 button.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')start();});button.addEventListener('focus',start);function end(){if(!focus)stop();}
 button.addEventListener('pointerleave',end);button.addEventListener('blur',end);}
-document.addEventListener('visibilitychange',refresh,{signal});document.addEventListener('crimson-core:motion',refresh,{signal});reduced.addEventListener('change',refresh,{signal});refresh();return{add,dispose(){listeners.abort();stop();focus=null;inspector.remove();empty.remove();bar.remove();grid.hidden=false;delete gallery.dataset.catalog;delete gallery.dataset.inspecting;}};}
+document.addEventListener('visibilitychange',refresh,{signal});document.addEventListener('crimson-core:motion',refresh,{signal});/* CC_COMBINED_ONLY */ document.addEventListener('crimson-core:appearance',refresh,{signal}); /* CC_END_COMBINED */
+reduced.addEventListener('change',refresh,{signal});refresh();return{add,dispose(){listeners.abort();stop();focus=null;inspector.remove();empty.remove();bar.remove();grid.hidden=false;delete gallery.dataset.catalog;delete gallery.dataset.inspecting;}};}
 return galleryFor;};

@@ -61,6 +61,9 @@ def check_pair(page, url, offline=False):
         expect(page.locator('script[src*="login-preview.js"]')).to_have_count(1)
         expect(inspector.locator('.cc-art-landscape[data-tinted]')).to_have_count(1)
         assert login.evaluate("s=>s.style.getPropertyValue('--cc-accent')") != '#ff4050'
+        expect(login).to_have_css('color-scheme', 'light')
+        page.emulate_media(color_scheme='dark')
+        expect(login).to_have_css('color-scheme', 'dark')
     stars.click()
     expect(stars).to_have_attribute('aria-pressed', 'true')
     inspector.get_by_label('Artwork colors').select_option('original')
@@ -142,12 +145,12 @@ def check_recovery(page, url):
 def main():
     with sync_playwright() as pw, host() as (origin, tmp):
         path, defaults = seed(tmp)
-        path.write_text(json.dumps(defaults | dict(holidays=False, palette='violet')))
+        path.write_text(json.dumps(defaults | dict(holidays=False, palette='violet', scheme='system')))
         saved = path.read_text()
         browser = pw.chromium.launch()
         errors = []
         for offline, width in [(False, 1440), (True, 390)]:
-            page = browser.new_page(viewport=dict(width=width, height=860))
+            page = browser.new_page(viewport=dict(width=width, height=860), color_scheme='light')
             page.set_default_timeout(5000)
             page.on('pageerror', lambda error: errors.append(str(error)))
             if offline:

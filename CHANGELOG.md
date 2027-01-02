@@ -1,5 +1,12 @@
 # Changelog
 
+## 2027.01.01.05
+
+- Keep WebGUI settings available through incomplete Login updates. Detect missing schedules, reject stale image changes and restore native sign-in even if the renderer or scheduler fails.
+- Keep drafts consistent after a partial save, companion removal or overlapping profile imports. Preserve explicit native settings and isolate imported login schedules.
+- Recover incomplete login previews and match light mode and seasonal colors across galleries, previews and sign-in.
+- Protect next-boot caches from interrupted or mismatched updates and retire Login styling safely when Core is removed.
+
 ## 2027.01.01.04
 
 - Explain what Crimson Core Login adds, how it uses the holiday calendar and why it installs separately. Show installation, first-use and recovery guidance in the Login screen tab.

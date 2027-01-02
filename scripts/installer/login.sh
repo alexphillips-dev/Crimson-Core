@@ -31,11 +31,40 @@ prepare_hook() {
 [[ ${1:-} == plugin && -z ${4:-} ]] || exit 0
 plugins=$(cd -- "$(dirname -- "$0")/../.." && pwd) || exit 0
 live="$plugins/@ID@"
+CRIMSON_CORE_HOOK
+    # Reuse this installer's cleanup, even if Login's worker or modules are
+    # later missing. The Core uninstall cannot depend on a second plugin.
+    printf 'config=%q\n' "$config" >> "$stage/login-hook"
+    declare -f fail retire_owned_login >> "$stage/login-hook"
+    cat >> "$stage/login-hook" <<'CRIMSON_CORE_HOOK'
+if [[ "$2:$3" == remove:crimson-core.plg ]]; then
+    set -eu
+    lock="$plugins/.crimson-core-login.lock"
+    [[ -f "$lock" && ! -L "$lock" ]] || fail "Unexpected login lock path."
+    exec 8>>"$lock"
+    flock -w 10 8 || fail "Login styling is busy."
+    # A delayed Plugin Manager event may follow a fresh Core installation.
+    [[ ! -e "$plugins/crimson-core/.crimson-core" ]] || exit 0
+    style="$plugins/dynamix/styles/default-cases.css"
+    scheduler=/usr/local/sbin/update_cron
+    stage=$(mktemp -d "$plugins/.@ID@.XXXXXXXX")
+    trap 'rm -rf -- "$stage"' EXIT
+    # Core removal is already committed. Restore the native stylesheet even
+    # when a mixed/foreign schedule cannot be retired. Check each separately.
+    job="$stage/no-job" retire_owned_login
+    [[ ! -L "$config" && ! -L "$live" ]] || fail "Unexpected plugin symlink."
+    if [[ -f "$live/.@ID@" && ! -L "$live/.@ID@" ]] && grep -qxF 'Crimson Core Login' "$live/.@ID@"; then
+        printf '%s' '{"state":"paused"}' > "$stage/status"
+        mv -T -- "$stage/status" "$live/.login-status"
+    fi
+    job="$config/login.cron" style="$stage/no-style" retire_owned_login
+    exit 0
+fi
 [[ -d "$live" && ! -L "$live" && -f "$live/.@ID@" && ! -L "$live/.@ID@" ]] || exit 0
 case "$2:$3" in
-    install:crimson-core.plg|update:crimson-core.plg|remove:crimson-core.plg)
+    install:crimson-core.plg|update:crimson-core.plg)
         [[ -f "$live/login-sync.php" && ! -L "$live/login-sync.php" ]] || exit 0
-        php "$live/login-sync.php" || echo "Crimson Core Login: could not refresh login styling." >&2
+        php "$live/login-sync.php" "$config" || echo "Crimson Core Login: could not refresh login styling." >&2
         exit 0 ;;
     install:@ID@.plg|update:@ID@.plg)
         [[ -f "$plugins/crimson-core/.crimson-core" ]] || exit 0 ;;

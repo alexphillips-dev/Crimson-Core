@@ -264,7 +264,9 @@ function writableUploadRevision(string $slot, string $dir): string
 function uploadPreferences(string $dir): array
 {
     [$config, $invalid] = readConfig($dir);
-    if ($invalid) {
+    // Login always has an installed settings document. Its absence is not
+    // confirmation that a previously selected sign-in image is unused.
+    if ($invalid || (LOGIN_COMPANION && !is_file($dir . '/settings.json'))) {
         throw new UnavailableUpload(tr('Recover the saved preferences before removing or replacing files.'));
     }
     return $config;

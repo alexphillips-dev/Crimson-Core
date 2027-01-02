@@ -13,7 +13,8 @@ final class LoginEditor
     {
         require_once __DIR__ . '/Theme.php';
         if (!Companion\loadModule('Companion') || !Companion\companionCoreInstalled()
-            || !Companion\loadModule('Uploads') || !Companion\loadModule('AssetVersions')) return null;
+            || !Companion\loadModule('Uploads') || !Companion\loadModule('AssetVersions')
+            || !Companion\loadModule('LoginRecovery')) return null;
         [$saved, $invalid] = Companion\readConfig();
         if ($invalid || !is_file(Companion\DIRECTORY . '/settings.json')) return null;
         $asset = static fn(string $name): string => Companion\asset($name) . '&build=' . $release['version'];
@@ -31,6 +32,7 @@ final class LoginEditor
             'values'=>$values,
             'images'=>['login'=>Companion\imageRevision('login', Companion\DIRECTORY)],
             'warning'=>str_starts_with(Companion\loginStatus()['state'] ?? '', 'failed'),
+            'missingJob'=>$values['login'] && !Companion\loginSchedulePresent(Companion\DIRECTORY),
             'channel'=>$release['channel'],
             'asset'=>static fn(string $name): string => esc($asset($name)),
         ];
@@ -98,6 +100,9 @@ final class LoginEditor
         <?php
         if ($extension) {
             toggle($config, 'rotateLogin', 'Match login artwork', 'Timed rotation only. Sessions use this browser tab.');
+            if ($extension['missingJob']) {
+                ?><small class="crimson-core-warning" role="alert"><?= esc(tr('The login schedule is missing or invalid. Choose Refresh login styling to restore automatic updates.')) ?></small><?php
+            }
             ?>
             <div class="cc-tools">
               <button type="button" data-cc-login-action="repair"><?= esc(tr('Refresh login styling')) ?></button>
